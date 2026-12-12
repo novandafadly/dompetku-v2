@@ -34,7 +34,7 @@ RUN test -z "${NEXT_PUBLIC_PROTOTYPE:-}" \
 RUN pnpm --filter @dompetku/worker build \
     && test -s apps/worker/dist/worker.mjs
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:675c532423b908f9e56f9d60a4e62309b63cd2a3175acb90a46b96f7ee68e121 AS runtime
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS runtime
 ARG BUILD_SHA=""
 LABEL org.opencontainers.image.source="https://github.com/novandafadly/dompetku-v2" \
       org.opencontainers.image.title="dompetku-web" \
