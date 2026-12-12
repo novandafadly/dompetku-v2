@@ -14,7 +14,7 @@ Status: usulan. Belum ada migrasi dan belum ada perubahan perilaku. Menggantikan
 
 - Tabel `app.user_settings (user_id pk -> auth.user, space_mode, kas_terpisah_aktif, updated_at)`, RLS ENABLE + FORCE, baca/tulis hanya milik sendiri.
 - `api.get_user_settings()` (INVOKER) dan `api.update_user_settings(...)` (DEFINER, idempoten). `update_user_settings` menolak mematikan kas bila ada kas bersaldo atau berentri hidup (`kas_in_use`).
-- Backfill: `kas_terpisah_aktif = true` bagi pengguna yang punya dompet pocket `kantor`; selain itu false. `space_mode = 'berdua'` bagi pengguna yang anggota ruang Bersama dengan lebih dari satu anggota, selain itu `sendiri`.
+- Backfill: `kas_terpisah_aktif = true` bagi pengguna yang punya dompet pocket `kantor`; selain itu false. `space_mode` bawaan selalu `berdua` (perilaku lama tetap; `sendiri` hanya bila dipilih).
 - Maju-saja, seperti migrasi lain. Image web lama tidak membaca tabel ini, jadi tetap kompatibel.
 
 ## Hapus akun: usulan perilaku (butuh persetujuan pemilik)
