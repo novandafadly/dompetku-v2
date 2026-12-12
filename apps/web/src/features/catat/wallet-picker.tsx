@@ -103,7 +103,7 @@ const noop = () => undefined;
 export const CROSS_COPY = {
   more: 'Ruang lain…',
   moreLabel: 'Ruang lain…, pilih dompet di ruang lain',
-  kantor: 'Dompet Kantor tidak bisa ikut transfer antar ruang.',
+  kantor: 'Kas Terpisah tidak bisa ikut transfer antar ruang.',
   keterangan: 'Keterangan (hanya di Pribadi)',
   catatan: 'Catatan untuk Bersama',
   audienceUmum: 'Terlihat oleh anggota Bersama',

@@ -12,7 +12,7 @@ export type FilterId = 'semua' | 'operasional' | 'kantor' | 'reimburse';
 export const FILTERS: { id: FilterId; label: string }[] = [
   { id: 'semua', label: 'Semua' },
   { id: 'operasional', label: 'Operasional' },
-  { id: 'kantor', label: 'Kantor' },
+  { id: 'kantor', label: 'Kas Terpisah' },
   { id: 'reimburse', label: 'Menunggu reimburse' },
 ];
 

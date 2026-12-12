@@ -15,7 +15,7 @@ export function utangFailedText(code: LedgerErrorCode, arah: DebtDirection = 'bo
     case 'payment_before_opened':
       return 'Tanggal ini sebelum utang dimulai. Pilih tanggal lain.';
     case 'debt_account_kantor':
-      return 'Dompet Kantor tidak bisa dipakai untuk utang. Pilih dompet lain.';
+      return 'Kas Terpisah tidak bisa dipakai untuk utang. Pilih dompet lain.';
     case 'debt_deleted':
       return 'Utang ini sudah dihapus. Pulihkan utangnya dulu.';
     case 'debt_principal_locked':

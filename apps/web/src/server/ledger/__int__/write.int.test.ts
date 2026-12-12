@@ -5,7 +5,7 @@ import { withUser } from '../../db';
 import { toLedgerError } from '../errors';
 import { recordProductEvent } from '../events';
 import { getEntry } from '../read';
-import { createReimbursement, openReimbursables } from '../reimburse';
+import { createReimbursement, kasOverview, openReimbursables, setTalanganKas } from '../reimburse';
 import { archiveTrip, createTrip, setEntriesTrip } from '../trip';
 import {
   archiveAccount,
@@ -1006,6 +1006,45 @@ describe('wrapper S7 (N, F bergabung, Luar)', () => {
         ),
       ).toEqual({ code: 'reimbursement_exceeds' });
       expect(await balance(bca)).toBe(1_000_000);
+    });
+
+    it('Kas Terpisah: ganti ke kas, pelunasan dari kas atomik, saldo kurang ditolak, kasOverview', async () => {
+      const bca = await wallet(nPribadi, 1_000_000, 'BCA');
+      const kas = await wallet(nPribadi, 300_000, 'Kas RT', 'kantor');
+      const t = await talangan(nPribadi, bca, 500_000);
+      await expect(
+        setTalanganKas(nPribadi, { clientId: randomUUID(), entryId: t, kasAccountId: kas }),
+      ).resolves.toBeDefined();
+      expect(await kasOverview(nPribadi)).toEqual([
+        { accountId: kas, name: 'Kas RT', balance: 300_000, owed: 500_000, openCount: 1 },
+      ]);
+      // Saldo kas kurang: ditolak, tidak ada yang berubah.
+      expect(
+        await ledgerCode(
+          createReimbursement(nPribadi, {
+            clientId: randomUUID(),
+            entryId: t,
+            accountId: bca,
+            amount: 400_000,
+            fromKasAccountId: kas,
+          }),
+        ),
+      ).toEqual({ code: 'saldo_negatif' });
+      expect(await balance(kas)).toBe(300_000);
+      const input = {
+        clientId: randomUUID(),
+        entryId: t,
+        accountId: bca,
+        amount: 200_000,
+        fromKasAccountId: kas,
+      };
+      await createReimbursement(nPribadi, input);
+      await createReimbursement(nPribadi, input);
+      expect(await balance(kas)).toBe(100_000);
+      expect(await balance(bca)).toBe(1_000_000 - 500_000 + 200_000);
+      expect(await kasOverview(nPribadi)).toEqual([
+        { accountId: kas, name: 'Kas RT', balance: 100_000, owed: 300_000, openCount: 1 },
+      ]);
     });
 
     it('bukan talangan = not_reimbursable; restore reimburse melebihi = reimbursement_exceeds', async () => {

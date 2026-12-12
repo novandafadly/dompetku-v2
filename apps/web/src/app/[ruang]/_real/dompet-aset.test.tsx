@@ -127,7 +127,7 @@ describe('Dompet S14: hero Kekayaan bersih dari SQL', () => {
     expect(screen.queryByTestId('net-worth-parts')).toBeNull();
     expect(screen.queryByTestId('net-worth-month-ago')).toBeNull();
     expect(
-      screen.getByText('Kas, aset, saham, dan sisa utang-piutang. Kas Kantor tidak dihitung.'),
+      screen.getByText('Kas, aset, saham, dan sisa utang-piutang. Kas Terpisah tidak dihitung.'),
     ).toBeTruthy();
   });
 

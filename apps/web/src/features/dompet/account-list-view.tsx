@@ -95,8 +95,8 @@ function DemoHero({ ruang, accounts }: { ruang: Ruang; accounts: AccountVM[] }) 
       <p className="text-meta font-medium text-text-soft">
         {ruang === 'pribadi'
           ? accounts.some((a) => a.pocket === 'trading')
-            ? 'Operasional, tabungan, dan trading. Kas Kantor tidak dihitung.'
-            : 'Operasional + tabungan. Kas Kantor tidak dihitung.'
+            ? 'Operasional, tabungan, dan trading. Kas Terpisah tidak dihitung.'
+            : 'Operasional + tabungan. Kas Terpisah tidak dihitung.'
           : 'Operasional + tabungan.'}
       </p>
     </section>

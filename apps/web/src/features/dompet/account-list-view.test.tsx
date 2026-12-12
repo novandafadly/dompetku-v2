@@ -45,7 +45,7 @@ describe('AccountListView (Dompet nyata)', () => {
     expect(screen.getByTestId('net-worth')).toHaveTextContent('5.325.000');
     expect(screen.getByTestId('net-worth')).not.toHaveTextContent('6.225.000');
     expect(
-      within(screen.getByRole('region', { name: 'Kantor' })).getByText(
+      within(screen.getByRole('region', { name: 'Kas Terpisah' })).getByText(
         'Tidak masuk hitungan pribadi',
       ),
     ).toBeTruthy();
@@ -108,7 +108,7 @@ describe('AccountListView (Dompet nyata)', () => {
     expect(screen.getByTestId('net-worth')).toHaveTextContent('3.000.000');
     expect(screen.queryByText('Patungan')).toBeNull();
     expect(
-      screen.getByText('Operasional, tabungan, dan trading. Kas Kantor tidak dihitung.'),
+      screen.getByText('Operasional, tabungan, dan trading. Kas Terpisah tidak dihitung.'),
     ).toBeTruthy();
   });
 
@@ -121,6 +121,6 @@ describe('AccountListView (Dompet nyata)', () => {
         renderAdd={add}
       />,
     );
-    expect(screen.getByText('Operasional + tabungan. Kas Kantor tidak dihitung.')).toBeTruthy();
+    expect(screen.getByText('Operasional + tabungan. Kas Terpisah tidak dihitung.')).toBeTruthy();
   });
 });

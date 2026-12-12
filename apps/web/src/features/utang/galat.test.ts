@@ -41,7 +41,7 @@ describe('salinan galat Utang (bingkai S11)', () => {
       'Belum bisa dipulihkan. Sisa utangnya tidak cukup untuk pembayaran ini.',
     );
     expect(utangFailedText('debt_account_kantor')).toBe(
-      'Dompet Kantor tidak bisa dipakai untuk utang. Pilih dompet lain.',
+      'Kas Terpisah tidak bisa dipakai untuk utang. Pilih dompet lain.',
     );
   });
 });

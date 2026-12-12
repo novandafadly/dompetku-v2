@@ -137,7 +137,7 @@ describe('CatatSheet · transfer antar ruang (S7-C1)', () => {
     await toTransfer(user);
     await user.selectOptions(screen.getByLabelText('Dari dompet'), 'acc-kantor');
     expect(screen.queryByRole('button', { name: /Ruang lain/ })).toBeNull();
-    expect(screen.getByText('Dompet Kantor tidak bisa ikut transfer antar ruang.')).toBeTruthy();
+    expect(screen.getByText('Kas Terpisah tidak bisa ikut transfer antar ruang.')).toBeTruthy();
     // Kembali ke dompet biasa, pilih tujuan antar ruang: Kantor hilang dari pilihan sumber.
     await user.selectOptions(screen.getByLabelText('Dari dompet'), 'acc-bca');
     await user.click(screen.getByRole('button', { name: /Ruang lain/ }));

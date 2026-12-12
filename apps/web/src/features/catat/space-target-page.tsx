@@ -17,7 +17,7 @@ import type { CrossTargets } from './use-catat';
 const POCKET: Record<Pocket, string> = {
   operasional: 'Operasional',
   tabungan: 'Tabungan',
-  kantor: 'Kantor',
+  kantor: 'Kas Terpisah',
   trading: 'Trading',
   patungan: 'Patungan',
   aset: 'Aset',

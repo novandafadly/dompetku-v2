@@ -253,7 +253,7 @@ export const TAGIHAN_COPY = {
   errEndsOn: 'Tanggal berakhir tidak boleh sebelum tanggal mulai.',
   errStartsOn: 'Isi tanggal mulai.',
   errCategory: 'Pilih kategori pengeluaran.',
-  errKantor: 'Dompet Kantor tidak bisa dipakai untuk tagihan. Pilih dompet lain.',
+  errKantor: 'Kas Terpisah tidak bisa dipakai untuk tagihan. Pilih dompet lain.',
   errPickAccount: 'Pilih dompet.',
   errAlreadyPosted: 'Tagihan ini sudah dibayar.',
   reload: 'Muat ulang',

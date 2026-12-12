@@ -36,7 +36,7 @@ export function galatText(
     return 'Dompet ini tidak bisa dipakai untuk transfer antar ruang. Pilih dompet tujuan lain.';
   }
   if (kind === 'cross_space_kantor') {
-    return 'Dompet Kantor tidak bisa ikut transfer antar ruang. Pilih dompet lain.';
+    return 'Kas Terpisah tidak bisa ikut transfer antar ruang. Pilih dompet lain.';
   }
   if (kind === 'network') return CATAT_COPY.galat;
   if (kind === 'not_found') return 'Data ini sudah tidak ada. Tutup lalu buka Catat lagi.';

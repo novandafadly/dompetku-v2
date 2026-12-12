@@ -36,6 +36,8 @@ export interface ReimburseSource {
     accountId: string;
     amount: number;
     occurredOn: IsoDate;
+    /** Kas Terpisah sumber pelunasan (opsional): kas berkurang, dompet tujuan bertambah. */
+    fromKasAccountId?: string;
   }): Promise<ActionResult<{ entryId: string }>>;
   /** Batalkan reimburse yang baru dicatat ("Urungkan"); `true` bila berhasil. */
   undo(entryId: string): Promise<boolean>;
@@ -47,6 +49,12 @@ export const REIMBURSE_COPY = {
   title: 'Reimburse talangan · Pribadi',
   amount: 'Jumlah diganti',
   toWallet: 'Ke dompet',
+  fromKas: 'Dari',
+  fromOutside: 'Dari luar (bukan kas)',
+  kasInsufficient: 'Saldo Kas Terpisah ini tidak cukup untuk jumlah tersebut.',
+  kasMismatch: 'Talangan ini terikat ke Kas Terpisah lain. Pilih kas yang sama.',
+  kasInUse: 'Talangan ini sudah dilunasi dari kas lain. Batalkan pelunasan itu dulu.',
+  notKas: 'Dompet sumber bukan Kas Terpisah. Muat ulang halaman.',
   date: 'Tanggal',
   save: 'Simpan reimburse',
   amountRequired: 'Isi jumlah diganti untuk menyimpan',
@@ -70,6 +78,15 @@ export function reimburseFailedText(code: LedgerErrorCode, accountName: string, 
       return REIMBURSE_COPY.notReimbursable;
     case 'reimbursement_exists':
       return REIMBURSE_COPY.exists;
+    case 'saldo_negatif':
+      return REIMBURSE_COPY.kasInsufficient;
+    case 'kas_mismatch':
+      return REIMBURSE_COPY.kasMismatch;
+    case 'kas_in_use':
+      return REIMBURSE_COPY.kasInUse;
+    case 'not_kas':
+    case 'kas_to_kas':
+      return REIMBURSE_COPY.notKas;
     case 'account_archived':
       return accountArchivedText(accountName);
     case 'before_opening':
@@ -92,7 +109,7 @@ export interface ReimburseSheetProps {
   entry: EntryVM;
   /** Sisa yang belum diganti (default `Jumlah diganti`). */
   remaining: number;
-  /** Dompet Pribadi ruang ini; Kantor dan terarsip tidak ditawarkan. */
+  /** Dompet Pribadi ruang ini; tujuan tidak menawarkan Kas Terpisah dan terarsip. Kas aktif jadi pilihan sumber. */
   accounts: AccountVM[];
   today: IsoDate;
   source: ReimburseSource;
@@ -123,6 +140,8 @@ function ReimburseSession({
   returnFocus,
 }: ReimburseSheetProps) {
   const choices = payableAccounts(accounts);
+  const kasChoices = accounts.filter((a) => a.pocket === 'kantor' && !a.archived);
+  const [kasId, setKasId] = useState('');
   const [amount, setAmount] = useState<number | null>(remaining);
   const [accountId, setAccountId] = useState(
     choices.find((a) => a.id === entry.accountId)?.id ?? choices[0]?.id ?? '',
@@ -159,6 +178,7 @@ function ReimburseSession({
         accountId,
         amount,
         occurredOn: date,
+        ...(kasId === '' ? {} : { fromKasAccountId: kasId }),
       });
     } catch {
       res = { ok: false, error: { code: 'network' } };
@@ -272,6 +292,19 @@ function ReimburseSession({
             busy={saving}
           />
         </div>
+        {kasChoices.length === 0 ? null : (
+          <MetaSelect
+            label={REIMBURSE_COPY.fromKas}
+            icon={<WalletIcon size={18} />}
+            value={kasId}
+            onChange={setKasId}
+            options={[
+              { value: '', label: REIMBURSE_COPY.fromOutside },
+              ...kasChoices.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+            busy={saving}
+          />
+        )}
       </form>
     </Sheet>
   );
