@@ -38,3 +38,20 @@ RLS FORCE + pgTAP 3000+ asersi, audit log, ledger append-only, enkripsi foto str
 3. WhatsApp: pakai Cloud API resmi (berbayar per pesan) atau keluar dari paket komersial?
 4. Penyedia harga saham berlisensi atau tetap manual?
 5. Badan usaha dan pemroses data (untuk privasi/pajak).
+
+## Keputusan pemilik (2026-12-12)
+
+1. Target: personal dan pasangan/keluarga. Dompet Bersama tetap ada; kas kantor hanya kebutuhan pemilik.
+2. Lisensi: proprietary (`LICENSE`, `"license": "UNLICENSED"`).
+3. WhatsApp: tetap OpenWA untuk sekarang (risiko blokir nomor dan ketentuan WhatsApp diterima; tinjau ulang sebelum penagihan).
+
+## Usulan: Bersama dan kas kantor (belum diubah, menunggu persetujuan)
+
+- **Onboarding memilih mode:** `Sendiri` atau `Berdua`. Sendiri: ruang Bersama tersembunyi dari navigasi sampai pengguna mengundang pasangan (DB sudah mendukung Bersama solo/kosong sejak S7). Berdua: langkah undang pasangan ada di onboarding.
+- **Kas kantor jadi opsi, mati bawaan:** pocket `kantor` sudah dibatasi DB ke ruang Pribadi (`0100`). Tambah pengaturan per pengguna `kas_kantor_aktif` (bawaan mati; akun yang sudah punya dompet kantor otomatis aktif lewat migrasi). Saat mati: pilihan pocket Kantor, baris kantor di Laporan/Beranda, dan `@kantor` di WhatsApp disembunyikan/ditolak. Data lama tidak dihapus; mematikan ditolak selama ada dompet kantor bersaldo atau berentri hidup.
+- **Pengaturan:** halaman baru `/[ruang]/pengaturan` (menu "Pengaturan" masih "Segera") memuat: mode ruang, kas kantor, ganti kata sandi, tautan Ekspor, hapus akun (UU PDP). Butuh migrasi kecil + desain; dikerjakan sesudah usulan ini disetujui.
+
+## Menu "Segera" (inventaris)
+
+- Prototipe (pratinjau Vercel, `NEXT_PUBLIC_PROTOTYPE=1`): Trip, Kategori, Kontak, Export, Analisis, Pengaturan sengaja nonaktif ("Segera"); fiturnya hanya hidup di mode nyata.
+- Mode nyata, sebelum: `Export` dan `Pengaturan` masih "Segera". Sesudah PR ini: `Export` menjadi "Ekspor data" (ke Laporan, tempat tombol CSV/PDF); hanya `Pengaturan` yang tersisa dan menunggu keputusan di atas.

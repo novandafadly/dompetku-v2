@@ -1,6 +1,7 @@
 {
   "name": "dompetku-v2",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.0.0",
   "packageManager": "pnpm@10.28.0",
   "engines": {
