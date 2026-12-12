@@ -190,7 +190,9 @@ test.describe('Tambah dompet', () => {
     await page.goto(`/bersama/dompet?${q}`);
     await page.getByRole('main').getByRole('button', { name: 'Tambah dompet' }).click();
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Tabungan' })).toBeVisible();
-    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Kas Terpisah' })).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Kas Terpisah' })).toHaveCount(
+      0,
+    );
   });
 
   test('dari checklist Beranda; Undang Farida menuju /undang', async ({ page }) => {
