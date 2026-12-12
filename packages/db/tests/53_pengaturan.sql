@@ -46,7 +46,7 @@ select is(pg_temp.err(null, $$select api.update_user_settings('berdua')$$),
 
 -- ===== Bawaan terhitung (belum ada baris) =====
 select is(tests.owner_val(null, 'select count(*) from app.user_settings'), '0', 'belum ada baris tersimpan');
-select is(pg_temp.get(tests.n()), 'berdua:true', 'bawaan: pasangan anggota Bersama = berdua; punya kas aktif = kas aktif');
+select is(pg_temp.get(tests.n()), 'berdua:true', 'bawaan: berdua; punya kas aktif = kas aktif');
 select is(pg_temp.get(tests.f()), 'berdua:false', 'bawaan F: berdua, tanpa kas = kas mati');
 
 -- ===== Validasi =====

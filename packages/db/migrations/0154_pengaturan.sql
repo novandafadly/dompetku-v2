@@ -5,8 +5,8 @@
 -- - app.user_settings: satu baris per pengguna, RLS ENABLE + FORCE milik sendiri; tulis hanya lewat
 --   api.update_user_settings (DEFINER). Baris dibuat saat pertama kali disimpan; sebelum itu
 --   api.get_user_settings mengembalikan bawaan yang dihitung (bukan baris).
--- - Bawaan: space_mode = 'berdua' bila ruang Bersama pengguna punya lebih dari satu anggota, selain itu
---   'sendiri'; kas_terpisah_aktif = true bila pengguna punya dompet kantor yang belum diarsipkan.
+-- - Bawaan: space_mode = 'berdua' (perilaku lama tidak berubah; 'sendiri' hanya bila dipilih sendiri);
+--   kas_terpisah_aktif = true bila pengguna punya dompet kantor yang belum diarsipkan.
 --   Jadi pengguna yang sudah ada tidak berubah perilakunya; tanpa backfill baris.
 -- - Sendiri ditolak selama pasangan sudah menjadi anggota Bersama (partner_exists).
 -- - Mematikan Kas Terpisah ditolak selama masih ada dompet kas aktif (kas_in_use): arsipkan dulu.
@@ -35,14 +35,7 @@ grant insert, update on app.user_settings to dompetku_api;
 create function app.user_settings_for(p_uid uuid)
 returns table (space_mode text, kas_terpisah_aktif boolean)
 language sql stable set search_path = '' as $$
-  select coalesce(s.space_mode,
-           case when exists (select 1
-                               from app.space_members m
-                               join app.spaces sp on sp.id = m.space_id and sp.kind = 'shared'
-                              where m.user_id = p_uid
-                                and (select count(*) from app.space_members m2
-                                      where m2.space_id = m.space_id) > 1)
-                then 'berdua' else 'sendiri' end),
+  select coalesce(s.space_mode, 'berdua'),
          coalesce(s.kas_terpisah_aktif,
            exists (select 1
                      from app.accounts a
