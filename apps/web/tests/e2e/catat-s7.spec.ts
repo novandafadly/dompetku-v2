@@ -98,7 +98,7 @@ test.describe('Catat S7 · transfer antar ruang', () => {
     await sheet.getByLabel('Dari dompet').selectOption({ label: 'Kas Kantor' });
     await expect(sheet.getByRole('button', { name: 'Pilih dompet di ruang lain' })).toHaveCount(0);
     await expect(
-      sheet.getByText('Dompet Kantor tidak bisa ikut transfer antar ruang.'),
+      sheet.getByText('Kas Terpisah tidak bisa ikut transfer antar ruang.'),
     ).toBeVisible();
 
     await sheet.getByLabel('Dari dompet').selectOption({ label: 'BCA' });

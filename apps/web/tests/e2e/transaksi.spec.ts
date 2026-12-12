@@ -42,7 +42,7 @@ test.describe('Transaksi 390', () => {
     await expect(main.getByRole('radiogroup', { name: 'Filter' }).getByRole('radio')).toHaveText([
       'Semua',
       'Operasional',
-      'Kantor',
+      'Kas Terpisah',
       'Menunggu reimburse',
     ]);
     await expect(main.getByText('Oktober 2026')).toBeVisible();
@@ -99,8 +99,8 @@ test.describe('Transaksi 390', () => {
     );
     await page.goto(`/pribadi/transaksi?today=${early}`);
     const main = page.getByRole('main');
-    await main.getByRole('radio', { name: 'Kantor' }).click();
-    await expect(main.getByText('Tidak ada transaksi Kantor di Oktober.')).toBeVisible();
+    await main.getByRole('radio', { name: 'Kas Terpisah' }).click();
+    await expect(main.getByText('Tidak ada transaksi Kas Terpisah di Oktober.')).toBeVisible();
     await main.getByRole('searchbox', { name: 'Cari transaksi' }).fill('zzz');
     await main.getByRole('button', { name: 'Hapus filter' }).click();
     await expect(main.getByRole('radio', { name: 'Semua' })).toBeChecked();
@@ -115,7 +115,7 @@ test.describe('Transaksi 390', () => {
       .getByRole('radiogroup', { name: 'Filter' })
       .getByRole('radio');
     await expect(chips).toHaveText(['Semua', 'Operasional']);
-    await expect(page.getByRole('radio', { name: 'Kantor' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Kas Terpisah' })).toHaveCount(0);
     await expect(page.getByRole('radio', { name: 'Menunggu reimburse' })).toHaveCount(0);
   });
 
@@ -128,7 +128,7 @@ test.describe('Transaksi 390', () => {
     await expect(rows(page)).toHaveCount(
       oct.filter((e) => pocketOf(e.accountId) === 'operasional').length,
     );
-    await main.getByRole('radio', { name: 'Kantor' }).click();
+    await main.getByRole('radio', { name: 'Kas Terpisah' }).click();
     await expect(rows(page)).toHaveCount(
       oct.filter((e) => pocketOf(e.accountId) === 'kantor').length,
     );

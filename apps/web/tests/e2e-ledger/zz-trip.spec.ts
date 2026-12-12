@@ -55,7 +55,7 @@ async function addKantorWallet(page: Page, name: string) {
   await page.goto('/pribadi/dompet?tambah=1');
   const sheet = page.getByRole('dialog', { name: /Tambah dompet/ });
   await sheet.getByRole('textbox', { name: 'Nama' }).fill(name);
-  await sheet.getByRole('radio', { name: 'Kantor' }).click();
+  await sheet.getByRole('radio', { name: 'Kas Terpisah' }).click();
   await sheet.getByRole('textbox', { name: /Saldo/ }).fill('2000000');
   await sheet.getByRole('button', { name: 'Simpan dompet' }).click();
   await expect(toasts(page).getByText(new RegExp(`Dompet ${name} ditambahkan`))).toBeVisible();
