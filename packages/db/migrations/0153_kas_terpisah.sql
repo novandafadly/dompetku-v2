@@ -9,7 +9,7 @@
 --   kas = satu entri atomik: kas -nominal, dompet tujuan +nominal). Kaki counter kas berkelas
 --   x_kantor, kaki main tetap x_reimburse, jadi Σ pemasukan/pengeluaran Laporan tidak berubah.
 -- - api.create_reimbursement + p_from_kas_account_id (opsional), api.set_talangan_kas,
---   api.open_reimbursables + kas_account_id, api.kas_overview (saldo dan piutang per kas).
+--   api.kas_overview (saldo dan piutang per kas).
 -- Expand-only: kolom nullable; image web lama mengabaikannya dan memanggil create_reimbursement
 -- dengan 6 argumen (default menutup argumen ke-7).
 
@@ -272,33 +272,6 @@ begin
     'entry_id', v_e.id, 'version', v_e.version + 1));
 end $$;
 
--- ===== Daftar talangan terbuka + kas yang berutang =====
-drop function api.open_reimbursables(uuid);
-create function api.open_reimbursables(p_space_id uuid)
-returns table (entry_id uuid, occurred_on date, description text, account_id uuid,
-               amount bigint, reimbursed bigint, remaining bigint, kas_account_id uuid)
-language plpgsql stable set search_path = '' as $$
-begin
-  perform app.assert_member(p_space_id);
-  return query
-  select x.id, x.occurred_on, x.description, x.account_id, x.amount, x.reimbursed,
-         x.amount - x.reimbursed, x.kas_account_id
-  from (
-    select t.id, t.occurred_on, t.description, l.account_id, (-l.amount)::bigint as amount,
-           coalesce((select sum(rl.amount)
-                       from app.entries r
-                       join app.entry_lines rl on rl.entry_id = r.id and rl.role = 'main'
-                      where r.space_id = t.space_id and r.reimburses_entry_id = t.id
-                        and r.voided_at is null), 0)::bigint as reimbursed,
-           t.kas_account_id
-    from app.entries t
-    join app.entry_lines l on l.entry_id = t.id and l.role = 'main'
-    where t.space_id = p_space_id and t.kind = 'expense' and t.reimbursable and t.voided_at is null
-  ) x
-  where x.amount - x.reimbursed > 0
-  order by x.occurred_on, x.id;
-end $$;
-
 -- ===== Ikhtisar Kas Terpisah: saldo dan piutang talangan per kas =====
 create function api.kas_overview(p_space_id uuid)
 returns table (account_id uuid, name text, balance bigint, owed bigint, open_count int)
@@ -310,7 +283,10 @@ begin
          coalesce(sum(o.remaining), 0)::bigint, count(o.entry_id)::int
   from app.accounts a
   left join app.account_balances b on b.account_id = a.id
-  left join api.open_reimbursables(p_space_id) o on o.kas_account_id = a.id
+  left join (select e.kas_account_id, x.entry_id, x.remaining
+               from api.open_reimbursables(p_space_id) x
+               join app.entries e on e.space_id = p_space_id and e.id = x.entry_id) o
+         on o.kas_account_id = a.id
   where a.space_id = p_space_id and a.pocket = 'kantor' and a.archived_at is null
   group by a.id, a.name, a.sort_order, b.balance
   order by a.sort_order, a.name, a.id;
@@ -331,33 +307,6 @@ delete from app.entries e
  where e.kind = 'reimbursement'
    and exists (select 1 from app.entry_lines cl where cl.entry_id = e.id and cl.role = 'counter');
 drop function api.kas_overview(uuid);
-drop function api.open_reimbursables(uuid);
-CREATE OR REPLACE FUNCTION api.open_reimbursables(p_space_id uuid)
- RETURNS TABLE(entry_id uuid, occurred_on date, description text, account_id uuid, amount bigint, reimbursed bigint, remaining bigint)
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-begin
-  perform app.assert_member(p_space_id);
-  return query
-  select x.id, x.occurred_on, x.description, x.account_id, x.amount, x.reimbursed,
-         x.amount - x.reimbursed
-  from (
-    select t.id, t.occurred_on, t.description, l.account_id, (-l.amount)::bigint as amount,
-           coalesce((select sum(rl.amount)
-                       from app.entries r
-                       join app.entry_lines rl on rl.entry_id = r.id and rl.role = 'main'
-                      where r.space_id = t.space_id and r.reimburses_entry_id = t.id
-                        and r.voided_at is null), 0)::bigint as reimbursed
-    from app.entries t
-    join app.entry_lines l on l.entry_id = t.id and l.role = 'main'
-    where t.space_id = p_space_id and t.kind = 'expense' and t.reimbursable and t.voided_at is null
-  ) x
-  where x.amount - x.reimbursed > 0
-  order by x.occurred_on, x.id;
-end $function$
-;
 drop function api.set_talangan_kas(uuid, uuid, uuid);
 drop function api.create_reimbursement(uuid, uuid, uuid, bigint, date, text, uuid);
 CREATE OR REPLACE FUNCTION api.create_reimbursement(p_client_id uuid, p_entry_id uuid, p_account_id uuid, p_amount bigint, p_occurred_on date DEFAULT NULL::date, p_description text DEFAULT NULL::text)

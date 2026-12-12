@@ -1,6 +1,6 @@
 -- Kas Terpisah (0153; docs/design/kas-terpisah-bingkai.md): talangan terikat ke kas
 -- (api.set_talangan_kas), pelunasan dari kas = satu entri reimburse atomik dengan kaki counter di
--- kas, api.kas_overview (saldo dan piutang per kas), api.open_reimbursables + kas_account_id,
+-- kas, api.kas_overview (saldo dan piutang per kas),
 -- pembersihan kas saat talangan dimatikan, isolasi. Σ pemasukan/pengeluaran Laporan tidak berubah.
 -- Semua lewat api.* sebagai role web; jam dipatok 2026-03-20 WIB.
 -- ID: B10, I6
@@ -66,8 +66,7 @@ select is(tests.owner_val(null, format('select kas_account_id::text from app.ent
   :'kas1', 'kas_account_id tersimpan');
 select is(tests.owner_val(null, format($$select string_agg(op || ':' || version, ',' order by version)
   from app.entry_history where entry_id = %L$$, :'t1')), 'create:1,update:2', 'set_talangan_kas menulis riwayat update');
-select is(tests.web_val(tests.n(), format($$select kas_account_id::text from api.open_reimbursables(%L) where entry_id = %L$$,
-  :'np', :'t1')), :'kas1', 'open_reimbursables memuat kas_account_id');
+select is(pg_temp.overview(:'np'), 'Arisan:50000:0:0,Kantor:1000000:200000:1', 'kas_overview: piutang kas1 = sisa talangan 200000');
 select throws_ok(format($$select pg_temp.setkas(tests.n(), %L, %L)$$, :'t2', :'bca'),
   'DK422', 'not_kas', 'dompet bukan kas ditolak');
 select throws_ok(format($$select pg_temp.setkas(tests.n(), %L, %L)$$, :'biasa', :'kas1'),
