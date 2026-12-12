@@ -55,6 +55,10 @@ test('Isolasi Bersama: Analisis AI dan Foto struk Pribadi tidak pernah bocor ke 
   // Novanda mengunggah foto struk di ruang Pribadi.
   await page.goto(`/pribadi/transaksi/${entryId ?? ''}`);
   const section = page.getByRole('region', { name: 'Foto struk' });
+  await expect(section).toContainText('0 dari 3');
+  // Input file sudah ada di HTML server sebelum pulau klien terhidrasi: tunggu hidrasi supaya
+  // onChange terpasang (tanpa ini unggahan kadang hilang dan tes gagal acak).
+  await page.waitForLoadState('networkidle');
   await section.locator('input[type="file"]').setInputFiles({
     name: 'rahasia.png',
     mimeType: 'image/png',
