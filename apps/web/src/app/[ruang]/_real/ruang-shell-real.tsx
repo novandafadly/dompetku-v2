@@ -26,6 +26,7 @@ export function RuangShellReal({
   split,
   trips,
   today,
+  solo,
   children,
 }: {
   ruang: Ruang;
@@ -36,6 +37,8 @@ export function RuangShellReal({
   /** Trip aktif ruang ini untuk pemilih Catat (S15); tidak ada bila tidak ada yang bisa dipilih. */
   trips?: TripChoiceVM[] | undefined;
   today: IsoDate;
+  /** Mode Sendiri (0154): penanda yang menyembunyikan pilihan ruang Bersama lewat CSS. */
+  solo: boolean;
   children: ReactNode;
 }) {
   return (
@@ -52,6 +55,7 @@ export function RuangShellReal({
       }}
     >
       <PwaBridge />
+      {solo ? <i hidden data-solo /> : null}
       {children}
     </RuangShell>
   );

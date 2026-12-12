@@ -619,7 +619,7 @@ test('Menu → Kontak: tautan nyata di Pribadi; ganti nama, ringkasan sisa, arsi
   await page.getByRole('button', { name: 'Menu' }).first().click();
   const menu = page.getByRole('dialog', { name: 'Menu' });
   await expect(menu.getByRole('link', { name: 'Kontak' })).toBeVisible();
-  await expect(menu.getByText('Segera')).not.toHaveCount(0); // butir lain tetap Segera
+  await expect(menu.getByText('Segera')).toHaveCount(0); // semua butir menu sudah nyata
   await menu.getByRole('link', { name: 'Kontak' }).click();
   await expect(page).toHaveURL(/\/pribadi\/kontak$/);
   await expect(

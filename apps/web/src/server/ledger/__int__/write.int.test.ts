@@ -6,6 +6,7 @@ import { toLedgerError } from '../errors';
 import { recordProductEvent } from '../events';
 import { getEntry } from '../read';
 import { createReimbursement, kasOverview, openReimbursables, setTalanganKas } from '../reimburse';
+import { getUserSettings, updateUserSettings } from '../settings';
 import { archiveTrip, createTrip, setEntriesTrip } from '../trip';
 import {
   archiveAccount,
@@ -1045,6 +1046,21 @@ describe('wrapper S7 (N, F bergabung, Luar)', () => {
       expect(await kasOverview(nPribadi)).toEqual([
         { accountId: kas, name: 'Kas RT', balance: 100_000, owed: 300_000, openCount: 1 },
       ]);
+    });
+
+    it('Pengaturan: bawaan dari data, Sendiri ditolak saat pasangan anggota, kas mati ditolak saat ada kas aktif', async () => {
+      await wallet(nPribadi, 100_000, 'Kas RT', 'kantor');
+      expect(await getUserSettings(nPribadi)).toEqual({ spaceMode: 'berdua', kasAktif: true });
+      expect(await ledgerCode(updateUserSettings(nPribadi, { spaceMode: 'sendiri' }))).toEqual({
+        code: 'partner_exists',
+      });
+      expect(await ledgerCode(updateUserSettings(nPribadi, { kasAktif: false }))).toEqual({
+        code: 'kas_in_use',
+      });
+      expect(await updateUserSettings(nPribadi, { spaceMode: 'berdua' })).toEqual({
+        spaceMode: 'berdua',
+        kasAktif: true,
+      });
     });
 
     it('bukan talangan = not_reimbursable; restore reimburse melebihi = reimbursement_exceeds', async () => {

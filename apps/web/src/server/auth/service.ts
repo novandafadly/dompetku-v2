@@ -692,6 +692,50 @@ export class AuthService {
     }
   }
 
+  /**
+   * Ganti kata sandi oleh user yang sedang masuk (Pengaturan). Sesi ini tetap hidup (Better Auth
+   * tidak diminta mencabut sesi, supaya klaim faktor sesi tidak hilang); sesi lain dicabut di
+   * sini dan tautan WhatsApp diputus, sama seperti reset kata sandi.
+   */
+  async changePassword(
+    headers: Headers,
+    current: string,
+    next: string,
+  ): Promise<
+    | { kind: 'ok' }
+    | { kind: 'wrong_password' | 'denied' }
+    | { kind: 'weak'; reason: Weak }
+    | { kind: 'throttled'; seconds: number }
+  > {
+    const { state } = await this.session(headers);
+    if (state?.access.kind !== 'full') return { kind: 'denied' };
+    const keys = [throttleKey('password', 'akun', state.email)];
+    const attempt = await beginAttempt(this.pools.auth, keys);
+    if (attempt.kind === 'blocked') return { kind: 'throttled', seconds: attempt.seconds };
+    try {
+      await this.auth.api.changePassword({
+        body: { currentPassword: current, newPassword: next, revokeOtherSessions: false },
+        headers,
+      });
+    } catch (e) {
+      if (apiCode(e) === 'INVALID_PASSWORD') {
+        const r = this.failed(attempt.failures);
+        return r.kind === 'throttled' ? r : { kind: 'wrong_password' };
+      }
+      const weak = weakPassword(e);
+      if (weak) return { kind: 'weak', reason: weak };
+      throw e;
+    }
+    await this.succeeded(keys);
+    await this.revokeOtherSessions(state.userId, state.sessionToken);
+    try {
+      await this.unlinkWhatsApp(state.userId, 'session_revoked');
+    } finally {
+      await this.audit(state.userId, 'session_revoked', headers, { reason: 'password_changed' });
+    }
+    return { kind: 'ok' };
+  }
+
   // ===== Amankan =====
 
   /** Faktor baru boleh didaftarkan hanya oleh sesi `securing` (policy) yang masih segar. */

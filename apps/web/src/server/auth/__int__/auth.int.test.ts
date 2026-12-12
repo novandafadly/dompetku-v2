@@ -566,6 +566,49 @@ describe('jeda gagal dan lupa kata sandi', () => {
   });
 });
 
+describe('ganti kata sandi (Pengaturan)', () => {
+  it('kata sandi salah/lemah ditolak; berhasil mengganti, sesi ini tetap, sesi lain dicabut', async () => {
+    const { browser } = await bootstrapOwner(h);
+    const NEW = 'kata-sandi-pengganti-yang-panjang';
+    expect(await h.service.changePassword(browser.headers(), 'salah-salah-salah', NEW)).toEqual({
+      kind: 'wrong_password',
+    });
+    expect(await h.service.changePassword(browser.headers(), PASSWORD, 'pendek')).toEqual({
+      kind: 'weak',
+      reason: 'too_short',
+    });
+    // Sesi lain milik user yang sama harus hilang sesudah ganti.
+    const id = await userId(h, OWNER);
+    await h.admin.query(
+      `insert into auth.session (id, token, "userId", "expiresAt", "createdAt", "updatedAt")
+       values (gen_random_uuid(), 'token-lain', $1, now() + interval '1 day', now(), now())`,
+      [id],
+    );
+    expect(await h.service.changePassword(browser.headers(), PASSWORD, NEW)).toEqual({
+      kind: 'ok',
+    });
+    const { rows } = await h.admin.query<{ n: string }>(
+      'select count(*)::text as n from auth.session where "userId" = $1',
+      [id],
+    );
+    expect(rows[0]?.n).toBe('1');
+    // Sesi ini tetap penuh.
+    expect((await h.service.session(browser.headers())).state?.access.kind).toBe('full');
+    // Kata sandi lama tidak lagi berlaku; yang baru lolos ke langkah TOTP.
+    const b = new Browser('192.0.2.77');
+    expect((await h.service.signInPassword(b.headers(), OWNER, PASSWORD)).result.kind).toBe(
+      'invalid',
+    );
+    expect((await h.service.signInPassword(b.headers(), OWNER, NEW)).result.kind).toBe('totp');
+  });
+
+  it('tanpa sesi penuh ditolak', async () => {
+    expect(
+      await h.service.changePassword(new Headers(), PASSWORD, 'kata-sandi-pengganti-yang-panjang'),
+    ).toEqual({ kind: 'denied' });
+  });
+});
+
 describe('WhatsApp diputus saat akun diamankan ulang', () => {
   // Sesi curian bisa menghubungkan nomor penyerang; reset kata sandi dan masuk dengan kode
   // pemulihan mencabut semua sesi, jadi tautan WhatsApp ikut diputus (spec WA §4.3).

@@ -56,7 +56,7 @@ select set_eq($$
         'create_account', 'create_entry', 'create_transfer', 'update_entry', 'void_entry',
         'restore_entry', 'purge_entry', 'reconcile_balance', 'archive_account',
         'create_category', 'update_category', 'archive_category', 'mark_no_spend_day',
-        'create_reimbursement', 'set_talangan_kas', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
+        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
         'post_bill_occurrence', 'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget',
         'delete_budget', 'copy_budgets', 'wa_create_link_code', 'wa_confirm_link',
         'wa_resolve_sender', 'wa_unlink', 'create_contact', 'rename_contact', 'archive_contact',
@@ -79,7 +79,7 @@ select set_eq($$
         'wa_default_account', 'wa_last_cancellable', 'list_contacts', 'list_debts', 'debt_detail',
         'debt_totals', 'trading_overview', 'shared_balances', 'split_history', 'list_goals', 'goal_for_account',
         'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
-        'cashflow_calendar', 'detect_subscriptions', 'ai_quota',
+        'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings',
         'list_entry_attachments', 'get_entry_attachment'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
@@ -366,6 +366,12 @@ select set_eq($$
     ('dompetku_api', 'app.ai_usage', 'INSERT'),
     ('dompetku_api', 'app.ai_usage', 'UPDATE'),
     ('dompetku_auditor', 'app.ai_usage', 'SELECT'),
+    -- Pengaturan (0154): preferensi per pengguna (web/api baca milik sendiri, api tulis lewat fungsi).
+    ('dompetku_web', 'app.user_settings', 'SELECT'),
+    ('dompetku_api', 'app.user_settings', 'SELECT'),
+    ('dompetku_api', 'app.user_settings', 'INSERT'),
+    ('dompetku_api', 'app.user_settings', 'UPDATE'),
+    ('dompetku_auditor', 'app.user_settings', 'SELECT'),
     -- S18 (0151): lampiran foto struk terenkripsi (web/api baca anggota, api tulis & hapus permanen lewat fungsi).
     ('dompetku_web', 'app.entry_attachments', 'SELECT'),
     ('dompetku_api', 'app.entry_attachments', 'SELECT'),
@@ -408,7 +414,7 @@ select set_eq($$
      union all
      select r, f from unnest(array['dompetku_web', 'dompetku_api']) r,
                       unnest(array['app.effective_payday', 'app.pay_period',
-                                   'app.period_of_label', 'app.stock_last_close']) f
+                                   'app.period_of_label', 'app.stock_last_close', 'app.user_settings_for']) f
      union all
      select r, 'api.' || f from unnest(array['dompetku_web', 'dompetku_api']) r,
                       unnest(array['bootstrap_owner', 'create_invitation', 'revoke_invitation',
@@ -419,8 +425,8 @@ select set_eq($$
                                    'restore_entry', 'purge_entry', 'reconcile_balance',
                                    'archive_account', 'create_category', 'update_category',
                                    'archive_category', 'mark_no_spend_day',
-                                   'create_reimbursement', 'set_talangan_kas', 'move_entry_to_space', 'create_bill',
-                                   'update_bill', 'archive_bill', 'post_bill_occurrence',
+                                   'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'move_entry_to_space',
+                                   'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
                                    'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget',
                                    'delete_budget', 'copy_budgets', 'wa_create_link_code',
                                    'wa_confirm_link', 'wa_resolve_sender', 'wa_unlink',
@@ -447,7 +453,7 @@ select set_eq($$
                       'debt_totals', 'trading_overview', 'shared_balances', 'split_history',
                       'list_goals', 'goal_for_account', 'asset_overview', 'stock_overview',
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
-                      'cashflow_calendar', 'detect_subscriptions', 'ai_quota',
+                      'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings',
                       'list_entry_attachments', 'get_entry_attachment']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',

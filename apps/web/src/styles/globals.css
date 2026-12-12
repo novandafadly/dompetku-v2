@@ -323,3 +323,9 @@
 @utility scrollbar-none {
   scrollbar-width: none;
 }
+
+/* Mode Sendiri (0154): penanda <i data-solo> dari layout server menyembunyikan pilihan ruang
+   Bersama tanpa menambah JS klien (anggaran 162 kB). Ruang yang sedang dibuka tetap tampil. */
+:root:has([data-solo]) [data-space='bersama']:not([aria-current]) {
+  display: none;
+}

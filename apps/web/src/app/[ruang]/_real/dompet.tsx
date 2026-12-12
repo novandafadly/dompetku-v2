@@ -44,6 +44,7 @@ export function DompetReal({
   goalLines = {},
   netWorth,
   assets = [],
+  allowKas = true,
 }: {
   ruang: Ruang;
   /** Query yang dibawa tautan (mode nyata: hanya `theme`), '' atau '?a=b'. */
@@ -61,6 +62,8 @@ export function DompetReal({
   netWorth: NetWorthVM | 'error';
   /** Dompet aset aktif dari `api.asset_overview`; hanya nilai pasar dompet saham yang dipakai di sini. */
   assets?: readonly AssetOverviewVM[];
+  /** Kas Terpisah menyala di Pengaturan (0154): pocket itu ditawarkan di Tambah dompet. */
+  allowKas?: boolean;
 }) {
   const accountHref = (id: string) => buildAccountHref(ruang, id, query);
   // Bersama tidak pernah menampilkan talangan, apa pun yang diterima (page juga tidak memuatnya).
@@ -105,7 +108,11 @@ export function DompetReal({
     return a.balance === 0 ? <Muted>{ASET_COPY.noValue}</Muted> : undefined;
   };
   return (
-    <AddWalletHostIsland ruang={ruang} existingNames={accounts.map((a) => a.name)}>
+    <AddWalletHostIsland
+      ruang={ruang}
+      existingNames={accounts.map((a) => a.name)}
+      allowKas={allowKas}
+    >
       <AddAssetHostIsland ruang={ruang} today={today} query={query} existingNames={names}>
         <PageHeader
           title="Dompet"

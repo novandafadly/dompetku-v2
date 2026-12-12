@@ -7,6 +7,7 @@ import { loadKekayaan } from '@/server/ledger/kekayaan';
 import { loadTrading } from '@/server/ledger/trading';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { errorTag } from '@/server/ledger/transaksi';
+import { getUserSettings } from '@/server/ledger/settings';
 import { ruangAccounts, ruangContext } from '../_real/context';
 import { DompetFailed, DompetReal } from '../_real/dompet';
 import { DompetPage } from './view';
@@ -95,6 +96,7 @@ export default async function Page({
       goalLines={extra.goalLines}
       netWorth={netWorth}
       assets={assets}
+      allowKas={(await getUserSettings(ctx)).kasAktif}
     />
   );
 }

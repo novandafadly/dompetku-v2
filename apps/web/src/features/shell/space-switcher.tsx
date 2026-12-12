@@ -34,6 +34,7 @@ export function SpaceSwitcher({ wide = false }: { wide?: boolean }) {
           <Link
             key={r}
             href={target(r)}
+            data-space={r}
             aria-current={current ? 'page' : undefined}
             className={`flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-label ${wide ? 'flex-1' : ''} ${focusRing} ${
               current ? ACTIVE[r] : 'font-semibold text-text-soft hover-pointer:bg-hover'

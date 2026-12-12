@@ -95,6 +95,7 @@ describe('DompetReal', () => {
     expect(host).toHaveBeenCalledWith({
       ruang: 'pribadi',
       existingNames: ['BCA'],
+      allowKas: true,
       children: undefined,
     });
     // Cocokkan saldo dan arsip ada di riwayat dompet, bukan di daftar (S7-W1/W3).

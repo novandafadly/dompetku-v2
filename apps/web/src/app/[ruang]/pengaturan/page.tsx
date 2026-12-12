@@ -1,0 +1,17 @@
+import { notFound } from 'next/navigation';
+import { isPrototype } from '@/server/env';
+import { getUserSettings } from '@/server/ledger/settings';
+import { ruangContext } from '../_real/context';
+import { PengaturanReal } from '../_real/pengaturan';
+
+/**
+ * Menu → Pengaturan hanya ada di mode nyata (prototipe: 404). Gerbang di page (`ruangContext` =
+ * `requireDataUser()` → `resolveSpace`). Halaman ini tidak memuat data ruang; isinya form akun
+ * dan tautan ke fitur yang sudah ada. Dirender per request, no-store.
+ */
+export default async function Page({ params }: { params: Promise<{ ruang: string }> }) {
+  if (isPrototype()) notFound();
+  const ctx = await ruangContext(params);
+  const settings = await getUserSettings(ctx);
+  return <PengaturanReal ruang={ctx.ruang} settings={settings} />;
+}
