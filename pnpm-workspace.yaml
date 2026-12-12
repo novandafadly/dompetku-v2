@@ -15,3 +15,10 @@ overrides:
   # GHSA-8r5x-fm3f-whwj, GHSA-p8wg-vrv2-v86f, dkk. (osv-scanner). Hanya lewat
   # eslint-plugin-boundaries -> @boundaries/elements (dev); 4.7.10 = patch, API sama.
   handlebars: ^4.7.10
+  # osv-scanner 2026-12-07 (hanya toolchain dev/tes, tidak masuk image):
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (cross-spawn, perbaikan 7.1.1).
+  cross-spawn@^7: ^7.1.1
+  # GHSA-37g9-w4hg-h9qr (ws via happy-dom, vitest); perbaikan 8.23.0.
+  ws@^8: ^8.23.0
+  # GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (minimatch 10.x via typescript-estree); perbaikan 11.0.8.
+  minimatch@^10: ^11.0.8
