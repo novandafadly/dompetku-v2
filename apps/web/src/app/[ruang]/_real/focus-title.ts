@@ -47,6 +47,8 @@ export function focusHeadingAt(href: string): void {
  */
 export function restoreFocus(selector: string | null, fallback: string | null = null): void {
   const attempt = () => {
+    // Timer bisa menyala setelah environment tes dibongkar (tanpa document); di browser selalu ada.
+    if (typeof document === 'undefined') return;
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const target =
