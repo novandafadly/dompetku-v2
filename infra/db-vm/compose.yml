@@ -154,15 +154,15 @@ services:
       disable: true
 
   openwa:
-    # Catat via WhatsApp (spec 2026-11-09 §5.1, docs/ops/runbook-wa.md). OpenWA 0.27.1 (rilis
-    # 2026-11-02): rilis terbaru yang sudah berumur >= 7 hari (minimumReleaseAge repo) saat dipatok
-    # 2026-11-10. Indeks multi-arch (linux/amd64 + linux/arm64) diikat digest; naik versi = ganti tag
+    # Catat via WhatsApp (spec 2026-11-09 §5.1, docs/ops/runbook-wa.md). OpenWA 0.35.0 (rilis
+    # 2026-12-03): rilis terbaru yang sudah berumur >= 7 hari (minimumReleaseAge repo) saat dipatok
+    # 2026-12-12. Indeks multi-arch (linux/amd64 + linux/arm64) diikat digest; naik versi = ganti tag
     # dan digest bersamaan lewat PR, rilis minimal 7 hari (Renovate atau manual, ci-keamanan.md); baris
     # `image:` ini juga dibaca workflow openwa-image.yml (Trivy). Bukan bagian rilis web: deployer
     # memasangnya bersama wa-proxy sesudah web sehat, tidak pernah menggagalkan atau me-rollback web
     # karena openwa, dan melewatinya selama env/openwa.env belum ada (required: false agar compose
     # untuk web dan migrate tetap jalan).
-    image: ghcr.io/rmyndharis/openwa:0.29.1@sha256:5d4e2d71d3802e6cd66ac92ff3543f2eb391d20e7db711e8641c5127644a817a
+    image: ghcr.io/rmyndharis/openwa:0.35.0@sha256:9fd6fa75f4ab615ad7860416918bb2a7fc1449c2306154cefa229528b637346e
     profiles: [web]
     restart: unless-stopped
     env_file:
@@ -222,8 +222,8 @@ services:
     mem_limit: 512m
     cpus: 0.5
     pids_limit: 256
-    # Urutan stop OpenWA sampai 33 s (+ webhook drain); bawaan compose upstream 75 s.
-    stop_grace_period: 75s
+    # Batas paksa teardown OpenWA 82 s sejak 0.32.0 (CHANGELOG "Upgrade notes"); compose upstream 90 s.
+    stop_grace_period: 90s
     # Sama dengan HEALTHCHECK image (curl ada di image), ditulis eksplisit agar terlihat.
     healthcheck:
       test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:2785/api/health/ready']
