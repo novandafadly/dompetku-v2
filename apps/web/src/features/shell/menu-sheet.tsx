@@ -82,8 +82,8 @@ export function MenuSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
-   * Mode nyata: Trip dan Kategori aktif di kedua ruang, Kontak hanya di Pribadi. Prototipe:
-   * tetap "Segera".
+   * Mode nyata: Trip dan Kategori aktif di kedua ruang, Kontak hanya di Pribadi, Ekspor data ke
+   * Laporan; Pengaturan masih "Segera". Prototipe: semua tetap "Segera".
    */
   real?: boolean;
 }) {
@@ -138,6 +138,14 @@ export function MenuSheet({
               <MenuLink
                 href={buildKontakHref(ruang, query)}
                 name={name}
+                Icon={Icon}
+                onOpenChange={onOpenChange}
+              />
+            ) : real && name === 'Export' ? (
+              /* Ekspor CSV/PDF ada di halaman Laporan (S10, S16); butir ini membawa ke sana. */
+              <MenuLink
+                href={buildSectionHref(ruang, 'laporan', query)}
+                name="Ekspor data"
                 Icon={Icon}
                 onOpenChange={onOpenChange}
               />

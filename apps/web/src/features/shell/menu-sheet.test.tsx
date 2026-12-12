@@ -26,8 +26,12 @@ describe('MenuSheet: Kategori', () => {
       'href',
       '/bersama/kategori',
     );
-    // Butir lain yang belum ada tetap "Segera" (Export, Pengaturan); Kontak tidak dirender di Bersama (S11-MN1).
-    expect(screen.getAllByText('Segera')).toHaveLength(2);
+    // Hanya Pengaturan yang tetap "Segera"; Kontak tidak dirender di Bersama (S11-MN1).
+    expect(screen.getAllByText('Segera')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Ekspor data' })).toHaveAttribute(
+      'href',
+      '/bersama/laporan',
+    );
     expect(screen.queryByText('Kontak')).toBeNull();
     // Analisis diganti Laporan (S9 K8).
     expect(screen.getByRole('link', { name: 'Laporan' })).toHaveAttribute(
@@ -82,7 +86,7 @@ describe('MenuSheet: Kontak (S11)', () => {
     const link = screen.getByRole('link', { name: 'Kontak' });
     expect(link).toHaveAttribute('href', '/pribadi/kontak');
     expect(link).not.toHaveTextContent('Segera');
-    expect(screen.getAllByText('Segera')).toHaveLength(2);
+    expect(screen.getAllByText('Segera')).toHaveLength(1);
   });
 
   it('mode nyata Bersama: butir Kontak tidak dirender sama sekali', () => {

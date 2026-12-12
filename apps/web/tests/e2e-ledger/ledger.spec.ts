@@ -30,6 +30,10 @@ import {
 
 test.describe.configure({ mode: 'serial' });
 
+// Service worker PWA (S18) mengambil alih fetch halaman sesudah aktif; permintaan lewat SW tidak
+// terlihat oleh page.route, jadi pemutusan koneksi di C7 dan tes galat jaringan jadi balapan.
+test.use({ serviceWorkers: 'block' });
+
 const PRIBADI_WALLET = 'KANARI-DOMPET-N';
 const PRIBADI_KANARI = 'KANARI-N-PRIBADI';
 const BERSAMA_WALLET = 'Kas Bersama E2E';

@@ -302,6 +302,11 @@ export type LedgerErrorCode =
   | 'not_reimbursable'
   | 'reimbursement_exceeds'
   | 'reimbursement_exists'
+  // 0153: Kas Terpisah.
+  | 'not_kas'
+  | 'kas_to_kas'
+  | 'kas_mismatch'
+  | 'kas_in_use'
   | 'entry_moved'
   | 'kind_not_movable'
   | 'not_creator'

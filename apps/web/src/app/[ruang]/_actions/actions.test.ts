@@ -52,6 +52,8 @@ const m = vi.hoisted(() => ({
   loadRuangShell: vi.fn(),
   createReimbursement: vi.fn(),
   openReimbursables: vi.fn(),
+  setTalanganKas: vi.fn(),
+  kasOverview: vi.fn(),
   setBudget: vi.fn(),
   deleteBudget: vi.fn(),
   copyBudgets: vi.fn(),
@@ -100,6 +102,8 @@ vi.mock('@/server/ledger/reimburse', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/reimburse')>()),
   createReimbursement: m.createReimbursement,
   openReimbursables: m.openReimbursables,
+  setTalanganKas: m.setTalanganKas,
+  kasOverview: m.kasOverview,
 }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/rencana')>()),
@@ -252,6 +256,12 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     mutation: true,
   },
   openReimbursablesAction: { wrapper: 'openReimbursables', mutation: false },
+  setTalanganKasAction: {
+    input: { clientId: A, entryId: B, kasAccountId: C },
+    wrapper: 'setTalanganKas',
+    mutation: true,
+  },
+  kasOverviewAction: { wrapper: 'kasOverview', mutation: false },
   setBudgetAction: {
     input: { categoryId: A, month: '2026-11', amount: 2_000_000, wajib: false },
     wrapper: 'setBudget',
@@ -396,6 +406,8 @@ const WRAPPERS = [
   'loadRuangShell',
   'createReimbursement',
   'openReimbursables',
+  'setTalanganKas',
+  'kasOverview',
   'setBudget',
   'deleteBudget',
   'copyBudgets',

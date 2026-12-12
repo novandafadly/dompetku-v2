@@ -80,7 +80,7 @@ export function moveFailedText(code: LedgerErrorCode, tujuan: string): string {
     case 'not_creator':
       return 'Hanya pencatat yang bisa membatalkan, memulihkan, atau memindahkan transaksi ini.';
     case 'cross_space_kantor':
-      return 'Dompet Kantor tidak bisa ikut transfer antar ruang. Pilih dompet lain.';
+      return 'Kas Terpisah tidak bisa ikut transfer antar ruang. Pilih dompet lain.';
     case 'conflict':
       return 'Transaksi ini baru saja diubah. Periksa lalu pindahkan lagi.';
     case 'account_archived':

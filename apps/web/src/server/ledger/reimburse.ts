@@ -26,6 +26,8 @@ export const createReimbursementSchema = z.object({
     .max(10 ** 13),
   occurredOn: z.iso.date().optional(),
   description: z.string().trim().max(200).optional(),
+  /** Kas Terpisah sumber pelunasan (0153): kas berkurang, dompet tujuan bertambah, satu entri. */
+  fromKasAccountId: id.optional(),
 });
 
 const reimbursementResult = z.object({
@@ -45,6 +47,8 @@ export interface CreateReimbursementInput {
   amount: Rupiah;
   occurredOn?: IsoDate | undefined;
   description?: string | undefined;
+  /** Kas Terpisah sumber pelunasan (opsional). */
+  fromKasAccountId?: string | undefined;
 }
 
 /**
@@ -62,11 +66,22 @@ export async function createReimbursement(
     async (c) => {
       await assertInSpace(c, 'entries', [v.entryId], ctx.spaceId);
       await assertInSpace(c, 'accounts', [v.accountId], ctx.spaceId);
+      if (v.fromKasAccountId !== undefined) {
+        await assertInSpace(c, 'accounts', [v.fromKasAccountId], ctx.spaceId);
+      }
     },
     `select api.create_reimbursement(
        p_client_id => $1, p_entry_id => $2, p_account_id => $3, p_amount => $4::bigint,
-       p_occurred_on => $5::date, p_description => $6) as r`,
-    [v.clientId, v.entryId, v.accountId, v.amount, v.occurredOn ?? null, v.description ?? null],
+       p_occurred_on => $5::date, p_description => $6, p_from_kas_account_id => $7::uuid) as r`,
+    [
+      v.clientId,
+      v.entryId,
+      v.accountId,
+      v.amount,
+      v.occurredOn ?? null,
+      v.description ?? null,
+      v.fromKasAccountId ?? null,
+    ],
     reimbursementResult,
   );
   return { entryId: r.entry_id, remaining: r.remaining, replayed: r.replayed };
@@ -112,4 +127,71 @@ export async function openReimbursablesTx(
 
 export async function openReimbursables(ctx: LedgerCtx): Promise<ReimbursableVM[]> {
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, (c) => openReimbursablesTx(c, ctx));
+}
+
+export const setTalanganKasSchema = z.object({
+  clientId: id,
+  entryId: id,
+  /** NULL = lepas dari kas. */
+  kasAccountId: id.nullable(),
+});
+
+const setKasResult = z.object({
+  entry_id: z.uuid(),
+  version: z.number().int(),
+  replayed: z.boolean(),
+});
+
+/** Ikat talangan ke Kas Terpisah yang berutang (`api.set_talangan_kas`); NULL melepas. */
+export async function setTalanganKas(
+  ctx: LedgerCtx,
+  i: { clientId: string; entryId: string; kasAccountId: string | null },
+): Promise<{ entryId: string; version: number }> {
+  const v = setTalanganKasSchema.parse(i);
+  const r = await callApi(
+    ctx,
+    async (c) => {
+      await assertInSpace(c, 'entries', [v.entryId], ctx.spaceId);
+      if (v.kasAccountId !== null)
+        await assertInSpace(c, 'accounts', [v.kasAccountId], ctx.spaceId);
+    },
+    `select api.set_talangan_kas(p_client_id => $1, p_entry_id => $2, p_kas_account_id => $3::uuid) as r`,
+    [v.clientId, v.entryId, v.kasAccountId],
+    setKasResult,
+  );
+  return { entryId: r.entry_id, version: r.version };
+}
+
+export interface KasOverviewVM {
+  accountId: string;
+  name: string;
+  balance: number;
+  /** Σ sisa talangan yang diikat ke kas ini (SQL). */
+  owed: number;
+  openCount: number;
+}
+
+interface KasOverviewRow {
+  account_id: string;
+  name: string;
+  balance: number;
+  owed: number;
+  open_count: number;
+}
+
+/** Saldo dan piutang talangan per Kas Terpisah ruang ini (`api.kas_overview`). */
+export async function kasOverview(ctx: LedgerCtx): Promise<KasOverviewVM[]> {
+  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    const { rows } = await c.query<KasOverviewRow>(
+      `select account_id, name, balance, owed, open_count from api.kas_overview(p_space_id => $1)`,
+      [ctx.spaceId],
+    );
+    return rows.map((r) => ({
+      accountId: r.account_id,
+      name: r.name,
+      balance: r.balance,
+      owed: r.owed,
+      openCount: r.open_count,
+    }));
+  });
 }

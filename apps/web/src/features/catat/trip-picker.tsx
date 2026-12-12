@@ -17,7 +17,7 @@ export const TRIP_PICKER_COPY = {
   none: 'Tidak masuk trip',
   dateMatches: 'Sesuai tanggal',
   suggestedNote: 'Dipilih otomatis karena tanggalnya di rentang trip.',
-  autoDetachedNote: 'Trip dilepas: pengeluaran Kantor atau talangan tidak bisa masuk trip.',
+  autoDetachedNote: 'Trip dilepas: pengeluaran Kas Terpisah atau talangan tidak bisa masuk trip.',
   splitLockedNote:
     'Trip tidak bisa diubah sesudah tagihan dibagi. Batalkan tagihan di Patungan bila salah.',
   archivedSuffix: (name: string) => `${name} · Diarsipkan`,

@@ -237,7 +237,7 @@ function AddSession({
         selectRef.current?.focus();
         break;
       case 'debt_account_kantor':
-        setErrors({ account: 'Dompet Kantor tidak bisa dipakai untuk utang. Pilih dompet lain.' });
+        setErrors({ account: 'Kas Terpisah tidak bisa dipakai untuk utang. Pilih dompet lain.' });
         accountRef.current?.focus();
         break;
       case 'account_archived':

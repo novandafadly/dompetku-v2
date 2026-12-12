@@ -82,7 +82,7 @@ export const TRIP_COPY = {
     `Masukkan ke ${tripName} · ${RUANG_NAME[ruang]}`,
   importSheetHeading: (tripName: string) => `Masukkan ke ${tripName}`,
   importSheetNote:
-    'Pengeluaran Kantor dan talangan tidak ikut. Kamu bisa mengeluarkan satu per satu sesudahnya.',
+    'Pengeluaran Kas Terpisah dan talangan tidak ikut. Kamu bisa mengeluarkan satu per satu sesudahnya.',
   importing: 'Memasukkan…',
   cancel: 'Batal',
   importedToast: (n: number, tripName: string) =>

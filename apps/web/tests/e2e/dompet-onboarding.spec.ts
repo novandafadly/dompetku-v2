@@ -45,7 +45,7 @@ test.describe('Dompet', () => {
     for (const [name, pockets] of [
       ['Operasional', ['operasional']],
       ['Tabungan', ['tabungan']],
-      ['Kantor', ['kantor']],
+      ['Kas Terpisah', ['kantor']],
     ] as const) {
       const group = main.getByRole('region', { name, exact: true });
       await expect(group).toContainText(formatRupiah(subtotal('pribadi', [...pockets])));
@@ -58,7 +58,7 @@ test.describe('Dompet', () => {
         formatRupiah(bal.get(a.id) ?? 0),
       );
     }
-    const kantor = main.getByRole('region', { name: 'Kantor', exact: true });
+    const kantor = main.getByRole('region', { name: 'Kas Terpisah', exact: true });
     await expect(kantor.getByText('Tidak masuk hitungan pribadi')).toBeVisible();
 
     const net = subtotal('pribadi', ['operasional', 'tabungan']);
@@ -75,7 +75,7 @@ test.describe('Dompet', () => {
   test('Bersama: tanpa Kantor, kekayaan bersih Bersama', async ({ page }) => {
     await page.goto(`/bersama/dompet?${q}`);
     const main = page.getByRole('main');
-    await expect(main.getByRole('region', { name: 'Kantor', exact: true })).toHaveCount(0);
+    await expect(main.getByRole('region', { name: 'Kas Terpisah', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('net-worth')).toContainText(
       formatRupiah(subtotal('bersama', ['operasional', 'tabungan'])),
     );
@@ -175,7 +175,7 @@ test.describe('Tambah dompet', () => {
     await page.goto(`/pribadi/dompet?${q}`);
     await page.getByRole('main').getByRole('button', { name: 'Tambah dompet' }).click();
     const sheet = page.getByRole('dialog');
-    await expect(sheet.getByRole('radio', { name: 'Kantor' })).toBeVisible();
+    await expect(sheet.getByRole('radio', { name: 'Kas Terpisah' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Simpan dompet' }).click();
     await expect(sheet.getByText('Nama dompet wajib diisi.')).toBeVisible();
     // Fokus pindah ke kolom yang salah.
@@ -190,7 +190,9 @@ test.describe('Tambah dompet', () => {
     await page.goto(`/bersama/dompet?${q}`);
     await page.getByRole('main').getByRole('button', { name: 'Tambah dompet' }).click();
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Tabungan' })).toBeVisible();
-    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Kantor' })).toHaveCount(0);
+    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Kas Terpisah' })).toHaveCount(
+      0,
+    );
   });
 
   test('dari checklist Beranda; Undang Farida menuju /undang', async ({ page }) => {

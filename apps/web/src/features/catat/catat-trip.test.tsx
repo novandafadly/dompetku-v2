@@ -271,7 +271,9 @@ describe('EditSheet & MoveSheet + Trip (S15-TR15, TR18)', () => {
     expect(screen.getByRole('button', { name: 'Trip Bali Des, ganti' })).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Dari dompet'), 'a-kantor');
     expect(
-      screen.getByText('Trip dilepas: pengeluaran Kantor atau talangan tidak bisa masuk trip.'),
+      screen.getByText(
+        'Trip dilepas: pengeluaran Kas Terpisah atau talangan tidak bisa masuk trip.',
+      ),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
     await waitFor(() => {

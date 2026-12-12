@@ -14,7 +14,7 @@ export const RUANG_NAME: Record<Ruang, string> = { pribadi: 'Pribadi', bersama: 
 export const POCKET_LABEL = {
   operasional: 'Operasional',
   tabungan: 'Tabungan',
-  kantor: 'Kantor',
+  kantor: 'Kas Terpisah',
   trading: 'Trading',
   // S14: aset non-kas (emas, properti, saham, ...); jenisnya di `ASSET_KIND_LABEL`.
   aset: 'Aset',

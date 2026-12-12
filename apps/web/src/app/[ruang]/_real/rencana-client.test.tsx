@@ -730,7 +730,7 @@ describe('RencanaHost: Tagihan', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Kategori' }), 'k-listrik');
     await user.click(screen.getByRole('button', { name: 'Simpan tagihan' }));
     expect(
-      await screen.findByText('Dompet Kantor tidak bisa dipakai untuk tagihan. Pilih dompet lain.'),
+      await screen.findByText('Kas Terpisah tidak bisa dipakai untuk tagihan. Pilih dompet lain.'),
     ).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Dompet bayar bawaan' })).toHaveFocus();
   });
