@@ -26,8 +26,8 @@ describe('MenuSheet: Kategori', () => {
       'href',
       '/bersama/kategori',
     );
-    // Hanya Pengaturan yang tetap "Segera"; Kontak tidak dirender di Bersama (S11-MN1).
-    expect(screen.getAllByText('Segera')).toHaveLength(1);
+    // Tidak ada butir "Segera" lagi di mode nyata; Kontak tidak dirender di Bersama (S11-MN1).
+    expect(screen.queryAllByText('Segera')).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Ekspor data' })).toHaveAttribute(
       'href',
       '/bersama/laporan',
@@ -86,7 +86,7 @@ describe('MenuSheet: Kontak (S11)', () => {
     const link = screen.getByRole('link', { name: 'Kontak' });
     expect(link).toHaveAttribute('href', '/pribadi/kontak');
     expect(link).not.toHaveTextContent('Segera');
-    expect(screen.getAllByText('Segera')).toHaveLength(1);
+    expect(screen.queryAllByText('Segera')).toHaveLength(0);
   });
 
   it('mode nyata Bersama: butir Kontak tidak dirender sama sekali', () => {
@@ -141,6 +141,13 @@ describe('MenuSheet: Keluar', () => {
 });
 
 describe('MenuSheet: WhatsApp', () => {
+  it('mode nyata: tautan ke /{ruang}/pengaturan, bukan "Segera"', () => {
+    render(<MenuSheet open onOpenChange={vi.fn()} real />);
+    const link = screen.getByRole('link', { name: /Pengaturan/ });
+    expect(link).toHaveAttribute('href', '/bersama/pengaturan');
+    expect(link).not.toHaveTextContent('Segera');
+  });
+
   it('mode nyata: tautan ke /{ruang}/whatsapp, bukan "Segera"', () => {
     render(<MenuSheet open onOpenChange={vi.fn()} real />);
     const link = screen.getByRole('link', { name: 'WhatsApp' });

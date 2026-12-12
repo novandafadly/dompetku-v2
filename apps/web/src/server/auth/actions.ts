@@ -216,6 +216,32 @@ export async function resetPasswordAction(_: FormState, form: FormData): Promise
   };
 }
 
+/** Pengaturan: ganti kata sandi saat sudah masuk. Sesi lain dicabut; sesi ini tetap. */
+export async function changePasswordAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser('full');
+  const current = text(form, 'current');
+  const next = text(form, 'password');
+  if (current === '')
+    return { kind: 'error', field: 'current', message: 'Isi kata sandi saat ini.' };
+  if (next.length < 12) return { kind: 'error', field: 'password', message: WEAK.too_short };
+  if (next === current)
+    return {
+      kind: 'error',
+      field: 'password',
+      message: 'Kata sandi baru harus berbeda dari yang sekarang.',
+    };
+  const r = await authService().changePassword(await requestHeaders(), current, next);
+  if (r.kind === 'throttled') return throttled(r.seconds);
+  if (r.kind === 'wrong_password')
+    return { kind: 'error', field: 'current', message: 'Kata sandi saat ini salah.' };
+  if (r.kind === 'weak') return { kind: 'error', field: 'password', message: WEAK[r.reason] };
+  if (r.kind === 'denied') redirect('/masuk');
+  return {
+    kind: 'done',
+    message: 'Kata sandi diganti. Perangkat lain keluar dan nomor WhatsApp perlu dihubungkan lagi.',
+  };
+}
+
 // ===== Amankan =====
 
 export type TotpSetupState =
