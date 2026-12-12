@@ -66,6 +66,8 @@ Risiko sisa yang diterima: CVE yang belum punya entri OSV, dan kode yang tidak b
 ## Image OpenWA (Catat via WhatsApp)
 
 > **2026-11-22:** image dinaikkan `0.27.1` → `0.29.1@sha256:5d4e2d71…` (kebijakan umur ≥ 7 hari terpenuhi; `0.30.0` ada, rilis lebih baru belum). `.trivyignore-openwa.yaml` dikosongkan: seluruh entri (CVE Chromium dan apt) milik `0.27.1` dan kedaluwarsa 2026-11-21. Bila pemindaian `0.29.1` masih menemukan CVE HIGH, tambah entri bertanggal ≤ 30 hari atau naik versi. Compose tidak dipasang otomatis oleh deployer: pemilik menerapkan versi baru di VM (`docs/ops/runbook-wa.md`), uji pairing WA sesudahnya. Teks di bawah menggambarkan `0.27.1`.
+>
+> **2026-12-12:** 437 CVE Chromium pada `0.29.1` dikecualikan sampai 2026-12-26 (`ENGINE_TYPE: baileys`, Chromium tidak diluncurkan; 2 di antaranya CRITICAL). CVE HIGH/CRITICAL paket lain (41, termasuk CRITICAL di `cross-spawn`) tidak dikecualikan, jadi pemindaian masih gagal. `0.35.0` menurunkan temuan paket lain menjadi 28 CVE tanpa CRITICAL.
 
 `openwa` di `infra/db-vm/compose.yml` memakai image pihak ketiga `ghcr.io/rmyndharis/openwa:0.27.1@sha256:1a2d0c39…af9068` (indeks multi-arch, varian `linux/arm64` dipakai VM). Image ini tidak dibangun repo ini, jadi tidak tercakup Trivy job `image`/release (hanya `dompetku-web`) maupun osv-scanner (hanya `pnpm-lock.yaml`). Spec §6 dipenuhi dengan pemindaian image tersendiri:
 

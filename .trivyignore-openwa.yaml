@@ -2,5 +2,1756 @@
 # (image web): CVE image pihak ketiga tidak bisa kita tambal sendiri; perbaikannya = naik versi.
 # Setiap entri wajib: id, purls, expired_at <= 30 hari, statement (alasan + persetujuan pemilik).
 # Sesudah expired_at entri gugur dan CVE kembali menggagalkan pemindaian. docs/ops/ci-keamanan.md.
-# Kosong sejak 2026-11-22: image dinaikkan ke 0.29.1 (CVE Chromium/apt milik 0.27.1 gugur bersama versinya).
-vulnerabilities: []
+# 2026-12-12: hanya CVE Chromium milik 0.29.1; CVE paket lain sengaja TIDAK dikecualikan.
+vulnerabilities:
+  - id: CVE-2026-76024
+    purls: &chromium
+      - pkg:deb/debian/chromium
+      - pkg:deb/debian/chromium-common
+      - pkg:deb/debian/chromium-sandbox
+    expired_at: 2026-12-26
+    statement: &alasan 'Chromium Debian 156.0.8078.79 di image OpenWA 0.29.1 arm64; hanya dipakai engine whatsapp-web.js. Compose mematok ENGINE_TYPE=baileys (dijaga langkah workflow), jadi Chromium tidak diluncurkan. Kontainer uid 997, read_only, cap_drop ALL, no-new-privileges, tanpa port host, egress disaring. Berlaku 14 hari; diminta pemilik 2026-12-12, disetujui dengan merge PR.'
+  - id: CVE-2026-76025
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76026
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76027
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76028
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76029
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76030
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-76031
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-113336
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-113338
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-113339
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118304
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118305
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118306
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118307
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118308
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118309
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118310
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118311
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118313
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118314
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118315
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118316
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118317
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118318
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118319
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118320
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118321
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118322
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118327
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118328
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118329
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118330
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118331
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118332
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118333
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118334
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118335
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118336
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118337
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118339
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118340
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118341
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118342
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118343
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118344
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118345
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118346
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118347
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118348
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118349
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118350
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118351
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118352
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118353
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118354
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118355
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118356
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118357
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118358
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-118359
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119260
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119261
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119262
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119263
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119264
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119265
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119266
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119267
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119268
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119269
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119270
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-119271
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121032
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121034
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121035
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121036
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121037
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121038
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121044
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121047
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121051
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121052
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121057
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121060
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121061
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121068
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121071
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121074
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121076
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121078
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121079
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121080
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121082
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121083
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121084
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121086
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121087
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121089
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121090
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121094
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121095
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121097
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121098
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121100
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121104
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121107
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121112
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121113
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121114
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121117
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121118
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121119
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121123
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121124
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121126
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121127
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121129
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121131
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121133
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121137
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121140
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121143
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121148
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121156
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121160
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121166
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121173
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121174
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121178
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121179
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121180
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121181
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121182
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121185
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121188
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121197
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121201
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121203
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121207
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121208
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121210
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121211
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121213
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121214
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121221
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121224
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121226
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121227
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121228
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121229
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121233
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121241
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121246
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121247
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121249
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-121250
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125343
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125344
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125345
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125347
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125348
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-125350
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126840
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126841
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126842
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126843
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126844
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126845
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126846
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126847
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126848
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126849
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126850
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126851
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126852
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126853
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126854
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126855
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126856
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126857
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126858
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126859
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126860
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126861
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126862
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126863
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126864
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126865
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126866
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126867
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126868
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126869
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126870
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126871
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126872
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126873
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126874
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126875
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126876
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126877
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126878
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126879
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126880
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126881
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126882
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126883
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126884
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126885
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126886
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126887
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126888
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126889
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126890
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126891
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126892
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126893
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126894
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126895
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126896
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126897
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126898
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126899
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126900
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126901
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126902
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126903
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126904
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126905
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126906
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126907
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126908
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126909
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126910
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126911
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126912
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126913
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126914
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126915
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126916
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126917
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126918
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126919
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126920
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126921
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-126922
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130907
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130909
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130910
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130914
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130915
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130926
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130932
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130934
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130940
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130941
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130943
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130944
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130945
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130946
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130951
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130952
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130954
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130957
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130961
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130963
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130968
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130970
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130975
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130977
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130979
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130980
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130982
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130984
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130994
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130996
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-130999
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131002
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131004
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131007
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131008
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131013
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131021
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131022
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131023
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131025
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131031
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131033
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131039
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131042
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131044
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131045
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131050
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131054
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131057
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131059
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131060
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131063
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131065
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131068
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131076
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131079
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131081
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131082
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131083
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131084
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131089
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131090
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131092
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131093
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131100
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131101
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131103
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-131104
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-134401
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141683
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141685
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141687
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141690
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141692
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141693
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141694
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141695
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141697
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141699
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141701
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141704
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141706
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141707
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141710
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141711
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141713
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141714
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141716
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141718
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141719
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141720
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141721
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141722
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141725
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141726
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141727
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141728
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141732
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141733
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141737
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141738
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141746
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141750
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141751
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141752
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141756
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141760
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141761
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141762
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141764
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141766
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141771
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141775
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141779
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141780
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141781
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141782
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141783
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141786
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141791
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141793
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141794
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141795
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141801
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141802
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141805
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141807
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141810
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141813
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141817
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141818
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141819
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141820
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141823
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141826
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141830
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141831
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141834
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141835
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141838
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141839
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141840
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141842
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141843
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141847
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141848
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141849
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141850
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141851
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141856
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141857
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141858
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141859
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141861
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141866
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141868
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141870
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141871
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141872
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141874
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141875
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141877
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141880
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141883
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141884
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141888
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141889
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141892
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141895
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141896
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141897
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141898
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141899
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141900
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141901
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-141903
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147890
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147903
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147911
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147930
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147931
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147966
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147984
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147989
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-147996
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148024
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148026
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148052
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148062
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148066
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
+  - id: CVE-2026-148088
+    purls: *chromium
+    expired_at: 2026-12-26
+    statement: *alasan
