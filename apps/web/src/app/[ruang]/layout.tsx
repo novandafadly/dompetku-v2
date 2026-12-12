@@ -41,7 +41,7 @@ export default async function RuangLayout({
       split={split}
       trips={trips}
       today={todayWIB()}
-      settings={settings}
+      solo={settings.spaceMode === 'sendiri'}
     >
       {children}
     </RuangShellReal>

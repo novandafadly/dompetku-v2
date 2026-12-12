@@ -6,7 +6,6 @@ import { CheckIcon } from '@/components/ui/icons/check';
 import { focusRing } from '@/components/ui/styles';
 import { buildSectionHref, RUANG_LABEL, sectionFromPathname, tabFromPathname } from './hrefs';
 import { useNav } from './nav-provider';
-import { useShellSettings } from '@/lib/settings-provider';
 
 const RUANGS = ['pribadi', 'bersama'] as const;
 
@@ -18,7 +17,6 @@ const ACTIVE = {
 /** Dua tautan dalam pil; ruang aktif = isi warna ruang + ✓ + aria-current, tidak hanya warna. */
 export function SpaceSwitcher({ wide = false }: { wide?: boolean }) {
   const { ruang, href, query } = useNav();
-  const { spaceMode } = useShellSettings();
   const pathname = usePathname();
   const tab = tabFromPathname(pathname);
   const section = sectionFromPathname(pathname);
@@ -30,12 +28,13 @@ export function SpaceSwitcher({ wide = false }: { wide?: boolean }) {
       aria-label="Ruang"
       className={`flex shrink-0 gap-0.5 rounded-full border border-border bg-surface p-0.5 ${wide ? 'w-full' : ''}`}
     >
-      {RUANGS.filter((r) => spaceMode === 'berdua' || r === ruang || r === 'pribadi').map((r) => {
+      {RUANGS.map((r) => {
         const current = r === ruang;
         return (
           <Link
             key={r}
             href={target(r)}
+            data-space={r}
             aria-current={current ? 'page' : undefined}
             className={`flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-label ${wide ? 'flex-1' : ''} ${focusRing} ${
               current ? ACTIVE[r] : 'font-semibold text-text-soft hover-pointer:bg-hover'

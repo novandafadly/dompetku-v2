@@ -105,11 +105,7 @@ export type Section = 'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'pengatur
 /** Layar di luar tab (`/{ruang}/sampah`, `/{ruang}/kategori`); `null` untuk tab dan rute lain. */
 export function sectionFromPathname(pathname: string): Section | null {
   const seg = pathname.split('/')[2];
-  return seg === 'sampah' ||
-    seg === 'kategori' ||
-    seg === 'laporan' ||
-    seg === 'whatsapp' ||
-    seg === 'pengaturan'
+  return seg === 'sampah' || seg === 'kategori' || seg === 'laporan' || seg === 'whatsapp'
     ? seg
     : null;
 }

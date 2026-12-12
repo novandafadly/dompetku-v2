@@ -95,6 +95,19 @@ export function MenuSheet({
   const items = MENU_ITEMS.filter(
     ({ name }) => !(real && name === 'Kontak' && ruang !== 'pribadi'),
   );
+  // Butir yang sudah nyata: [alamat, label bila beda dari nama]. Prototipe: semua "Segera".
+  const laporan = buildSectionHref(ruang, 'laporan', query);
+  const links: Record<string, [Route, string?] | undefined> = real
+    ? {
+        Trip: [buildTripListHref(ruang, query)],
+        Kategori: [kategoriHref(ruang)],
+        Kontak: [buildKontakHref(ruang, query)],
+        Export: [laporan, 'Ekspor data'],
+        Pengaturan: [buildSectionHref(ruang, 'pengaturan', query)],
+        Analisis: [laporan, 'Laporan'],
+      }
+    : {};
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Menu">
       <ul className="flex flex-col">
@@ -120,46 +133,10 @@ export function MenuSheet({
         ) : null}
         {items.map(({ name, Icon }) => (
           <li key={name} className={rowDivider}>
-            {real && name === 'Trip' ? (
+            {links[name] ? (
               <MenuLink
-                href={buildTripListHref(ruang, query)}
-                name={name}
-                Icon={Icon}
-                onOpenChange={onOpenChange}
-              />
-            ) : real && name === 'Kategori' ? (
-              <MenuLink
-                href={kategoriHref(ruang)}
-                name={name}
-                Icon={Icon}
-                onOpenChange={onOpenChange}
-              />
-            ) : real && name === 'Kontak' ? (
-              <MenuLink
-                href={buildKontakHref(ruang, query)}
-                name={name}
-                Icon={Icon}
-                onOpenChange={onOpenChange}
-              />
-            ) : real && name === 'Export' ? (
-              /* Ekspor CSV/PDF ada di halaman Laporan (S10, S16); butir ini membawa ke sana. */
-              <MenuLink
-                href={buildSectionHref(ruang, 'laporan', query)}
-                name="Ekspor data"
-                Icon={Icon}
-                onOpenChange={onOpenChange}
-              />
-            ) : real && name === 'Pengaturan' ? (
-              <MenuLink
-                href={buildSectionHref(ruang, 'pengaturan', query)}
-                name={name}
-                Icon={Icon}
-                onOpenChange={onOpenChange}
-              />
-            ) : real && name === 'Analisis' ? (
-              <MenuLink
-                href={buildSectionHref(ruang, 'laporan', query)}
-                name="Laporan"
+                href={links[name][0]}
+                name={links[name][1] ?? name}
                 Icon={Icon}
                 onOpenChange={onOpenChange}
               />

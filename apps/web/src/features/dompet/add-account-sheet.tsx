@@ -1,6 +1,5 @@
 'use client';
 
-import { useShellSettings } from '@/lib/settings-provider';
 import type { DemoState, DemoStore } from '@dompetku/demo-data';
 import type { IsoDate, Rupiah } from '@dompetku/domain';
 import { useId, useRef, useState, type RefObject } from 'react';
@@ -57,6 +56,7 @@ const GALAT_TEXT: Record<Galat, string> = {
 function Form({
   ruang,
   allowTrading,
+  allowKas,
   existingNames,
   onSubmit,
   nameRef,
@@ -64,6 +64,7 @@ function Form({
 }: {
   ruang: Ruang;
   allowTrading: boolean;
+  allowKas: boolean;
   /** Nama dompet yang sudah ada di ruang ini (dua dompet bernama sama ditolak). */
   existingNames: readonly string[];
   onSubmit: (input: AccountSubmit) => Promise<AccountSubmitResult>;
@@ -87,14 +88,13 @@ function Form({
   const openingHint = useId();
   const tradingHint = useId();
   const pocketRef = useRef<HTMLDivElement>(null);
-  const { kasAktif } = useShellSettings();
   const pockets: UserPocket[] =
     ruang === 'pribadi'
       ? [
           'operasional',
           'tabungan',
           ...(allowTrading ? (['trading'] as const) : []),
-          ...(kasAktif ? (['kantor'] as const) : []),
+          ...(allowKas ? (['kantor'] as const) : []),
         ]
       : ['operasional', 'tabungan'];
 
@@ -254,6 +254,7 @@ export function AddAccountSheet({
   onOpenChange,
   ruang,
   allowTrading = false,
+  allowKas = true,
   existingNames,
   onSubmit,
 }: {
@@ -262,6 +263,8 @@ export function AddAccountSheet({
   ruang: Ruang;
   /** Mode nyata di Pribadi: opsi Jenis `Trading` (S12-TR1); prototipe tidak punya. */
   allowTrading?: boolean;
+  /** Kas Terpisah dinyalakan di Pengaturan (0154); bawaan menyala (prototipe). */
+  allowKas?: boolean;
   existingNames: readonly string[];
   onSubmit: (input: AccountSubmit) => Promise<AccountSubmitResult>;
 }) {
@@ -318,6 +321,7 @@ export function AddAccountSheet({
       <Form
         ruang={ruang}
         allowTrading={allowTrading}
+        allowKas={allowKas}
         existingNames={existingNames}
         onSubmit={guarded}
         nameRef={nameRef}

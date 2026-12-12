@@ -61,10 +61,12 @@ function dropAddParam() {
 export function AddWalletHost({
   ruang,
   existingNames,
+  allowKas = true,
   children,
 }: {
   ruang: Ruang;
   existingNames: string[];
+  allowKas?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -94,6 +96,7 @@ export function AddWalletHost({
             }}
             ruang={ruang}
             allowTrading={ruang === 'pribadi'}
+            allowKas={allowKas}
             existingNames={existingNames}
             onSubmit={(input) =>
               createAccount(ruang, input, () => {
