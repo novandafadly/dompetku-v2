@@ -1,12 +1,16 @@
 'use client';
 
 import { lazy, Suspense, type ComponentProps } from 'react';
-import type { PengaturanBack } from './pengaturan-client';
+import type {
+  PengaturanBack,
+  RuangSettingsForm as RuangSettingsFormType,
+} from './pengaturan-client';
 
 /** Pulau klien Pengaturan, dimuat malas: tidak ikut JS muat awal rute lain (ADR 0002). */
 
 const load = () => import('./pengaturan-client');
 const Back = lazy(() => load().then((m) => ({ default: m.PengaturanBack })));
+const Ruang = lazy(() => load().then((m) => ({ default: m.RuangSettingsForm })));
 const Password = lazy(() => load().then((m) => ({ default: m.PasswordForm })));
 
 export function PengaturanBackIsland(props: ComponentProps<typeof PengaturanBack>) {
@@ -21,6 +25,14 @@ export function PengaturanPasswordIsland() {
   return (
     <Suspense fallback={null}>
       <Password />
+    </Suspense>
+  );
+}
+
+export function PengaturanRuangIsland(props: ComponentProps<typeof RuangSettingsFormType>) {
+  return (
+    <Suspense fallback={null}>
+      <Ruang {...props} />
     </Suspense>
   );
 }

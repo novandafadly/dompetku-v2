@@ -2,6 +2,7 @@ import { todayWIB } from '@dompetku/domain';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { isRuang } from '@/features/shell/hrefs';
+import { getUserSettings } from '@/server/ledger/settings';
 import { isPrototype } from '@/server/env';
 import { ruangContext, ruangShell } from './_real/context';
 import { RuangShellReal } from './_real/ruang-shell-real';
@@ -31,6 +32,7 @@ export default async function RuangLayout({
   // lewat action saat pindah ruang di sheet.
   const ctx = await ruangContext(params);
   const { accounts, categories, split, trips } = await ruangShell(ctx);
+  const settings = await getUserSettings(ctx);
   return (
     <RuangShellReal
       ruang={ctx.ruang}
@@ -39,6 +41,7 @@ export default async function RuangLayout({
       split={split}
       trips={trips}
       today={todayWIB()}
+      settings={settings}
     >
       {children}
     </RuangShellReal>

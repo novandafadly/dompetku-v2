@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { isPrototype } from '@/server/env';
+import { getUserSettings } from '@/server/ledger/settings';
 import { ruangContext } from '../_real/context';
 import { PengaturanReal } from '../_real/pengaturan';
 
@@ -11,5 +12,6 @@ import { PengaturanReal } from '../_real/pengaturan';
 export default async function Page({ params }: { params: Promise<{ ruang: string }> }) {
   if (isPrototype()) notFound();
   const ctx = await ruangContext(params);
-  return <PengaturanReal ruang={ctx.ruang} />;
+  const settings = await getUserSettings(ctx);
+  return <PengaturanReal ruang={ctx.ruang} settings={settings} />;
 }

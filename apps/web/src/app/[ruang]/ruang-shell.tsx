@@ -5,6 +5,7 @@ import { lazy, useMemo, type ReactNode } from 'react';
 import type { CatatOptions } from '@/features/catat/source';
 import type { Ruang } from '@/features/ledger/types';
 import { AppShell } from '@/features/shell/app-shell';
+import { SettingsProvider, type ShellSettings } from '@/lib/settings-provider';
 import { CatatSlot } from './catat-slot';
 
 /**
@@ -40,17 +41,20 @@ const NO_EXTRA = {};
 export function RuangShell({
   ruang,
   real,
+  settings,
   children,
 }: {
   ruang: Ruang;
   real?: RealCatat | undefined;
+  /** Pengaturan pengguna (0154); kosong = bawaan prototipe. */
+  settings?: ShellSettings | undefined;
   children: ReactNode;
 }) {
   const extra = useMemo(
     () => (real === undefined ? undefined : { home: ruang, ...real }),
     [ruang, real],
   );
-  return (
+  const shell = (
     <AppShell
       ruang={ruang}
       preloadCatat={extra === undefined ? preloadDemo : preloadReal}
@@ -65,5 +69,10 @@ export function RuangShell({
     >
       {children}
     </AppShell>
+  );
+  return settings === undefined ? (
+    shell
+  ) : (
+    <SettingsProvider value={settings}>{shell}</SettingsProvider>
   );
 }

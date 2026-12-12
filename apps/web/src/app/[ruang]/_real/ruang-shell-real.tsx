@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { AccountVM, CategoryVM, Ruang } from '@/features/ledger/types';
 import type { SplitContextVM } from '@/features/ledger/patungan-types';
 import type { TripChoiceVM } from '@/features/ledger/trip-types';
+import type { ShellSettings } from '@/lib/settings-provider';
 import { RuangShell } from '../ruang-shell';
 // Action entri didaftarkan untuk setiap page `[ruang]`: toast "Urungkan" hidup lebih lama daripada
 // page yang membuatnya (Batalkan di Detail → toast di daftar Transaksi → `restoreEntryAction`).
@@ -26,6 +27,7 @@ export function RuangShellReal({
   split,
   trips,
   today,
+  settings,
   children,
 }: {
   ruang: Ruang;
@@ -36,11 +38,13 @@ export function RuangShellReal({
   /** Trip aktif ruang ini untuk pemilih Catat (S15); tidak ada bila tidak ada yang bisa dipilih. */
   trips?: TripChoiceVM[] | undefined;
   today: IsoDate;
+  settings: ShellSettings;
   children: ReactNode;
 }) {
   return (
     <RuangShell
       ruang={ruang}
+      settings={settings}
       real={{
         options: {
           accounts,

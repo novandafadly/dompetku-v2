@@ -33,6 +33,8 @@ const RULES = new Set<LedgerErrorCode>([
   'kas_to_kas',
   'kas_mismatch',
   'kas_in_use',
+  // 0154: Pengaturan.
+  'partner_exists',
   'entry_moved',
   'kind_not_movable',
   'not_creator',

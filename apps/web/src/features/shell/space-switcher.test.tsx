@@ -8,6 +8,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('?seed=full'),
 }));
 
+import { SettingsProvider } from '@/lib/settings-provider';
 import { NavProvider } from './nav-provider';
 import { SpaceSwitcher } from './space-switcher';
 
@@ -38,5 +39,17 @@ describe('SpaceSwitcher', () => {
   it('dari Kategori tetap di Kategori ruang lain', () => {
     pathname = '/bersama/kategori';
     expect(hrefOf('Pribadi')).toBe('/pribadi/kategori?seed=full');
+  });
+
+  it('mode Sendiri menyembunyikan Bersama', () => {
+    render(
+      <SettingsProvider value={{ spaceMode: 'sendiri', kasAktif: true }}>
+        <NavProvider today="2026-10-31" prototype>
+          <SpaceSwitcher />
+        </NavProvider>
+      </SettingsProvider>,
+    );
+    expect(screen.queryByRole('link', { name: 'Bersama' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Pribadi' })).toBeTruthy();
   });
 });

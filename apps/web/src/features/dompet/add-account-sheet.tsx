@@ -1,5 +1,6 @@
 'use client';
 
+import { useShellSettings } from '@/lib/settings-provider';
 import type { DemoState, DemoStore } from '@dompetku/demo-data';
 import type { IsoDate, Rupiah } from '@dompetku/domain';
 import { useId, useRef, useState, type RefObject } from 'react';
@@ -86,9 +87,15 @@ function Form({
   const openingHint = useId();
   const tradingHint = useId();
   const pocketRef = useRef<HTMLDivElement>(null);
+  const { kasAktif } = useShellSettings();
   const pockets: UserPocket[] =
     ruang === 'pribadi'
-      ? ['operasional', 'tabungan', ...(allowTrading ? (['trading'] as const) : []), 'kantor']
+      ? [
+          'operasional',
+          'tabungan',
+          ...(allowTrading ? (['trading'] as const) : []),
+          ...(kasAktif ? (['kantor'] as const) : []),
+        ]
       : ['operasional', 'tabungan'];
 
   async function submit() {
