@@ -136,7 +136,7 @@ test('anggaran wajib 85%: Anggaran hampir habis dan rincian Aman dipakai memuat 
   ).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Sisa anggaran wajib' })).toBeVisible();
   // Status memakai ikon + teks (bukan warna saja).
-  await expect(amanCard(page).getByTestId('aman-status').locator('svg')).toHaveCount(1);
+  await expect(amanCard(page).getByTestId('aman-status').locator('.meong-glyph')).toHaveCount(1);
 });
 
 test('judul memakai akhir periode gajian dari SQL, bukan akhir bulan', async ({ page }) => {
@@ -186,7 +186,7 @@ test('tagihan lewat jatuh tempo: Hati-hati dengan sebab, tampil di Tagihan 7 har
   const status = amanCard(page).getByTestId('aman-status');
   await expect(status).toContainText('Hati-hati');
   await expect(status).toContainText(/Ada \d+ tagihan lewat jatuh tempo\./);
-  await expect(status.locator('svg')).toHaveCount(1);
+  await expect(status.locator('.meong-glyph')).toHaveCount(1);
   // Baris per hari tetap di luar kotak status.
   await expect(amanCard(page).getByText(/per hari untuk \d+ hari/)).toBeVisible();
   const card = billsCard(page);

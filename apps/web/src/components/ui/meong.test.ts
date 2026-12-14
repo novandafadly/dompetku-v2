@@ -80,7 +80,21 @@ describe('ubin Meong', () => {
     expect(iconTileKey('TidakAda', undefined)).toBe('label');
   });
 
+  it('setiap ikon garis punya berkas reguler, bold, dan fill', async () => {
+    const fs = await import('node:fs');
+    const keys: (string | undefined)[] = fs
+      .readdirSync(path.join(__dirname, 'icons'))
+      .map((f) => fs.readFileSync(path.join(__dirname, 'icons', f), 'utf8'))
+      .map((src) => /makeIcon\('([a-z-]+)'\)/.exec(src)?.[1]);
+    expect(keys.length).toBeGreaterThan(60);
+    for (const key of keys.filter((k): k is string => k !== undefined)) {
+      for (const sfx of ['', '-bold', '-fill'])
+        expect(existsSync(path.join(DIR, 'glyph', `${key}${sfx}.svg`)), `${key}${sfx}`).toBe(true);
+    }
+  });
+
   it('semua berkas bernama huruf kecil dan berisi SVG', () => {
-    for (const f of readdirSync(DIR)) expect(f).toMatch(/^[a-z-]+\.svg$/);
+    for (const f of readdirSync(DIR).filter((f) => f !== 'glyph'))
+      expect(f).toMatch(/^[a-z-]+\.svg$/);
   });
 });

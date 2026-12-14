@@ -335,3 +335,12 @@
 :root:has([data-solo]) [data-space='bersama']:not([aria-current]) {
   display: none;
 }
+
+/* Ikon garis kucing: mask dari public/meong/glyph, warna = currentColor. */
+@utility meong-glyph {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--g) center / contain no-repeat;
+  mask: var(--g) center / contain no-repeat;
+}

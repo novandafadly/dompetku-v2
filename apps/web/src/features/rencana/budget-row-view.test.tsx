@@ -35,8 +35,8 @@ describe('BudgetItemView', () => {
     const { container } = render(<BudgetItemView row={row({})} />);
     expect(text(container)).toContain('25% terpakai');
     expect(text(container)).toContain('Rp 250.000 dari Rp 1.000.000 · sisa Rp 750.000');
-    expect(container.querySelector('svg[width="16"]')).toBeTruthy(); // hanya caret
-    expect(container.querySelectorAll('svg')).toHaveLength(1);
+    expect(container.querySelector('.meong-glyph[style*="width: 16px"]')).toBeTruthy(); // hanya caret
+    expect(container.querySelectorAll('.meong-glyph')).toHaveLength(1);
   });
 
   it('tag Wajib hanya untuk anggaran wajib', () => {
@@ -51,7 +51,7 @@ describe('BudgetItemView', () => {
       <BudgetItemView row={row({ spent: 800_000, pct: 80, remaining: 200_000 })} />,
     );
     expect(text(near.container)).toContain('80% terpakai');
-    expect(near.container.querySelectorAll('svg')).toHaveLength(2);
+    expect(near.container.querySelectorAll('.meong-glyph')).toHaveLength(2);
     cleanup();
     const full = render(<BudgetItemView row={row({ spent: 1_000_000, pct: 100, remaining: 0 })} />);
     expect(text(full.container)).toContain('Terpakai penuh');

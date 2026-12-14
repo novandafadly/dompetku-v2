@@ -236,9 +236,9 @@ describe('BudgetSheet: a11y sakelar dan galat (M2, M3, D5, D6)', () => {
     await screen.findByRole('dialog');
     const hint = screen.getByText('Dipotong dari aman dipakai sampai terpakai.');
     expect(wajib().getAttribute('aria-describedby')).toBe(hint.id);
-    expect(wajib().querySelector('svg')).toBeNull();
+    expect(wajib().querySelector('.meong-glyph')).toBeNull();
     await user.click(wajib());
-    expect(wajib().querySelector('svg')).toBeTruthy();
+    expect(wajib().querySelector('.meong-glyph')).toBeTruthy();
     expect(wajib()).toHaveTextContent('Ya');
   });
 

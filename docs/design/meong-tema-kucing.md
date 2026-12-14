@@ -1,6 +1,6 @@
-# Tema kucing "Meong": ubin ilustrasi (PR 1)
+# Tema kucing "Meong": ubin ilustrasi dan ikon garis
 
-Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×96, ikon garis ditunda ke PR 2).
+Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×96 + 82 ikon garis 24×24).
 
 ## Pemasangan
 
@@ -10,6 +10,13 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 - Kolom `category.icon` tetap nama Phosphor (tanpa migrasi): `iconTileKey` memetakan nama lama ke ubin dan `Meong<Nama>` (mis. `MeongBoba`) ke berkas `boba`. Pemilih ikon (`meong-choices.ts`) masih 22 pilihan lama, kini bergambar ubin; 45 ikon "Pilihan" menunggu P2.
 - Komponen: `category-icon.tsx` (`CategoryIcon`, `WalletTypeIcon`, `MeongTile`), `category-glyph.tsx` (`CategoryGlyph`, terpisah supaya pemetaan nama ikon tidak ikut muat awal). Ukuran ubin = ukuran pembungkus di tiap baris (40/44/48 px).
 
-## Belum (PR berikutnya)
+## Ikon garis (PR 2)
 
-Ikon garis `CatGlyph` untuk navigasi/aksi/status (menggantikan 71 ikon Phosphor), ubin pocket (`dompet-tabungan|trading|patungan|kas-terpisah`), ubin aset/fitur/ruang dan maskot di keadaan kosong, pemilih 45 ikon.
+- Semua 71 ikon Phosphor yang dipakai app diganti ikon garis kucing (bertelinga untuk wadah, panah = ekor, lingkaran = wajah, orang = kepala kucing). API tidak berubah: `XxxIcon` dengan `size`, `weight`, `className`.
+- `makeIcon(key)` (`components/ui/icon.tsx`) merender `<span class="meong-glyph">` dengan mask CSS dari `public/meong/glyph/<kunci>[-bold|-fill].svg`; warna = `currentColor`, JS hanya memuat kunci (data path Phosphor ±? kB terbuang). `weight="bold"` = goresan 2,5; `fill` = badan terisi 22 % (tab aktif, status).
+- Berkas dibuat dari generator di artifact Design System (`gen-mask.mjs`); 12 ikon yang tak terpakai lagi dihapus dan `backspace` digambar baru.
+- Tes dan e2e yang mencari `svg` kini mencari `.meong-glyph`.
+
+## Belum
+
+Ubin pocket (`dompet-tabungan|trading|patungan|kas-terpisah`), ubin aset/fitur/ruang dan maskot di keadaan kosong, pemilih 45 ikon, perapian glyph `warning`, `hand-coins`, `users-three` pada ≤ 20 px.
