@@ -13,7 +13,7 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 ## Ikon garis (PR 2)
 
 - Semua 71 ikon Phosphor yang dipakai app diganti ikon garis kucing (bertelinga untuk wadah, panah = ekor, lingkaran = wajah, orang = kepala kucing). API tidak berubah: `XxxIcon` dengan `size`, `weight`, `className`.
-- `makeIcon(key)` (`components/ui/icon.tsx`) merender `<span class="meong-glyph">` dengan mask CSS dari `public/meong/glyph/<kunci>[-bold|-fill].svg`; warna = `currentColor`, JS hanya memuat kunci (data path Phosphor ±? kB terbuang). `weight="bold"` = goresan 2,5; `fill` = badan terisi 22 % (tab aktif, status).
+- `makeIcon(key)` (`components/ui/icon.tsx`) merender `<span class="meong-glyph">` dengan mask CSS dari `public/meong/glyph/<kunci>[-bold|-fill].svg`; warna = `currentColor`, JS hanya memuat kunci (data path Phosphor tidak lagi terbundel). `weight="bold"` = goresan 2,5; `fill` = badan terisi 22 % (tab aktif, status).
 - Berkas dibuat dari generator di artifact Design System (`gen-mask.mjs`); 12 ikon yang tak terpakai lagi dihapus dan `backspace` digambar baru.
 - Tes dan e2e yang mencari `svg` kini mencari `.meong-glyph`.
 
