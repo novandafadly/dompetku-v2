@@ -60,7 +60,7 @@ function Group({
           <WalletRow
             key={a.id}
             href={accountHref(a.id)}
-            icon={walletIcon?.(a) ?? <WalletTypeIcon type={a.walletType} size={20} />}
+            icon={walletIcon?.(a) ?? <WalletTypeIcon type={a.walletType} size={40} />}
             name={a.name}
             type={walletSub?.(a) ?? WALLET_TYPE_LABEL[a.walletType]}
             balance={a.balance}

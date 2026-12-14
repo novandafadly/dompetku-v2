@@ -13,10 +13,25 @@ const config: NextConfig = {
   typedRoutes: true,
   images: { unoptimized: true },
   transpilePackages: ['@dompetku/domain', '@dompetku/demo-data'],
+  // Ubin Meong dinamai menurut slug nama kategori (src/components/ui/meong.ts). Nama kategori
+  // buatan pengguna tidak punya berkas: sesudah cek berkas statis, permintaan jatuh ke ubin Label.
+  rewrites() {
+    return Promise.resolve({
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: '/meong/:key.svg', destination: '/meong/label.svg' }],
+    });
+  },
   // CSP bernonce dipasang src/proxy.ts per request; di sini header yang sama untuk semua respons.
   headers() {
     return Promise.resolve([
       { source: '/:path*', headers: [...staticSecurityHeaders] },
+      {
+        source: '/meong/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
       {
         source: '/sw.js',
         headers: [

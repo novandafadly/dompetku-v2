@@ -56,7 +56,7 @@ export function CategoryChips({
           focusable={value === undefined && i === 0}
           icon={
             <span className="hidden text-text-soft tablet:inline-flex">
-              <CategoryIcon name={c.name} size={18} />
+              <CategoryIcon name={c.name} size={24} />
             </span>
           }
           onSelect={() => {

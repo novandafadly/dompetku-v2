@@ -156,7 +156,7 @@ function BillBody({ bill, vm }: { bill: SplitBillVM; vm: SplitBalanceVM }) {
   return (
     <>
       <span aria-hidden="true" className={`size-11 ${tile}`}>
-        <CategoryIcon name={bill.categoryName ?? undefined} kind="expense" size={20} />
+        <CategoryIcon name={bill.categoryName ?? undefined} kind="expense" size={44} />
       </span>
       <span className="flex min-w-24 flex-1 flex-col gap-0.5">
         <span className="line-clamp-2 text-body/tight font-semibold break-words text-text">

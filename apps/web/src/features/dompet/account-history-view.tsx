@@ -110,7 +110,7 @@ export function AccountHistoryView({
       <section className={`flex flex-col gap-3 p-4 ${heroCard}`}>
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className={`size-12 ${tile}`}>
-            {heroIcon ?? <WalletTypeIcon type={account.walletType} size={24} />}
+            {heroIcon ?? <WalletTypeIcon type={account.walletType} size={48} />}
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-headline font-extrabold break-words text-text">{account.name}</h1>
@@ -145,7 +145,7 @@ export function AccountHistoryView({
             <TxRow
               key={r.id}
               href={r.href}
-              icon={<CategoryIcon name={r.iconName} kind={r.entryKind} size={20} />}
+              icon={<CategoryIcon name={r.iconName} kind={r.entryKind} size={40} />}
               label={r.label}
               meta={r.meta}
               status={r.status}

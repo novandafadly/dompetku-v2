@@ -1,6 +1,6 @@
 import type { Route } from 'next';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { CategoryChartView } from './category-chart-view';
 import { ClassBreakdownView } from './class-breakdown-view';
 import { ContributionReportView } from './contribution-report-view';
@@ -14,10 +14,6 @@ import type {
   LaporanSummaryVM,
   TrendRowVM,
 } from './types';
-
-vi.mock('@/components/ui/category-icon', () => ({
-  CategoryGlyph: () => <span data-testid="glyph" />,
-}));
 
 afterEach(cleanup);
 const norm = (s: string | null | undefined) => (s ?? '').replaceAll(' ', ' ');

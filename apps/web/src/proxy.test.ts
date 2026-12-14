@@ -23,7 +23,8 @@ describe('matcher proxy', () => {
     '/favicon.ico',
     '/manifest.webmanifest',
     '/sw.js',
-  ])('%s tidak lewat proxy (aset, health, sw)', (url) => {
+    '/meong/transportasi.svg',
+  ])('%s tidak lewat proxy (aset, health, sw, ikon)', (url) => {
     expect(matches(url)).toBe(false);
   });
 

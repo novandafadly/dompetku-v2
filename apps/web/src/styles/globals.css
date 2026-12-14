@@ -185,6 +185,12 @@
 }
 
 @layer base {
+  /* Ubin Meong (public/meong): tidak menyusut di flex, sudut selaras dengan ubin SVG (rx 25%). */
+  img[src^='/meong/'] {
+    flex-shrink: 0;
+    border-radius: 25%;
+  }
+
   html {
     background-color: var(--bg);
     color: var(--text);

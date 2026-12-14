@@ -283,7 +283,7 @@ function MoveSession({
           items={all.map((c) => ({
             value: c.id,
             label: c.name,
-            icon: <CategoryIcon name={c.name} size={20} />,
+            icon: <CategoryIcon name={c.name} size={32} />,
           }))}
           onSelect={(id) => {
             setCategoryId(id);

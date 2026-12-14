@@ -57,7 +57,7 @@ function TrashRow({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 basis-full items-start gap-3 tablet:grow tablet:basis-0">
           <span aria-hidden="true" className={`size-10 ${tile}`}>
-            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={20} />
+            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={40} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.75">
             <span className="block truncate text-body/tight font-semibold text-text">{label}</span>

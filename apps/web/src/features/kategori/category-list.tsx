@@ -1,6 +1,6 @@
 'use client';
 
-import { CategoryGlyph } from '@/components/ui/category-icon';
+import { CategoryGlyph } from '@/components/ui/category-glyph';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
 import { PlusIcon } from '@/components/ui/icons/plus';
 import { TagIcon } from '@/components/ui/icons/tag';
@@ -34,7 +34,7 @@ function Row({
       className={`-mx-4 flex min-h-13 items-center gap-3 px-4 text-left hover-pointer:bg-hover active:bg-hover ${focusRing}`}
     >
       <span aria-hidden="true" className={`size-9 ${tile}`}>
-        <CategoryGlyph icon={category.icon} name={category.name} size={18} />
+        <CategoryGlyph icon={category.icon} name={category.name} size={36} />
       </span>
       <span className="min-w-0 flex-1 text-body font-semibold break-words text-text">
         {category.name}
