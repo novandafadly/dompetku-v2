@@ -119,6 +119,35 @@ describe('CategoryForm (S6-K1)', () => {
     });
   });
 
+  it('ikon tambahan: tersembunyi sampai "Lihat semua ikon", lalu terkirim sebagai Meong<Nama>', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = setup();
+    await user.type(await screen.findByRole('textbox', { name: 'Nama' }), 'Kursus');
+    expect(screen.getAllByRole('radio')).toHaveLength(22);
+    expect(screen.queryByRole('radio', { name: 'Pendidikan' })).toBeNull();
+    const more = screen.getByRole('button', { name: 'Lihat semua ikon' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await user.click(more);
+    expect(screen.getAllByRole('radio')).toHaveLength(67);
+    await user.click(screen.getByRole('radio', { name: 'Pendidikan' }));
+    await user.click(save());
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ name: 'Kursus', icon: 'MeongPendidikan' });
+  });
+
+  it('ubah: kategori berikon tambahan membuka daftar lengkap dan menandai pilihannya', async () => {
+    setup({
+      mode: { kind: 'edit', category: { ...byId('k-motor'), icon: 'MeongBoba' } },
+    });
+    expect(await screen.findByRole('radio', { name: 'Boba' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getAllByRole('radio')).toHaveLength(67);
+  });
+
   it('Induk hanya menawarkan kategori akar sejenis; kategori lain jenis tidak ada', async () => {
     setup();
     const select = await screen.findByRole('combobox', { name: 'Induk' });
