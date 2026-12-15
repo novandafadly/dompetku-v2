@@ -114,7 +114,7 @@ export function AmanCardView({
           {`Aman dipakai${ruang === 'bersama' ? ' bersama' : ''} sampai `}
           <span className="whitespace-nowrap">{until}</span>
         </h2>
-        <SpaceTag space={ruang} />
+        <SpaceTag space={ruang} cat />
       </div>
       <p data-testid="hero-amount" className={negative ? 'text-danger' : 'text-text'}>
         <MoneyText value={vm.aman} size="hero" />

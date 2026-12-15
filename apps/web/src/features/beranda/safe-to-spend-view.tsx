@@ -43,7 +43,7 @@ export function AmanShell({
         <h2 id="aman-dipakai" className="text-label font-semibold text-text-soft">
           {title}
         </h2>
-        <SpaceTag space={ruang} />
+        <SpaceTag space={ruang} cat />
       </div>
       {children}
     </section>

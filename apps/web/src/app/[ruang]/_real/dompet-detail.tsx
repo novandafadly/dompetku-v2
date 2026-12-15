@@ -229,7 +229,7 @@ export function DompetDetailReal({
       dompetHref={dompetHref}
       heroIcon={
         isAsset && account.assetKind !== undefined ? (
-          <AssetKindIcon kind={account.assetKind} size={24} />
+          <AssetKindIcon kind={account.assetKind} size={48} />
         ) : undefined
       }
       subtitle={

@@ -17,6 +17,12 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 - Berkas dibuat dari generator di artifact Design System (`gen-mask.mjs`); 12 ikon yang tak terpakai lagi dihapus dan `backspace` digambar baru.
 - Tes dan e2e yang mencari `svg` kini mencari `.meong-glyph`.
 
+## Keadaan kosong, pocket, aset, ruang (P1)
+
+- `EmptyState` memakai prop `art` (kunci ubin, 72 px) menggantikan `icon` dan `tone`. Fitur yang belum diisi memakai ubin `fitur-*`; keadaan umum memakai maskot: `meong-tidur` (kosong), `meong-semangat` (rencana), `meong-senang`, `meong-berdua` (Bersama), `meong-kaget` (hasil saring kosong dan `ErrorState`). Tes `meong.test.ts` memindai literal `art=`/`tile=` dan memastikan berkasnya ada.
+- Dompet: `walletTileKey(type, pocket)` memilih `dompet-kas-terpisah` (pocket `kantor`), `dompet-tabungan|trading|patungan`, selain itu menurut tipe. Aset: `AssetKindIcon` memakai ubin `aset-<jenis>`.
+- Ruang: `SpaceTag` punya prop `cat` yang menambah ubin `ruang-pribadi` (1 kucing) atau `ruang-bersama` (2 kucing) 32 px; dipasang di lima kartu hero (aman dipakai, kekayaan bersih, ringkasan, daftar dompet).
+
 ## Belum
 
-Ubin pocket (`dompet-tabungan|trading|patungan|kas-terpisah`), ubin aset/fitur/ruang dan maskot di keadaan kosong, pemilih 45 ikon, perapian glyph `warning`, `hand-coins`, `users-three` pada ≤ 20 px.
+Pemilih 45 ikon "Pilihan" (P2), bulu per orang, perapian glyph `warning`, `hand-coins`, `users-three` pada ≤ 20 px, ubin `fitur-*` di Menu sheet (masih ikon garis).

@@ -3,7 +3,6 @@
 import { CategoryGlyph } from '@/components/ui/category-glyph';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
 import { PlusIcon } from '@/components/ui/icons/plus';
-import { TagIcon } from '@/components/ui/icons/tag';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/state';
 import { card, focusRing, rowDivider, tile } from '@/components/ui/styles';
@@ -70,7 +69,7 @@ export function CategoryList({
   if (roots.length === 0) {
     return (
       <EmptyState
-        icon={<TagIcon size={26} />}
+        art="label"
         title={`Belum ada kategori ${TYPE_NAME[type]} di ${RUANG_NAME[ruang]}.`}
         action={<AddCategoryButton onAdd={onAdd} onPreload={onPreload} />}
       />

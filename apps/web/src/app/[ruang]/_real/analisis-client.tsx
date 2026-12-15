@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
-import { ChartLineUpIcon } from '@/components/ui/icons/chart-line-up';
 import { InfoIcon } from '@/components/ui/icons/info';
 import { LightningIcon } from '@/components/ui/icons/lightning';
 import { MoneyText } from '@/components/ui/money-text';
@@ -177,7 +176,7 @@ export function AnalisisClient({
         </section>
       ) : (
         <EmptyState
-          icon={<ChartLineUpIcon size={24} />}
+          art="fitur-analisis-ai"
           title="Belum ada transaksi di periode ini"
           description="Catat beberapa pemasukan atau pengeluaran dulu agar ringkasan dan analisis AI lebih bermakna."
         />

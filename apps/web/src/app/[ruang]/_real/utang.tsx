@@ -145,8 +145,7 @@ export function UtangList({
   if (data.debts.length === 0) {
     return (
       <EmptyState
-        tone="accent"
-        icon={<HandCoinsIcon size={28} />}
+        art="debt-principal"
         title={UTANG_COPY.emptyTitle}
         headingLevel={2}
         description={UTANG_COPY.emptyDescription}

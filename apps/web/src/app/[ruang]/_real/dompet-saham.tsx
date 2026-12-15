@@ -1,7 +1,6 @@
 import { shortDateLabel, type IsoDate, type Rupiah } from '@dompetku/domain';
 import type { ReactNode } from 'react';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
-import { ChartLineUpIcon } from '@/components/ui/icons/chart-line-up';
 import { ClockIcon } from '@/components/ui/icons/clock';
 import { InfoIcon } from '@/components/ui/icons/info';
 import { WarningIcon } from '@/components/ui/icons/warning';
@@ -355,7 +354,7 @@ export function StockSection({
     return (
       <div id="saham">
         <EmptyState
-          icon={<ChartLineUpIcon size={26} />}
+          art="aset-saham"
           title={C.emptyTitle(scope.account.name)}
           description={C.emptyBody}
           action={

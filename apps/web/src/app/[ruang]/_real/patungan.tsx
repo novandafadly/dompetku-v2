@@ -8,7 +8,6 @@ import { CategoryIcon } from '@/components/ui/category-icon';
 import { CheckCircleIcon } from '@/components/ui/icons/check-circle';
 import { ClockIcon } from '@/components/ui/icons/clock';
 import { HandCoinsIcon } from '@/components/ui/icons/hand-coins';
-import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { ListCard } from '@/components/ui/list-card';
 import { SpaceTag } from '@/components/ui/space-tag';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
@@ -304,7 +303,7 @@ export function PatunganReal({
       <section className={WIDTH}>
         <Header backHref={backHref} />
         <EmptyState
-          icon={<ReceiptIcon size={28} />}
+          art="dompet-patungan"
           title={C.soloTitle}
           headingLevel={2}
           description={C.soloHint(null)}
@@ -329,8 +328,7 @@ export function PatunganReal({
         <Header backHref={backHref} />
         {empty ? (
           <EmptyState
-            tone="accent"
-            icon={<ReceiptIcon size={28} />}
+            art="dompet-patungan"
             title={C.empty}
             headingLevel={2}
             description={C.emptyHint}

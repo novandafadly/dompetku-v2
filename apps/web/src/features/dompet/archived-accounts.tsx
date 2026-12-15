@@ -27,7 +27,7 @@ export function ArchivedAccounts({
           <li key={a.id} className={rowDivider}>
             <Link href={accountHref(a.id)} className={rowLink}>
               <span aria-hidden="true" className={`size-10 ${tile} text-text-muted`}>
-                <WalletTypeIcon type={a.walletType} size={40} />
+                <WalletTypeIcon type={a.walletType} pocket={a.pocket} size={40} />
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.75">
                 <span className="block text-body/tight font-semibold break-words text-text-muted">

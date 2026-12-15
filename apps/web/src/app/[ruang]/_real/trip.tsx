@@ -1,5 +1,4 @@
 import type { IsoDate } from '@dompetku/domain';
-import { AirplaneTiltIcon } from '@/components/ui/icons/airplane-tilt';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
 import { ListCard } from '@/components/ui/list-card';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
@@ -78,8 +77,7 @@ export function TripReal({
         />
         {trips.length === 0 ? (
           <EmptyState
-            tone="accent"
-            icon={<AirplaneTiltIcon size={28} />}
+            art="fitur-trip"
             title={C.emptyTitle}
             headingLevel={2}
             description={C.emptyDescription}

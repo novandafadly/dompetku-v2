@@ -2,7 +2,6 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/button';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
-import { FlagBannerIcon } from '@/components/ui/icons/flag-banner';
 import { InfoIcon } from '@/components/ui/icons/info';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
 import { card, focusRing } from '@/components/ui/styles';
@@ -102,8 +101,7 @@ export function TujuanList({
   if (data.goals.length === 0) {
     return savings.length === 0 ? (
       <EmptyState
-        tone="accent"
-        icon={<FlagBannerIcon size={26} />}
+        art="fitur-tujuan"
         title={C.emptyNoWalletTitle}
         headingLevel={2}
         description={C.emptyNoWalletDescription}
@@ -111,8 +109,7 @@ export function TujuanList({
       />
     ) : (
       <EmptyState
-        tone="accent"
-        icon={<FlagBannerIcon size={26} />}
+        art="fitur-tujuan"
         title={C.emptyNoGoalTitle}
         headingLevel={2}
         description={C.emptyNoGoalDescription}

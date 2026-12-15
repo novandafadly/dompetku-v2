@@ -1,5 +1,4 @@
 import { ErrorState, EmptyState } from '@/components/ui/state';
-import { DeviceMobileIcon } from '@/components/ui/icons/device-mobile';
 import type { Ruang } from '@/features/ledger/types';
 import { WA_TITLE_ID } from '@/features/wa/ids';
 import type { WaLinkStatus } from '@/server/wa/link';
@@ -34,13 +33,13 @@ export function WhatsappReal({ ruang, status }: { ruang: Ruang; status: WaLinkSt
       <WaHeader ruang={ruang} />
       {status.state === 'nobot' ? (
         <EmptyState
-          icon={<DeviceMobileIcon size={24} />}
+          art="fitur-whatsapp"
           title="Nomor bot belum diatur."
           description="Hubungi pemilik DompetKu untuk mengisinya, lalu kembali ke sini."
         />
       ) : status.state === 'off' ? (
         <EmptyState
-          icon={<DeviceMobileIcon size={24} />}
+          art="fitur-whatsapp"
           title="Catat lewat WhatsApp belum aktif."
           description="Fitur ini belum dinyalakan di server DompetKu. Setelah dinyalakan, nomormu bisa dihubungkan dari sini."
         />

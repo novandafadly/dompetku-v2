@@ -2,7 +2,6 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import { LoadingRegion, Skeleton, EmptyState, ErrorState } from '@/components/ui/state';
-import { ChartBarIcon } from '@/components/ui/icons/chart-bar';
 import { PeriodPicker } from '@/features/laporan/period-picker';
 import { SummaryCardView } from '@/features/laporan/summary-card-view';
 import type { Ruang } from '@/features/ledger/types';
@@ -70,8 +69,7 @@ export function ReviewReal({
         />
         {empty ? (
           <EmptyState
-            tone="accent"
-            icon={<ChartBarIcon size={28} />}
+            art="fitur-laporan"
             title={REVIEW_COPY.emptyTitle}
             headingLevel={2}
             action={

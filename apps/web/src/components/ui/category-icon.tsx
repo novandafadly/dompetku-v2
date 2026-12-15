@@ -24,7 +24,8 @@ export function CategoryIcon({
 /** Ubin tipe dompet: bank, tunai, e-wallet. */
 export function WalletTypeIcon({
   type,
+  pocket,
   ...props
-}: TileProps & { type: 'bank' | 'cash' | 'ewallet' }) {
-  return <MeongTile tile={walletTileKey(type)} {...props} />;
+}: TileProps & { type: 'bank' | 'cash' | 'ewallet'; pocket?: string }) {
+  return <MeongTile tile={walletTileKey(type, pocket)} {...props} />;
 }

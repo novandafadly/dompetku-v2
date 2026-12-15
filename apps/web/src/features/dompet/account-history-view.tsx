@@ -4,7 +4,6 @@ import { useId, type ReactNode } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { CategoryIcon, WalletTypeIcon } from '@/components/ui/category-icon';
 import { FlagIcon } from '@/components/ui/icons/flag';
-import { ListBulletsIcon } from '@/components/ui/icons/list-bullets';
 import { MoneyText, type MoneyKind } from '@/components/ui/money-text';
 import { TxRow } from '@/components/ui/rows';
 import { EmptyState } from '@/components/ui/state';
@@ -110,7 +109,9 @@ export function AccountHistoryView({
       <section className={`flex flex-col gap-3 p-4 ${heroCard}`}>
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className={`size-12 ${tile}`}>
-            {heroIcon ?? <WalletTypeIcon type={account.walletType} size={48} />}
+            {heroIcon ?? (
+              <WalletTypeIcon type={account.walletType} pocket={account.pocket} size={48} />
+            )}
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-headline font-extrabold break-words text-text">{account.name}</h1>
@@ -134,10 +135,7 @@ export function AccountHistoryView({
       </section>
       {afterHero}
       {groups.length === 0 && opening.length === 0 ? (
-        <EmptyState
-          icon={<ListBulletsIcon size={26} />}
-          title="Belum ada transaksi di dompet ini."
-        />
+        <EmptyState art="meong-tidur" title="Belum ada transaksi di dompet ini." />
       ) : null}
       {groups.map((g) => (
         <GroupList key={g.key} id={`${baseId}-${g.key}`} label={g.label} total={g.total}>

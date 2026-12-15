@@ -1,7 +1,6 @@
 'use client';
 
 import { buttonClass } from '@/components/ui/button';
-import { ChartBarIcon } from '@/components/ui/icons/chart-bar';
 import { HouseIcon } from '@/components/ui/icons/house';
 import { EmptyState } from '@/components/ui/state';
 import { useDemo } from '@/features/shell/demo-context';
@@ -16,8 +15,7 @@ export function LaporanPage() {
       <PageHeader title="Laporan" />
       <div className="laptop:max-w-180">
         <EmptyState
-          tone="accent"
-          icon={<ChartBarIcon size={28} />}
+          art="fitur-laporan"
           title="Laporan segera hadir"
           headingLevel={2}
           description="Ringkasan dan grafik per periode akan tampil di sini setelah akun tersambung."

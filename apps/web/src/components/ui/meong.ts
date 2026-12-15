@@ -13,6 +13,10 @@ export function categoryTileKey(name = '', kind = ''): string {
   return kind === 'income' || kind === 'expense' || kind === '' ? 'label' : slug(kind);
 }
 
-export function walletTileKey(type: string): string {
+/** Dompet khusus (tabungan, trading, patungan, Kas Terpisah) berubin sendiri; selebihnya menurut tipe. */
+export function walletTileKey(type: string, pocket?: string): string {
+  if (pocket === 'kantor') return 'dompet-kas-terpisah';
+  if (pocket === 'tabungan' || pocket === 'trading' || pocket === 'patungan')
+    return `dompet-${pocket}`;
   return `dompet-${type === 'cash' ? 'tunai' : type}`;
 }

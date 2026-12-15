@@ -98,3 +98,45 @@ describe('ubin Meong', () => {
       expect(f).toMatch(/^[a-z-]+\.svg$/);
   });
 });
+
+describe('kunci ubin di sumber', () => {
+  it('semua art="..." dan ubin ruang/aset/pocket menunjuk berkas yang ada', async () => {
+    const fs = await import('node:fs');
+    const root = path.resolve(__dirname, '../..');
+    const keys = new Set<string>();
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name.endsWith('.tsx') && !e.name.endsWith('.test.tsx')) {
+          for (const m of fs
+            .readFileSync(p, 'utf8')
+            .matchAll(/art[=:]\s*[{]?\s*['"]([a-z-]+)['"]/g))
+            if (m[1] !== undefined) keys.add(m[1]);
+          for (const m of fs.readFileSync(p, 'utf8').matchAll(/tile="([a-z-]+)"/g))
+            if (m[1] !== undefined) keys.add(m[1]);
+        }
+      }
+    };
+    walk(root);
+    expect(keys.size).toBeGreaterThan(10);
+    for (const k of keys) expect(exists(k), k).toBe(true);
+    for (const k of [
+      'ruang-pribadi',
+      'ruang-bersama',
+      'meong-kaget',
+      'meong-tidur',
+      'meong-berdua',
+    ])
+      expect(exists(k), k).toBe(true);
+    for (const k of ['emas', 'properti', 'kendaraan', 'reksa-dana', 'deposito', 'saham', 'lainnya'])
+      expect(exists(`aset-${k}`), k).toBe(true);
+    for (const [t, p] of [
+      ['bank', 'tabungan'],
+      ['bank', 'trading'],
+      ['bank', 'patungan'],
+      ['bank', 'kantor'],
+    ] as const)
+      expect(exists(walletTileKey(t, p)), p).toBe(true);
+  });
+});

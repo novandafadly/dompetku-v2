@@ -4,7 +4,6 @@ import { dayLabel, formatRupiah, fullDateLabel, type IsoDate } from '@dompetku/d
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { ClockIcon } from '@/components/ui/icons/clock';
-import { TrashIcon } from '@/components/ui/icons/trash';
 import { MoneyText } from '@/components/ui/money-text';
 import { EmptyState } from '@/components/ui/state';
 import { card, rowDivider, tile } from '@/components/ui/styles';
@@ -124,7 +123,7 @@ export function TrashListView({
   }, [items, asked]);
 
   if (items.length === 0) {
-    return <EmptyState icon={<TrashIcon size={28} />} title={TRASH_COPY.empty} />;
+    return <EmptyState art="meong-tidur" title={TRASH_COPY.empty} />;
   }
 
   return (
