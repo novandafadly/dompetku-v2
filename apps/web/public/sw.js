@@ -1,14 +1,14 @@
 /* DompetKu v2 Service Worker (S18) — PWA offline-baca + pembersihan cache wajib saat logout. */
 'use strict';
 
-const STATIC_CACHE = 'dompetku-static-v1';
+const STATIC_CACHE = 'dompetku-static-v2';
 const PAGES_CACHE = 'dompetku-pages-v1';
 const USER_CACHE_PREFIX = 'dompetku-pages-';
 
 const SPACE_PATH_RE = /^\/(pribadi|bersama)(\/|$)/;
 const NEVER_CACHE_PATH_RE = /\/(struk|ekspor)([^/]*(\/|$))/;
 const STATIC_ASSET_RE =
-  /^(\/_next\/static\/|\/icons\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
+  /^(\/_next\/static\/|\/icons\/|\/meong\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="id" data-theme="dark">

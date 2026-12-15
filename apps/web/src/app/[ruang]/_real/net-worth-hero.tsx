@@ -59,7 +59,7 @@ export function NetWorthHero({
         <h2 id="kekayaan" className="text-label font-semibold text-text-soft">
           {C.title}
         </h2>
-        <SpaceTag space={ruang} />
+        <SpaceTag space={ruang} cat />
       </div>
       {n === null ? (
         <CardError message={C.loadFailed} retryHref={retryHref} />

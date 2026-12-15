@@ -1,32 +1,30 @@
-import type { ComponentType, SVGProps } from 'react';
+import type { ComponentType, CSSProperties } from 'react';
 
 export type IconWeight = 'regular' | 'bold' | 'fill';
 
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'children' | 'dangerouslySetInnerHTML'> & {
+export interface IconProps {
   size?: number;
   weight?: IconWeight;
-};
+  className?: string;
+}
 
 export type Icon = ComponentType<IconProps>;
 
-/** Ikon SVG 256×256 dari data path Phosphor statis (icons/*.ts); dekoratif kecuali diberi nama. */
-export function makeIcon(paths: Partial<Record<IconWeight, string>>): Icon {
-  function PhosphorIcon({ size = 20, weight = 'regular', ...rest }: IconProps) {
-    const d = paths[weight] ?? paths.regular ?? paths.bold ?? paths.fill ?? '';
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 256 256"
-        width={size}
-        height={size}
-        fill="currentColor"
-        aria-hidden="true"
-        focusable="false"
-        {...rest}
-      >
-        <path d={d} />
-      </svg>
-    );
+const SUFFIX: Record<IconWeight, string> = { regular: '', bold: '-bold', fill: '-fill' };
+
+/**
+ * Ikon garis kucing (revamp Meong): berkas SVG statis `public/meong/glyph/<kunci>[-bold|-fill].svg`
+ * dipakai sebagai mask CSS (`.meong-glyph` di globals.css), jadi warna mengikuti `currentColor` dan
+ * kode JS hanya memuat kunci. `fill` mengisi badan 22 % (tab aktif, status); dekoratif.
+ */
+export function makeIcon(key: string): Icon {
+  function MeongGlyph({ size = 20, weight = 'regular', className = '' }: IconProps) {
+    const style = {
+      width: size,
+      height: size,
+      '--g': `url(/meong/glyph/${key}${SUFFIX[weight]}.svg)`,
+    } as CSSProperties;
+    return <span aria-hidden="true" className={`meong-glyph ${className}`} style={style} />;
   }
-  return PhosphorIcon;
+  return MeongGlyph;
 }

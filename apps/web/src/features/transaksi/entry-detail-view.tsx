@@ -146,7 +146,7 @@ export function EntryDetailView({
       <section className={`flex flex-col gap-3 p-4 ${heroCard}`}>
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className={`size-12 ${tile}`}>
-            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={24} />
+            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={48} />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h1

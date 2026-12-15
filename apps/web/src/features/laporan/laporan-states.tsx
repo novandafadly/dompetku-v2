@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { ArrowClockwiseIcon } from '@/components/ui/icons/arrow-clockwise';
-import { ChartBarIcon } from '@/components/ui/icons/chart-bar';
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
 import { card, heroCard } from '@/components/ui/styles';
@@ -9,8 +8,7 @@ import { card, heroCard } from '@/components/ui/styles';
 export function LaporanEmptyCard({ action }: { action: ReactNode }) {
   return (
     <EmptyState
-      tone="accent"
-      icon={<ChartBarIcon size={28} />}
+      art="fitur-laporan"
       title="Belum ada transaksi di periode ini."
       headingLevel={2}
       description="Catat pengeluaran atau pemasukan, lalu ringkasannya muncul di sini."

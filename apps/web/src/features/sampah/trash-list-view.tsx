@@ -4,7 +4,6 @@ import { dayLabel, formatRupiah, fullDateLabel, type IsoDate } from '@dompetku/d
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CategoryIcon } from '@/components/ui/category-icon';
 import { ClockIcon } from '@/components/ui/icons/clock';
-import { TrashIcon } from '@/components/ui/icons/trash';
 import { MoneyText } from '@/components/ui/money-text';
 import { EmptyState } from '@/components/ui/state';
 import { card, rowDivider, tile } from '@/components/ui/styles';
@@ -57,7 +56,7 @@ function TrashRow({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 basis-full items-start gap-3 tablet:grow tablet:basis-0">
           <span aria-hidden="true" className={`size-10 ${tile}`}>
-            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={20} />
+            <CategoryIcon name={entry.categoryName} kind={entry.kind} size={40} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.75">
             <span className="block truncate text-body/tight font-semibold text-text">{label}</span>
@@ -124,7 +123,7 @@ export function TrashListView({
   }, [items, asked]);
 
   if (items.length === 0) {
-    return <EmptyState icon={<TrashIcon size={28} />} title={TRASH_COPY.empty} />;
+    return <EmptyState art="meong-tidur" title={TRASH_COPY.empty} />;
   }
 
   return (

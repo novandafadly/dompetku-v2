@@ -5,7 +5,6 @@ import { dayLabel, timeLabelWIB } from '@dompetku/domain';
 import { useMemo } from 'react';
 import { ActivityRow } from '@/components/ui/activity-row';
 import { BackLink } from '@/components/ui/back-link';
-import { UsersThreeIcon } from '@/components/ui/icons/users-three';
 import { EmptyState } from '@/components/ui/state';
 import { card } from '@/components/ui/styles';
 import { useDemo } from '@/features/shell/demo-context';
@@ -36,7 +35,7 @@ export function AktivitasPage() {
       <div className="flex flex-col gap-3 tablet:gap-4 laptop:max-w-180">
         {days.length === 0 ? (
           <EmptyState
-            icon={<UsersThreeIcon size={26} />}
+            art="fitur-aktivitas"
             title="Belum ada aktivitas."
             description="Yang kamu dan Farida catat di Bersama akan muncul di sini, terbaru di atas."
           />

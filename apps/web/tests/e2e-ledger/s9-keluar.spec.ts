@@ -803,7 +803,7 @@ test('Lewat batas (total < 0): ikon + teks; 320 tanpa gulir dengan Rp 12.345.678
     const status = amanCard(page).getByTestId('aman-status');
     await expect(status).toContainText('Lewat batas');
     await expect(status).toContainText('Pengeluaran wajib periode ini melebihi saldo operasional.');
-    await expect(status.locator('svg')).toHaveCount(1);
+    await expect(status.locator('.meong-glyph')).toHaveCount(1);
     await expect(status).not.toContainText('Hati-hati');
     // Tanpa baris per hari; angka besar bertanda minus.
     await expect(amanCard(page).getByText(/per hari untuk/)).toHaveCount(0);

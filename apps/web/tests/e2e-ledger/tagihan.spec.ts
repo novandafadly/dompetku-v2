@@ -110,7 +110,7 @@ test('lewat jatuh tempo: ikon + teks bukan warna saja, tanggal 1 sebelum hari in
   const lewat = main(page).getByRole('region', { name: 'Lewat jatuh tempo' });
   await expect(lewat).toContainText(A);
   await expect(lewat).toContainText(/Lewat \d+ hari/);
-  await expect(lewat.locator('svg').first()).toBeVisible();
+  await expect(lewat.locator('.meong-glyph').first()).toBeVisible();
 });
 
 test(
@@ -442,7 +442,7 @@ test('arsip: dialog dengan fokus awal Kembali; tagihan pindah ke Diarsipkan, bac
   await arsip.locator('summary').click();
   await expect(arsip).toContainText(B);
   await expect(arsip.getByRole('button')).toHaveCount(0);
-  await expect(body(page, B).filter({ has: page.locator('svg') })).toHaveCount(0);
+  await expect(body(page, B).filter({ has: page.locator('.meong-glyph') })).toHaveCount(0);
 });
 
 test('periode (S20): tiap 2 minggu dari sheet; baris menyebut ritme; Ubah menampilkannya baca-saja', async ({

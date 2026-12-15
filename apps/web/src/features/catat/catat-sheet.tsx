@@ -436,7 +436,7 @@ function CatatSession({
           items={c.allCategories.map((cat) => ({
             value: cat.id,
             label: cat.name,
-            icon: <CategoryIcon name={cat.name} size={20} />,
+            icon: <CategoryIcon name={cat.name} size={32} />,
           }))}
           onSelect={(id) => {
             c.setCategory(id);

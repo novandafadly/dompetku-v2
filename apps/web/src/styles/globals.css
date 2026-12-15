@@ -185,6 +185,12 @@
 }
 
 @layer base {
+  /* Ubin Meong (public/meong): tidak menyusut di flex, sudut selaras dengan ubin SVG (rx 25%). */
+  img[src^='/meong/'] {
+    flex-shrink: 0;
+    border-radius: 25%;
+  }
+
   html {
     background-color: var(--bg);
     color: var(--text);
@@ -328,4 +334,13 @@
    Bersama tanpa menambah JS klien (anggaran 162 kB). Ruang yang sedang dibuka tetap tampil. */
 :root:has([data-solo]) [data-space='bersama']:not([aria-current]) {
   display: none;
+}
+
+/* Ikon garis kucing: mask dari public/meong/glyph, warna = currentColor. */
+@utility meong-glyph {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--g) center / contain no-repeat;
+  mask: var(--g) center / contain no-repeat;
 }

@@ -1,37 +1,27 @@
 import type { ReactNode } from 'react';
-import { CloudSlashIcon } from './icons/cloud-slash';
+import { MeongTile } from './category-icon';
 import { heroCard } from './styles';
 
-/** Ikon dalam ubin + satu kalimat + satu tindakan (Spesifikasi: EmptyState). */
+/** Ilustrasi Meong (ubin dari public/meong) + satu kalimat + satu tindakan (Spesifikasi: EmptyState). */
 export function EmptyState({
-  icon,
+  art,
   title,
   description,
   action,
-  tone = 'neutral',
   headingLevel,
 }: {
-  icon?: ReactNode;
+  /** Kunci ubin di public/meong (maskot `meong-*`, ubin fitur, atau ubin kategori). */
+  art?: string;
   title: string;
   description?: string;
   action?: ReactNode;
-  tone?: 'neutral' | 'accent';
   /** Bila diisi, judul menjadi heading level ini (mis. 1 untuk layar yang hanya berisi keadaan ini). */
   headingLevel?: 1 | 2;
 }) {
   const Title = headingLevel === 1 ? 'h1' : headingLevel === 2 ? 'h2' : 'p';
   return (
     <div className={`flex flex-col items-start gap-3 p-5 ${heroCard}`}>
-      {icon ? (
-        <span
-          aria-hidden="true"
-          className={`flex size-12 items-center justify-center rounded-toast ${
-            tone === 'accent' ? 'bg-accent-tint text-accent-text' : 'bg-surface-2 text-text-soft'
-          }`}
-        >
-          {icon}
-        </span>
-      ) : null}
+      {art ? <MeongTile tile={art} size={72} /> : null}
       <Title
         className={
           headingLevel === undefined
@@ -64,12 +54,7 @@ export function ErrorState({
   const Title = headingLevel === 1 ? 'h1' : 'h2';
   return (
     <section role="alert" className={`flex flex-col items-start gap-3 p-5 ${heroCard}`}>
-      <span
-        aria-hidden="true"
-        className="flex size-12 items-center justify-center rounded-toast bg-danger-tint text-danger"
-      >
-        <CloudSlashIcon size={26} />
-      </span>
+      <MeongTile tile="meong-kaget" size={72} />
       <Title className="text-headline font-extrabold text-text">{title}</Title>
       <p className="text-label font-medium text-text-soft text-pretty">{description}</p>
       <div className="flex flex-wrap gap-2">{actions}</div>

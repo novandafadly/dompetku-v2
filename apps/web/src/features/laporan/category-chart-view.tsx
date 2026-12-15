@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { CategoryGlyph } from '@/components/ui/category-icon';
-import { ArrowsLeftRightIcon } from '@/components/ui/icons/arrows-left-right';
+import { CategoryGlyph } from '@/components/ui/category-glyph';
+import { MeongTile } from '@/components/ui/category-icon';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
-import { TagIcon } from '@/components/ui/icons/tag';
 import { WarningIcon } from '@/components/ui/icons/warning';
 import { WarningOctagonIcon } from '@/components/ui/icons/warning-octagon';
 import { MoneyText } from '@/components/ui/money-text';
@@ -31,11 +30,11 @@ function Tile({ row }: { row: CategorySummaryVM }) {
       className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-soft"
     >
       {row.kind === 'fee' ? (
-        <ArrowsLeftRightIcon size={22} />
+        <MeongTile tile="transfer" size={40} />
       ) : row.kind === 'uncategorized' ? (
-        <TagIcon size={22} />
+        <MeongTile tile="label" size={40} />
       ) : (
-        <CategoryGlyph icon={row.icon ?? ''} name={row.name ?? undefined} size={22} />
+        <CategoryGlyph icon={row.icon ?? ''} name={row.name ?? undefined} size={40} />
       )}
     </span>
   );

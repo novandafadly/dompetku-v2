@@ -5,7 +5,6 @@ import { buttonClass } from '@/components/ui/button';
 import { ClockIcon } from '@/components/ui/icons/clock';
 import { UserPlusIcon } from '@/components/ui/icons/user-plus';
 import { UsersThreeIcon } from '@/components/ui/icons/users-three';
-import { WalletIcon } from '@/components/ui/icons/wallet';
 import { EmptyLine, ListCard } from '@/components/ui/list-card';
 import { EmptyState } from '@/components/ui/state';
 import { card } from '@/components/ui/styles';
@@ -75,9 +74,8 @@ export function BersamaAktivitasKosong() {
 export function BersamaKosongCard({ addWalletHref }: { addWalletHref: Route }) {
   return (
     <EmptyState
-      tone="accent"
       headingLevel={2}
-      icon={<WalletIcon size={24} />}
+      art="meong-berdua"
       title="Bersama belum punya dompet."
       description="Buat dompet bersama dulu, lalu catat pengeluaran bersama di sini."
       action={

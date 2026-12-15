@@ -77,7 +77,7 @@ test.describe('Beranda Pribadi terisi', () => {
     const budgets = main.getByRole('region', { name: 'Anggaran hampir habis' });
     await expect(budgets.getByText('Langganan')).toBeVisible();
     await expect(budgets.getByText('85% terpakai')).toBeVisible();
-    await expect(budgets.getByRole('listitem').locator('svg')).toHaveCount(1);
+    await expect(budgets.getByRole('listitem').locator('.meong-glyph')).toHaveCount(1);
     await expect(budgets.getByText('Makan Siang & Minum')).toHaveCount(0);
     const recent = main.getByRole('region', { name: 'Terakhir' });
     await expect(recent.getByRole('listitem')).toHaveCount(5);
@@ -91,7 +91,7 @@ test.describe('Beranda Pribadi terisi', () => {
     await expect(budgets.getByText('Makan di Luar')).toBeVisible();
     await expect(budgets.getByText('85% terpakai')).toBeVisible();
     await expect(budgets.getByText('100% terpakai')).toBeVisible();
-    await expect(budgets.getByRole('listitem').locator('svg')).toHaveCount(2);
+    await expect(budgets.getByRole('listitem').locator('.meong-glyph')).toHaveCount(2);
     await expect(budgets.getByText('Belanja Dapur')).toHaveCount(0);
   });
 

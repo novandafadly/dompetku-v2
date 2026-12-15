@@ -38,7 +38,7 @@ function LegacyEntryRow({ entry }: { entry: Entry }) {
   return (
     <TxRow
       href={href(entry.id)}
-      icon={<CategoryIcon name={entryCategoryName(state, entry)} kind={entry.kind} size={20} />}
+      icon={<CategoryIcon name={entryCategoryName(state, entry)} kind={entry.kind} size={40} />}
       label={entryTitle(state, entry)}
       meta={`${entryKindLabel(state, entry)} · ${wallet}`}
       status={

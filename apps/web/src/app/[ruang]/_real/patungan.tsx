@@ -8,7 +8,6 @@ import { CategoryIcon } from '@/components/ui/category-icon';
 import { CheckCircleIcon } from '@/components/ui/icons/check-circle';
 import { ClockIcon } from '@/components/ui/icons/clock';
 import { HandCoinsIcon } from '@/components/ui/icons/hand-coins';
-import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { ListCard } from '@/components/ui/list-card';
 import { SpaceTag } from '@/components/ui/space-tag';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
@@ -156,7 +155,7 @@ function BillBody({ bill, vm }: { bill: SplitBillVM; vm: SplitBalanceVM }) {
   return (
     <>
       <span aria-hidden="true" className={`size-11 ${tile}`}>
-        <CategoryIcon name={bill.categoryName ?? undefined} kind="expense" size={20} />
+        <CategoryIcon name={bill.categoryName ?? undefined} kind="expense" size={44} />
       </span>
       <span className="flex min-w-24 flex-1 flex-col gap-0.5">
         <span className="line-clamp-2 text-body/tight font-semibold break-words text-text">
@@ -304,7 +303,7 @@ export function PatunganReal({
       <section className={WIDTH}>
         <Header backHref={backHref} />
         <EmptyState
-          icon={<ReceiptIcon size={28} />}
+          art="dompet-patungan"
           title={C.soloTitle}
           headingLevel={2}
           description={C.soloHint(null)}
@@ -329,8 +328,7 @@ export function PatunganReal({
         <Header backHref={backHref} />
         {empty ? (
           <EmptyState
-            tone="accent"
-            icon={<ReceiptIcon size={28} />}
+            art="dompet-patungan"
             title={C.empty}
             headingLevel={2}
             description={C.emptyHint}

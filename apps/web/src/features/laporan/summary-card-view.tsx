@@ -127,7 +127,7 @@ export function SummaryCardView({
         <h2 id={labelledBy} className="text-label font-bold text-text-soft">
           {`Pengeluaran ${title}`}
         </h2>
-        <SpaceTag space={ruang} />
+        <SpaceTag space={ruang} cat />
       </div>
       <BigAmount value={summary.pengeluaran} />
       <dl>

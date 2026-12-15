@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { IconButton } from '@/components/ui/icon-button';
 import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
-import { ListBulletsIcon } from '@/components/ui/icons/list-bullets';
 import { EmptyState, ErrorState } from '@/components/ui/state';
 import { focusRing } from '@/components/ui/styles';
 import { groupByDayVM } from '@/features/ledger/group-by-day';
@@ -96,13 +95,10 @@ export function TransaksiReal({
         hrefFor={(id) => buildEntryHref(ruang, id, query, { value: month, today })}
       />
     ) : data.hasAny ? (
-      <EmptyState
-        icon={<ListBulletsIcon size={26} />}
-        title={`Belum ada transaksi di ${monthName(month)}.`}
-      />
+      <EmptyState art="meong-tidur" title={`Belum ada transaksi di ${monthName(month)}.`} />
     ) : (
       <EmptyState
-        icon={<ListBulletsIcon size={26} />}
+        art="meong-tidur"
         title={`Belum ada transaksi di ${RUANG_LABEL[ruang]}.`}
         description="Catat transaksi pertama dengan tombol Catat."
         action={<CatatEmptyIsland />}

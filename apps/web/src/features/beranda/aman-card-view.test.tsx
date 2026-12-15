@@ -59,7 +59,7 @@ describe('AmanCardView (S9-BR1)', () => {
     show();
     const status = screen.getByTestId('aman-status');
     expect(norm(status.textContent)).toContain('Aman');
-    expect(status.querySelector('svg')).not.toBeNull();
+    expect(status.querySelector('.meong-glyph')).not.toBeNull();
     expect(norm(screen.getByText(/per hari untuk 20 hari/).textContent)).toContain('Rp 200.000');
     expect(screen.queryByText(/lewat jatuh tempo/)).toBeNull();
   });
@@ -69,7 +69,7 @@ describe('AmanCardView (S9-BR1)', () => {
     const status = screen.getByTestId('aman-status');
     expect(norm(status.textContent)).toContain('Hati-hati');
     expect(norm(status.textContent)).toContain('Ada 2 tagihan lewat jatuh tempo.');
-    expect(status.querySelector('svg')).not.toBeNull();
+    expect(status.querySelector('.meong-glyph')).not.toBeNull();
     // Baris per hari tidak pindah ke dalam kotak status.
     expect(screen.getByText(/per hari untuk 20 hari/)).toBeTruthy();
   });

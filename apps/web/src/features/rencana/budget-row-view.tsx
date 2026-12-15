@@ -1,4 +1,4 @@
-import { CategoryGlyph } from '@/components/ui/category-icon';
+import { CategoryGlyph } from '@/components/ui/category-glyph';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
 import { WarningIcon } from '@/components/ui/icons/warning';
 import { WarningOctagonIcon } from '@/components/ui/icons/warning-octagon';
@@ -155,7 +155,7 @@ export function UnbudgetedItemView({ row }: { row: BudgetOverviewVM }) {
   return (
     <span className="flex w-full items-center gap-3 text-left">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text-soft">
-        <CategoryGlyph icon={row.icon} name={row.name} size={20} />
+        <CategoryGlyph icon={row.icon} name={row.name} size={40} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.75">
         <span

@@ -129,13 +129,17 @@ describe('BillsDueCard (S9-BR2)', () => {
   });
 });
 
-/** Ikon judul kartu (svg di dalam heading) dibanding markup ikon yang diharapkan. */
+/** Ikon judul kartu (.meong-glyph di dalam heading) dibanding markup ikon yang diharapkan. */
 function headingIcon(name: string): string {
   const heading = within(screen.getByRole('region', { name })).getByRole('heading');
-  return heading.querySelector('svg')?.outerHTML ?? '';
+  return glyphFile(heading.querySelector('.meong-glyph')?.outerHTML ?? '');
 }
-const GAUGE = renderToStaticMarkup(<GaugeIcon size={18} />);
-const WARNING = renderToStaticMarkup(<WarningIcon size={18} weight="fill" />);
+/** Berkas ikon garis dari markup (serialisasi style React dan jsdom berbeda spasi). */
+function glyphFile(html: string): string {
+  return /url\(([^)]+)\)/.exec(html)?.[1] ?? '';
+}
+const GAUGE = glyphFile(renderToStaticMarkup(<GaugeIcon size={18} />));
+const WARNING = glyphFile(renderToStaticMarkup(<WarningIcon size={18} weight="fill" />));
 
 describe('BudgetsNearCard (S9-BR2)', () => {
   it('ikon peringatan hanya bila ada baris; kosong dan galat memakai gauge netral (S9-C1)', () => {

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { WalletTypeIcon } from '@/components/ui/category-icon';
 import { ChartLineUpIcon } from '@/components/ui/icons/chart-line-up';
 import { InfoIcon } from '@/components/ui/icons/info';
-import { WalletIcon } from '@/components/ui/icons/wallet';
 import { ListCard } from '@/components/ui/list-card';
 import { MoneyText } from '@/components/ui/money-text';
 import { SpaceTag } from '@/components/ui/space-tag';
@@ -60,7 +59,9 @@ function Group({
           <WalletRow
             key={a.id}
             href={accountHref(a.id)}
-            icon={walletIcon?.(a) ?? <WalletTypeIcon type={a.walletType} size={20} />}
+            icon={
+              walletIcon?.(a) ?? <WalletTypeIcon type={a.walletType} pocket={a.pocket} size={40} />
+            }
             name={a.name}
             type={walletSub?.(a) ?? WALLET_TYPE_LABEL[a.walletType]}
             balance={a.balance}
@@ -87,7 +88,7 @@ function DemoHero({ ruang, accounts }: { ruang: Ruang; accounts: AccountVM[] }) 
         <h2 id="kekayaan" className="text-label font-semibold text-text-soft">
           Kekayaan bersih
         </h2>
-        <SpaceTag space={ruang} />
+        <SpaceTag space={ruang} cat />
       </div>
       <p data-testid="net-worth">
         <MoneyText value={netWorth} size="amount" className="laptop:text-display-lg" />
@@ -152,7 +153,7 @@ export function AccountListView({
     return (
       <div className="flex flex-col gap-3 laptop:max-w-180">
         <EmptyState
-          icon={<WalletIcon size={26} />}
+          art="meong-senang"
           title={`Belum ada dompet di ${RUANG_NAME[ruang]}.`}
           description="Tambah dompet yang kamu pakai sehari-hari untuk mulai mencatat."
           action={renderAdd('')}

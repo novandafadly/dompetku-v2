@@ -1,5 +1,4 @@
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
-import { UsersThreeIcon } from '@/components/ui/icons/users-three';
 import { MoneyText } from '@/components/ui/money-text';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
 import { card, focusRing, rowDivider } from '@/components/ui/styles';
@@ -83,8 +82,7 @@ export function KontakReal({ ruang, contacts }: { ruang: Ruang; contacts: Contac
         />
         {contacts.length === 0 ? (
           <EmptyState
-            tone="accent"
-            icon={<UsersThreeIcon size={28} />}
+            art="fitur-kontak"
             title={UTANG_COPY.contactEmptyTitle}
             headingLevel={2}
             description={UTANG_COPY.contactEmptyDescription}

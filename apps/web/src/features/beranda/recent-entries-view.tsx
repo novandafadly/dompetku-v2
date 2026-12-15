@@ -39,7 +39,7 @@ export function RecentEntriesView({ rows, listHref }: { rows: RecentRow[]; listH
             <TxRow
               key={r.id}
               href={r.href}
-              icon={<CategoryIcon name={r.iconName} kind={r.entryKind} size={20} />}
+              icon={<CategoryIcon name={r.iconName} kind={r.entryKind} size={40} />}
               label={r.label}
               meta={r.meta}
               {...(r.note === undefined

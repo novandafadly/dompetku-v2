@@ -10,8 +10,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { ArrowDownIcon } from '@/components/ui/icons/arrow-down';
 import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
-import { FunnelXIcon } from '@/components/ui/icons/funnel-x';
-import { ListBulletsIcon } from '@/components/ui/icons/list-bullets';
 import { XIcon } from '@/components/ui/icons/x';
 import { EmptyState, Skeleton } from '@/components/ui/state';
 import { card } from '@/components/ui/styles';
@@ -217,7 +215,7 @@ export function EntryList({ header, ...ctx }: TransaksiContext & { header: React
       <ListLoading month={month} />
     ) : empty ? (
       <EmptyState
-        icon={filtered ? <FunnelXIcon size={26} /> : <ListBulletsIcon size={26} />}
+        art={filtered ? 'meong-kaget' : 'meong-tidur'}
         title={empty.title}
         {...(empty.description === undefined ? {} : { description: empty.description })}
         action={

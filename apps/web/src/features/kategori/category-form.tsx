@@ -2,7 +2,9 @@
 
 import { useId, useRef, useState, type SyntheticEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { ICON_CHOICES, iconChoiceName } from '@/components/ui/category-icon-map';
+import { MeongTile } from '@/components/ui/category-icon';
+import { ICON_CHOICES, iconChoiceName } from '@/components/ui/meong-choices';
+import { iconTileKey } from '@/components/ui/meong-icon';
 import { FieldLabel } from '@/components/ui/field';
 import { FieldError, FieldHint } from '@/components/ui/field-messages';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
@@ -96,7 +98,7 @@ function IconPicker({
       onKeyDown={handleRadioArrowKeys}
       className="flex flex-wrap gap-2"
     >
-      {ICON_CHOICES.map(({ name, label, Glyph }, i) => {
+      {ICON_CHOICES.map(({ name, label }, i) => {
         const selected = name === value;
         return (
           <button
@@ -115,7 +117,7 @@ function IconPicker({
                 : 'border-transparent hover-pointer:text-text active:bg-surface'
             }`}
           >
-            <Glyph size={22} />
+            <MeongTile tile={iconTileKey(name, undefined)} size={36} />
           </button>
         );
       })}

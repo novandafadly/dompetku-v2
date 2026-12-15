@@ -168,8 +168,7 @@ export function KalenderReal({
 
         {scheduledDays.length === 0 ? (
           <EmptyState
-            tone="accent"
-            icon={<CalendarDotsIcon size={28} />}
+            art="fitur-kalender"
             title={C.emptyTitle}
             headingLevel={2}
             description={C.emptyDescription(data.daysWindow)}

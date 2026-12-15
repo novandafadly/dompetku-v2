@@ -173,8 +173,7 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
       ) : null}
       {budgeted.length === 0 && !newPeriod ? (
         <EmptyState
-          tone="accent"
-          icon={<CalendarCheckIcon size={28} />}
+          art="fitur-anggaran"
           title={RENCANA_COPY.emptyBudgetTitle}
           headingLevel={2}
           description={RENCANA_COPY.emptyBudgetDescription}
@@ -354,8 +353,7 @@ function Tagihan({ data, ruang, query }: { data: RencanaData; ruang: Ruang; quer
       </Link>
       {active === 0 ? (
         <EmptyState
-          tone="accent"
-          icon={<CalendarCheckIcon size={28} />}
+          art="fitur-tagihan"
           title={RENCANA_COPY.emptyBillTitle}
           headingLevel={2}
           description={RENCANA_COPY.emptyBillDescription}
@@ -455,8 +453,7 @@ export function RencanaReal({
         <Segmen ruang={ruang} bagian={bagian} query={query} />
         {empty ? (
           <EmptyState
-            tone="accent"
-            icon={<CalendarCheckIcon size={28} />}
+            art="meong-semangat"
             title={RENCANA_COPY.emptyTitle(ruang)}
             headingLevel={2}
             description={RENCANA_COPY.emptyDescription}

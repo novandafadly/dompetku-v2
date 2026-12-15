@@ -383,7 +383,7 @@ export function TripEntriesCard({
                       className={`-ml-4 flex min-h-15.5 min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 hover-pointer:bg-hover active:bg-hover ${canRemove ? 'pr-2' : '-mr-4 pr-4'} ${focusRing}`}
                     >
                       <span aria-hidden="true" className={`size-10 shrink-0 ${tile}`}>
-                        <CategoryIcon name={entry.categoryName} kind={entry.kind} size={20} />
+                        <CategoryIcon name={entry.categoryName} kind={entry.kind} size={40} />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                         <span className="flex min-w-36 flex-1 flex-col gap-0.5">

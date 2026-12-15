@@ -4,7 +4,6 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { BackLink } from '@/components/ui/back-link';
 import { buttonClass } from '@/components/ui/button';
-import { UsersThreeIcon } from '@/components/ui/icons/users-three';
 import { EmptyState, ErrorState } from '@/components/ui/state';
 import { card } from '@/components/ui/styles';
 import { ActivityItemRow, activityTimeLabel } from '@/features/bersama/activity-item-row';
@@ -70,7 +69,7 @@ export function AktivitasReal({
         {newestHref === null ? null : <BackLink href={newestHref}>Kembali ke terbaru</BackLink>}
         {days.length === 0 ? (
           <EmptyState
-            icon={<UsersThreeIcon size={26} />}
+            art="fitur-aktivitas"
             title="Belum ada aktivitas."
             description={
               partnerName === null
