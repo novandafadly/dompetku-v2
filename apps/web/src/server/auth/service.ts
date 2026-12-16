@@ -736,6 +736,48 @@ export class AuthService {
     return { kind: 'ok' };
   }
 
+  /**
+   * Hapus akun (0155): kata sandi diverifikasi ulang, lalu `api.request_account_deletion` memulai
+   * masa tenggang 30 hari (WhatsApp diputus di SQL). Semua sesi dicabut, termasuk sesi ini; cookie
+   * dihapus lewat signOut. Pemilik (owner_email) ditolak SQL.
+   */
+  async requestAccountDeletion(
+    headers: Headers,
+    password: string,
+  ): Promise<
+    | { kind: 'ok'; setCookie: SetCookie }
+    | { kind: 'wrong_password' | 'denied' | 'owner' }
+    | { kind: 'throttled'; seconds: number }
+  > {
+    const { state } = await this.session(headers);
+    if (state?.access.kind !== 'full') return { kind: 'denied' };
+    const keys = [throttleKey('password', 'akun', state.email)];
+    const attempt = await beginAttempt(this.pools.auth, keys);
+    if (attempt.kind === 'blocked') return { kind: 'throttled', seconds: attempt.seconds };
+    try {
+      await this.auth.api.verifyPassword({ body: { password }, headers });
+    } catch (e) {
+      if (apiCode(e) === 'INVALID_PASSWORD') {
+        const r = this.failed(attempt.failures);
+        return r.kind === 'throttled' ? r : { kind: 'wrong_password' };
+      }
+      throw e;
+    }
+    await this.succeeded(keys);
+    try {
+      await withUser(this.pools.app, state.userId, (c) =>
+        c.query('select api.request_account_deletion()'),
+      );
+    } catch (e) {
+      if (domainError(e)?.message === 'owner_cannot_delete') return { kind: 'owner' };
+      throw e;
+    }
+    await this.audit(state.userId, 'session_revoked', headers, { reason: 'account_deletion' });
+    const setCookie = await this.signOut(headers);
+    await this.pools.auth.query('delete from auth.session where "userId" = $1', [state.userId]);
+    return { kind: 'ok', setCookie };
+  }
+
   // ===== Amankan =====
 
   /** Faktor baru boleh didaftarkan hanya oleh sesi `securing` (policy) yang masih segar. */

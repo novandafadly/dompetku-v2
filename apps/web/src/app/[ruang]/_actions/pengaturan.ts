@@ -1,7 +1,13 @@
 'use server';
 
 import type { ActionResult } from '@/features/ledger/types';
-import { getUserSettings, updateUserSettings, type UserSettingsVM } from '@/server/ledger/settings';
+import {
+  cancelAccountDeletion,
+  getUserSettings,
+  updateUserSettings,
+  type AccountClosureVM,
+  type UserSettingsVM,
+} from '@/server/ledger/settings';
 import { accountContext, mutate, query } from './context';
 
 /** Server Action Pengaturan (endpoint publik; pola di `context.ts`). Tingkat akun, user dari sesi. */
@@ -15,4 +21,8 @@ export async function updateSettingsAction(input: {
   kasAktif?: boolean;
 }): Promise<ActionResult<UserSettingsVM>> {
   return mutate('updateSettingsAction', accountContext(), (ctx) => updateUserSettings(ctx, input));
+}
+
+export async function cancelAccountDeletionAction(): Promise<ActionResult<AccountClosureVM>> {
+  return mutate('cancelAccountDeletionAction', accountContext(), cancelAccountDeletion);
 }

@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, type ComponentProps } from 'react';
 import type {
+  DeleteAccountForm as DeleteAccountFormType,
   PengaturanBack,
   RuangSettingsForm as RuangSettingsFormType,
 } from './pengaturan-client';
@@ -11,6 +12,7 @@ import type {
 const load = () => import('./pengaturan-client');
 const Back = lazy(() => load().then((m) => ({ default: m.PengaturanBack })));
 const Ruang = lazy(() => load().then((m) => ({ default: m.RuangSettingsForm })));
+const Delete = lazy(() => load().then((m) => ({ default: m.DeleteAccountForm })));
 const Password = lazy(() => load().then((m) => ({ default: m.PasswordForm })));
 
 export function PengaturanBackIsland(props: ComponentProps<typeof PengaturanBack>) {
@@ -33,6 +35,14 @@ export function PengaturanRuangIsland(props: ComponentProps<typeof RuangSettings
   return (
     <Suspense fallback={null}>
       <Ruang {...props} />
+    </Suspense>
+  );
+}
+
+export function PengaturanDeleteIsland(props: ComponentProps<typeof DeleteAccountFormType>) {
+  return (
+    <Suspense fallback={null}>
+      <Delete {...props} />
     </Suspense>
   );
 }
