@@ -4,7 +4,9 @@ import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
+import { MeongTile } from '@/components/ui/category-icon';
 import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
+import { FUR_CHOICES, type Fur } from '@/components/ui/meong-fur';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
 import type { Ruang } from '@/features/ledger/types';
@@ -89,13 +91,13 @@ const ERROR_COPY: Record<string, string> = {
   kas_in_use: 'Masih ada Kas Terpisah yang aktif. Arsipkan dulu sebelum mematikannya.',
 };
 
-/** Mode ruang (Sendiri/Berdua) dan saklar Kas Terpisah; simpan langsung, galat dari SQL ditampilkan. */
+/** Mode ruang (Sendiri/Berdua), saklar Kas Terpisah, bulu kucing; simpan langsung, galat dari SQL ditampilkan. */
 export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  function save(patch: { spaceMode?: 'sendiri' | 'berdua'; kasAktif?: boolean }) {
+  function save(patch: { spaceMode?: 'sendiri' | 'berdua'; kasAktif?: boolean; fur?: Fur }) {
     setError(null);
     start(async () => {
       const res = await updateSettingsAction(patch);
@@ -138,6 +140,31 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
             </span>
           </div>
         ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-2" disabled={pending}>
+        <legend className="text-body font-semibold text-text">Bulu kucing Pribadi</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {FUR_CHOICES.map((f) => (
+            <label
+              key={f.id}
+              className={`flex min-h-11 items-center gap-3 rounded-xl border p-3 ${
+                value.fur === f.id ? 'border-accent-text' : 'border-hairline'
+              }`}
+            >
+              <input
+                type="radio"
+                name="fur"
+                aria-label={f.label}
+                checked={value.fur === f.id}
+                onChange={() => {
+                  save({ fur: f.id });
+                }}
+              />
+              <MeongTile tile={f.tile} size={32} />
+              <span className="text-body font-bold text-text">{f.label}</span>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <div className="flex min-h-11 items-start gap-3 rounded-xl border border-hairline p-3">
         <input

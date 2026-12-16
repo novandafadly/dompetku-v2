@@ -1,5 +1,6 @@
 import type { IsoDate } from '@dompetku/domain';
 import type { ReactNode } from 'react';
+import type { Fur } from '@/components/ui/meong-fur';
 import type { AccountVM, CategoryVM, Ruang } from '@/features/ledger/types';
 import type { SplitContextVM } from '@/features/ledger/patungan-types';
 import type { TripChoiceVM } from '@/features/ledger/trip-types';
@@ -27,6 +28,7 @@ export function RuangShellReal({
   trips,
   today,
   solo,
+  fur = 'jahe',
   children,
 }: {
   ruang: Ruang;
@@ -39,6 +41,8 @@ export function RuangShellReal({
   today: IsoDate;
   /** Mode Sendiri (0154): penanda yang menyembunyikan pilihan ruang Bersama lewat CSS. */
   solo: boolean;
+  /** Bulu kucing Pribadi (0156): penanda `data-fur` menukar ubin lewat CSS; jahe = bawaan, tanpa penanda. */
+  fur?: Fur;
   children: ReactNode;
 }) {
   return (
@@ -56,6 +60,7 @@ export function RuangShellReal({
     >
       <PwaBridge />
       {solo ? <i hidden data-solo /> : null}
+      {fur === 'jahe' ? null : <i hidden data-fur={fur} />}
       {children}
     </RuangShell>
   );

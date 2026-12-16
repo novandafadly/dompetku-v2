@@ -1050,7 +1050,11 @@ describe('wrapper S7 (N, F bergabung, Luar)', () => {
 
     it('Pengaturan: bawaan dari data, Sendiri ditolak saat pasangan anggota, kas mati ditolak saat ada kas aktif', async () => {
       await wallet(nPribadi, 100_000, 'Kas RT', 'kantor');
-      expect(await getUserSettings(nPribadi)).toEqual({ spaceMode: 'berdua', kasAktif: true });
+      expect(await getUserSettings(nPribadi)).toEqual({
+        spaceMode: 'berdua',
+        kasAktif: true,
+        fur: 'jahe',
+      });
       expect(await ledgerCode(updateUserSettings(nPribadi, { spaceMode: 'sendiri' }))).toEqual({
         code: 'partner_exists',
       });
@@ -1060,7 +1064,15 @@ describe('wrapper S7 (N, F bergabung, Luar)', () => {
       expect(await updateUserSettings(nPribadi, { spaceMode: 'berdua' })).toEqual({
         spaceMode: 'berdua',
         kasAktif: true,
+        fur: 'jahe',
       });
+      // Bulu kucing (0156): per akun, bagian lain tidak tertimpa.
+      expect(await updateUserSettings(nPribadi, { fur: 'cokelat' })).toEqual({
+        spaceMode: 'berdua',
+        kasAktif: true,
+        fur: 'cokelat',
+      });
+      expect((await getUserSettings(nPribadi)).fur).toBe('cokelat');
     });
 
     it('bukan talangan = not_reimbursable; restore reimburse melebihi = reimbursement_exceeds', async () => {

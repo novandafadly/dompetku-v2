@@ -51,7 +51,12 @@ export function SpaceTag({
   if (!cat) return tag;
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5">
-      <MeongTile tile={`ruang-${space}`} size={32} />
+      {space === 'pribadi' ? (
+        // Bulu kucing dipilih per akun (0156): ubin lewat CSS (`meong-cat-pribadi`), tanpa JS klien.
+        <span aria-hidden className="meong-cat-pribadi" />
+      ) : (
+        <MeongTile tile="ruang-bersama" size={32} />
+      )}
       {tag}
     </span>
   );

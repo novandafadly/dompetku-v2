@@ -4,7 +4,7 @@
 -- masih ada kas aktif). Jam dipatok.
 -- ID: B13
 begin;
-select plan(16);
+select plan(21);
 select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
 
@@ -14,6 +14,10 @@ select tests.account(tests.n(), :'np', 'Kas RT', 'kantor', 10000, '2026-01-01') 
 create function pg_temp.get(p_uid uuid) returns text
 language sql as $$
   select tests.web_val(p_uid, $q$select space_mode || ':' || kas_terpisah_aktif from api.get_user_settings()$q$)
+$$;
+create function pg_temp.fur(p_uid uuid) returns text
+language sql as $$
+  select tests.web_val(p_uid, $q$select fur from api.get_user_settings()$q$)
 $$;
 create function pg_temp.upd(p_uid uuid, p_args text) returns jsonb
 language sql as $$
@@ -58,18 +62,26 @@ select is(pg_temp.err(tests.n(), $$select api.update_user_settings(null, false)$
   'DK422:kas_in_use', 'mematikan Kas Terpisah ditolak selama ada kas aktif');
 
 -- ===== Perubahan sebagian dan tersimpan =====
-select is(pg_temp.upd(tests.n(), $$'berdua', null$$)::text, '{"space_mode": "berdua", "kas_terpisah_aktif": true}',
+select is(pg_temp.upd(tests.n(), $$'berdua', null$$)::text, '{"fur": "jahe", "space_mode": "berdua", "kas_terpisah_aktif": true}',
   'ubah sebagian: NULL = tidak diubah');
 select is(tests.owner_val(null, $$select count(*) from app.user_settings where user_id = '11111111-1111-1111-1111-111111111111'$$), '1',
   'baris tersimpan setelah pengaturan pertama');
 
 -- Kas diarsipkan: mematikan boleh, nilai tersimpan menggantikan bawaan.
 select tests.owner_exec(null, format($$update app.accounts set archived_at = now() where id = %L$$, :'kas1'));
-select is(pg_temp.upd(tests.n(), $$null, false$$)::text, '{"space_mode": "berdua", "kas_terpisah_aktif": false}',
+select is(pg_temp.upd(tests.n(), $$null, false$$)::text, '{"fur": "jahe", "space_mode": "berdua", "kas_terpisah_aktif": false}',
   'kas terarsip: Kas Terpisah boleh dimatikan');
 select is(pg_temp.get(tests.n()), 'berdua:false', 'get membaca nilai tersimpan');
-select is(pg_temp.upd(tests.n(), $$null, true$$)::text, '{"space_mode": "berdua", "kas_terpisah_aktif": true}',
+select is(pg_temp.upd(tests.n(), $$null, true$$)::text, '{"fur": "jahe", "space_mode": "berdua", "kas_terpisah_aktif": true}',
   'Kas Terpisah boleh dinyalakan lagi');
+
+-- ===== Bulu kucing (0156) =====
+select is(pg_temp.fur(tests.n()), 'jahe', 'bulu bawaan = jahe');
+select is(pg_temp.err(tests.n(), $$select api.update_user_settings(null, null, 'ungu')$$),
+  'DK400:invalid_argument', 'bulu asing = DK400');
+select is(pg_temp.upd(tests.n(), $$null, null, 'abu'$$)->>'fur', 'abu', 'bulu bisa diganti, balikan memuat fur');
+select is(pg_temp.upd(tests.n(), $$null, false, null$$)->>'fur', 'abu', 'ubah kolom lain tidak menimpa bulu');
+select is(pg_temp.fur(tests.f()), 'jahe', 'bulu per pengguna: F tetap jahe');
 
 -- ===== Isolasi =====
 select pg_temp.upd(tests.f(), $$'berdua', false$$);
