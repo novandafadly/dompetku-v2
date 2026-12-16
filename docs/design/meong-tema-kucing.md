@@ -7,7 +7,7 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 - Ubin = berkas statis `apps/web/public/meong/<kunci>.svg`, dipakai lewat `<img>` (0 byte JS; batas 162 kB, ADR 0002). Anggaran Beranda/Transaksi prototipe hanya punya sisa ±0,1 kB, jadi peta nama di kode klien nol.
 - Kunci = slug nama kategori (`Makan Siang & Minum` → `makan-siang-minum`) atau jenis entri (`debt_payment` → `debt-payment`, hanya bila entri tanpa kategori dan bukan pemasukan/pengeluaran). Tipe dompet: `dompet-bank|tunai|ewallet`.
 - Kategori buatan pengguna tidak punya berkas: `rewrites.fallback` di `next.config.ts` mengalihkan `/meong/:key.svg` ke `label.svg` setelah cek berkas statis. `/meong/` dikeluarkan dari matcher `proxy.ts`; cache 1 hari (nama berkas tidak berhash).
-- Kolom `category.icon` tetap nama Phosphor (tanpa migrasi): `iconTileKey` memetakan nama lama ke ubin dan `Meong<Nama>` (mis. `MeongBoba`) ke berkas `boba`. Pemilih ikon (`meong-choices.ts`) masih 22 pilihan lama, kini bergambar ubin; 45 ikon "Pilihan" menunggu P2.
+- Kolom `category.icon` tetap nama Phosphor (tanpa migrasi): `iconTileKey` memetakan nama lama ke ubin dan `Meong<Nama>` (mis. `MeongBoba`) ke berkas `boba`. Pemilih ikon (`meong-choices.ts`): 22 pilihan awal selalu tampil, 45 ikon "Pilihan" dibuka lewat tombol `Lihat semua ikon` (P2); nilai tersimpan `Meong<Nama>` (tanpa migrasi), tombol hilang bila ikon terpilih ada di daftar tambahan.
 - Komponen: `category-icon.tsx` (`CategoryIcon`, `WalletTypeIcon`, `MeongTile`), `category-glyph.tsx` (`CategoryGlyph`, terpisah supaya pemetaan nama ikon tidak ikut muat awal). Ukuran ubin = ukuran pembungkus di tiap baris (40/44/48 px).
 
 ## Ikon garis (PR 2)
@@ -25,4 +25,4 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 
 ## Belum
 
-Pemilih 45 ikon "Pilihan" (P2), bulu per orang, perapian glyph `warning`, `hand-coins`, `users-three` pada ≤ 20 px, ubin `fitur-*` di Menu sheet (masih ikon garis).
+Bulu per orang (butuh pengaturan per pengguna, menunggu keputusan pemilik), ubin `fitur-*` di Menu sheet (masih ikon garis).

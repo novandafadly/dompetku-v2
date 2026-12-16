@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type SyntheticEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { MeongTile } from '@/components/ui/category-icon';
-import { ICON_CHOICES, iconChoiceName } from '@/components/ui/meong-choices';
+import { ICON_CHOICES, ICON_CHOICES_MORE, iconChoiceName } from '@/components/ui/meong-choices';
 import { iconTileKey } from '@/components/ui/meong-icon';
 import { FieldLabel } from '@/components/ui/field';
 import { FieldError, FieldHint } from '@/components/ui/field-messages';
@@ -80,7 +80,11 @@ function Alert({ children, action }: { children: ReactNode; action?: ReactNode }
   );
 }
 
-/** Pilihan ikon: `radiogroup` ubin 44, titik masuk Tab = ubin terpilih (atau pertama). */
+/**
+ * Pilihan ikon: `radiogroup` ubin 44, titik masuk Tab = ubin terpilih (atau pertama). 22 pilihan
+ * awal selalu tampil; 45 ikon tambahan dibuka lewat tombol (otomatis terbuka bila yang terpilih
+ * ada di sana).
+ */
 function IconPicker({
   value,
   onChange,
@@ -90,37 +94,58 @@ function IconPicker({
   onChange: (name: string) => void;
   labelId: string;
 }) {
+  const inMore = value !== null && ICON_CHOICES_MORE.some((c) => c.name === value);
+  const [more, setMore] = useState(false);
+  const showMore = more || inMore;
+  const choices = showMore ? [...ICON_CHOICES, ...ICON_CHOICES_MORE] : ICON_CHOICES;
+  const moreId = useId();
   return (
-    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- fokus ada di ubin (roving tabindex)
-    <div
-      role="radiogroup"
-      aria-labelledby={labelId}
-      onKeyDown={handleRadioArrowKeys}
-      className="flex flex-wrap gap-2"
-    >
-      {ICON_CHOICES.map(({ name, label }, i) => {
-        const selected = name === value;
-        return (
-          <button
-            key={name}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            aria-label={label}
-            tabIndex={selected || (value === null && i === 0) ? 0 : -1}
-            onClick={() => {
-              onChange(name);
-            }}
-            className={`size-11 rounded-lg border ${tile} ${focusRing} ${
-              selected
-                ? 'border-2 border-ruang bg-ruang-tint text-ruang'
-                : 'border-transparent hover-pointer:text-text active:bg-surface'
-            }`}
-          >
-            <MeongTile tile={iconTileKey(name, undefined)} size={36} />
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- fokus ada di ubin (roving tabindex) */}
+      <div
+        id={moreId}
+        role="radiogroup"
+        aria-labelledby={labelId}
+        onKeyDown={handleRadioArrowKeys}
+        className="flex flex-wrap gap-2"
+      >
+        {choices.map(({ name, label }, i) => {
+          const selected = name === value;
+          return (
+            <button
+              key={name}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={label}
+              tabIndex={selected || (value === null && i === 0) ? 0 : -1}
+              onClick={() => {
+                onChange(name);
+              }}
+              className={`size-11 rounded-lg border ${tile} ${focusRing} ${
+                selected
+                  ? 'border-2 border-ruang bg-ruang-tint text-ruang'
+                  : 'border-transparent hover-pointer:text-text active:bg-surface'
+              }`}
+            >
+              <MeongTile tile={iconTileKey(name, undefined)} size={36} />
+            </button>
+          );
+        })}
+      </div>
+      {inMore ? null : (
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-expanded={showMore}
+          aria-controls={moreId}
+          onClick={() => {
+            setMore((m) => !m);
+          }}
+        >
+          {showMore ? 'Ikon lebih sedikit' : 'Lihat semua ikon'}
+        </Button>
+      )}
     </div>
   );
 }

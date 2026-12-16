@@ -31,6 +31,68 @@ export const ICON_CHOICES: readonly { name: string; label: string }[] = [
   { name: 'DeviceMobile', label: 'Ponsel' },
 ];
 
+/**
+ * 45 ikon generik tambahan untuk kategori kustom. Nilai tersimpan `Meong<Nama>` (cocok
+ * `^[A-Z][A-Za-z0-9]{0,39}$`, tanpa migrasi); `iconTileKey` memetakannya ke berkas `<nama-kebab>.svg`.
+ */
+const EXTRA: readonly [string, string][] = [
+  ['Pendidikan', 'Pendidikan'],
+  ['Buku', 'Buku'],
+  ['Gim', 'Gim'],
+  ['MakananKucing', 'Makanan kucing'],
+  ['Olahraga', 'Olahraga'],
+  ['Pakaian', 'Pakaian'],
+  ['Hadiah', 'Hadiah'],
+  ['Donasi', 'Donasi'],
+  ['AnakBayi', 'Anak dan bayi'],
+  ['Salon', 'Salon'],
+  ['Kosmetik', 'Kosmetik'],
+  ['Elektronik', 'Elektronik'],
+  ['LaptopKerja', 'Laptop kerja'],
+  ['Musik', 'Musik'],
+  ['AlatTulis', 'Alat tulis'],
+  ['Pulsa', 'Pulsa'],
+  ['Laundry', 'Laundry'],
+  ['Bengkel', 'Bengkel'],
+  ['Tol', 'Tol'],
+  ['Ojek', 'Ojek'],
+  ['BusKereta', 'Bus dan kereta'],
+  ['Pajak', 'Pajak'],
+  ['Asuransi', 'Asuransi'],
+  ['UlangTahun', 'Ulang tahun'],
+  ['Pernikahan', 'Pernikahan'],
+  ['Apotek', 'Apotek'],
+  ['Dokter', 'Dokter'],
+  ['LiburanPantai', 'Liburan pantai'],
+  ['Hotel', 'Hotel'],
+  ['EsKrim', 'Es krim'],
+  ['Boba', 'Boba'],
+  ['BelanjaOnline', 'Belanja online'],
+  ['Furnitur', 'Furnitur'],
+  ['PerbaikanRumah', 'Perbaikan rumah'],
+  ['Tanaman', 'Tanaman'],
+  ['GasLpg', 'Gas LPG'],
+  ['AirGalon', 'Air galon'],
+  ['Investasi', 'Investasi'],
+  ['DanaDarurat', 'Dana darurat'],
+  ['Kebersihan', 'Kebersihan'],
+  ['Tiket', 'Tiket'],
+  ['Kamera', 'Kamera'],
+  ['Burger', 'Burger'],
+  ['Sarapan', 'Sarapan'],
+  ['Camilan', 'Camilan'],
+];
+
+export const ICON_CHOICES_MORE: readonly { name: string; label: string }[] = EXTRA.map(
+  ([n, label]) => ({ name: `Meong${n}`, label }),
+);
+
+/** Semua pilihan: 22 awal lalu 45 tambahan. */
+export const ALL_ICON_CHOICES: readonly { name: string; label: string }[] = [
+  ...ICON_CHOICES,
+  ...ICON_CHOICES_MORE,
+];
+
 /** Ikon kategori awal ruang yang namanya Phosphor lain dari pilihan di atas → pilihan terdekat. */
 const ICON_ALIAS: Record<string, string> = {
   Motorcycle: 'CarSimple',
@@ -45,7 +107,7 @@ const ICON_ALIAS: Record<string, string> = {
  */
 export function iconChoiceName(icon: string, categoryName?: string): string | null {
   const name = ICON_ALIAS[icon] ?? icon;
-  if (ICON_CHOICES.some((c) => c.name === name)) return name;
+  if (ALL_ICON_CHOICES.some((c) => c.name === name)) return name;
   const byName = categoryTileKey(categoryName, undefined);
   if (byName === 'label') return null;
   return ICON_CHOICES.find((c) => iconTileKey(c.name, undefined) === byName)?.name ?? null;
