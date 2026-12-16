@@ -4,9 +4,10 @@ Setiap pengecualian punya alasan, cakupan sesempit mungkin, dan (bila alatnya me
 
 ## osv-scanner (`osv-scanner.toml`)
 
-| ID                    | Paket                                | Kedaluwarsa | Alasan                                                                                                                                                                                                                                                                                                                                                                                                                |
-| --------------------- | ------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GHSA-g3hv-75wg-m249` | `minimatch` 3.1.5, 10.2.6 (dev saja) | 2026-11-30  | Hanya lewat `eslint`, `@eslint/*`, dan `@typescript-eslint/typescript-estree` (tidak ada di dependensi produksi, `pnpm why -r minimatch --prod` kosong; tidak masuk image). Perbaikan hanya di 11.0.1, rilis 2026-10-27: belum lolos `minimumReleaseAge` 7 hari dan versi mayor (belum diuji dengan konsumen 3.x/10.x); tidak ada backport 3.x/10.x. Pola glob berasal dari konfigurasi repo, bukan masukan pengguna. |
+Tidak ada pengecualian aktif. Kerentanan dev diperbaiki lewat `overrides` di `pnpm-workspace.yaml` (minimatch 11.0.8 sejak 2026-12-07; semver 6.3.2 dan 7.8.6 untuk GHSA-rfgr-cjwv-66j6, 2026-12-16).
+
+| ID  | Paket | Kedaluwarsa | Alasan |
+| --- | ----- | ----------- | ------ |
 
 Saat kedaluwarsa: cek apakah ESLint/typescript-eslint sudah memakai minimatch yang diperbaiki; bila belum, uji `overrides` ke 11.x (`pnpm lint`) atau perpanjang paling lama 30 hari dengan alasan baru.
 

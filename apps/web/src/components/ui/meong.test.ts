@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { categoryTileKey, walletTileKey } from './meong';
-import { ICON_CHOICES } from './meong-choices';
+import { ALL_ICON_CHOICES } from './meong-choices';
 import { iconTileKey } from './meong-icon';
 
 const DIR = path.resolve(__dirname, '../../../public/meong');
@@ -72,8 +72,12 @@ describe('ubin Meong', () => {
   });
 
   it('semua pilihan ikon dan nama ikon tersimpan menuju berkas yang ada', () => {
-    for (const { name } of ICON_CHOICES)
+    expect(ALL_ICON_CHOICES).toHaveLength(67);
+    expect(new Set(ALL_ICON_CHOICES.map((c) => c.name)).size).toBe(67);
+    for (const { name } of ALL_ICON_CHOICES) {
+      expect(name, name).toMatch(/^[A-Z][A-Za-z0-9]{0,39}$/);
       expect(exists(iconTileKey(name, undefined)), name).toBe(true);
+    }
     expect(iconTileKey('MeongBoba', undefined)).toBe('boba');
     expect(exists('boba')).toBe(true);
     expect(iconTileKey('TidakAda', 'Gaji')).toBe('gaji');
