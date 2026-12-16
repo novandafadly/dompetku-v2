@@ -1,9 +1,10 @@
 import 'server-only';
 import { z } from 'zod';
+import { FUR_IDS, type Fur } from '@/components/ui/meong-fur';
 import { withUser, type Pools } from '../db';
 
 /**
- * Pengaturan pengguna (0154): mode ruang dan saklar Kas Terpisah. Tingkat akun: `userId` selalu dari
+ * Pengaturan pengguna (0154, 0156): mode ruang, saklar Kas Terpisah, bulu kucing Pribadi. Tingkat akun: `userId` selalu dari
  * sesi, tidak pernah dari klien. Bawaan dihitung SQL (`api.get_user_settings`), bukan di sini.
  */
 
@@ -15,27 +16,34 @@ export interface SettingsCtx {
 export interface UserSettingsVM {
   spaceMode: 'sendiri' | 'berdua';
   kasAktif: boolean;
+  fur: Fur;
 }
 
 interface SettingsRow {
   space_mode: 'sendiri' | 'berdua';
   kas_terpisah_aktif: boolean;
+  fur: Fur;
+}
+
+function toVM(r: SettingsRow): UserSettingsVM {
+  return { spaceMode: r.space_mode, kasAktif: r.kas_terpisah_aktif, fur: r.fur };
 }
 
 export async function getUserSettings(ctx: SettingsCtx): Promise<UserSettingsVM> {
   return withUser(ctx.pools.app, ctx.userId, async (c) => {
     const { rows } = await c.query<SettingsRow>(
-      'select space_mode, kas_terpisah_aktif from api.get_user_settings()',
+      'select space_mode, kas_terpisah_aktif, fur from api.get_user_settings()',
     );
     const r = rows[0];
     if (!r) throw new Error('api.get_user_settings tanpa baris');
-    return { spaceMode: r.space_mode, kasAktif: r.kas_terpisah_aktif };
+    return toVM(r);
   });
 }
 
 export const updateSettingsSchema = z.object({
   spaceMode: z.enum(['sendiri', 'berdua']).optional(),
   kasAktif: z.boolean().optional(),
+  fur: z.enum(FUR_IDS).optional(),
 });
 
 /** Perubahan sebagian: kunci yang tidak diisi tidak diubah. */
@@ -46,12 +54,12 @@ export async function updateUserSettings(
   const v = updateSettingsSchema.parse(input);
   return withUser(ctx.pools.app, ctx.userId, async (c) => {
     const { rows } = await c.query<{ r: SettingsRow }>(
-      'select api.update_user_settings($1::text, $2::boolean) as r',
-      [v.spaceMode ?? null, v.kasAktif ?? null],
+      'select api.update_user_settings($1::text, $2::boolean, $3::text) as r',
+      [v.spaceMode ?? null, v.kasAktif ?? null, v.fur ?? null],
     );
     const r = rows[0]?.r;
     if (!r) throw new Error('api.update_user_settings tanpa hasil');
-    return { spaceMode: r.space_mode, kasAktif: r.kas_terpisah_aktif };
+    return toVM(r);
   });
 }
 

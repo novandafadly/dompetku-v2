@@ -336,6 +336,24 @@
   display: none;
 }
 
+/* Kucing ruang Pribadi (0156): bulu dipilih per akun lewat penanda <i data-fur> dari layout server. */
+@utility meong-cat-pribadi {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  background: url('/meong/ruang-pribadi.svg') center / contain no-repeat;
+}
+:root:has([data-fur='abu']) .meong-cat-pribadi {
+  background-image: url('/meong/ruang-pribadi-abu.svg');
+}
+:root:has([data-fur='krem']) .meong-cat-pribadi {
+  background-image: url('/meong/ruang-pribadi-krem.svg');
+}
+:root:has([data-fur='cokelat']) .meong-cat-pribadi {
+  background-image: url('/meong/ruang-pribadi-cokelat.svg');
+}
+
 /* Ikon garis kucing: mask dari public/meong/glyph, warna = currentColor. */
 @utility meong-glyph {
   display: inline-block;

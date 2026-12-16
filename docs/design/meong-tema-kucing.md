@@ -25,4 +25,12 @@ Sumber desain: artifact Design System "DompetKu Meong" (106 ubin ilustrasi 96×9
 
 ## Belum
 
-Bulu per orang (butuh pengaturan per pengguna, menunggu keputusan pemilik), ubin `fitur-*` di Menu sheet (masih ikon garis).
+Ubin `fitur-*` di Menu sheet (masih ikon garis).
+
+## Bulu kucing per orang (migrasi `0156`)
+
+Kucing ruang Pribadi di kartu kekayaan bersih punya empat warna bulu: jahe (bawaan), abu, krem, cokelat. Pilihan disimpan **di akun** (`app.user_settings.fur`, bawaan `jahe`, CHECK empat nilai) dan diubah di Pengaturan > Bulu kucing Pribadi lewat `api.update_user_settings(..., p_fur)`; `api.get_user_settings` mengembalikannya.
+
+- Tanpa JS klien tambahan: layout server memasang penanda `<i hidden data-fur="abu" />` (tidak ada untuk jahe), CSS `:root:has([data-fur='abu']) .meong-cat-pribadi` menukar `background-image` ke `public/meong/ruang-pribadi-<warna>.svg`. Mode prototipe selalu jahe.
+- Hanya kucing Pribadi yang berubah; Bersama tetap dua kucing bawaan, supaya warna tetap mewakili ruang, bukan orang.
+- Migrasi maju-saja; image web lama masih kompatibel (memilih kolom bernama dan memanggil fungsi dua argumen).

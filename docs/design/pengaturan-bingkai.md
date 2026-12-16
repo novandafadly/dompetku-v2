@@ -17,6 +17,10 @@ Status: usulan. Belum ada migrasi dan belum ada perubahan perilaku. Menggantikan
 - Backfill: `kas_terpisah_aktif = true` bagi pengguna yang punya dompet pocket `kantor`; selain itu false. `space_mode` bawaan selalu `berdua` (perilaku lama tetap; `sendiri` hanya bila dipilih).
 - Maju-saja, seperti migrasi lain. Image web lama tidak membaca tabel ini, jadi tetap kompatibel.
 
+## Bulu kucing (migrasi `0156`)
+
+Kolom `app.user_settings.fur` (`jahe`/`abu`/`krem`/`cokelat`, bawaan `jahe`) dan argumen ketiga `p_fur` pada `api.update_user_settings`; nilai asing = `DK400 invalid_argument`. Pemilih di kartu "Cara kamu memakai DompetKu" Pengaturan. Detail visual: `docs/design/meong-tema-kucing.md`.
+
 ## Hapus akun: perilaku (disetujui pemilik 2026-12-12, migrasi `0155`)
 
 Semua FK ke `auth."user"` memakai `on delete restrict` dan ledger bersifat append-only dengan audit, jadi penghapusan keras (hard delete) tidak mungkin dan tidak aman bagi pasangan yang berbagi ruang Bersama.

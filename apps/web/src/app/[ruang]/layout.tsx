@@ -44,6 +44,7 @@ export default async function RuangLayout({
       trips={trips}
       today={todayWIB()}
       solo={settings.spaceMode === 'sendiri'}
+      fur={settings.fur}
     >
       {closure.status === 'pending' && closure.purgeAfter !== null ? (
         <p
