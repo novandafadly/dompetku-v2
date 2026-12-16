@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { FlaskFillIcon } from '@/components/ui/icons/flask-fill';
 
@@ -25,6 +26,14 @@ export function AuthFrame({
           {children}
         </div>
       </main>
+      <footer className="flex justify-center gap-4 px-6 pb-8 text-caption font-medium text-text-soft">
+        <Link href="/privasi" className="underline">
+          Kebijakan Privasi
+        </Link>
+        <Link href="/syarat" className="underline">
+          Syarat Layanan
+        </Link>
+      </footer>
     </div>
   );
 }

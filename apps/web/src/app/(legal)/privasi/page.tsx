@@ -1,0 +1,111 @@
+import type { Metadata } from 'next';
+import { LegalPage, List, P, Section, Todo } from '@/features/legal/legal-page';
+
+export const metadata: Metadata = { title: 'Kebijakan Privasi · DompetKu' };
+
+/**
+ * Kebijakan Privasi: isi mengikuti perilaku nyata aplikasi (migrasi 0001-0155, docs/ops).
+ * Setiap perubahan fitur yang menyentuh data pribadi wajib memperbarui halaman ini.
+ */
+export default function Page() {
+  return (
+    <LegalPage title="Kebijakan Privasi" updated="16 Desember 2026">
+      <Section title="1. Siapa kami">
+        <P>
+          DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
+          Pengendali data pribadi: <Todo>ISI PEMILIK: nama pemilik atau badan usaha</Todo>, alamat{' '}
+          <Todo>ISI PEMILIK: alamat</Todo>, kontak <Todo>ISI PEMILIK: email kontak privasi</Todo>.
+        </P>
+      </Section>
+      <Section title="2. Data yang kami proses">
+        <List
+          items={[
+            'Akun: nama panggilan, alamat email, kata sandi (disimpan sebagai hash, tidak pernah sebagai teks), kunci sandi (passkey), rahasia autentikasi dua langkah, dan kode pemulihan (disimpan sebagai hash).',
+            'Data keuangan yang kamu catat: transaksi (jumlah, tanggal, kategori, catatan), dompet dan saldo, tagihan, anggaran, tujuan tabungan, utang dan piutang beserta nama kontak yang kamu tulis, patungan, trip, aset dan saham, serta foto struk bila kamu mengunggahnya.',
+            'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
+            'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat lewat WhatsApp. Isi pesan tidak disimpan; kami menyimpan pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari.',
+            'Data teknis keamanan: alamat IP dan jenis peramban pada peristiwa masuk, keluar, dan perubahan keamanan (log audit, dihapus setelah 1 tahun), serta sesi masuk aktif.',
+            'Metrik pemakaian tanpa nominal: jumlah ketukan dan durasi saat mencatat, untuk memperbaiki aplikasi.',
+          ]}
+        />
+      </Section>
+      <Section title="3. Untuk apa data dipakai">
+        <P>
+          Menjalankan fitur yang kamu pakai (mencatat, melaporkan, mengingatkan tagihan, berbagi
+          dengan pasangan), mengamankan akun, mencegah penyalahgunaan, dan memenuhi kewajiban hukum.
+          Kami tidak menjual data, tidak menampilkan iklan, dan tidak memakai pelacak iklan atau
+          analitik pihak ketiga.
+        </P>
+        <P>
+          Dasar pemrosesan: pelaksanaan layanan yang kamu minta, persetujuanmu (misalnya fitur AI
+          dan WhatsApp yang kamu aktifkan sendiri), dan kepentingan sah untuk keamanan.
+        </P>
+      </Section>
+      <Section title="4. Pihak ketiga dan fitur opsional">
+        <List
+          items={[
+            'Hosting: server aplikasi dan basis data berjalan di infrastruktur Oracle Cloud (OCI), cadangan di Object Storage OCI wilayah Batam, Indonesia.',
+            'Email: pengiriman email verifikasi dan pemulihan lewat Resend. Resend menerima alamat email tujuan dan isi email transaksional.',
+            'Pemeriksaan kata sandi bocor: saat membuat kata sandi, 5 karakter awal hash SHA-1 dikirim ke layanan Have I Been Pwned (k-anonymity); kata sandi tidak pernah dikirim.',
+            'Catat lewat WhatsApp: memakai perangkat lunak OpenWA yang tidak resmi dari WhatsApp. Pesanmu melewati WhatsApp dan server kami. Fitur ini opsional, dan akun WhatsApp pemakai maupun bot dapat dibatasi oleh WhatsApp. Gunakan atas kesadaran risiko itu.',
+            'Fitur AI (Ketik cepat dan Analisis AI), hanya bila kamu memakainya dan dinyalakan pemilik: teks yang kamu ketik untuk Ketik cepat, atau angka ringkasan periode (total pemasukan, pengeluaran, dan kategori teratas, tanpa catatan transaksi, nama kontak, atau nama dompet) untuk Analisis AI, dikirim ke penyedia model (Google Gemini atau Anthropic Claude) untuk diproses. Hasil selalu perlu kamu konfirmasi sebelum tersimpan.',
+            'Foto struk disimpan terenkripsi di basis data kami dan tidak dikirim ke penyedia AI.',
+          ]}
+        />
+      </Section>
+      <Section title="5. Penyimpanan, keamanan, dan cadangan">
+        <P>
+          Koneksi memakai HTTPS. Foto struk dienkripsi (AES-256-GCM). Akses basis data dibatasi per
+          pengguna di tingkat basis data, dan akses administrator tercatat. Cadangan basis data
+          terenkripsi disimpan di Object Storage OCI: cadangan harian dipertahankan sekitar 35 hari
+          dan cadangan bulanan sekitar 400 hari.
+        </P>
+        <P>
+          Kamu dapat memakai aplikasi sebagai PWA; halaman yang pernah dibuka dapat di-cache di
+          perangkatmu untuk dibaca tanpa jaringan, dan cache itu dibersihkan saat kamu keluar.
+        </P>
+      </Section>
+      <Section title="6. Penghapusan akun">
+        <P>
+          Di Pengaturan, kamu dapat meminta penghapusan akun. Akun masuk masa tenggang 30 hari,
+          semua sesi dan nomor WhatsApp diputus, dan kamu bisa membatalkannya dengan masuk lagi.
+          Sesudah 30 hari, seluruh isi ruang Pribadimu dihapus, kredensial dan data pemakaianmu
+          dibuang, dan email serta namamu dianonimkan.
+        </P>
+        <P>
+          Catatan yang kamu buat di ruang Bersama tetap ada untuk anggota lain dan tampil sebagai
+          Pengguna terhapus. Salinan di cadangan sistem tidak dihapus satu per satu; salinan itu
+          hilang sendiri sesuai masa simpan cadangan di atas (paling lama sekitar 400 hari). Akun
+          pemilik aplikasi tidak dapat dihapus lewat Pengaturan.
+        </P>
+      </Section>
+      <Section title="7. Hak-hakmu (UU Pelindungan Data Pribadi)">
+        <P>
+          Kamu berhak mengakses dan memperoleh salinan datamu (ekspor CSV atau PDF dari halaman
+          Laporan), memperbaiki data yang keliru, menghapus data, menarik persetujuan, mengajukan
+          keberatan atas pemrosesan tertentu, dan mengajukan pengaduan. Kirim permintaan ke{' '}
+          <Todo>ISI PEMILIK: email kontak privasi</Todo>; kami menanggapi dalam{' '}
+          <Todo>ISI PEMILIK: batas waktu respons</Todo>.
+        </P>
+      </Section>
+      <Section title="8. Anak-anak">
+        <P>
+          Aplikasi ini ditujukan untuk orang dewasa. Kami tidak sengaja memproses data anak tanpa
+          persetujuan orang tua atau wali.
+        </P>
+      </Section>
+      <Section title="9. Pemberitahuan insiden">
+        <P>
+          Bila terjadi kegagalan pelindungan data yang berisiko bagimu, kami memberi tahu kamu dan
+          pihak berwenang sesuai ketentuan yang berlaku.
+        </P>
+      </Section>
+      <Section title="10. Perubahan kebijakan">
+        <P>
+          Perubahan penting diumumkan di aplikasi atau lewat email sebelum berlaku. Tanggal di atas
+          menunjukkan versi terbaru.
+        </P>
+      </Section>
+    </LegalPage>
+  );
+}
