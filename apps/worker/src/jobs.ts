@@ -14,6 +14,7 @@ export type JobName =
   | 'purge_voided'
   | 'materialize_bills'
   | 'purge_wa_messages'
+  | 'purge_closed_accounts'
   | 'net_worth_snapshot'
   | 'price_refresh';
 
@@ -93,6 +94,16 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: 'select jobs.purge_wa_messages() as n',
+  },
+  {
+    // Hapus akun (0155): akun yang masa tenggang 30 harinya habis dianonimkan dan ruang
+    // Pribadinya dihapus. Harian 01:29 WIB, di dalam jendela sebelum backup 02:00.
+    name: 'purge_closed_accounts',
+    cron: '29 1 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.purge_closed_accounts() as n',
   },
   {
     // S14 (K10): snapshot kekayaan bersih H−1 + hari kotor (maks 400 hari), idempoten.

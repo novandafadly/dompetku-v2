@@ -54,3 +54,31 @@ export async function updateUserSettings(
     return { spaceMode: r.space_mode, kasAktif: r.kas_terpisah_aktif };
   });
 }
+
+export interface AccountClosureVM {
+  status: 'none' | 'pending' | 'cancelled';
+  /** Tanggal ISO (UTC) penghapusan permanen; null bila tidak ada permintaan aktif. */
+  purgeAfter: string | null;
+}
+
+/** Status penghapusan akun (0155). Tingkat akun. */
+export async function getAccountClosure(ctx: SettingsCtx): Promise<AccountClosureVM> {
+  return withUser(ctx.pools.app, ctx.userId, async (c) => {
+    const { rows } = await c.query<{
+      status: AccountClosureVM['status'];
+      purge_after: Date | null;
+    }>('select status, purge_after from api.get_account_closure()');
+    const r = rows[0];
+    if (!r) throw new Error('api.get_account_closure tanpa baris');
+    return {
+      status: r.status,
+      purgeAfter: r.status === 'pending' && r.purge_after ? r.purge_after.toISOString() : null,
+    };
+  });
+}
+
+/** Batalkan penghapusan akun yang masih dalam masa tenggang. */
+export async function cancelAccountDeletion(ctx: SettingsCtx): Promise<AccountClosureVM> {
+  await withUser(ctx.pools.app, ctx.userId, (c) => c.query('select api.cancel_account_deletion()'));
+  return getAccountClosure(ctx);
+}

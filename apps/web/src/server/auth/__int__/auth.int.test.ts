@@ -609,6 +609,44 @@ describe('ganti kata sandi (Pengaturan)', () => {
   });
 });
 
+describe('hapus akun (Pengaturan, 0155)', () => {
+  it('pemilik ditolak; tanpa sesi penuh ditolak', async () => {
+    const { browser } = await bootstrapOwner(h);
+    expect(await h.service.requestAccountDeletion(browser.headers(), PASSWORD)).toEqual({
+      kind: 'owner',
+    });
+    expect(await h.service.requestAccountDeletion(new Headers(), PASSWORD)).toEqual({
+      kind: 'denied',
+    });
+  });
+
+  it('pasangan: kata sandi salah ditolak; berhasil mencabut semua sesi dan masuk masa tenggang', async () => {
+    const { browser: owner } = await bootstrapOwner(h);
+    const partner = await acceptAsPartner(await invite(owner));
+    expect(await h.service.requestAccountDeletion(partner.headers(), 'salah-salah-salah')).toEqual({
+      kind: 'wrong_password',
+    });
+    const id = await userId(h, PARTNER);
+    const r = await h.service.requestAccountDeletion(partner.headers(), PASSWORD);
+    expect(r.kind).toBe('ok');
+    const sessions = await h.admin.query<{ n: string }>(
+      'select count(*)::text as n from auth.session where "userId" = $1',
+      [id],
+    );
+    expect(sessions.rows[0]?.n).toBe('0');
+    const closure = await h.admin.query<{ n: string }>(
+      'select count(*)::text as n from app.account_closures where user_id = $1 and cancelled_at is null',
+      [id],
+    );
+    expect(closure.rows[0]?.n).toBe('1');
+    // Masuk masih bisa selama tenggang (untuk membatalkan).
+    const b = new Browser('192.0.2.88');
+    expect((await h.service.signInPassword(b.headers(), PARTNER, PASSWORD)).result.kind).toBe(
+      'totp',
+    );
+  });
+});
+
 describe('WhatsApp diputus saat akun diamankan ulang', () => {
   // Sesi curian bisa menghubungkan nomor penyerang; reset kata sandi dan masuk dengan kode
   // pemulihan mencabut semua sesi, jadi tautan WhatsApp ikut diputus (spec WA §4.3).

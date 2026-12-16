@@ -1,8 +1,10 @@
-import { todayWIB } from '@dompetku/domain';
+import { fullDateLabel, todayWIB } from '@dompetku/domain';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { isRuang } from '@/features/shell/hrefs';
-import { getUserSettings } from '@/server/ledger/settings';
+import { buildSectionHref } from '@/features/shell/hrefs';
+import { getAccountClosure, getUserSettings } from '@/server/ledger/settings';
 import { isPrototype } from '@/server/env';
 import { ruangContext, ruangShell } from './_real/context';
 import { RuangShellReal } from './_real/ruang-shell-real';
@@ -32,7 +34,7 @@ export default async function RuangLayout({
   // lewat action saat pindah ruang di sheet.
   const ctx = await ruangContext(params);
   const { accounts, categories, split, trips } = await ruangShell(ctx);
-  const settings = await getUserSettings(ctx);
+  const [settings, closure] = await Promise.all([getUserSettings(ctx), getAccountClosure(ctx)]);
   return (
     <RuangShellReal
       ruang={ctx.ruang}
@@ -43,6 +45,20 @@ export default async function RuangLayout({
       today={todayWIB()}
       solo={settings.spaceMode === 'sendiri'}
     >
+      {closure.status === 'pending' && closure.purgeAfter !== null ? (
+        <p
+          role="status"
+          className="mb-4 rounded-xl border border-hairline bg-surface-2 p-3 text-body text-text"
+        >
+          Akunmu dijadwalkan dihapus pada {fullDateLabel(todayWIB(new Date(closure.purgeAfter)))}.{' '}
+          <Link
+            href={buildSectionHref(ctx.ruang, 'pengaturan', '')}
+            className="font-bold text-accent-text underline"
+          >
+            Batalkan di Pengaturan
+          </Link>
+        </p>
+      ) : null}
       {children}
     </RuangShellReal>
   );

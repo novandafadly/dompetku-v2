@@ -23,6 +23,7 @@ describe('JOBS', () => {
       ['purge_voided', '15 1 * * 1', 'Asia/Jakarta', 'jobs'],
       ['materialize_bills', '5 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_wa_messages', '27 1 * * *', 'Asia/Jakarta', 'jobs'],
+      ['purge_closed_accounts', '29 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
     ]);

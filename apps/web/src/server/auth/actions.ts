@@ -242,6 +242,24 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
   };
 }
 
+/** Pengaturan: hapus akun. Kata sandi dan frasa HAPUS diminta; sesi dicabut dan akun masuk masa tenggang. */
+export async function deleteAccountAction(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser('full');
+  const password = text(form, 'password');
+  if (password === '') return { kind: 'error', field: 'password', message: 'Isi kata sandi kamu.' };
+  if (text(form, 'confirm').trim().toUpperCase() !== 'HAPUS')
+    return { kind: 'error', field: 'confirm', message: 'Ketik HAPUS untuk melanjutkan.' };
+  const r = await authService().requestAccountDeletion(await requestHeaders(), password);
+  if (r.kind === 'throttled') return throttled(r.seconds);
+  if (r.kind === 'wrong_password')
+    return { kind: 'error', field: 'password', message: 'Kata sandi salah.' };
+  if (r.kind === 'owner')
+    return { kind: 'error', message: 'Akun pemilik tidak bisa dihapus dari aplikasi.' };
+  if (r.kind !== 'ok') redirect('/masuk');
+  await applySetCookie(r.setCookie);
+  redirect('/masuk?status=keluar');
+}
+
 // ===== Amankan =====
 
 export type TotpSetupState =

@@ -56,7 +56,7 @@ select set_eq($$
         'create_account', 'create_entry', 'create_transfer', 'update_entry', 'void_entry',
         'restore_entry', 'purge_entry', 'reconcile_balance', 'archive_account',
         'create_category', 'update_category', 'archive_category', 'mark_no_spend_day',
-        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
+        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
         'post_bill_occurrence', 'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget',
         'delete_budget', 'copy_budgets', 'wa_create_link_code', 'wa_confirm_link',
         'wa_resolve_sender', 'wa_unlink', 'create_contact', 'rename_contact', 'archive_contact',
@@ -79,7 +79,7 @@ select set_eq($$
         'wa_default_account', 'wa_last_cancellable', 'list_contacts', 'list_debts', 'debt_detail',
         'debt_totals', 'trading_overview', 'shared_balances', 'split_history', 'list_goals', 'goal_for_account',
         'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
-        'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings',
+        'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
@@ -106,7 +106,8 @@ select set_eq($$
         'private.materialize_bill', 'jobs.materialize_bills', 'private.wa_audit',
         'private.tg_budget_tree', 'private.tg_budget_cascade', 'private.tg_split_guard',
         'private.tg_member_leave_guard', 'private.tg_asset_ledger', 'private.tg_stock_guard',
-        'jobs.price_targets', 'jobs.price_ingest', 'private.tg_nw_dirty', 'jobs.net_worth_snapshot'],
+        'jobs.price_targets', 'jobs.price_ingest', 'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
+        'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.closure_audit', 'private.is_owner_account'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
 select set_eq($$
@@ -372,6 +373,12 @@ select set_eq($$
     ('dompetku_api', 'app.user_settings', 'INSERT'),
     ('dompetku_api', 'app.user_settings', 'UPDATE'),
     ('dompetku_auditor', 'app.user_settings', 'SELECT'),
+    ('dompetku_web', 'app.account_closures', 'SELECT'),
+    ('dompetku_api', 'app.account_closures', 'SELECT'),
+    ('dompetku_api', 'app.account_closures', 'INSERT'),
+    ('dompetku_api', 'app.account_closures', 'UPDATE'),
+    ('dompetku_api', 'app.account_closures', 'DELETE'),
+    ('dompetku_auditor', 'app.account_closures', 'SELECT'),
     -- S18 (0151): lampiran foto struk terenkripsi (web/api baca anggota, api tulis & hapus permanen lewat fungsi).
     ('dompetku_web', 'app.entry_attachments', 'SELECT'),
     ('dompetku_api', 'app.entry_attachments', 'SELECT'),
@@ -426,7 +433,7 @@ select set_eq($$
                                    'archive_account', 'create_category', 'update_category',
                                    'archive_category', 'mark_no_spend_day',
                                    'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'move_entry_to_space',
-                                   'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
+                                   'request_account_deletion', 'cancel_account_deletion', 'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
                                    'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget',
                                    'delete_budget', 'copy_budgets', 'wa_create_link_code',
                                    'wa_confirm_link', 'wa_resolve_sender', 'wa_unlink',
@@ -453,7 +460,7 @@ select set_eq($$
                       'debt_totals', 'trading_overview', 'shared_balances', 'split_history',
                       'list_goals', 'goal_for_account', 'asset_overview', 'stock_overview',
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
-                      'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings',
+                      'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
                       'list_entry_attachments', 'get_entry_attachment']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
@@ -462,7 +469,7 @@ select set_eq($$
                       'entry_snapshot', 'write_history', 'check_date', 'check_amount',
                       'clean_text', 'set_void_state', 'purge_entries', 'seed_categories',
                       'tg_seed_categories', 'materialize_bill', 'check_bill', 'lock_occurrence',
-                      'occurrence_posted', 'wa_audit', 'assert_debt_space', 'lock_debt',
+                      'occurrence_posted', 'wa_audit', 'closure_audit', 'is_owner_account', 'assert_debt_space', 'lock_debt',
                       'lock_contact', 'insert_contact', 'debt_numbers', 'debt_effects',
                       'assert_split_space', 'patungan_account', 'split_payer_account', 'lock_split',
                       'lock_settlement', 'split_entry_ids', 'split_set_void', 'split_pair', 'lock_goal',
@@ -489,7 +496,7 @@ select set_eq($$
      select 'dompetku_worker', 'jobs.' || f from unnest(array['purge_unfinished_users',
                       'purge_audit', 'purge_voided', 'purge_idempotency', 'dq_reconcile',
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
-                      'net_worth_snapshot']) f
+                      'net_worth_snapshot', 'purge_closed_accounts']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,
   'matriks EXECUTE fungsi');
@@ -708,7 +715,8 @@ union all select 'reserved', ev from reserved
 union all select 'system', ev from sys where ev in (select ev from allowed);
 select set_eq($$ select ev from audit_ev where k = 'system' $$,
   array['space_member_change', 'unfinished_user_purged', 'entry_purged', 'purge_voided',
-        'deploy', 'db_manual_access', 'wa_linked', 'wa_unlinked'],
+        'deploy', 'db_manual_access', 'wa_linked', 'wa_unlinked',
+        'account_deletion_requested', 'account_deletion_cancelled', 'account_closed'],
   'event sistem terdeteksi dari fungsi DEFINER/owner + skrip host');
 select is_empty($$
   select ev from audit_ev where k = 'system'

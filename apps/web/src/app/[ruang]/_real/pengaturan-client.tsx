@@ -1,5 +1,6 @@
 'use client';
 
+import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
@@ -9,9 +10,9 @@ import { PasswordField } from '@/features/auth/password-field';
 import type { Ruang } from '@/features/ledger/types';
 import { buildHref } from '@/features/shell/hrefs';
 import { useNav } from '@/features/shell/nav-provider';
-import { updateSettingsAction } from '../_actions/pengaturan';
-import type { UserSettingsVM } from '@/server/ledger/settings';
-import { changePasswordAction, type FormState } from '@/server/auth/actions';
+import { cancelAccountDeletionAction, updateSettingsAction } from '../_actions/pengaturan';
+import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
+import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
 
 const IDLE: FormState = { kind: 'idle' };
 
@@ -164,5 +165,103 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Hapus akun (0155): saat belum diminta, form kata sandi + frasa HAPUS; saat masa tenggang,
+ * tanggal penghapusan dan tombol batal. Sesudah permintaan, sesi berakhir (redirect ke masuk).
+ */
+export function DeleteAccountForm({ closure }: { closure: AccountClosureVM }) {
+  const router = useRouter();
+  const [state, action, pending] = useActionState(deleteAccountAction, IDLE);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [cancelPending, startCancel] = useTransition();
+  const [cancelError, setCancelError] = useState(false);
+  const fieldError = (field: string) =>
+    state.kind === 'error' && state.field === field ? state.message : undefined;
+
+  if (closure.status === 'pending' && closure.purgeAfter !== null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-body text-text">
+          Akunmu dijadwalkan dihapus pada{' '}
+          <strong>{fullDateLabel(todayWIB(new Date(closure.purgeAfter)))}</strong>. Sampai tanggal
+          itu kamu masih bisa membatalkannya.
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          variant="secondary"
+          loading={cancelPending}
+          onClick={() => {
+            setCancelError(false);
+            startCancel(async () => {
+              const res = await cancelAccountDeletionAction();
+              if (res.ok) router.refresh();
+              else setCancelError(true);
+            });
+          }}
+        >
+          Batalkan penghapusan
+        </Button>
+        {cancelError ? (
+          <p role="alert" className="text-body font-medium text-danger">
+            Belum berhasil dibatalkan. Coba lagi.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <form
+      action={(form) => {
+        action(form);
+        setPassword('');
+        setConfirm('');
+      }}
+      noValidate
+      className="flex flex-col gap-4"
+    >
+      <p className="text-body text-text-soft">
+        Setelah 30 hari, seluruh isi ruang Pribadimu dihapus permanen dan namamu diganti menjadi
+        Pengguna terhapus. Catatan di ruang Bersama tetap ada untuk pasanganmu. Sebelum itu kamu
+        bisa membatalkannya. Salinan cadangan sistem hilang sendiri sesuai masa simpannya.
+      </p>
+      <PasswordField
+        label="Kata sandi"
+        name="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={setPassword}
+        error={fieldError('password')}
+      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-body font-semibold text-text">Ketik HAPUS untuk mengonfirmasi</span>
+        <input
+          name="confirm"
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value);
+          }}
+          autoComplete="off"
+          className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body text-text ${focusRing}`}
+        />
+        {fieldError('confirm') ? (
+          <span role="alert" className="text-body font-medium text-danger">
+            {fieldError('confirm')}
+          </span>
+        ) : null}
+      </label>
+      {state.kind === 'error' && state.field === undefined ? (
+        <p role="alert" className="text-body font-medium text-danger">
+          {state.message}
+        </p>
+      ) : null}
+      <Button type="submit" size="lg" variant="danger" loading={pending}>
+        Hapus akun saya
+      </Button>
+    </form>
   );
 }
