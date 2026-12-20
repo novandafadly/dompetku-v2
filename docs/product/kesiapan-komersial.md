@@ -1,5 +1,7 @@
 # Kesiapan komersial DompetKu v2 (audit awal)
 
+> **Arsip.** Untuk kondisi terbaru, ikuti [keputusan dan batas rilis](pilot/keputusan.md) serta [papan kerja](../koordinasi/status.md). Butir 2–4 sudah berubah. Pengaturan dan penutupan akun sudah memiliki implementasi. Pertahankan keputusan pemilik yang tercatat di bawah.
+
 **Tanggal:** 2026-12-12. **Status:** usulan, menunggu keputusan pemilik. Bukan nasihat hukum; butir hukum perlu ditinjau konsultan.
 
 Dasar: DompetKu v2 dibangun untuk dua orang (Novanda dan Farida), repo private, undangan-saja. Memakainya sebagai produk komersial adalah perubahan model, bukan sekadar deploy.
@@ -23,9 +25,9 @@ Dasar: DompetKu v2 dibangun untuk dua orang (Novanda dan Farida), repo private, 
 
 RLS FORCE + pgTAP 3000+ asersi, audit log, ledger append-only, enkripsi foto struk AES-256-GCM, rate limit, CSP bernonce, rantai pasok (cosign, Trivy, osv), budget JS 162 kB, e2e luas.
 
-## Usulan tahap
+## Usulan tahap historis
 
-1. **Beta tertutup (tanpa ubah model):** kirim undangan ke 10-30 orang, `owner_email` tetap. Syarat: halaman privasi + syarat (draf, ditinjau hukum), tombol hapus akun, pemantauan biaya AI.
+1. **Digantikan.** Usulan mengundang 10–30 orang ke satu instalasi tidak dapat dijalankan dengan batas dua profil. Gunakan [studi data fiktif](pilot/rencana.md).
 2. **Daftar terbuka:** alur daftar mandiri, batas laju per IP/email, verifikasi email wajib, CAPTCHA, ruang per pengguna tanpa asumsi pasangan.
 3. **Monetisasi:** paket (gratis/Pro), gateway pembayaran, pajak/PPN, faktur, pembatalan.
 4. **Skala:** pisah DB terkelola (backup PITR), 2 instance web, pemantauan/alert, runbook insiden.

@@ -1,8 +1,10 @@
 # DompetKu v2
 
+Mulai dari [alur kerja lintas agen](docs/koordinasi/README.md) dan [status tugas](docs/koordinasi/status.md). Gunakan cabang dan revisi yang sama saat berpindah alat.
+
 Aplikasi pencatatan dan perencanaan keuangan pribadi + bersama untuk dua orang, **self-hosted**, dibangun di atas double-entry ledger PostgreSQL dengan isolasi ruang ketat (RLS `FORCE`), autentikasi dua faktor wajib, dan antarmuka **Panel Malam** (gelap & terang).
 
-> **Privasi portofolio:** Seluruh tangkapan layar di repo ini dihasilkan secara otomatis dari **data demo 100% fiktif** (Raka & Nadia) lewat Playwright (`pnpm e2e:portfolio`), tidak pernah dari data produksi.
+> **Privasi portofolio:** Tangkapan layar di `docs/screenshots/portfolio` dihasilkan secara otomatis dari **data demo 100% fiktif** (Raka & Nadia) lewat Playwright (`pnpm e2e:portfolio`), tidak pernah dari data produksi.
 
 ## Pratinjau Portofolio
 
