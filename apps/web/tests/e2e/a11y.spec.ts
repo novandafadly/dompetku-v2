@@ -47,6 +47,9 @@ for (const theme of ['light', 'dark'] as const) {
         await catatButton(page).click();
         const sheet = page.getByRole('dialog', { name: 'Pengeluaran · Pribadi' });
         await expect(sheet.getByLabel('Nominal', { exact: true })).toBeFocused();
+        // Placeholder juga memfokuskan Nominal. Animasi placeholder dibatalkan saat
+        // formulir menggantikannya. Audit formulir lengkap setelah transisi berakhir.
+        await expect(sheet.getByRole('radiogroup', { name: 'Kategori' })).toBeVisible();
         await animationsDone(sheet);
         await expectNoSeriousViolations(page, { tags: WCAG_TAGS });
       });
