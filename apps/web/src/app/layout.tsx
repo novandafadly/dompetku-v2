@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { todayWIB } from '@dompetku/domain';
 import '../styles/globals.css';
+import { catatBootScript } from '@/features/shell/catat-boot';
 import { DemoRoot } from '@/features/shell/demo-root';
 import { NavProvider } from '@/features/shell/nav-provider';
 import { themeBootScript } from '@/features/shell/theme';
@@ -30,6 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: styleNonceBootScript }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: catatBootScript }} />
       </head>
       <body>
         {/* Data demo hanya di prototipe; mode nyata tidak pernah memasang DemoProvider (DemoRoot). */}
