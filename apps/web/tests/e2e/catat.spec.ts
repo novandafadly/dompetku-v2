@@ -365,12 +365,16 @@ test.describe('tanggal', () => {
 
   test('default date is today WIB', async ({ page }) => {
     // 17.30 UTC = 00.30 WIB tanggal 31; zona browser tidak boleh dipakai.
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.clock.setFixedTime(new Date('2026-10-30T17:30:00Z'));
     await page.goto('/pribadi/beranda');
     await openCatat(page).click();
     const date = page.getByRole('dialog').getByLabel('Tanggal');
     await expect(date).toHaveAttribute('data-date', '2026-10-31');
     await expect(date.locator('option:checked')).toHaveText('Hari ini');
+    // Jam server berbeda tidak boleh menyebabkan React membuang HTML saat hidrasi.
+    expect(errors).toEqual([]);
   });
 });
 
