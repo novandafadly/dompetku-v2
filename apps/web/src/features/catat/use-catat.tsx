@@ -47,7 +47,9 @@ export type FieldCode =
   | 'account_archived'
   | 'category_archived'
   | 'trip_archived'
-  | 'trip_entry_invalid';
+  | 'trip_entry_invalid'
+  // Ubah: `Tidak diganti` ditolak karena talangan sudah punya reimburse hidup.
+  | 'reimbursement_exists';
 
 /**
  * Jenis galat simpan tanpa bingkai sendiri (keputusan controller, s6-bingkai.md "Tambahan
