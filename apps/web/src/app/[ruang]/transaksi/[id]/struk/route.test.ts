@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   getDecryptedAttachment: vi.fn(),
   deleteEntryAttachment: vi.fn(),
   allowUpload: vi.fn(),
+  allowView: vi.fn(),
+  allowDelete: vi.fn(),
 }));
 
 class NotFoundError extends Error {
@@ -32,6 +34,8 @@ vi.mock('@/server/ledger/struk', async (orig) => ({
   getDecryptedAttachment: m.getDecryptedAttachment,
   deleteEntryAttachment: m.deleteEntryAttachment,
   receiptUploadLimiter: { allow: m.allowUpload },
+  receiptViewLimiter: { allow: m.allowView },
+  receiptDeleteLimiter: { allow: m.allowDelete },
 }));
 
 import { ReceiptValidationError } from '@/server/ledger/struk';
@@ -54,6 +58,8 @@ beforeEach(() => {
   m.isPrototype.mockReturnValue(false);
   m.ruangContext.mockResolvedValue(CTX);
   m.allowUpload.mockReturnValue(true);
+  m.allowView.mockReturnValue(true);
+  m.allowDelete.mockReturnValue(true);
 });
 
 describe('POST /[ruang]/transaksi/[id]/struk', () => {
@@ -197,5 +203,34 @@ describe('GET & DELETE /[ruang]/transaksi/[id]/struk/[attachmentId]', () => {
     );
     expect(r2.status).toBe(503);
     expect(await r2.json()).toEqual({ error: 'not_configured' });
+  });
+});
+
+describe('batas laju lihat dan hapus struk', () => {
+  const params = Promise.resolve({ ruang: 'pribadi', id: ENTRY_ID, attachmentId: ATT_ID });
+
+  it('GET melewati batas: 429 tanpa menyentuh DB', async () => {
+    m.allowView.mockReturnValue(false);
+    const res = await GET(new Request('http://localhost/pribadi/transaksi/x/struk/y'), { params });
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('3600');
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(m.getDecryptedAttachment).not.toHaveBeenCalled();
+  });
+
+  it('DELETE melewati batas: 429 tanpa menghapus', async () => {
+    m.allowDelete.mockReturnValue(false);
+    const res = await DELETE(
+      new Request('http://localhost/pribadi/transaksi/x/struk/y', { method: 'DELETE' }),
+      { params },
+    );
+    expect(res.status).toBe(429);
+    expect(m.deleteEntryAttachment).not.toHaveBeenCalled();
+  });
+
+  it('batas dihitung per user', async () => {
+    m.getDecryptedAttachment.mockResolvedValue(null);
+    await GET(new Request('http://localhost/pribadi/transaksi/x/struk/y'), { params });
+    expect(m.allowView).toHaveBeenCalledWith(CTX.userId);
   });
 });

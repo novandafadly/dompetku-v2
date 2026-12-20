@@ -27,6 +27,13 @@ import type { LedgerCtx } from './write';
 export const RECEIPT_UPLOAD_PER_USER_PER_HOUR = 20;
 export const receiptUploadLimiter = createRateLimiter(RECEIPT_UPLOAD_PER_USER_PER_HOUR, 3_600_000);
 
+/** Unduh (dekripsi di server) lebih murah dari unggah, tapi tetap dibatasi per user. */
+export const RECEIPT_VIEW_PER_USER_PER_HOUR = 300;
+export const receiptViewLimiter = createRateLimiter(RECEIPT_VIEW_PER_USER_PER_HOUR, 3_600_000);
+
+export const RECEIPT_DELETE_PER_USER_PER_HOUR = 60;
+export const receiptDeleteLimiter = createRateLimiter(RECEIPT_DELETE_PER_USER_PER_HOUR, 3_600_000);
+
 export type ReceiptValidationCode =
   'invalid_id' | 'not_configured' | 'file_too_large' | 'invalid_image' | 'decrypt_failed';
 
