@@ -9,7 +9,12 @@ const el = (id) => document.getElementById(id),
     '<img alt="" class="' + cls + '" src="../../../../apps/web/public/meong/' + n + '.svg">',
   tombol = (a, t, k = '', attr = '') =>
     '<button type="button" class="' + k + '" data-aksi="' + a + '" ' + attr + '>' + t + '</button>',
-  aman = (t) => String(t).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+  aman = (t) => {
+    // Escape lewat DOM: teks diubah menjadi node teks, lalu dibaca kembali sebagai HTML.
+    const simpul = document.createElement('div');
+    simpul.textContent = String(t);
+    return simpul.innerHTML;
+  },
   nama = ['Pribadi', 'Bersama'],
   ruangKunci = ['pribadi', 'bersama'];
 const kategori = [
