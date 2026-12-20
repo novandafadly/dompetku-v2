@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id" data-tema="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,interactive-widget=resizes-content"
+    />
+    <title>DompetKu · Studi Beranda dan Catat</title>
+    <link rel="icon" href="../../../../apps/web/src/app/icon.svg" />
+    <link rel="stylesheet" href="tampilan.css" />
+  </head>
+  <body>
+    <header>
+      <div class="isi antara barAtas">
+        <div class="satu">
+          <div class="barislogo">
+            <img alt="" src="../../../../apps/web/src/app/icon.svg" />
+            <div>Dompet<span>Ku</span></div>
+          </div>
+          <span class="demo">DEMO</span>
+        </div>
+        <nav aria-label="Utama" id="navigasi"></nav>
+        <div class="satu">
+          <button class="aksi" data-aksi="acuan" id="banding">Lihat acuan</button
+          ><button class="lingkar" id="tema" data-aksi="tema"></button>
+        </div>
+      </div>
+    </header>
+    <main class="isi">
+      <div class="antara atas">
+        <div>
+          <h1>Beranda</h1>
+          <p class="redup">Rab, 25 Nov 2026</p>
+        </div>
+        <div class="baris">
+          <div id="ganti"></div>
+          <button class="utama layar" data-aksi="catat" id="catat">Catat</button>
+        </div>
+      </div>
+      <div class="kisi" id="halaman"></div>
+    </main>
+    <footer class="isi antara">
+      <small>Simulasi lokal · Data fiktif</small
+      ><button class="aksi" id="reset" data-aksi="reset">Ulangi demo</button>
+    </footer>
+    <div id="toast" role="status"></div>
+    <dialog id="detail" aria-labelledby="judulDetail"></dialog>
+    <dialog id="formulir" class="catat" aria-labelledby="judulCatat"></dialog>
+    <dialog id="acuan" aria-labelledby="judulAcuan"></dialog>
+    <script src="aksi.js"></script>
+  </body>
+</html>
