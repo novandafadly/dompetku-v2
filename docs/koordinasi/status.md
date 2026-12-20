@@ -48,11 +48,12 @@ Sumber: daftar "Ditunda" di [CLAUDE.md](../../CLAUDE.md), handoff [S6](../superp
 
 ### Tes tidak stabil (flaky)
 
-| ID     | Prio | Status | Temuan                                                                                           | Sumber   |
-| ------ | ---- | ------ | ------------------------------------------------------------------------------------------------ | -------- |
-| FLK-01 | P2   | Siap   | `e2e:ledger` `tagihan > Urungkan bayar` timeout di sandbox lokal (CI hijau). Akar belum terbukti | S10, S13 |
-| FLK-02 | P3   | Siap   | `beranda-s6 S6-B1 dark 390` flaky di sandbox; `dompet-aset.test.tsx` flaky pada run dingin       | S13, S14 |
-| FLK-03 | P3   | Siap   | `99_konkurensi.sql:469` gagal di dekat tengah malam WIB (lulus saat diulang)                     | PR #56   |
+| ID     | Prio | Status | Temuan                                                                                                                                                                                                                                                                                              | Sumber   |
+| ------ | ---- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| FLK-01 | P2   | Siap   | `e2e:ledger` `tagihan > Urungkan bayar` timeout di sandbox lokal (CI hijau). Akar belum terbukti                                                                                                                                                                                                    | S10, S13 |
+| FLK-02 | P3   | Siap   | `beranda-s6 S6-B1 dark 390` flaky di sandbox; `dompet-aset.test.tsx` flaky pada run dingin                                                                                                                                                                                                          | S13, S14 |
+| FLK-03 | P3   | Siap   | `99_konkurensi.sql:469` gagal di dekat tengah malam WIB (lulus saat diulang)                                                                                                                                                                                                                        | PR #56   |
+| FLK-04 | P2   | Siap   | `e2e:auth` `auth.spec.ts:609` (Kategori nyata): fokus tidak kembali ke subkategori sesudah Simpan kategori (`toBeFocused` inactive). Gagal sekali di PR #66, lulus pada re-run; kode PR tidak menyentuh Kategori. Akar belum terbukti: periksa pemulihan fokus sesudah dialog Ubah kategori menutup | PR #66   |
 
 ### Polesan UI (critique ditunda)
 
