@@ -104,6 +104,26 @@ describe('EntryRowView setara EntryRow demo lama', () => {
     expect(out).toContain('Tanpa kategori · Kas');
     expect(out).not.toContain('Menunggu reimburse');
   });
+
+  it('perubahan nilai aset: naik bertanda +Rp, turun bertanda minus (arah lewat tanda, bukan warna)', () => {
+    const base = {
+      id: 'v',
+      version: 1,
+      kind: 'valuation' as const,
+      occurredOn: '2026-10-17',
+      createdAt: '2026-10-17T10:00:00+07:00',
+      createdBy: { id: 'u', name: 'Novanda', initial: 'N' },
+      accountId: 'a',
+      accountName: 'Emas Antam',
+      amount: 400_000,
+    };
+    const naik = html(<EntryRowView entry={{ ...base, direction: 'in' }} href={href('v')} />);
+    const turun = html(<EntryRowView entry={{ ...base, direction: 'out' }} href={href('v')} />);
+    expect(naik).toContain('+Rp');
+    expect(naik).toContain('400.000');
+    expect(turun).not.toContain('+Rp');
+    expect(turun).toMatch(/[-−–]\s?Rp/);
+  });
 });
 
 describe('groupByDayVM oracle terhadap groupByDay', () => {

@@ -117,7 +117,18 @@ export function sectionFromPathname(pathname: string): Section | null {
 export function tabFromPathname(pathname: string): Tab | null {
   const seg = pathname.split('/')[2];
   // Laporan dibuka dari Menu/sidebar/Ringkasan Transaksi: tidak ada tab yang tampak aktif (K8).
-  if (seg === 'laporan' || seg === 'whatsapp' || seg === 'pengaturan' || seg === 'mulai')
+  // Layar lain yang hanya dibuka dari Menu (Kontak, Analisis, Patungan, Trip) juga tanpa tab aktif,
+  // supaya Beranda tidak menyala dan pemindah ruang tidak jatuh ke Beranda.
+  if (
+    seg === 'laporan' ||
+    seg === 'whatsapp' ||
+    seg === 'pengaturan' ||
+    seg === 'mulai' ||
+    seg === 'kontak' ||
+    seg === 'analisis' ||
+    seg === 'patungan' ||
+    seg === 'trip'
+  )
     return null;
   if (seg === 'sampah' || seg === 'kategori') return 'transaksi';
   return TABS.find((t) => t === seg) ?? 'beranda';

@@ -6,6 +6,8 @@
 /** Sesudah halaman dimuat ulang (banner/status berubah): fokus ke judul ber-id. */
 export function focusTitle(id: string): void {
   setTimeout(() => {
+    // Timer bisa menyala setelah environment tes dibongkar (tanpa document); di browser selalu ada.
+    if (typeof document === 'undefined') return;
     const title = document.getElementById(id);
     title?.setAttribute('tabindex', '-1');
     title?.focus();
@@ -29,6 +31,11 @@ export function focusHeadingAt(href: string): void {
   };
   pending = setInterval(() => {
     tries += 1;
+    // Sama seperti restoreFocus: berhenti bila environment sudah dibongkar (tanpa window).
+    if (typeof window === 'undefined') {
+      stop();
+      return;
+    }
     const h1 = window.location.pathname === path ? document.querySelector('h1') : null;
     if (h1 instanceof HTMLElement) {
       h1.setAttribute('tabindex', '-1');

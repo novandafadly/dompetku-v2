@@ -47,6 +47,8 @@ export function EntryRowView({
       }
       value={value}
       kind={kind}
+      // Perubahan nilai aset dan untung jual: arah ditulis lewat tanda (+Rp / -Rp), bukan warna.
+      signed={entry.kind === 'valuation'}
     />
   );
 }
