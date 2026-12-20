@@ -10,7 +10,7 @@ import {
 } from './pengaturan-islands';
 
 const WIDTH = 'flex flex-col gap-4 tablet:gap-5 laptop:max-w-180 laptop:pt-6';
-const CARD = 'flex flex-col gap-3 rounded-2xl border border-hairline bg-surface-1 p-4';
+const CARD = 'flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-4';
 
 /** Pengaturan akun mode nyata (Server Component); form ganti kata sandi dimuat malas. */
 export function PengaturanReal({

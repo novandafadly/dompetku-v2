@@ -3,23 +3,12 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import type { Icon } from '@/components/ui/icon';
-import { AddressBookIcon } from '@/components/ui/icons/address-book';
-import { AirplaneTiltIcon } from '@/components/ui/icons/airplane-tilt';
-import { ReceiptIcon } from '@/components/ui/icons/receipt';
-import { SignOutIcon } from '@/components/ui/icons/sign-out';
-import { DeviceMobileIcon } from '@/components/ui/icons/device-mobile';
-import { ChartLineUpIcon } from '@/components/ui/icons/chart-line-up';
-import { ExportIcon } from '@/components/ui/icons/export';
-import { GearSixIcon } from '@/components/ui/icons/gear-six';
+import { MeongTile } from '@/components/ui/category-icon';
 import { CaretRightIcon } from '@/components/ui/icons/caret-right';
 import { HourglassMediumIcon } from '@/components/ui/icons/hourglass-medium';
-import { LightningIcon } from '@/components/ui/icons/lightning';
-import { TagIcon } from '@/components/ui/icons/tag';
-import { TrashIcon } from '@/components/ui/icons/trash';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
-import { focusRing, rowDivider, tile } from '@/components/ui/styles';
+import { focusRing, rowDivider } from '@/components/ui/styles';
 import { signOutAction } from '@/server/auth/actions';
 import { buildAnalisisHref } from './analisis-hrefs';
 import { buildSectionHref } from './hrefs';
@@ -30,13 +19,14 @@ import { buildTripListHref } from './trip-hrefs';
 import { buildKontakHref } from './utang-hrefs';
 import { applyTheme, currentTheme, isThemeChoice, type ThemeChoice } from './theme';
 
-const MENU_ITEMS: { name: string; Icon: Icon }[] = [
-  { name: 'Trip', Icon: AirplaneTiltIcon },
-  { name: 'Kategori', Icon: TagIcon },
-  { name: 'Kontak', Icon: AddressBookIcon },
-  { name: 'Export', Icon: ExportIcon },
-  { name: 'Analisis', Icon: ChartLineUpIcon },
-  { name: 'Pengaturan', Icon: GearSixIcon },
+/** `art` = ubin kucing di `public/meong` (pemindai `meong.test.ts` memastikan berkasnya ada). */
+const MENU_ITEMS: { name: string; art: string }[] = [
+  { name: 'Trip', art: 'fitur-trip' },
+  { name: 'Kategori', art: 'fitur-kategori' },
+  { name: 'Kontak', art: 'fitur-kontak' },
+  { name: 'Export', art: 'fitur-ekspor' },
+  { name: 'Analisis', art: 'fitur-laporan' },
+  { name: 'Pengaturan', art: 'fitur-pengaturan' },
 ];
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -45,15 +35,23 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Ikuti sistem' },
 ];
 
+function MenuArt({ art }: { art: string }) {
+  return (
+    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center">
+      <MeongTile tile={art} size={36} />
+    </span>
+  );
+}
+
 function MenuLink({
   href,
   name,
-  Icon,
+  art,
   onOpenChange,
 }: {
   href: Route;
   name: string;
-  Icon: Icon;
+  art: string;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
@@ -65,9 +63,7 @@ function MenuLink({
       }}
       className={`flex min-h-13 w-full items-center gap-3 rounded-lg text-left text-body font-semibold text-text hover-pointer:bg-hover ${focusRing}`}
     >
-      <span aria-hidden="true" className={`size-9 ${tile}`}>
-        <Icon size={18} />
-      </span>
+      <MenuArt art={art} />
       <span className="flex-1">{name}</span>
       <CaretRightIcon size={16} weight="bold" className="shrink-0 text-text-muted" />
     </Link>
@@ -116,7 +112,7 @@ export function MenuSheet({
           <MenuLink
             href={sampahHref(ruang)}
             name="Sampah"
-            Icon={TrashIcon}
+            art="fitur-sampah"
             onOpenChange={onOpenChange}
           />
         </li>
@@ -126,18 +122,18 @@ export function MenuSheet({
             <MenuLink
               href={buildPatunganHref(query)}
               name="Patungan"
-              Icon={ReceiptIcon}
+              art="fitur-patungan"
               onOpenChange={onOpenChange}
             />
           </li>
         ) : null}
-        {items.map(({ name, Icon }) => (
+        {items.map(({ name, art }) => (
           <li key={name} className={rowDivider}>
             {links[name] ? (
               <MenuLink
                 href={links[name][0]}
                 name={links[name][1] ?? name}
-                Icon={Icon}
+                art={art}
                 onOpenChange={onOpenChange}
               />
             ) : (
@@ -147,9 +143,7 @@ export function MenuSheet({
                 aria-disabled="true"
                 className={`flex min-h-13 w-full items-center gap-3 rounded-lg text-left text-body font-semibold text-text ${focusRing}`}
               >
-                <span aria-hidden="true" className={`size-9 ${tile}`}>
-                  <Icon size={18} />
-                </span>
+                <MenuArt art={art} />
                 <span className="flex-1">{name}</span>
                 <span className="flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-caption font-semibold text-text-soft">
                   <HourglassMediumIcon size={14} className="shrink-0" />
@@ -165,7 +159,7 @@ export function MenuSheet({
             <MenuLink
               href={buildAnalisisHref(ruang, query)}
               name="Analisis AI"
-              Icon={LightningIcon}
+              art="fitur-analisis-ai"
               onOpenChange={onOpenChange}
             />
           </li>
@@ -176,7 +170,18 @@ export function MenuSheet({
             <MenuLink
               href={buildSectionHref(ruang, 'whatsapp', query)}
               name="WhatsApp"
-              Icon={DeviceMobileIcon}
+              art="fitur-whatsapp"
+              onOpenChange={onOpenChange}
+            />
+          </li>
+        ) : null}
+        {real ? (
+          <li className={rowDivider}>
+            {/* Panduan mulai: halaman statis tanpa JS klien (hanya mode nyata). */}
+            <MenuLink
+              href={buildSectionHref(ruang, 'mulai', query)}
+              name="Panduan"
+              art="fitur-mulai"
               onOpenChange={onOpenChange}
             />
           </li>
@@ -192,9 +197,7 @@ export function MenuSheet({
                 }}
                 className={`flex min-h-13 w-full items-center gap-3 rounded-lg text-left text-body font-semibold text-text hover-pointer:bg-hover ${focusRing}`}
               >
-                <span aria-hidden="true" className={`size-9 ${tile}`}>
-                  <SignOutIcon size={18} />
-                </span>
+                <MenuArt art="fitur-keluar" />
                 <span className="flex-1">Keluar</span>
               </button>
             </form>

@@ -100,7 +100,7 @@ export function buildAuthHref(page: AuthPage, query: string): Route {
   return `/${page}${query}` as Route;
 }
 
-export type Section = 'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'pengaturan';
+export type Section = 'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'pengaturan' | 'mulai';
 
 /** Layar di luar tab (`/{ruang}/sampah`, `/{ruang}/kategori`); `null` untuk tab dan rute lain. */
 export function sectionFromPathname(pathname: string): Section | null {
@@ -117,7 +117,8 @@ export function sectionFromPathname(pathname: string): Section | null {
 export function tabFromPathname(pathname: string): Tab | null {
   const seg = pathname.split('/')[2];
   // Laporan dibuka dari Menu/sidebar/Ringkasan Transaksi: tidak ada tab yang tampak aktif (K8).
-  if (seg === 'laporan' || seg === 'whatsapp' || seg === 'pengaturan') return null;
+  if (seg === 'laporan' || seg === 'whatsapp' || seg === 'pengaturan' || seg === 'mulai')
+    return null;
   if (seg === 'sampah' || seg === 'kategori') return 'transaksi';
   return TABS.find((t) => t === seg) ?? 'beranda';
 }

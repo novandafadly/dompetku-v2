@@ -142,8 +142,8 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
         ))}
       </fieldset>
       <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-body font-semibold text-text">Bulu kucing Pribadi</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <legend className="text-body font-semibold text-text">Warna profil</legend>
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           {FUR_CHOICES.map((f) => (
             <label
               key={f.id}

@@ -175,3 +175,35 @@ describe('MenuSheet: Analisis AI (S18)', () => {
     expect(screen.queryByRole('link', { name: 'Analisis AI' })).toBeNull();
   });
 });
+
+describe('MenuSheet: Panduan dan ubin kucing', () => {
+  it('mode nyata: Panduan ke /{ruang}/mulai; prototipe tidak punya butir Panduan', () => {
+    const { unmount } = render(<MenuSheet open onOpenChange={vi.fn()} real />);
+    expect(screen.getByRole('link', { name: 'Panduan' })).toHaveAttribute('href', '/bersama/mulai');
+    unmount();
+    render(<MenuSheet open onOpenChange={vi.fn()} />);
+    expect(screen.queryByText('Panduan')).toBeNull();
+  });
+
+  it('setiap butir memakai ubin kucing fitur-* (bukan ikon garis)', () => {
+    ruangNow = 'pribadi';
+    const { container } = render(<MenuSheet open onOpenChange={vi.fn()} real />);
+    const srcs = [...container.ownerDocument.querySelectorAll('img')].map((i) =>
+      i.getAttribute('src'),
+    );
+    for (const k of [
+      'sampah',
+      'trip',
+      'kategori',
+      'kontak',
+      'ekspor',
+      'laporan',
+      'pengaturan',
+      'analisis-ai',
+      'whatsapp',
+      'mulai',
+      'keluar',
+    ])
+      expect(srcs, k).toContain(`/meong/fitur-${k}.svg`);
+  });
+});
