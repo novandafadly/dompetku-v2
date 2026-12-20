@@ -1,7 +1,15 @@
 'use client';
 
 import type { Ruang } from '@dompetku/demo-data';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { shouldOpenCatat } from './catat-shortcut';
 import { useNav } from './nav-provider';
 
@@ -109,6 +117,10 @@ export function CatatProvider({
     },
     [ruang],
   );
+  useLayoutEffect(() => {
+    // Selesaikan pemasangan shell sebelum meneruskan satu ketukan dari HTML server.
+    if (window.__ambilCatat?.()) queueMicrotask(openCatat);
+  }, [openCatat]);
   useIdlePreload(preload);
   const shortcut = useCallback(() => {
     openCatat({ via: 'shortcut' });

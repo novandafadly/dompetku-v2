@@ -1,6 +1,8 @@
-# AGENTS.md: penunjuk untuk agen pengkode selain Claude (Gemini, dll.)
+# DompetKu v2 untuk agen pengembangan
 
-Sumber aturan proyek = **`CLAUDE.md`** di root repo (aturan kerja, peta dokumen, status S6–S15, daftar tertunda). Baca itu dulu, lalu `docs/superpowers/handoff/s15.md` (serah-terima terbaru: apa yang sudah ada, cara menjalankan lingkungan lokal, tugas berikutnya).
+Mulai dari [alur kerja lintas agen](docs/koordinasi/README.md) dan [status tugas](docs/koordinasi/status.md). Gunakan cabang dan revisi yang sama saat berpindah alat.
+
+Sumber aturan proyek = **`CLAUDE.md`** di root repo (aturan kerja, peta dokumen, status S6–S15, daftar tertunda). Dalam alur di atas, baca aturan tersebut lalu `docs/superpowers/handoff/s15.md` (serah-terima historis S15: apa yang sudah ada, cara menjalankan lingkungan lokal, tugas berikutnya).
 
 Ringkas yang wajib diingat:
 

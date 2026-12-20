@@ -25,6 +25,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - name: Periksa panduan agen dan cakupan peta layar
+        run: node docs/koordinasi/cek.mjs
       - run: pnpm install --frozen-lockfile
       # Tipe rute (typedRoutes) dibuat dulu supaya lint dan typecheck melihat tipe yang sama dengan build.
       - run: pnpm --filter @dompetku/web exec next typegen
