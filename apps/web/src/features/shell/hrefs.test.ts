@@ -24,6 +24,21 @@ describe('layar di luar tab (Sampah, Kategori)', () => {
   });
 });
 
+describe('layar yang hanya dibuka dari Menu', () => {
+  it('Kontak, Analisis, Patungan, dan Trip tidak menyalakan tab Beranda', () => {
+    for (const path of [
+      '/pribadi/kontak',
+      '/pribadi/analisis',
+      '/bersama/patungan',
+      '/pribadi/trip',
+      '/bersama/trip/abc',
+    ]) {
+      expect(tabFromPathname(path)).toBeNull();
+    }
+    expect(tabFromPathname('/bersama/aktivitas')).toBe('beranda');
+  });
+});
+
 describe('WhatsApp: bagian di luar tab', () => {
   it('dikenali sebagai section, tanpa tab aktif', () => {
     expect(sectionFromPathname('/pribadi/whatsapp')).toBe('whatsapp');
