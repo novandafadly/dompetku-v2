@@ -42,6 +42,9 @@ for (const path of [
     const response = await page.goto(`${path}?seed=full&today=${TODAY}`);
     if (!response) throw new Error('tidak ada respons dokumen');
     const own = routeScripts(await response.text());
+    // Jaringan bisa senggang sebelum React meminta chunk demo yang dimuat malas.
+    // Tunggu responsnya, lalu ukur semua skrip seperti biasa setelah jaringan tenang.
+    await expect.poll(async () => (await Promise.all(bodies)).some((body) => body.demo)).toBe(true);
     await page.waitForLoadState('networkidle');
     // Chunk DemoProvider (route-scripts.ts) dihitung sebagai JS rute: hidrasi prototipe menunggunya.
     const demoChunks = (await Promise.all(bodies)).filter((b) => b.demo).map((b) => b.path);
