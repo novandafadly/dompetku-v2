@@ -1,6 +1,6 @@
 # Mulai di sini untuk semua agen
 
-Gunakan alur yang sama dari Codex, Claude, Gemini atau Antigravity. Percakapan dan memori akun lain tidak otomatis terbawa. **Sumber status adalah [papan kerja](status.md) di cabang tugas yang sama.** Sebelum suatu PR digabung, bagikan nama cabang dan SHA yang sudah didorong. Perubahan lokal belum tersedia bagi agen di mesin lain.
+Gunakan alur yang sama dari Codex, Claude, Gemini atau Antigravity. Percakapan dan memori akun lain tidak otomatis terbawa. **Sumber status adalah [papan kerja](status.md), satu-satunya untuk semua agen. Orkestratornya Claude di channel `dompetku-v2`; ambil ID dari papan, jangan membuat daftar tugas lain.** Papan di `main` adalah acuan; PR memperbarui barisnya sendiri. Sebelum suatu PR digabung, bagikan nama cabang dan SHA yang sudah didorong. Perubahan lokal belum tersedia bagi agen di mesin lain.
 
 ## Mulai atau lanjutkan sesi
 
