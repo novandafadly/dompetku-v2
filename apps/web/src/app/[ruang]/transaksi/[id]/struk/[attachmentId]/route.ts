@@ -3,6 +3,8 @@ import { isPrototype } from '@/server/env';
 import { isSpaceNotFoundError } from '@/server/ledger/errors';
 import {
   deleteEntryAttachment,
+  receiptDeleteLimiter,
+  receiptViewLimiter,
   getDecryptedAttachment,
   isCrossSiteMutation,
   ReceiptValidationError,
@@ -20,7 +22,7 @@ import { ruangContext } from '../../../../_real/context';
  * - `GET` mengembalikan byte gambar asli dengan `Content-Type` hasil deteksi server,
  *   `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`, dan
  *   `Content-Disposition: inline; filename="struk.<ext>"`. Tidak pernah di-cache SW/browser.
- * - `DELETE` memeriksa same-origin lalu menghapus permanen baris + ciphertext.
+ * - Keduanya dibatasi per user (GET 300/jam, DELETE 60/jam). `DELETE` memeriksa same-origin lalu menghapus permanen baris + ciphertext.
  */
 export const dynamic = 'force-dynamic';
 
@@ -33,6 +35,19 @@ const json = (body: Record<string, unknown>, status: number) =>
     },
   });
 
+const rateLimited = () =>
+  Response.json(
+    { error: 'rate_limited' },
+    {
+      status: 429,
+      headers: {
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Retry-After': '3600',
+      },
+    },
+  );
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ ruang: string; id: string; attachmentId: string }> },
@@ -40,6 +55,9 @@ export async function GET(
   if (isPrototype()) notFound();
   const resolved = await params;
   const ctx = await ruangContext(Promise.resolve({ ruang: resolved.ruang }));
+  if (!receiptViewLimiter.allow(ctx.userId)) {
+    return rateLimited();
+  }
 
   try {
     const found = await getDecryptedAttachment(ctx, {
@@ -87,6 +105,9 @@ export async function DELETE(
   }
   const resolved = await params;
   const ctx = await ruangContext(Promise.resolve({ ruang: resolved.ruang }));
+  if (!receiptDeleteLimiter.allow(ctx.userId)) {
+    return rateLimited();
+  }
 
   try {
     const deleted = await deleteEntryAttachment(ctx, {
