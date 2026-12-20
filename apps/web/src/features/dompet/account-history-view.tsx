@@ -85,7 +85,7 @@ export function AccountHistoryView({
   account: { name: string; pocket: Pocket; walletType: WalletType; balance: Rupiah };
   groups: HistoryGroup[];
   /** Entri pembuka (Saldo awal), selalu di paling bawah, terpisah dari transaksi harian. */
-  opening: Pick<HistoryRow, 'id' | 'href' | 'value'>[];
+  opening: (Pick<HistoryRow, 'id' | 'href' | 'value'> & { label?: string })[];
   dompetHref: Route;
   more?: ReactNode;
   /** Di kepala dompet, di bawah saldo (mode nyata: Cocokkan saldo, Ubah saldo awal; S7-W1/W2). */
@@ -162,7 +162,7 @@ export function AccountHistoryView({
               key={r.id}
               href={r.href}
               icon={<FlagIcon size={20} />}
-              label={openingLabel}
+              label={r.label ?? openingLabel}
               value={r.value}
               kind="neutral"
             />

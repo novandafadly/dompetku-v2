@@ -125,6 +125,8 @@ export interface EntryVM {
   description?: string;
   voidedAt?: string;
   direction?: 'out' | 'in';
+  /** Hanya `valuation`: jenis aset dompetnya (ikon baris per jenis, S14-C5). */
+  assetKind?: AssetKind;
   sharedNote?: string;
   /** Hanya pengeluaran Pribadi yang ditalangi (S7); `true` bila ya, tidak ada bila tidak. */
   reimbursable?: true;

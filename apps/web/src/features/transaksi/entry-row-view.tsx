@@ -32,7 +32,17 @@ export function EntryRowView({
   return (
     <TxRow
       href={href}
-      icon={<CategoryIcon name={entry.categoryName} kind={entry.kind} size={40} />}
+      icon={
+        <CategoryIcon
+          name={entry.categoryName}
+          kind={
+            entry.kind === 'valuation' && entry.assetKind !== undefined
+              ? `aset-${entry.assetKind}`
+              : entry.kind
+          }
+          size={40}
+        />
+      }
       label={entryTitleVM(entry)}
       meta={`${entryMetaKindVM(entry)} · ${wallet}`}
       status={

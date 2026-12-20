@@ -124,6 +124,27 @@ describe('EntryRowView setara EntryRow demo lama', () => {
     expect(turun).not.toContain('+Rp');
     expect(turun).toMatch(/[-−–]\s?Rp/);
   });
+
+  it('perubahan nilai aset memakai ubin jenis asetnya, bukan ubin generik', () => {
+    const entry = {
+      id: 'v',
+      version: 1,
+      kind: 'valuation' as const,
+      occurredOn: '2026-10-17',
+      createdAt: '2026-10-17T10:00:00+07:00',
+      createdBy: { id: 'u', name: 'Novanda', initial: 'N' },
+      accountId: 'a',
+      accountName: 'Reksa',
+      amount: 400_000,
+      direction: 'in' as const,
+    };
+    const dana = html(
+      <EntryRowView entry={{ ...entry, assetKind: 'reksa_dana' }} href={href('v')} />,
+    );
+    const polos = html(<EntryRowView entry={entry} href={href('v')} />);
+    expect(dana).toContain('/meong/aset-reksa-dana.svg');
+    expect(polos).toContain('/meong/valuation.svg');
+  });
 });
 
 describe('groupByDayVM oracle terhadap groupByDay', () => {
