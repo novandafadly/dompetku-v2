@@ -34,7 +34,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const params = useSearchParams();
   const { today, dropParam } = useNav();
   // Query dibaca sekali saat mount; navigasi berikutnya tidak membuat ulang store.
-  const [boot] = useState(() => {
+  function buatStore() {
     const variant = params.get('seed') === 'empty' ? 'empty' : 'full';
     const keypad = params.get('keypad') === 'app' ? 'app' : 'os';
     const store: DemoStore = createDemoStore(createSeed({ today, variant }), {
@@ -45,11 +45,16 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const has = (r: Ruang) =>
       budgets.some((b) => b.ruang === r) || bills.some((b) => b.ruang === r);
     return {
+      today,
       keypad,
       store,
       rencana: { pribadi: has('pribadi'), bersama: has('bersama') },
     } as const;
-  });
+  }
+  // Sesuaikan seed sekali bila tanggal WIB klien berbeda dari server. Jangan
+  // mengganti key pada shell karena itu membuang fokus dan ketukan awal.
+  const [boot, setBoot] = useState(buatStore);
+  if (boot.today !== today) setBoot(buatStore());
   const [dataState, setDataState] = useState<DataState>(() => {
     const raw = params.get('state');
     return raw === 'loading' || raw === 'error' ? raw : 'ready';

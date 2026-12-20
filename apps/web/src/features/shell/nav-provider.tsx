@@ -4,7 +4,14 @@ import { addDays, todayWIB, type IsoDate } from '@dompetku/domain';
 import type { Ruang } from '@dompetku/demo-data';
 import type { Route } from 'next';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { createContext, Suspense, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Suspense,
+  useContext,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   buildAccountHref,
   buildEntryHref,
@@ -55,6 +62,9 @@ function validToday(raw: string | null, fallback: IsoDate): IsoDate {
   }
 }
 
+// Tanggal demo tetap sepanjang sesi. Tidak ada langganan jam setelah hidrasi.
+const tanpaLangganan = () => () => undefined;
+
 function NavProviderInner({
   today: serverToday,
   prototype,
@@ -66,15 +76,20 @@ function NavProviderInner({
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
-  // Prototipe: tanggal dan query dibaca sekali saat mount, navigasi berikutnya tidak mengubahnya.
-  // Tanpa `?today=` tanggal mengikuti jam klien (WIB), seperti sebelum shell lepas dari store demo.
-  const [bootToday] = useState(() =>
-    validToday(params.get('today'), prototype ? todayWIB() : serverToday),
+  // Jam klien bisa berbeda hari dari HTML server. Gunakan tanggal server saat
+  // hidrasi agar React tidak membongkar tombol yang sedang diketuk, lalu terapkan
+  // jam klien satu kali. Tanggal demo eksplisit berlaku pada kedua sisi.
+  const [tanggalDemo] = useState(() => params.get('today'));
+  const [jamAwal] = useState(() => (prototype ? todayWIB() : serverToday));
+  const tanggal = useSyncExternalStore(
+    tanpaLangganan,
+    () => jamAwal,
+    () => serverToday,
   );
   const [query, setQuery] = useState(() =>
     keptQuery(params, prototype ? KEPT_PARAMS : REAL_KEPT_PARAMS),
   );
-  const today = prototype ? bootToday : serverToday;
+  const today = prototype ? validToday(tanggalDemo, tanggal) : serverToday;
   const bulan = params.get('bulan');
   const segment = pathname.split('/')[1];
   const ruang: Ruang = isRuang(segment) ? segment : 'pribadi';
@@ -104,7 +119,7 @@ function NavProviderInner({
 }
 
 /**
- * `today` dari server (todayWIB). Di prototipe tanggal diambil dari `?today=`, lalu jam klien; `today` server tidak dipakai.
+ * `today` dari server (todayWIB). Setelah hidrasi, prototipe memakai `?today=` atau jam klien.
  * `prototype` ditentukan server: klien tidak bisa membaca env runtime.
  */
 export function NavProvider({
