@@ -115,6 +115,8 @@ export function renderEdit(
     entry?: EntryVM;
     update?: Update;
     reload?: Reload;
+    ruang?: 'pribadi' | 'bersama';
+    accounts?: AccountVM[];
   } = {},
 ) {
   const update = vi.fn<Update>(
@@ -132,9 +134,9 @@ export function renderEdit(
       <EditSheet
         open={open}
         onOpenChange={setOpen}
-        ruang="pribadi"
+        ruang={opts.ruang ?? 'pribadi'}
         entry={opts.entry ?? ENTRY}
-        accounts={ACCOUNTS}
+        accounts={opts.accounts ?? ACCOUNTS}
         categories={CATEGORIES}
         today={TODAY}
         me={ME}

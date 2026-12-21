@@ -10,6 +10,7 @@ import type {
   EntryVM,
   HistoryVM,
   LedgerErrorCode,
+  Ruang,
 } from '@/features/ledger/types';
 import { newClientId } from './client-id';
 import type { FieldCode, GalatKind } from './use-catat';
@@ -48,6 +49,8 @@ export interface EditDraft {
   description: string;
   /** Trip entri sekarang (S15-TR15); `null` = tidak masuk trip. */
   tripId: string | null;
+  /** Talangan kantor (S7): bisa dinyalakan atau dibalik (`Tidak diganti`) dari Ubah. */
+  reimbursable: boolean;
 }
 
 export type EditStatus = 'idle' | 'menyimpan' | 'galat' | 'saldo_kurang' | 'field' | 'konflik';
@@ -70,6 +73,7 @@ const FIELD_CODES = new Set<LedgerErrorCode>([
   'category_archived',
   'trip_archived',
   'trip_entry_invalid',
+  'reimbursement_exists',
 ]);
 
 export function draftOf(e: EntryVM): EditDraft {
@@ -79,6 +83,7 @@ export function draftOf(e: EntryVM): EditDraft {
     date: e.occurredOn,
     description: e.description ?? '',
     tripId: e.tripId ?? null,
+    reimbursable: e.reimbursable === true,
   };
   if (e.categoryId !== undefined) d.categoryId = e.categoryId;
   return d;
@@ -108,7 +113,7 @@ export function editInput(
     categoryId: only ? null : (d.categoryId ?? null),
     occurredOn: only ? base.occurredOn : d.date,
     description: only ? null : descriptionOf(d),
-    reimbursable: base.reimbursable === true,
+    reimbursable: only ? base.reimbursable === true : d.reimbursable,
     tripId: only ? null : d.tripId,
     allowNegative,
   };
@@ -122,7 +127,8 @@ function changed(base: EntryVM, d: EditDraft): boolean {
     d.categoryId !== base.categoryId ||
     d.date !== base.occurredOn ||
     descriptionOf(d) !== (base.description ?? null) ||
-    d.tripId !== (base.tripId ?? null)
+    d.tripId !== (base.tripId ?? null) ||
+    d.reimbursable !== (base.reimbursable === true)
   );
 }
 
@@ -146,6 +152,7 @@ export function useEditEntry({
   categories,
   trips = [],
   me,
+  ruang,
   source,
 }: {
   entry: EntryVM;
@@ -155,6 +162,8 @@ export function useEditEntry({
   trips?: readonly TripChoiceVM[] | undefined;
   /** Id pengguna sekarang (konflik dari tab sendiri = `Kamu`). */
   me: string;
+  /** Talangan hanya ada di Pribadi. */
+  ruang: Ruang;
   source: EditSource;
 }) {
   const [base, setBase] = useState(entry);
@@ -216,8 +225,15 @@ export function useEditEntry({
     accounts.find((a) => a.id === draft.accountId) ??
     (draft.accountId === base.accountId ? ownAccount : undefined);
 
+  // Talangan (S7-C2): pengeluaran Pribadi non-patungan dari dompet bukan Kantor; entri yang sudah
+  // talangan tetap menampilkan kontrolnya supaya `Tidak diganti` bisa dibalik.
+  const canReimburse =
+    base.kind === 'expense' &&
+    base.split === undefined &&
+    selectedAccount?.pocket !== 'kantor' &&
+    (draft.reimbursable || base.reimbursable === true || ruang === 'pribadi');
   const canTrip =
-    base.kind === 'expense' && base.reimbursable !== true && selectedAccount?.pocket !== 'kantor';
+    base.kind === 'expense' && !draft.reimbursable && selectedAccount?.pocket !== 'kantor';
   const tripOptions = trips.filter((t) => !hiddenTrips.has(t.id));
   const ownArchivedTrip =
     base.tripId !== undefined && base.tripName !== undefined && base.tripArchived === true
@@ -408,6 +424,7 @@ export function useEditEntry({
     archivedCategory,
     accountOptions,
     selectedAccount,
+    canReimburse,
     canTrip,
     tripOptions,
     ownArchivedTrip,
@@ -425,15 +442,21 @@ export function useEditEntry({
     setCategory: (categoryId: string) => {
       update({ categoryId }, 'category_archived');
     },
+    setReimbursable: (on: boolean) => {
+      if (on && draft.tripId !== null) setTripAutoDetached(true);
+      update({ reimbursable: on, ...(on ? { tripId: null } : {}) }, 'reimbursement_exists');
+    },
     setAccount: (accountId: string) => {
       const nextAcc = accounts.find((a) => a.id === accountId);
       const isKantor = nextAcc?.pocket === 'kantor';
       if (isKantor && draft.tripId !== null) {
         // Pelepasan otomatis (S15-TR15): pengeluaran Kantor tidak bisa masuk trip.
         setTripAutoDetached(true);
-        update({ accountId, tripId: null }, 'account_archived');
+        update({ accountId, tripId: null, reimbursable: false }, 'account_archived');
+      } else if (isKantor) {
+        update({ accountId, reimbursable: false }, 'account_archived');
       } else {
-        if (!isKantor) setTripAutoDetached(false);
+        setTripAutoDetached(false);
         update({ accountId }, 'account_archived');
       }
       if (
