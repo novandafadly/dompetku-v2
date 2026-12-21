@@ -1,1 +1,32 @@
-vulnerabilities: []
+# Pengecualian Trivy untuk image OpenWA (workflow openwa-image.yml). Terpisah dari .trivyignore.yaml
+# (image web): CVE image pihak ketiga tidak bisa kita tambal sendiri; perbaikannya = naik versi.
+# Setiap entri wajib: id, purls, expired_at <= 30 hari, statement (alasan + persetujuan pemilik).
+# Sesudah expired_at entri gugur dan CVE kembali menggagalkan pemindaian. docs/ops/ci-keamanan.md.
+# 2026-12-21: OpenWA 0.40.0. Pemindaian tanpa berkas ini hanya menemukan 5 CVE libexpat1 di bawah;
+# semua pengecualian 0.35.0 (chromium, npm tar/unzipper, util-linux, libc, dbus, libtiff) dibuang.
+vulnerabilities:
+  - id: CVE-2026-113351
+    purls:
+      - pkg:deb/debian/libexpat1
+    expired_at: 2027-01-04
+    statement: &expat 'libexpat1 2.5.0-1+deb12u5: DoS (macet/memori) lewat XML jahat; perbaikan deb12u6 sudah ada di Debian tetapi belum ada di image OpenWA upstream, dan kita tidak membangun image itu. libexpat tidak dipakai alur DompetKu (hanya teks WhatsApp). Risiko sisa: DoS pada kontainer openwa, tanpa eskalasi. Kontainer uid 997, read_only, cap_drop ALL, no-new-privileges, tanpa port host, egress disaring. Berlaku 14 hari; diminta pemilik 2026-12-21. Cabut saat image OpenWA membawa deb12u6.'
+  - id: CVE-2026-115506
+    purls:
+      - pkg:deb/debian/libexpat1
+    expired_at: 2027-01-04
+    statement: *expat
+  - id: CVE-2026-117610
+    purls:
+      - pkg:deb/debian/libexpat1
+    expired_at: 2027-01-04
+    statement: *expat
+  - id: CVE-2026-118370
+    purls:
+      - pkg:deb/debian/libexpat1
+    expired_at: 2027-01-04
+    statement: *expat
+  - id: CVE-2026-137992
+    purls:
+      - pkg:deb/debian/libexpat1
+    expired_at: 2027-01-04
+    statement: *expat
