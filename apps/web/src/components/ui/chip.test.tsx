@@ -39,7 +39,7 @@ describe('ChipGroup', () => {
 });
 
 describe('Chip: lebar tetap saat dipilih (BUG-08)', () => {
-  const fontOf = (el: HTMLElement) => el.className.match(/font-(?:semibold|bold|extrabold)/)?.[0];
+  const fontOf = (el: HTMLElement) => /font-(?:semibold|bold|extrabold)/.exec(el.className)?.[0];
 
   for (const variant of ['category', 'filter'] as const) {
     it(`${variant}: tanpa ikon centang dan bobot huruf sama di kedua keadaan`, () => {
