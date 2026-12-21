@@ -98,6 +98,9 @@ WANT_CHAIN=$(want_chain wa)
 W_SUBNET=$(awk '/^  worker_egress:/ { f = 1 } f && /subnet:/ { print $NF; exit }' "$COMPOSE")
 W_JUMP="-s $W_SUBNET -m conntrack --ctstate NEW -m comment --comment dompetku-worker-egress -j DOMPETKU-WORKER-EGRESS"
 W_HOST=$(host_rule "$W_SUBNET" worker)
+# worker_db (internal: true) tetap punya alamat host: DROP INPUT dari subnetnya (S14, hardening).
+WDB_SUBNET=$(awk '/^  worker_db:/ { f = 1 } f && /subnet:/ { print $NF; exit }' "$COMPOSE")
+WDB_HOST=$(host_rule "$WDB_SUBNET" worker)
 WANT_W_CHAIN=$(want_chain worker)
 
 [[ $SUBNET == 172.16.27.0/24 ]] || fail "subnet wa_egress di compose.yml '$SUBNET', harapan 172.16.27.0/24"
@@ -131,23 +134,30 @@ grep -Fx '    enable_ipv6: false' "$W/net" >/dev/null || fail 'network worker_eg
 [[ $(grep -cF -- "- subnet: $W_SUBNET" "$COMPOSE") == 1 ]] || fail "subnet $W_SUBNET dipakai lebih dari satu network"
 ok 'subnet worker_egress firewall.sh = compose.yml, unik, tanpa IPv6'
 
+[[ $WDB_SUBNET == 172.16.25.0/24 ]] || fail "subnet worker_db di compose.yml '$WDB_SUBNET', harapan 172.16.25.0/24"
+grep -Fx "WORKER_DB=$WDB_SUBNET" "$TOOL" >/dev/null || fail "WORKER_DB di firewall.sh tidak sama dengan compose.yml ($WDB_SUBNET)"
+grep -Fx "WORKER_HOST_SRC='$W_SUBNET $WDB_SUBNET'" "$TOOL" >/dev/null ||
+  fail "WORKER_HOST_SRC di firewall.sh tidak sama dengan subnet worker_egress dan worker_db di compose.yml"
+ok 'subnet sumber DROP INPUT worker = worker_egress, worker_db di compose.yml'
+
 # --- up dari keadaan bersih.
 reset
 fw up || fail "up: kode $?"
 [[ $(count DOCKER-USER 'dompetku-gw -j DROP') == 2 ]] || fail 'up: aturan gw bukan 2'
 [[ $(chain_rules DOCKER-USER | grep -cFx -- "$JUMP") == 1 ]] || fail 'up: lompatan wa_egress bukan tepat 1'
 [[ $(chain_rules DOCKER-USER | tail -n 1) == '-j RETURN' ]] || fail 'up: aturan DompetKu tidak sebelum RETURN Docker'
-for rule in "$(host_rule "$SUBNET")" "$(host_rule "$WA_SUBNET")" "$(host_rule "$WA_WEB_SUBNET")" "$W_HOST"; do
-  [[ $(chain_rules INPUT | head -n 4 | grep -cFx -- "$rule") == 1 ]] ||
-    fail "up: '$rule' bukan tepat 1 di empat aturan pertama INPUT (sebelum ACCEPT 10.0.0.0/16)"
+for rule in "$(host_rule "$SUBNET")" "$(host_rule "$WA_SUBNET")" "$(host_rule "$WA_WEB_SUBNET")" "$W_HOST" "$WDB_HOST"; do
+  [[ $(chain_rules INPUT | head -n 5 | grep -cFx -- "$rule") == 1 ]] ||
+    fail "up: '$rule' bukan tepat 1 di lima aturan pertama INPUT (sebelum ACCEPT 10.0.0.0/16)"
 done
 [[ $(chain_rules DOMPETKU-WA-EGRESS) == "$WANT_CHAIN" ]] || fail 'up: isi rantai egress (DNS RETURN dulu, lalu DROP) salah'
-ok 'up: gw, lompatan egress sebelum RETURN Docker, DROP INPUT (wa_egress, wa, wa_web, worker_egress) pertama, DNS sebelum DROP'
+ok 'up: gw, lompatan egress sebelum RETURN Docker, DROP INPUT (wa_egress, wa, wa_web, worker_egress, worker_db) pertama, DNS sebelum DROP'
 
 [[ $(chain_rules DOCKER-USER | grep -cFx -- "$W_JUMP") == 1 ]] || fail 'up: lompatan worker_egress bukan tepat 1'
 [[ $(chain_rules DOMPETKU-WORKER-EGRESS) == "$WANT_W_CHAIN" ]] || fail 'up: isi rantai egress worker salah'
-# Hanya koneksi dari worker_egress yang dilompatkan: postgres lewat worker_db tidak tersentuh.
-grep -F -- '172.16.25.' "$SIM/rules" >/dev/null && fail 'up: aturan menyentuh subnet worker_db'
+# Hanya koneksi dari worker_egress yang dilompatkan/difilter egress; worker_db hanya kena DROP INPUT
+# ke host (tidak ada lompatan DOCKER-USER, jadi worker <-> postgres tidak tersentuh).
+grep -F -- '172.16.25.' "$SIM/rules" | grep -vFx -- "INPUT $WDB_HOST" >/dev/null && fail 'up: aturan selain DROP INPUT menyentuh worker_db'
 ok 'up: worker_egress melompat ke DOMPETKU-WORKER-EGRESS (IMDS, VCN, privat, CGNAT di-DROP; DNS VCN boleh)'
 
 # --- idempoten.
@@ -186,6 +196,7 @@ fw up
   echo "INPUT $(host_rule "$WA_SUBNET")"
   echo "DOCKER-USER $W_JUMP"
   echo "INPUT $W_HOST"
+  echo "INPUT $WDB_HOST"
 } >>"$SIM/rules"
 fw down || fail 'down dengan duplikat gagal'
 diff -u "$SIM/foreign" "$SIM/rules" >/dev/null || fail 'down meninggalkan duplikat'
