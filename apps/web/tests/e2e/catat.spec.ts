@@ -106,6 +106,20 @@ test.describe('Catat 390', () => {
     await expect(openCatat(page)).toBeFocused();
   });
 
+  test('memilih chip kategori tidak mengubah ukurannya (BUG-08)', async ({ page }) => {
+    await page.goto(`/pribadi/beranda?${q}`);
+    await openCatat(page).click();
+    const sheet = page.getByRole('dialog', { name: 'Pengeluaran · Pribadi' });
+    const chip = sheet.getByRole('radiogroup', { name: 'Kategori' }).getByRole('radio').first();
+    await expect(chip).toBeVisible();
+    const before = await chip.boundingBox();
+    await chip.click();
+    await expect(chip).toBeChecked();
+    const after = await chip.boundingBox();
+    expect(after?.width).toBe(before?.width);
+    expect(after?.height).toBe(before?.height);
+  });
+
   test('Escape di placeholder menutup dan mengembalikan fokus ke Catat', async ({ page }) => {
     let own = new Set<string>();
     await page.route('**/*', async (route) => {

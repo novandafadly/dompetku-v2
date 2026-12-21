@@ -192,3 +192,65 @@ describe('EditSheet (S6-D1)', () => {
     });
   });
 });
+
+describe('EditSheet: kontrol Talangan (BUG-07)', () => {
+  // Entri bukan talangan: `reimbursable` hanya ada bila `true` (EntryVM).
+  const BIASA: EntryVM = { ...ENTRY };
+  delete BIASA.reimbursable;
+  const talangan = () => screen.queryByRole('switch', { name: /Talangan kantor/ });
+
+  it('talangan hidup: saklar menyala, dimatikan (Tidak diganti) terkirim reimbursable false', async () => {
+    const user = userEvent.setup();
+    const { update } = renderEdit();
+    const sw = await screen.findByRole('switch', { name: /Talangan kantor/ });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    await user.click(sw);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    await user.click(save());
+    await waitFor(() => {
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ reimbursable: false });
+  });
+
+  it('pengeluaran biasa bisa dijadikan talangan; trip dilepas', async () => {
+    const user = userEvent.setup();
+    const { update } = renderEdit({
+      entry: { ...BIASA, tripId: 'trip-bali', tripName: 'Bali' },
+    });
+    const sw = await screen.findByRole('switch', { name: /Talangan kantor/ });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    await user.click(sw);
+    await user.click(save());
+    await waitFor(() => {
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+    expect(update.mock.calls[0]?.[0]).toMatchObject({ reimbursable: true, tripId: null });
+  });
+
+  it('tidak ada di Bersama dan di pemasukan', async () => {
+    renderEdit({ ruang: 'bersama', entry: BIASA });
+    await screen.findByRole('dialog', { name: 'Ubah transaksi' });
+    expect(talangan()).toBeNull();
+    cleanup();
+    renderEdit({
+      entry: { ...BIASA, kind: 'income', categoryId: 'c-gaji' },
+    });
+    await screen.findByRole('dialog', { name: 'Ubah transaksi' });
+    expect(talangan()).toBeNull();
+  });
+
+  it('reimbursement_exists: tampil pesan di bawah saklar dan fokus kembali ke saklar', async () => {
+    const user = userEvent.setup();
+    renderEdit({
+      update: () => Promise.resolve({ ok: false, error: { code: 'reimbursement_exists' } }),
+    });
+    const sw = await screen.findByRole('switch', { name: /Talangan kantor/ });
+    await user.click(sw);
+    await user.click(save());
+    expect(await screen.findByText(/Sudah ada reimburse tercatat/)).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('switch', { name: /Talangan kantor/ }));
+    });
+  });
+});
