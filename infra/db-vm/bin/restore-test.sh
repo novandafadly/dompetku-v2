@@ -6,7 +6,7 @@
 set -u
 . /opt/dompetku/env/backup.env
 C=dompetku-postgres-1
-IMG=dompetku-postgres:17.11-1
+IMG=dompetku-postgres:17.12-1
 R=dompetku-restore-test
 
 hc() { [ -z "${HC_RESTORE_URL:-}" ] || curl -fsS -m 10 --retry 3 -o /dev/null "$HC_RESTORE_URL$1" || true; }
