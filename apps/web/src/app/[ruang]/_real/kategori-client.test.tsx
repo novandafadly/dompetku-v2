@@ -95,6 +95,45 @@ describe('KategoriManager', () => {
     );
   });
 
+  it('ubah induk: baris dipasang ulang oleh daftar baru dari server, fokus pindah ke baris pengganti (FLK-04)', async () => {
+    const user = userEvent.setup();
+    actions.update.mockResolvedValue({ ok: true, value: undefined });
+    const tree = (cats: CategoryVM[]) => (
+      <>
+        <h1 id={KATEGORI_TITLE_ID} tabIndex={-1}>
+          Kategori · Pribadi
+        </h1>
+        <KategoriManager ruang="pribadi" categories={cats} />
+      </>
+    );
+    const { rerender } = render(tree(CATEGORIES));
+    await user.click(screen.getByRole('button', { name: /^Makan/ }));
+    await screen.findByRole('textbox', { name: 'Nama' });
+    await user.click(screen.getByRole('button', { name: 'Simpan kategori' }));
+    await waitFor(() => {
+      expect(actions.update).toHaveBeenCalled();
+    });
+    // Fokus mendarat di baris lama; lalu RSC baru menaruh baris itu sebagai subkategori (elemen baru).
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Makan/ })).toHaveFocus();
+    });
+    // Tunggu lebih lama dari satu tik hook (60 ms): hook lama sudah selesai di titik ini.
+    await new Promise((r) => setTimeout(r, 300));
+    rerender(
+      tree([
+        cat({ id: 'k-induk', name: 'Induk', icon: 'Tag' }),
+        cat({ id: 'k-makan', name: 'Makan', icon: 'ForkKnife', parentId: 'k-induk' }),
+        ...CATEGORIES.filter((c) => c.id !== 'k-makan'),
+      ]),
+    );
+    await waitFor(
+      () => {
+        expect(screen.getByRole('button', { name: /^Makan/ })).toHaveFocus();
+      },
+      { timeout: 3000 },
+    );
+  });
+
   it('tambah di tab Pemasukan: jenis income, tanpa parentId bila Tanpa induk', async () => {
     const user = userEvent.setup();
     actions.create.mockResolvedValue({ ok: true, value: { categoryId: 'k-baru' } });
