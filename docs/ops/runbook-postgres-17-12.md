@@ -36,6 +36,29 @@ Mengapa: sejak 2026-11-12 paket PGDG `postgresql-17-pgtap` menarik pustaka `post
 
    Lalu jalankan satu `dompetku-dq` dan satu `restore-test.sh` manual; keduanya harus lulus.
 
+4. Pasca-upgrade dari catatan rilis 17.12 ([release-17-12](https://www.postgresql.org/docs/17/release-17-12.html)): indeks GIN, GiST `gist_trgm_ops`, dan btree pada kolom `bpchar` tanpa panjang mungkin perlu `REINDEX`.
+
+   Hasil cek dari repo (2026-12-21): **tidak ada yang kena.** Migrasi `0001`–`0157` hanya membuat indeks btree biasa (107 `CREATE INDEX`); tidak ada `USING gin`/`gist`, `pg_trgm`, kolom `bpchar`/`char(n)`, maupun `CREATE EXTENSION`. Jadi tidak ada `REINDEX` wajib. Migrasi tidak melihat indeks yang dibuat manual di DB produksi, jadi cek sekali di VM:
+
+   ```bash
+   sudo docker compose exec -T postgres gosu postgres psql -X -d dompetku -Atc "
+     select schemaname||'.'||indexname, indexdef from pg_indexes
+     where indexdef ~* 'using (gin|gist)'
+        or exists (select 1 from pg_index i join pg_class c on c.oid = i.indexrelid
+                   join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+                   where c.relname = pg_indexes.indexname and a.atttypid = 'bpchar'::regtype)"
+   ```
+
+   Hasil kosong = selesai. Bila ada baris, jalankan `REINDEX INDEX CONCURRENTLY <nama>;` hanya untuk indeks itu (di luar transaksi, satu per satu).
+
+5. Backup dasar baru dan uji restore sesudah upgrade (supaya titik pulih berikutnya dibuat oleh biner 17.12):
+
+   ```bash
+   sudo systemctl start dompetku-backup.service    # bin/backup.sh: wal-g backup-push + ping Healthchecks
+   sudo docker compose exec -T postgres wal-g backup-list    # backup baru muncul, < 5 menit
+   sudo bin/restore-test.sh                                  # harus lulus
+   ```
+
 ## Rollback
 
 Hanya minor, jadi data tetap kompatibel dengan 17.11:
