@@ -79,7 +79,12 @@ describe('loadBeranda: kartu utang (S12-UT1)', () => {
       amount: 250_000,
     });
     const b = await loadBeranda(pribadi);
-    expect(b.debts).toEqual({ borrowed: 1_700_000 + 900_000, lent: 500_000, activeCount: 3 });
+    expect(b.debts).toEqual({
+      borrowed: 1_700_000 + 900_000,
+      lent: 500_000,
+      borrowedCount: 2,
+      lentCount: 1,
+    });
     // Kas: 1.000.000 + 2.000.000 − 300.000 − 750.000 + 250.000; utang tidak mengurangi aman.
     expect(b.safe.operasional).toBe(2_200_000);
     expect(b.safe.aman).toBe(2_200_000);
@@ -97,7 +102,8 @@ describe('loadBeranda: kartu utang (S12-UT1)', () => {
     expect((await loadBeranda(pribadi)).debts).toEqual({
       borrowed: 0,
       lent: 200_000,
-      activeCount: 1,
+      borrowedCount: 0,
+      lentCount: 1,
     });
     await voidDebt(pribadi, { clientId: randomUUID(), debtId: c.debtId });
     expect((await loadBeranda(pribadi)).debts).toBeNull();

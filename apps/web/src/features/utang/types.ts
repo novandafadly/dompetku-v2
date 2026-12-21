@@ -131,6 +131,8 @@ export interface DebtCardVM {
   borrowed: Rupiah;
   /** Σ sisa piutang `lent` aktif. */
   lent: Rupiah;
-  /** Jumlah utang aktif (kedua arah; SQL tidak memisahkan per arah). */
-  activeCount: number;
+  /** Jumlah utang `borrowed` aktif (SQL, 0159). */
+  borrowedCount: number;
+  /** Jumlah piutang `lent` aktif (SQL, 0159). */
+  lentCount: number;
 }

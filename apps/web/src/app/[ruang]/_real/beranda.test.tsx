@@ -666,7 +666,7 @@ describe('BerandaReal S9 (BR1, BR2)', () => {
 });
 
 describe('BerandaReal kartu Utang (S12-UT1)', () => {
-  const debts = { borrowed: 1_250_000, lent: 0, activeCount: 2 };
+  const debts = { borrowed: 1_250_000, lent: 0, borrowedCount: 2, lentCount: 0 };
 
   it('Pribadi dengan utang: kartu tampil, urutan sesudah Anggaran dan sebelum Terakhir', () => {
     render(view({ debts }, 'pribadi'));

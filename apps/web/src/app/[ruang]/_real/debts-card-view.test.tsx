@@ -10,7 +10,7 @@ describe('DebtsCard (S12-UT1)', () => {
       <DebtsCard
         ruang="pribadi"
         query=""
-        data={{ borrowed: 1_250_000, lent: 0, activeCount: 2 }}
+        data={{ borrowed: 1_250_000, lent: 0, borrowedCount: 2, lentCount: 0 }}
       />,
     );
     const card = screen.getByRole('region', { name: 'Utang yang harus dibayar' });
@@ -26,7 +26,11 @@ describe('DebtsCard (S12-UT1)', () => {
 
   it('piutang saja: judul Piutang yang masih ditagih, tanpa kalimat Aman dipakai, tanpa Sisa utang', () => {
     render(
-      <DebtsCard ruang="pribadi" query="" data={{ borrowed: 0, lent: 750_000, activeCount: 1 }} />,
+      <DebtsCard
+        ruang="pribadi"
+        query=""
+        data={{ borrowed: 0, lent: 750_000, borrowedCount: 0, lentCount: 1 }}
+      />,
     );
     const card = screen.getByRole('region', { name: 'Piutang yang masih ditagih' });
     expect(within(card).getByText('Piutang')).toBeTruthy();
@@ -40,7 +44,7 @@ describe('DebtsCard (S12-UT1)', () => {
       <DebtsCard
         ruang="pribadi"
         query="?theme=light"
-        data={{ borrowed: 900_000, lent: 100_000, activeCount: 3 }}
+        data={{ borrowed: 900_000, lent: 100_000, borrowedCount: 2, lentCount: 1 }}
       />,
     );
     const card = screen.getByRole('region', { name: 'Utang yang harus dibayar' });
@@ -54,7 +58,11 @@ describe('DebtsCard (S12-UT1)', () => {
 
   it('netral: tanpa kelas warna bahaya/pemasukan dan tanpa "Rp 0"', () => {
     const { container } = render(
-      <DebtsCard ruang="pribadi" query="" data={{ borrowed: 5_000, lent: 0, activeCount: 1 }} />,
+      <DebtsCard
+        ruang="pribadi"
+        query=""
+        data={{ borrowed: 5_000, lent: 0, borrowedCount: 1, lentCount: 0 }}
+      />,
     );
     expect(container.innerHTML).not.toMatch(/text-(danger|income|expense)/);
     expect(container.textContent).not.toMatch(/Rp\s0(?!\d|\.)/);

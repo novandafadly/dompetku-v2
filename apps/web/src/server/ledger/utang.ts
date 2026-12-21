@@ -215,6 +215,8 @@ const debtTotalsRow = z.object({
   borrowed_remaining: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   lent_remaining: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
   active_count: z.number().int().min(0),
+  borrowed_count: z.number().int().min(0),
+  lent_count: z.number().int().min(0),
 });
 
 const contactRow = z.object({
@@ -313,13 +315,13 @@ export async function listDebtsTx(
 }
 
 /**
- * `api.debt_totals` (S12 K1, kartu Beranda Pribadi): Σ sisa per arah dan jumlah utang aktif, semua
+ * `api.debt_totals` (S12 K1, kartu Beranda Pribadi): Σ sisa dan jumlah utang aktif per arah, semua
  * dari SQL (tanpa penjumlahan di sini). `null` = tidak ada utang berjalan di kedua arah (kartu
  * tidak dirender). Hanya ruang Pribadi (Bersama = `debt_personal_only` dari DB).
  */
 export async function debtTotalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<DebtCardVM | null> {
   const { rows } = await c.query<Record<string, unknown>>(
-    'select borrowed_remaining, lent_remaining, active_count from api.debt_totals(p_space_id => $1)',
+    'select borrowed_remaining, lent_remaining, active_count, borrowed_count, lent_count from api.debt_totals(p_space_id => $1)',
     [ctx.spaceId],
   );
   const r = debtTotalsRow.parse(rows[0]);
@@ -327,7 +329,8 @@ export async function debtTotalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<De
   return {
     borrowed: r.borrowed_remaining,
     lent: r.lent_remaining,
-    activeCount: r.active_count,
+    borrowedCount: r.borrowed_count,
+    lentCount: r.lent_count,
   };
 }
 

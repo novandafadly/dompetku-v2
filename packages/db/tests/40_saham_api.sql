@@ -11,7 +11,7 @@
 -- Jam dipatok 2026-03-20 WIB (Jumat, cuti bersama; 18-20 Mar bukan hari bursa).
 -- ID: T11, T10, I6, B24
 begin;
-select plan(137);
+select plan(139);
 select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
 
@@ -407,6 +407,13 @@ select is(pg_temp.pos(:'sek', 'BBCA') || ' ' || tests.balance(:'rdn') || ' ' || 
   '300/2764141/9213/0 48197300 transfer:2:2:true,valuation:2:2:true', 'batal jual membalik tepat sekali [T11]');
 select is(tests.owner_val(null, format($q$select (voided_by = %L) || ':' || (voided_at = app.now()) from app.stock_trades
     where id = %L$q$, tests.n(), :'s1')), 'true:true', 'trade batal bertanda');
+-- BUG-13 (0158): kaki valuasi jual tidak muncul di Sampah dan tidak memakan jatah p_limit (disaring di SQL).
+select tests.owner_val(null, format($q$select id from app.entries where stock_trade_id = %L and kind = 'valuation'$q$, :'s1')) as s1v \gset
+select tests.owner_val(null, format($q$select id from app.entries where stock_trade_id = %L and kind = 'transfer'$q$, :'s1')) as s1t \gset
+select is(tests.web_val(tests.n(), format($q$select count(*) from api.trash_list(%L, 100) t where t.entry_id = %L$q$, :'np', :'s1v')),
+  '0', 'Sampah: kaki valuasi jual saham tidak tampil');
+select is(tests.web_val(tests.n(), format($q$select count(*) from api.trash_list(%L, 100) t where t.entry_id = %L$q$, :'np', :'s1t')),
+  '1', 'Sampah: transfer hasil jual (entri trade) tetap tampil');
 select is(pg_temp.call(tests.n(), pg_temp.void_sql(:'s1', 'aaaaaaaa-0000-0000-0000-000000000031')),
   :'r_v1'::jsonb - 'replayed' || '{"replayed": true}', 'replay batal');
 select is(pg_temp.err(tests.n(), pg_temp.void_sql(:'s1')), 'DK422:already_voided:', 'batal kedua ditolak');
