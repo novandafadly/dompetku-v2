@@ -9,10 +9,12 @@ import { FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ArrowLeftIcon } from '@/components/ui/icons/arrow-left';
 import { CalendarBlankIcon } from '@/components/ui/icons/calendar-blank';
+import { BriefcaseIcon } from '@/components/ui/icons/briefcase';
 import { WalletIcon } from '@/components/ui/icons/wallet';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Sheet } from '@/components/ui/sheet';
 import { SpaceTag } from '@/components/ui/space-tag';
+import { focusRing } from '@/components/ui/styles';
 import { toast } from '@/components/ui/toast';
 import type { TripChoiceVM } from '@/features/ledger/trip-types';
 import type { AccountVM, CategoryVM, EntryVM, Ruang } from '@/features/ledger/types';
@@ -49,6 +51,10 @@ export const EDIT_COPY = {
   overwriteNeedsAmount: 'Isi nominal untuk menimpa',
   overwriteNeedsCategory: 'Pilih kategori untuk menimpa',
   voided: 'Transaksi ini sudah dibatalkan.',
+  talanganLabel: 'Talangan kantor',
+  talanganHint: 'Tidak masuk hitungan pribadi. Tercatat di Menunggu reimburse.',
+  /** Dimatikan padahal sudah ada reimburse hidup (DB: `reimbursement_exists`). */
+  talanganExists: 'Sudah ada reimburse tercatat. Batalkan reimburse itu dulu dari detail talangan.',
 } as const;
 
 export const editedToast = (ruang: string) => `Perubahan tersimpan di ${ruang}`;
@@ -120,7 +126,7 @@ function EditSession({
   returnFocus,
   now = () => new Date(),
 }: EditSheetProps) {
-  const e = useEditEntry({ entry, accounts, categories, trips, me, source });
+  const e = useEditEntry({ entry, accounts, categories, trips, me, ruang, source });
   const { draft, status, base } = e;
   const only = amountOnly(base);
   const saving = e.saving;
@@ -131,12 +137,14 @@ function EditSession({
   const dateRef = useRef<HTMLSelectElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const tripChipRef = useRef<HTMLButtonElement>(null);
+  const talanganRef = useRef<HTMLButtonElement>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const formId = useId();
   const alertId = useId();
   const saldoId = useId();
   const fieldErrorId = useId();
+  const talanganDescId = useId();
   const noteId = useId();
   const overwriteHintId = useId();
   const [page, setPage] = useState<'form' | 'kategori' | 'trip'>('form');
@@ -170,6 +178,8 @@ function EditSession({
       (e.fieldCode === 'trip_archived' || e.fieldCode === 'trip_entry_invalid')
     ) {
       tripChipRef.current?.focus();
+    } else if (status === 'field' && e.fieldCode === 'reimbursement_exists') {
+      talanganRef.current?.focus();
     } else if (status === 'field') {
       (e.fieldCode === 'before_opening' ? dateRef : accountRef).current?.focus();
     } else if (status === 'galat' && (e.galat === 'not_found' || e.galat === 'voided')) {
@@ -435,7 +445,8 @@ function EditSession({
     e.selectedAccount === undefined ||
     e.fieldCode === 'category_archived' ||
     e.fieldCode === 'trip_archived' ||
-    e.fieldCode === 'trip_entry_invalid'
+    e.fieldCode === 'trip_entry_invalid' ||
+    e.fieldCode === 'reimbursement_exists'
       ? null
       : e.fieldCode === 'before_opening'
         ? beforeOpeningText(e.selectedAccount.name, e.selectedAccount.openedOn)
@@ -561,6 +572,39 @@ function EditSession({
                   e.setTrip(null);
                 }}
               />
+            ) : null}
+            {e.canReimburse ? (
+              <div className="flex flex-col gap-1.5">
+                <button
+                  ref={talanganRef}
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.reimbursable}
+                  aria-describedby={talanganDescId}
+                  aria-disabled={saving || undefined}
+                  onClick={() => {
+                    if (!saving) e.setReimbursable(!draft.reimbursable);
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 text-left text-body font-semibold ${focusRing} ${
+                    draft.reimbursable
+                      ? 'border-accent-text bg-accent-tint text-accent-text'
+                      : 'border-hairline bg-surface-2 text-text-soft hover-pointer:bg-hover'
+                  } aria-disabled:text-text-muted`}
+                >
+                  <BriefcaseIcon size={20} className="shrink-0" />
+                  <span className="min-w-0 flex-1">{EDIT_COPY.talanganLabel}</span>
+                  <span className="shrink-0 text-meta font-bold">
+                    {draft.reimbursable ? 'Ya' : 'Tidak'}
+                  </span>
+                </button>
+                {status === 'field' && e.fieldCode === 'reimbursement_exists' ? (
+                  <FieldErrorText id={talanganDescId}>{EDIT_COPY.talanganExists}</FieldErrorText>
+                ) : (
+                  <p id={talanganDescId} className="text-meta text-text-soft">
+                    {EDIT_COPY.talanganHint}
+                  </p>
+                )}
+              </div>
             ) : null}
           </>
         )}

@@ -6,7 +6,7 @@
 -- Jam dipatok 2026-11-26 10:00 WIB; payday_rule = 25 (label Nov = 23 Okt..24 Nov).
 -- ID: B2, B13, T13, T17
 begin;
-select plan(66);
+select plan(71);
 select tests.fixture();
 select tests.clock_at('2026-11-26 10:00+07');
 select tests.owner_exec(null, 'update app.households set payday_rule = 25');
@@ -310,12 +310,29 @@ select pg_temp.set(tests.n(), :'sh', :'bulata', '2027-10-01', 500) as x \gset
 select pg_temp.set(tests.n(), :'sh', :'bulatb', '2027-10-01', 500) as x \gset
 select is(tests.web_val(tests.n(), format($q$select copied || ':' || skipped_existing || ':' || skipped_conflict
     || ':' || skipped_archived || ':' || skipped_parent from api.copy_budgets(%L, '2027-10-01', '2027-11-01', -50)$q$, :'sh')),
-  '1:0:2:0:0', '-50%: induk 500 -> 1.000 (ke atas); rincian 250 -> 0 (ke bawah) dilewati sebagai skipped_conflict, bukan dipaksa 1.000');
-select is(pg_temp.rows(:'sh', '2027-11-01'), 'Uji Bulat:1000:false', 'hanya induk tersalin');
+  '0:0:3:0:0', '-50% (0157): induk 1.000 -> 500 -> 0 (ke bawah) dan rincian 250 -> 0 dilewati sebagai skipped_conflict, tidak dipaksa 1.000');
+select is(pg_temp.rows(:'sh', '2027-11-01'), '-', 'tidak ada yang tersalin');
 select pg_temp.set(tests.n(), :'sh', :'bulat', '2027-12-01', 100000) as x \gset
 select is(tests.web_val(tests.n(), format($q$select copied from api.copy_budgets(%L, '2027-12-01', '2028-01-01', -90)$q$, :'sh')), '1',
   'batas -90% diterima');
 select is(pg_temp.rows(:'sh', '2028-01-01'), 'Uji Bulat:10000:false', '-90% atas 100.000 = 10.000');
+
+-- BUG-05 (0157): persen negatif tidak pernah menaikkan induk di atas nominal asalnya.
+select pg_temp.mk('Uji Turun A', null) as turuna, pg_temp.mk('Uji Turun B', null) as turunb \gset
+select pg_temp.set(tests.n(), :'sh', :'turuna', '2028-02-01', 500) as x \gset
+select pg_temp.set(tests.n(), :'sh', :'turunb', '2028-02-01', 1500) as x \gset
+select is(tests.web_val(tests.n(), format($q$select copied || ':' || skipped_conflict
+    from api.copy_budgets(%L, '2028-02-01', '2028-03-01', -10)$q$, :'sh')),
+  '1:1', '-10%: induk 500 -> 450 -> 0 dilewati (dulu naik jadi 1.000); induk 1.500 -> 1.350 -> 1.000 tersalin');
+select is(pg_temp.rows(:'sh', '2028-03-01'), 'Uji Turun B:1000:false', 'induk 1.500 turun ke 1.000, tidak naik ke 2.000');
+select pg_temp.set(tests.n(), :'sh', :'turuna', '2028-04-01', 500) as x \gset
+select is(tests.web_val(tests.n(), format($q$select copied || ':' || skipped_conflict
+    from api.copy_budgets(%L, '2028-04-01', '2028-05-01', 10)$q$, :'sh')),
+  '1:0', '+10% tetap membulatkan induk ke atas: induk 500 -> 550 -> 1.000');
+select is(pg_temp.rows(:'sh', '2028-05-01'), 'Uji Turun A:1000:false', 'persen positif tidak berubah');
+select pg_temp.set(tests.n(), :'sh', :'turunb', '2028-06-01', 2000) as x \gset
+select is(tests.web_val(tests.n(), format($q$select copied from api.copy_budgets(%L, '2028-06-01', '2028-07-01', -50)$q$, :'sh')), '1',
+  '-50% induk 2.000 -> 1.000');
 
 select * from finish();
 rollback;
