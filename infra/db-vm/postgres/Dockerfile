@@ -1,6 +1,9 @@
 # Postgres DompetKu: PostgreSQL 17 + pgaudit + pgTAP (PGDG) + WAL-G. Hanya linux/arm64.
-# Dibangun di VM DB: docker compose build postgres (tag dompetku-postgres:17.11-1). Pindah ke GHCR di S3.
-FROM postgres:17.11-bookworm@sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5
+# Dibangun di VM DB: docker compose build postgres (tag dompetku-postgres:17.12-1). Pindah ke GHCR di S3.
+# Basis 17.12 (BUG-02): sejak 2026-11-12 paket pgdg postgresql-17-pgtap menarik pustaka postgresql-17
+# 17.12, yang tidak cocok dengan server 17.11 (plpgsql.so: undefined symbol heap_datum_update_type).
+# Digest sama dengan job CI `db`. Langkah pasang di VM: docs/ops/runbook-postgres-17-12.md.
+FROM postgres:17.12-bookworm@sha256:40865bc877a289da75963d97d72b59633f639fc5af7a4e856bfa3714cae5b536
 
 ARG WALG_VERSION=v3.0.9
 ARG WALG_ASSET=wal-g-pg-20.04-aarch64
