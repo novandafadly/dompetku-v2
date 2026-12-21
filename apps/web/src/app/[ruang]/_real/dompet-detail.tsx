@@ -225,6 +225,8 @@ export function DompetDetailReal({
         id: e.id,
         href: buildEntryHref(ruang, e.id, query),
         value: e.amount,
+        // Saham yang sudah dimiliki: tiap entri pembuka menyebut kode dan lembarnya (S14-C6).
+        ...(e.trade === undefined ? {} : { label: entryTitleVM(e) }),
       }))}
       dompetHref={dompetHref}
       heroIcon={

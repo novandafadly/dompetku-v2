@@ -142,6 +142,7 @@ interface EntryRow {
   voided_with_debt: boolean;
   // S12: dompet sistem patungan (pengeluaran Bersama) dan kaki Pribadi yang berpasangan dengannya.
   account_pocket: string;
+  account_asset_kind: AssetKind | null;
   split_leg: 'bill' | 'settle' | 'receive' | null;
   // S14: trade saham yang menaungi entri ini (kosong untuk entri biasa).
   trade_id: string | null;
@@ -178,7 +179,7 @@ const ENTRY_COLUMNS = `
       where fl.space_id = e.space_id and fl.entry_id = e.id and fl.role = 'fee') end as fee, e.reimburses_entry_id,
   e.debt_id, dbt.direction as debt_direction, dbt.title as debt_title,
   dct.name as debt_contact_name, dbt.voided_at is not null as debt_deleted,
-  e.voided_with_debt, ma.pocket::text as account_pocket,
+  e.voided_with_debt, ma.pocket::text as account_pocket, ad.asset_kind as account_asset_kind,
   case when e.kind = 'space_transfer' and e.space_kind = 'personal' then (
     select case when e.direction = 'in' then 'receive'
                 when exists (select 1 from app.settlements t where t.in_entry_id = p.id) then 'settle'
@@ -205,6 +206,7 @@ const ENTRY_JOINS = `
   left join app.entry_lines c
     on c.space_id = e.space_id and c.entry_id = e.id and c.role = 'counter'
   left join app.accounts ca on ca.space_id = e.space_id and ca.id = c.account_id
+  left join app.asset_details ad on ad.space_id = ma.space_id and ad.account_id = ma.id
   left join app.categories cat on cat.space_id = e.space_id and cat.id = e.category_id
   left join app.debts dbt on dbt.space_id = e.space_id and dbt.id = e.debt_id
   left join app.contacts dct on dct.space_id = dbt.space_id and dct.id = dbt.contact_id
@@ -252,6 +254,8 @@ function toEntryVM(row: EntryRow): EntryVM {
   ) {
     vm.direction = row.main_in ? 'in' : 'out';
   }
+  if (kind === 'valuation' && row.account_asset_kind !== null)
+    vm.assetKind = row.account_asset_kind;
   if (row.shared_note !== null) vm.sharedNote = row.shared_note;
   // Ubah = ganti-penuh: nilai talangan sekarang harus ikut terkirim apa adanya.
   if (row.reimbursable) vm.reimbursable = true;
