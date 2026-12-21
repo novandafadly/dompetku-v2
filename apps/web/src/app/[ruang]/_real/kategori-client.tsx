@@ -57,29 +57,40 @@ function archiveFailedText(code: LedgerErrorCode): string {
   return 'Belum bisa diarsipkan. Ada kendala di server.';
 }
 
-/** Fokus ke tujuan begitu dialog/sheet sudah lepas (fokus-kembali Radix terjadi saat itu). */
+/** Berapa tik (60 ms) fokus dijaga sesudah mendarat: menunggu daftar baru dari server menggantikan baris. */
+const SETTLE_TICKS = 25;
+
+/**
+ * Fokus ke tujuan begitu dialog/sheet sudah lepas (fokus-kembali Radix terjadi saat itu). Fokus mendarat bisa
+ * di baris lama: sesudah Server Action daftar dimuat ulang dan baris yang pindah (mis. jadi subkategori) dipasang
+ * ulang di daftar lain, sehingga fokus jatuh ke body. Karena itu hook tetap mengamati sebentar dan memindahkan
+ * fokus ke baris pengganti hanya bila fokus sedang di body (tidak merebut fokus yang sengaja dipindah pengguna).
+ */
 function useFocusAfterClose(target: FocusTarget | null, done: () => void) {
   useEffect(() => {
     if (target === null) return;
     let tries = 0;
+    let landed = 0;
+    const find = () =>
+      target === 'title'
+        ? document.getElementById(KATEGORI_TITLE_ID)
+        : document.querySelector<HTMLElement>(`[${CATEGORY_ROW_ATTR}="${CSS.escape(target.row)}"]`);
     const timer = window.setInterval(() => {
       tries += 1;
       if (document.querySelector('[role="dialog"], [role="alertdialog"]') === null) {
-        const el =
-          target === 'title'
-            ? document.getElementById(KATEGORI_TITLE_ID)
-            : document.querySelector<HTMLElement>(
-                `[${CATEGORY_ROW_ATTR}="${CSS.escape(target.row)}"]`,
-              );
+        const el = find();
         if (el) {
-          el.focus();
-          window.clearInterval(timer);
-          done();
+          if (landed === 0 || document.activeElement === document.body) el.focus();
+          landed += 1;
+          if (landed > SETTLE_TICKS) {
+            window.clearInterval(timer);
+            done();
+          }
           return;
         }
       }
       // Baris yang tidak pernah muncul (daftar belum tiba / sudah hilang): berhenti, jangan menggantung.
-      if (tries > 40) {
+      if (tries > 40 + SETTLE_TICKS) {
         window.clearInterval(timer);
         done();
       }
