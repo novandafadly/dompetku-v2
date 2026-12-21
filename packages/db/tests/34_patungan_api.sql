@@ -10,7 +10,7 @@
 -- nama/nominal. Kegagalan di tengah create_split = rollback utuh. Jam dipatok 2026-03-20 WIB.
 -- ID: B1, B2, B10, B21, T19
 begin;
-select plan(94);
+select plan(95);
 select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
 
@@ -167,6 +167,9 @@ select is(pg_temp.st(), 'N=200000,F=-200000|pat=0|bca=9600000|mdr=1000000|kas=50
 select is(:'lap0' || ' -> ' || pg_temp.lap(),
   '0/0 patungan=0/0 kategori=0 kontribusi=0:0,0:0 -> 400000/1 patungan=400000/0 kategori=400000 kontribusi=0:0,0:0',
   'Laporan Bersama memuat tagihan sekali (pengeluaran, kategori); kaki masuk x_patungan; Kontribusi S8 tetap nol');
+-- BUG-15 (0159): api.month_summary.transfer tidak menghitung transfer patungan (x_patungan).
+select is(tests.web_val(tests.f(), format($q$select m.transfer from api.month_summary(%L, '2026-03-01') m$q$,
+    tests.space_id(tests.n(), 'shared'))), '0', 'month_summary Bersama: transfer patungan tidak dihitung sebagai transfer');
 select is(:'pn0' || ' -> ' || pg_temp.pribadi(tests.n()), '0/0 setor=0 ambil=0 -> 0/0 setor=400000 ambil=0',
   'Pribadi Novanda: bukan pengeluaran pribadi, tercatat Setor ke Bersama');
 select is(pg_temp.pribadi(tests.f()) || ' ' || pg_temp.fp_rows(), :'pf0' || ' ' || :'fp0',

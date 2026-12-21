@@ -40,13 +40,14 @@ $$;
 create function pg_temp.totals(p_uid uuid, p_space uuid) returns text
 language sql as $$
   select tests.web_val(p_uid, format($q$select borrowed_remaining || '/' || lent_remaining || '/' || active_count
+      || '/' || borrowed_count || '/' || lent_count
     from api.debt_totals(%L)$q$, p_space))
 $$;
 
 select pg_temp.contact('Budi') as budi, pg_temp.contact('Sari') as sari, pg_temp.contact('Tono') as tono \gset
 
 -- ===== debt_totals kosong =====
-select is(pg_temp.totals(tests.n(), :'np'), '0/0/0', 'debt_totals tanpa utang = 0/0/0 (satu baris)');
+select is(pg_temp.totals(tests.n(), :'np'), '0/0/0/0/0', 'debt_totals tanpa utang = 0/0/0 (satu baris)');
 
 -- Utang: d1 borrowed 1 jt (judul Motor, dibayar 100 rb), d2 borrowed berjalan 500 rb, d3 lent 300 rb
 -- tanpa judul, d4 borrowed 200 rb lunas, d5 borrowed 400 rb lalu dihapus.
@@ -85,18 +86,18 @@ select is(pg_temp.exp($$string_agg(x.note, ',') filter (where x.kind = 'debt_pri
   'Budi Santoso · Motor', 'Catatan memakai nama kontak terbaru');
 
 -- ===== debt_totals (K1) =====
-select is(pg_temp.totals(tests.n(), :'np'), '1400000/300000/3',
+select is(pg_temp.totals(tests.n(), :'np'), '1400000/300000/3/2/1',
   'Σ sisa borrowed (900 rb + 500 rb berjalan), Σ sisa lent, 3 utang aktif (lunas dan terhapus tidak)');
 select pg_temp.call(format($$select api.void_debt(gen_random_uuid(), %L)$$, :'d3'));
-select is(pg_temp.totals(tests.n(), :'np'), '1400000/0/2', 'piutang dihapus: tidak dihitung');
+select is(pg_temp.totals(tests.n(), :'np'), '1400000/0/2/2/0', 'piutang dihapus: tidak dihitung');
 select pg_temp.call(format($$select api.restore_debt(gen_random_uuid(), %L)$$, :'d3'));
-select is(pg_temp.totals(tests.n(), :'np'), '1400000/300000/3', 'piutang dipulihkan: dihitung lagi');
+select is(pg_temp.totals(tests.n(), :'np'), '1400000/300000/3/2/1', 'piutang dipulihkan: dihitung lagi');
 select pg_temp.pay(:'d2', :'bca', 500000);
-select is(pg_temp.totals(tests.n(), :'np'), '900000/300000/2', 'utang berjalan lunas: keluar dari Σ dan jumlah aktif');
+select is(pg_temp.totals(tests.n(), :'np'), '900000/300000/2/1/1', 'utang berjalan lunas: keluar dari Σ dan jumlah aktif');
 -- Data rusak (DQ05, sisa negatif) tidak membuat Σ negatif atau mengurangi utang lain.
 select tests.raw_exec(format($$update app.debts set principal = 50000 where id = %L$$, :'d1'));
-select is(pg_temp.totals(tests.n(), :'np'), '0/300000/1', 'sisa negatif dihitung 0, tidak pernah negatif');
-select is(pg_temp.totals(tests.f(), :'fp'), '0/0/0', 'Pribadi pasangan tanpa utang = 0/0/0');
+select is(pg_temp.totals(tests.n(), :'np'), '0/300000/1/0/1', 'sisa negatif dihitung 0, tidak pernah negatif');
+select is(pg_temp.totals(tests.f(), :'fp'), '0/0/0/0/0', 'Pribadi pasangan tanpa utang = 0/0/0');
 select throws_ok(format($$select pg_temp.totals(tests.n(), %L)$$, :'sh'), 'DK422', 'debt_personal_only',
   'debt_totals ruang Bersama ditolak [B10]');
 select throws_ok(format($$select pg_temp.totals(tests.f(), %L)$$, :'np'), 'DK404', 'space_not_found',

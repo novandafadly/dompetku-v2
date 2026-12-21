@@ -57,7 +57,7 @@ export function DebtsCard({
             />
             {both ? null : (
               <span className="text-caption font-medium text-text-muted">
-                {COPY.activeDebts(data.activeCount)}
+                {COPY.activeDebts(data.borrowedCount)}
               </span>
             )}
           </div>
@@ -68,7 +68,7 @@ export function DebtsCard({
             <MoneyText value={data.lent} />
             {both ? null : (
               <span className="text-caption font-medium text-text-muted">
-                {COPY.activeLent(data.activeCount)}
+                {COPY.activeLent(data.lentCount)}
               </span>
             )}
           </div>
