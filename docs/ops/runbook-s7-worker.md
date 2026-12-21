@@ -338,3 +338,7 @@ curl -fsS https://dompet.novandafadly.com/api/health         # web/gw tidak terg
 ```
 
 Rollback: `sudo cp /opt/dompetku/bin/firewall.sh.pre-worker-db /opt/dompetku/bin/firewall.sh && sudo /opt/dompetku/bin/firewall.sh down && sudo /opt/dompetku/bin/firewall.sh up` (di luar jam pakai); pulihkan aturan dari `/tmp/iptables.pre-worker-db` hanya bila `up` gagal (`sudo iptables-restore < /tmp/iptables.pre-worker-db` mengganti seluruh tabel; hati-hati, aturan app lain di VM ikut kembali ke keadaan itu). SSH admin ke VM dari VM App (`10.0.0.0/16`) tidak terpengaruh: aturan hanya untuk sumber `172.16.25.0/24`.
+
+## Alert `price_refresh` kode `provider_partial` (2026-12-21)
+
+Run `price_refresh` yang hanya menulis sebagian harga (ada kode tanpa jawaban sumber, atau ditolak validasi SQL) kini berakhir `failed` dengan kode `provider_partial` dan ping `/fail` (`job=price_refresh code=provider_partial`). Harga yang sudah masuk tetap tersimpan. Run 19:30 mengulang karena run parsial tidak lagi dihitung selesai (dulu baris `ok` dengan `rows > 0` mengunci ulangan). Bila alert berulang setiap hari: kode saham yang dipegang mungkin tidak dikenal sumber (delisting, kode berubah); isi harga manual atau arsipkan dompetnya. Perubahan hanya di kode worker, tanpa langkah VM selain deploy biasa.
