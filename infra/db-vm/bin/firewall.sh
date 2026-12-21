@@ -18,12 +18,19 @@
 #    dengan butir 2 (rantai DOMPETKU-WORKER-EGRESS) dan butir 3 (DROP INPUT dari subnet itu), jadi
 #    worker yang disusupi tidak bisa mencapai IMDS, VM App, VCN, atau port host. Koneksi worker ke
 #    postgres lewat worker_db (subnet lain) tidak tersentuh.
+# 5. Port host dari worker_db (172.16.25.0/24): koneksi BARU dari subnet itu ke host di-DROP di INPUT
+#    (sshd host di gateway 172.16.25.1:22 sebelumnya terjangkau dari container worker). Hanya INPUT:
+#    worker ke postgres satu bridge (tidak lewat INPUT host) dan tidak ada lompatan egress untuk
+#    subnet ini, jadi koneksi ke postgres tidak terganggu. DNS container memakai resolver tertanam
+#    Docker (di namespace container), bukan layanan host.
 set -eu
 EDGE=10.0.0.149
 GW=10.0.1.68
 WA_EGRESS=172.16.27.0/24
 WA_HOST_SRC='172.16.27.0/24 172.16.26.0/24 172.16.28.0/24'
 WORKER_EGRESS=172.16.29.0/24
+WORKER_DB=172.16.25.0/24
+WORKER_HOST_SRC="$WORKER_EGRESS $WORKER_DB"
 DNS=169.254.169.254
 BLOCKED='169.254.0.0/16 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10'
 WA_CHAIN=DOMPETKU-WA-EGRESS
@@ -78,7 +85,9 @@ up() {
 	chain_fill "$WORKER_CHAIN" worker
 	jump -C "$WORKER_EGRESS" worker "$WORKER_CHAIN" 2>/dev/null ||
 		jump -I "$WORKER_EGRESS" worker "$WORKER_CHAIN"
-	host_drop -C "$WORKER_EGRESS" worker 2>/dev/null || host_drop -I "$WORKER_EGRESS" worker
+	for src in $WORKER_HOST_SRC; do
+		host_drop -C "$src" worker 2>/dev/null || host_drop -I "$src" worker
+	done
 }
 
 down() {
@@ -93,7 +102,9 @@ down() {
 	while jump -C "$WORKER_EGRESS" worker "$WORKER_CHAIN" 2>/dev/null; do
 		jump -D "$WORKER_EGRESS" worker "$WORKER_CHAIN"
 	done
-	while host_drop -C "$WORKER_EGRESS" worker 2>/dev/null; do host_drop -D "$WORKER_EGRESS" worker; done
+	for src in $WORKER_HOST_SRC; do
+		while host_drop -C "$src" worker 2>/dev/null; do host_drop -D "$src" worker; done
+	done
 	chain_drop "$WORKER_CHAIN"
 }
 
