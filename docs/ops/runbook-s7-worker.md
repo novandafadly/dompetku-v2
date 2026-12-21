@@ -311,3 +311,34 @@ sudo docker compose --profile web logs --tail 20 worker   # worker_started, tanp
 Sehari sesudah deploy: `select job, started_at, status, rows from jobs.job_runs where job = 'net_worth_snapshot' order by started_at desc limit 3;` berstatus `ok` (run pertama mengisi backfill sampai 400 hari ke belakang), dan `dompetku-dq` tanpa `DQ08` (juga DQ18, DQ19). `price_refresh` tidak muncul di `job_runs` selama `PRICE_PROVIDER` kosong.
 
 Rollback: kembalikan `firewall.sh.pre-s14` (lalu `firewall.sh down` dan `up`, di luar jam pakai karena port gw terbuka sesaat; atau biarkan rantai worker, aturan untuk subnet yang tidak dipakai tidak berpengaruh) dan `compose.yml.pre-s14` dengan blok `flock` yang sama (network dibuat ulang lagi).
+
+## Tutup sshd host dari worker_db (2026-12-21)
+
+Temuan: dari container worker, gateway `worker_db` (`172.16.25.1:22`) tersambung, jadi sshd host terjangkau. `firewall.sh` hanya menjaga `worker_egress` dan `wa`. Sekarang `firewall.sh` juga men-`DROP` koneksi baru di `INPUT` dari `172.16.25.0/24` (`worker_db`), tag `dompetku-worker-host`. Hanya `INPUT`: worker ke postgres satu bridge dan tidak lewat `INPUT` host; tidak ada lompatan egress untuk subnet ini. Postgres berjalan sebagai container, tidak ada layanan host yang dipakai worker lewat jaringan itu (DNS container = resolver tertanam Docker). Tes: `bash infra/db-vm/bin/test/firewall-test.sh` (subnet sama dengan compose, `up` idempoten, `down` bersih).
+
+Langkah di VM (tanpa deploy, tanpa mengubah compose; boleh kapan saja, lebih baik di luar jam pakai karena `down`/`up` membuka port gw sesaat; jangan `systemctl restart`):
+
+```bash
+# 1. Cadangan
+sudo cp /opt/dompetku/bin/firewall.sh /opt/dompetku/bin/firewall.sh.pre-worker-db
+sudo iptables-save > /tmp/iptables.pre-worker-db
+# 2. Pasang (firewall.sh dari main sesudah merge, disalin ke /tmp/dompetku-fw/)
+sudo install -m 755 /tmp/dompetku-fw/firewall.sh /opt/dompetku/bin/firewall.sh
+sudo /opt/dompetku/bin/firewall.sh up            # idempoten
+sudo iptables -S INPUT | grep dompetku-worker-host   # dua baris: 172.16.29.0/24 dan 172.16.25.0/24
+# 3. Verifikasi (image worker distroless: pakai node di dalam worker)
+cd /opt/dompetku
+wk() { sudo docker compose --profile web exec -T worker /nodejs/bin/node -e "$1"; }
+wk "const s=require('net').connect(22,'172.16.25.1');s.setTimeout(5000,()=>{console.log('gagal timeout');s.destroy()});s.on('connect',()=>{console.log('TERBUKA');s.destroy()}).on('error',e=>console.log('gagal',e.code))"   # harus: gagal timeout (sebelumnya TERBUKA)
+sudo docker compose --profile web logs --tail 20 worker      # worker_started, tanpa *_failed, tanpa galat koneksi DB
+sudo docker compose exec -T postgres gosu postgres psql -X -d dompetku -Atc "select count(*) from pg_stat_activity where usename = 'dompetku_worker'"   # >= 1: worker tetap tersambung ke Postgres
+sudo iptables -L INPUT -v -n | grep dompetku-worker-host     # penghitung baris 172.16.25.0/24 naik sesudah probe
+curl -fsS https://dompet.novandafadly.com/api/health         # web/gw tidak terganggu
+# 4. Sehari sesudahnya: job_runs worker terbaru berstatus ok
+```
+
+Rollback: `sudo cp /opt/dompetku/bin/firewall.sh.pre-worker-db /opt/dompetku/bin/firewall.sh && sudo /opt/dompetku/bin/firewall.sh down && sudo /opt/dompetku/bin/firewall.sh up` (di luar jam pakai); pulihkan aturan dari `/tmp/iptables.pre-worker-db` hanya bila `up` gagal (`sudo iptables-restore < /tmp/iptables.pre-worker-db` mengganti seluruh tabel; hati-hati, aturan app lain di VM ikut kembali ke keadaan itu). SSH admin ke VM dari VM App (`10.0.0.0/16`) tidak terpengaruh: aturan hanya untuk sumber `172.16.25.0/24`.
+
+## Alert `price_refresh` kode `provider_partial` (2026-12-21)
+
+Run `price_refresh` yang hanya menulis sebagian harga (ada kode tanpa jawaban sumber, atau ditolak validasi SQL) kini berakhir `failed` dengan kode `provider_partial` dan ping `/fail` (`job=price_refresh code=provider_partial`). Harga yang sudah masuk tetap tersimpan. Run 19:30 mengulang karena run parsial tidak lagi dihitung selesai (dulu baris `ok` dengan `rows > 0` mengunci ulangan). Bila alert berulang setiap hari: kode saham yang dipegang mungkin tidak dikenal sumber (delisting, kode berubah); isi harga manual atau arsipkan dompetnya. Perubahan hanya di kode worker, tanpa langkah VM selain deploy biasa.

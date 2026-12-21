@@ -41,7 +41,7 @@ export class PriceShapeError extends Error {}
 
 /**
  * price_targets → sumber → price_ingest, per 100 kode. Mengembalikan jumlah harga tertulis (ok +
- * held) untuk job_runs.rows. Galat penyedia dilempar sebagai ProviderError (run `failed` dengan
+ * held) untuk job_runs.rows. Run parsial = ProviderError provider_partial. Galat penyedia dilempar sebagai ProviderError (run `failed` dengan
  * kodenya); batch yang sudah masuk tetap, harga lama tetap dipakai web.
  */
 export async function refreshPrices(
@@ -67,6 +67,7 @@ export async function refreshPrices(
   const tickers = targets.data.map((t) => t.ticker);
 
   const total = { ok: 0, held: 0, rejected: 0, skipped: 0 };
+  const answered = new Set<string>();
   for (let i = 0; i < tickers.length; i += MAX_TICKERS) {
     const chunk = tickers.slice(i, i + MAX_TICKERS);
     const quotes = Quotes.safeParse(await source.fetchClose(chunk, on));
@@ -74,6 +75,7 @@ export async function refreshPrices(
     const wanted = new Set(chunk);
     const rows = quotes.data.filter((q) => wanted.has(q.ticker));
     if (rows.length === 0) continue;
+    for (const q of rows) answered.add(q.ticker);
     const res = Ingest.safeParse(
       (
         await pool.query('select jobs.price_ingest($1::date, $2::jsonb) as r', [
@@ -90,5 +92,12 @@ export async function refreshPrices(
     total.skipped += c.skipped;
   }
   log('price_ingested', { job: 'price_refresh', targets: tickers.length, prices: total });
-  return total.ok + total.held;
+  // Run parsial (ada kode tanpa jawaban sumber atau ditolak SQL) tidak boleh dihitung selesai: baris job_runs
+  // `ok` dengan rows > 0 mengunci run 19:30. Gagal dengan kode singkat; harga yang sudah masuk tetap, dan run
+  // berikutnya mengisi sisanya (harga hari itu ditimpa ulang, harga manual tidak).
+  const written = total.ok + total.held;
+  if (written > 0 && (total.rejected > 0 || answered.size < tickers.length)) {
+    throw new ProviderError('provider_partial');
+  }
+  return written;
 }
