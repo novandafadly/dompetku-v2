@@ -566,7 +566,8 @@ language sql stable security definer set search_path = '' as $$
   ) x
   union all
   -- DQ13 satu kewajiban: tagihan aktif + anggaran wajib, kategori induk sama, kemunculan tagihan
-  -- (mulai bill_first_on) di periode berlabel bulan anggaran. Dihitung per pasangan. Hanya label
+  -- (mulai bill_first_on; periode tagihan 0152: mingguan/tiap N bulan) di periode berlabel bulan
+  -- anggaran. Dihitung per pasangan. Hanya label
   -- periode berjalan ke depan: label lampau yang bergeser karena payday_rule/app.holidays berubah
   -- tidak lagi memengaruhi aman dipakai, jadi tidak membuat alert merah selamanya.
   select 'DQ13', 'error', count(*)::int from app.bills b
@@ -576,7 +577,8 @@ language sql stable security definer set search_path = '' as $$
   where b.archived_at is null
     and bu.month >= (select pp.label_month from app.pay_period(b.space_id, app.today()) pp)
     and private.bill_due_in_label(b.space_id, b.day_of_month,
-          private.bill_first_on(b.starts_on, b.created_at), b.ends_on, bu.month)
+          private.bill_first_on(b.starts_on, b.created_at), b.ends_on, bu.month,
+          b.repeat_unit, b.repeat_every, b.starts_on)
   union all
   -- DQ14 pohon anggaran (S10): rincian tanpa anggaran induk di label yang sama, atau jumlah rincian
   -- satu induk melewati anggaran induknya. Trigger private.tg_budget_tree menjaga saat tulis; cek ini
