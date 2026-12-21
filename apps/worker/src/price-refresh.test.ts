@@ -133,6 +133,15 @@ describe('refreshPrices', () => {
     expect(empty.ingested).toEqual([]);
   });
 
+  it('run parsial (sebagian kode tanpa jawaban) → provider_partial; harga yang masuk tetap', async () => {
+    const { pool, ingested } = fakeDb({ targets: ['BBCA', 'TLKM'] });
+    const part = new StubPriceSource(() => [{ ticker: 'BBCA', close: 9875 }]);
+    await expect(refreshPrices(pool, part, quiet)).rejects.toMatchObject({
+      code: 'provider_partial',
+    });
+    expect(ingested).toHaveLength(1);
+  });
+
   it('jawaban sumber berbentuk salah → provider_shape (nilai diserahkan ke validasi SQL)', async () => {
     const { pool, ingested } = fakeDb();
     const bad = new StubPriceSource(() => [{ ticker: 'BBCA', close: '9875' }] as never);

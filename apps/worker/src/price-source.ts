@@ -27,7 +27,8 @@ export type ProviderCode =
   | 'provider_http_4xx'
   | 'provider_http_5xx'
   | 'provider_too_large'
-  | 'provider_shape';
+  | 'provider_shape'
+  | 'provider_partial';
 
 export class ProviderError extends Error {
   constructor(readonly code: ProviderCode) {
