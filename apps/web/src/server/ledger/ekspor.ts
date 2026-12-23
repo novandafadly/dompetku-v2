@@ -3,7 +3,7 @@ import { formatRupiah } from '@dompetku/domain';
 import { z } from 'zod';
 import { eksporFilename, eksporPdfFilename } from '@/features/laporan/href';
 import { categoryName, excludedLines, groupCategories, pctText } from '@/features/laporan/present';
-import { createRateLimiter } from '@/server/wa/ratelimit';
+import { createDbRateLimiter } from '@/server/ratelimit-db';
 import { toCsv, type ExportRow } from './csv';
 import {
   categoriesTx,
@@ -27,9 +27,9 @@ import type { LedgerCtx } from './write';
  * Hanya ruang ini (`assert_member`, B13); event audit `export` ditulis fungsi SQL dengan `via = csv|pdf`.
  */
 
-/** Batas laju: 10 ekspor per jam per user (berbagi CSV + PDF; di memori satu proses). */
+/** Batas laju: 10 ekspor per jam per user (berbagi CSV + PDF; disimpan di DB, `0162`). */
 export const EXPORT_PER_USER_PER_HOUR = 10;
-export const exportLimiter = createRateLimiter(EXPORT_PER_USER_PER_HOUR, 3_600_000);
+export const exportLimiter = createDbRateLimiter('export');
 
 export interface LaporanExport {
   csv: string;

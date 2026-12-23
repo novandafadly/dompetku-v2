@@ -26,7 +26,7 @@ export async function GET(
 ): Promise<Response> {
   if (isPrototype()) notFound();
   const ctx = await ruangContext(params);
-  if (!exportLimiter.allow(ctx.userId)) {
+  if (!(await exportLimiter.allow(ctx.userId))) {
     return text('rate_limited', 429, { 'Retry-After': '3600' });
   }
   const sp = new URL(req.url).searchParams;
@@ -50,7 +50,7 @@ export async function GET(
     if (err?.code === 'export_too_large') return text('export_too_large', 422);
     console.error('[ekspor-pdf] gagal', errorTag(e));
     // Kegagalan server tidak boleh memakan jatah per jam; galat klien (422) tetap terhitung.
-    exportLimiter.release(ctx.userId);
+    await exportLimiter.release(ctx.userId);
     return text('error', 500);
   }
 }

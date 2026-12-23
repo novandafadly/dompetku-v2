@@ -8,6 +8,19 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('../db', () => ({ withUser: m.withUser }));
+// Batas laju kode tautan di DB (0162): di sini disimulasikan per user dengan jatah 10 per jam.
+const hits = vi.hoisted(() => new Map<string, number>());
+vi.mock('../ratelimit-db', () => ({
+  createDbRateLimiter: () => ({
+    allow: (uid: string) => {
+      const n = (hits.get(uid) ?? 0) + 1;
+      if (n > 10) return Promise.resolve(false);
+      hits.set(uid, n);
+      return Promise.resolve(true);
+    },
+    release: () => Promise.resolve(),
+  }),
+}));
 vi.mock('./config', () => ({ readWaEnv: m.readWaEnv }));
 
 import {
@@ -28,6 +41,7 @@ const BOT = '628110000111';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  hits.clear();
   m.readWaEnv.mockReturnValue(ENV);
   m.withUser.mockImplementation((_pool: unknown, _uid: string, fn: (c: unknown) => unknown) =>
     fn({ query: m.query }),
