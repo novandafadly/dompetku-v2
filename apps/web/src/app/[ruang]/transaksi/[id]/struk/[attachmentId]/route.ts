@@ -77,6 +77,8 @@ export async function GET(
   } catch (e) {
     unstable_rethrow(e);
     if (isSpaceNotFoundError(e)) notFound();
+    // Kegagalan server (500/503) tidak memakan jatah per jam.
+    receiptViewLimiter.release(ctx.userId);
     if (e instanceof ReceiptValidationError) {
       if (e.code === 'not_configured') return json({ error: 'not_configured' }, 503);
       if (e.code === 'decrypt_failed') {
@@ -120,6 +122,7 @@ export async function DELETE(
     unstable_rethrow(e);
     if (isSpaceNotFoundError(e)) notFound();
     console.error('[struk] gagal hapus', errorTag(e));
+    receiptDeleteLimiter.release(ctx.userId);
     return json({ error: 'error' }, 500);
   }
 }

@@ -10,6 +10,9 @@ const m = vi.hoisted(() => ({
   allowUpload: vi.fn(),
   allowView: vi.fn(),
   allowDelete: vi.fn(),
+  releaseUpload: vi.fn(),
+  releaseView: vi.fn(),
+  releaseDelete: vi.fn(),
 }));
 
 class NotFoundError extends Error {
@@ -33,9 +36,9 @@ vi.mock('@/server/ledger/struk', async (orig) => ({
   addEntryAttachment: m.addEntryAttachment,
   getDecryptedAttachment: m.getDecryptedAttachment,
   deleteEntryAttachment: m.deleteEntryAttachment,
-  receiptUploadLimiter: { allow: m.allowUpload },
-  receiptViewLimiter: { allow: m.allowView },
-  receiptDeleteLimiter: { allow: m.allowDelete },
+  receiptUploadLimiter: { allow: m.allowUpload, release: m.releaseUpload },
+  receiptViewLimiter: { allow: m.allowView, release: m.releaseView },
+  receiptDeleteLimiter: { allow: m.allowDelete, release: m.releaseDelete },
 }));
 
 import { ReceiptValidationError } from '@/server/ledger/struk';
@@ -193,6 +196,8 @@ describe('GET & DELETE /[ruang]/transaksi/[id]/struk/[attachmentId]', () => {
     );
     expect(r1.status).toBe(500);
     expect(await r1.json()).toEqual({ error: 'decrypt_failed' });
+    // Kegagalan server mengembalikan jatah unduhan (BUG-06).
+    expect(m.releaseView).toHaveBeenCalledWith(CTX.userId);
 
     m.getDecryptedAttachment.mockRejectedValueOnce(new ReceiptCryptoError('invalid_key'));
     const r2 = await GET(

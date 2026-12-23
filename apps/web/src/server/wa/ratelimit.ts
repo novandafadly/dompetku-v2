@@ -7,8 +7,14 @@ export interface RateLimiter {
   size(): number;
 }
 
+/** Batas laju yang jatah satu hit-nya bisa dikembalikan (request yang gagal karena server). */
+export interface RefundableRateLimiter extends RateLimiter {
+  /** Membuang hit terbaru `key` yang masih di dalam jendela; tidak melakukan apa pun bila tidak ada. */
+  release(key: string): void;
+}
+
 /** Pembatas yang bisa ditanya tanpa menghitung hit (untuk menggabung dua batas secara atomik). */
-interface PeekableRateLimiter extends RateLimiter {
+interface PeekableRateLimiter extends RefundableRateLimiter {
   /** true bila `allow(key)` akan diizinkan sekarang; tidak menghitung dan tidak mengubah state. */
   peek(key: string): boolean;
 }
@@ -22,7 +28,7 @@ export function createRateLimiter(
   max: number,
   windowMs: number,
   now: () => number = Date.now,
-): RateLimiter {
+): RefundableRateLimiter {
   return createPeekableRateLimiter(max, windowMs, now);
 }
 
@@ -51,6 +57,13 @@ function createPeekableRateLimiter(
       if (ts.length > 0) hits.set(key, ts);
       else hits.delete(key);
       return ok;
+    },
+    release(key) {
+      const floor = now() - windowMs;
+      const ts = (hits.get(key) ?? []).filter((x) => x > floor);
+      ts.pop();
+      if (ts.length > 0) hits.set(key, ts);
+      else hits.delete(key);
     },
     peek(key) {
       const floor = now() - windowMs;

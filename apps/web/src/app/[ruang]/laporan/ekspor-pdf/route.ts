@@ -49,6 +49,8 @@ export async function GET(
     const err = toLedgerError(e);
     if (err?.code === 'export_too_large') return text('export_too_large', 422);
     console.error('[ekspor-pdf] gagal', errorTag(e));
+    // Kegagalan server tidak boleh memakan jatah per jam; galat klien (422) tetap terhitung.
+    exportLimiter.release(ctx.userId);
     return text('error', 500);
   }
 }
