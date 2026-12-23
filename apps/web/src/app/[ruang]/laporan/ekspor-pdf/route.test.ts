@@ -84,4 +84,18 @@ describe('GET /[ruang]/laporan/ekspor-pdf', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.text()).toBe('export_too_large');
   });
+
+  it('galat server mengembalikan jatah per jam (12 kegagalan tidak mengunci user)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    exportLaporanPdf.mockRejectedValue(new Error('gagal'));
+    for (let i = 0; i < 12; i++) expect((await route.GET(req(), { params })).status).toBe(500);
+    exportLaporanPdf.mockResolvedValue({
+      pdf: Uint8Array.from('%PDF-1.4\n%%EOF\n', (c) => c.charCodeAt(0)),
+      filename: 'x.pdf',
+      rows: [],
+      summary: { pemasukan: 0, pengeluaran: 0, selisih: 0 },
+    });
+    expect((await route.GET(req(), { params })).status).toBe(200);
+    log.mockRestore();
+  });
 });

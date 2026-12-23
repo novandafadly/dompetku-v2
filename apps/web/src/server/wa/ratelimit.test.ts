@@ -11,6 +11,33 @@ function clock(start = 1_000_000) {
   };
 }
 
+describe('release (jatah dikembalikan saat server gagal)', () => {
+  it('mengembalikan satu hit terbaru; tanpa hit tidak melakukan apa pun', () => {
+    const c = clock();
+    const l = createRateLimiter(2, 60_000, c.now);
+    l.release('a');
+    expect(l.size()).toBe(0);
+    expect(l.allow('a')).toBe(true);
+    expect(l.allow('a')).toBe(true);
+    expect(l.allow('a')).toBe(false);
+    l.release('a');
+    expect(l.allow('a')).toBe(true);
+    expect(l.allow('a')).toBe(false);
+  });
+
+  it('tidak memengaruhi kunci lain dan tidak menghidupkan hit yang sudah keluar jendela', () => {
+    const c = clock();
+    const l = createRateLimiter(1, 60_000, c.now);
+    l.allow('a');
+    l.allow('b');
+    c.advance(60_001);
+    l.release('a');
+    expect(l.allow('a')).toBe(true);
+    expect(l.allow('b')).toBe(true);
+    expect(l.allow('b')).toBe(false);
+  });
+});
+
 describe('createRateLimiter', () => {
   it('mengizinkan sampai max di jendela, lalu menolak', () => {
     const c = clock();

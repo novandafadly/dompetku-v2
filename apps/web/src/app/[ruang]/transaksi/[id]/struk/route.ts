@@ -74,9 +74,11 @@ export async function POST(
   } catch (e) {
     unstable_rethrow(e);
     if (isSpaceNotFoundError(e)) notFound();
+    // Kegagalan server (500/503) tidak memakan jatah per jam; galat klien tetap terhitung.
     if (e instanceof ReceiptValidationError) {
       switch (e.code) {
         case 'not_configured':
+          receiptUploadLimiter.release(ctx.userId);
           return json({ error: 'not_configured' }, 503);
         case 'file_too_large':
           return json({ error: 'file_too_large' }, 413);
@@ -85,11 +87,13 @@ export async function POST(
         case 'invalid_id':
           return json({ error: 'not_found' }, 404);
         default:
+          receiptUploadLimiter.release(ctx.userId);
           return json({ error: 'error' }, 500);
       }
     }
     if (e instanceof ReceiptCryptoError) {
       console.error('[struk] konfigurasi kunci bermasalah', e.code);
+      receiptUploadLimiter.release(ctx.userId);
       return json({ error: 'not_configured' }, 503);
     }
     const dbErr = domainError(e);
@@ -101,6 +105,7 @@ export async function POST(
       return json({ error: dbErr.message }, 422);
     }
     console.error('[struk] gagal unggah', errorTag(e));
+    receiptUploadLimiter.release(ctx.userId);
     return json({ error: 'error' }, 500);
   }
 }

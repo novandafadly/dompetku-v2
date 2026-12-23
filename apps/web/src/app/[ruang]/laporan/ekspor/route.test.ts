@@ -95,4 +95,13 @@ describe('GET /[ruang]/laporan/ekspor', () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain('500.000');
     log.mockRestore();
   });
+
+  it('galat server mengembalikan jatah per jam (12 kegagalan tidak mengunci user)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    exportLaporanCsv.mockRejectedValue(new Error('gagal'));
+    for (let i = 0; i < 12; i++) expect((await route.GET(req(), { params })).status).toBe(500);
+    exportLaporanCsv.mockResolvedValue({ csv: 'a', filename: 'x.csv', rows: [] });
+    expect((await route.GET(req(), { params })).status).toBe(200);
+    log.mockRestore();
+  });
 });
