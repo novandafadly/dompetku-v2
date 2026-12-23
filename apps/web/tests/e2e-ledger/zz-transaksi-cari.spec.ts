@@ -31,13 +31,17 @@ test('cari teks dan filter dompet/tanggal di Transaksi nyata', async ({ page }) 
     [sid],
   );
   const cat = c?.id;
-  const add = (desc: string, amount: number) =>
-    asUser(
+  const entryIds: string[] = [];
+  const add = async (desc: string, amount: number) => {
+    const [r] = await asUser<{ id: string }>(
       uid,
-      `select api.create_entry(p_client_id => $1, p_space_id => $2, p_account_id => $3,
-         p_kind => 'expense', p_amount => $4, p_category_id => $5, p_description => $6)`,
+      `select (api.create_entry(p_client_id => $1, p_space_id => $2, p_account_id => $3,
+         p_kind => 'expense', p_amount => $4, p_category_id => $5, p_description => $6)
+         ->> 'entry_id') as id`,
       [randomUUID(), sid, acc, amount, cat, desc],
     );
+    if (r) entryIds.push(r.id);
+  };
   await add('Zebra kopi QX', 21_000);
   await add('Zebra bensin QX', 43_000);
 
@@ -80,6 +84,11 @@ test('cari teks dan filter dompet/tanggal di Transaksi nyata', async ({ page }) 
     path: '/tmp/claude-0/sdd/shots14/transaksi-cari-320.png',
     fullPage: true,
   });
+
+  // Rapikan: entri dibatalkan agar riwayat 30 hari tidak menggeser chip saran kategori spec lain.
+  for (const id of entryIds) {
+    await asUser(uid, `select api.void_entry($1, $2, 1)`, [randomUUID(), id]);
+  }
 });
 
 function ago(days: number): string {
