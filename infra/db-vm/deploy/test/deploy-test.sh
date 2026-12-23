@@ -72,7 +72,8 @@ CFG
 # worker (digest container worker yang berjalan; tidak ada = worker tidak berjalan), crashloop
 # (digest yang worker-nya restart berulang), noworkersvc (compose.yml belum punya layanan worker),
 # workerupfail (compose up worker gagal sekali; container lama tetap berjalan), badworkerenv
-# (worker.mjs --check-config menolak worker.env), nopgworkernet (postgres belum ikut network
+# (worker.mjs --check-config menolak worker.env), badworkerdb (--check-config --probe-db gagal masuk
+# ke postgres, mis. password salah), nopgworkernet (postgres belum ikut network
 # dompetku_worker_db), oldhba (pg_hba di postgres belum memuat aturan dompetku_worker), openwa
 # (container openwa berjalan), waproxy (container wa-proxy berjalan), noopenwasvc (compose.yml belum
 # punya layanan openwa), nowaproxysvc (compose.yml tanpa layanan wa-proxy), openwaupfail (compose up
@@ -119,6 +120,11 @@ case $1 in
   rm) ;;
   run)
     echo "run $*" >>"$SIM/calls"
+    if [[ $* == *--probe-db* && -e $SIM/badworkerdb ]]; then
+      echo '{"t":"x","event":"config_ok"}'
+      echo '{"t":"x","event":"db_probe_failed","code":"28P01"}'
+      exit 1
+    fi
     if [[ -e $SIM/badworkerenv ]]; then
       echo '{"t":"x","event":"config_invalid","fields":["DATABASE_URL","HC_DQ_URL"]}'
       exit 1
@@ -367,6 +373,19 @@ tail -n 1 "$W/log/deploy.log" | grep -q '"result":"rejected".*worker_config_inva
   { echo 'GAGAL: audit worker_config_invalid'; exit 1; }
 grep -q 'postgres://uji' "$W/log/deploy.log" "$W/stderr" && { echo 'GAGAL: isi worker.env bocor ke log'; exit 1; }
 rm "$SIM/badworkerenv"
+
+# worker.env valid tetapi password/peran salah di DB: ditolak di preflight oleh probe DB (network
+# dompetku_worker_db), sebelum migrasi dan sebelum web diganti; hanya kode galat yang tercatat.
+touch "$SIM/badworkerdb"
+check 'probe DB worker gagal = rilis ditolak sebelum web diganti' 2 "$D6"
+[[ $(cat "$SIM/local") == "$D6" ]] || { echo 'GAGAL: web diganti walau probe DB worker gagal'; exit 1; }
+worker_is 'worker tidak disentuh saat probe DB gagal' "$D6"
+grep -q "^migrate $D8\$" "$SIM/calls" && { echo 'GAGAL: migrasi jalan walau probe DB gagal'; exit 1; }
+grep -q "^run .*--network dompetku_worker_db.*--env-file $W/root/env/worker.env .*@$D8 worker/worker.mjs --check-config --probe-db\$" "$SIM/calls" ||
+  { echo 'GAGAL: probe DB tidak dijalankan di network worker_db dengan image rilis'; exit 1; }
+tail -n 1 "$W/log/deploy.log" | grep -q '"result":"rejected".*worker_db_probe_failed 28P01' ||
+  { echo 'GAGAL: audit worker_db_probe_failed'; exit 1; }
+rm "$SIM/badworkerdb"
 check 'env worker diperbaiki = rilis terpasang' 0 "$D8"
 worker_is 'worker ikut rilis setelah env diperbaiki' "$D8"
 

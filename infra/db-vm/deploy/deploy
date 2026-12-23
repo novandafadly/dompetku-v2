@@ -267,6 +267,19 @@ worker_config_ok() {
   return 1
 }
 
+# worker.mjs --check-config --probe-db dengan image rilis di network postgres worker: satu koneksi
+# DATABASE_URL + select 1. Menangkap password worker.env salah (28P01), peran atau pg_hba yang menolak
+# SEBELUM migrasi dan sebelum web diganti (tanpa ini baru ketahuan setelah web terpasang, lewat
+# RestartCount worker, dan ikut rollback). Hanya kode galat yang disimpan (WORKER_PROBE_CODE).
+worker_db_probe_ok() {
+  local out
+  out=$(docker run --rm --network "$WORKER_DB_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --user 65532:65532 --env-file "$WORKER_ENV" "$IMAGE@$TO_DIGEST" worker/worker.mjs --check-config --probe-db 2>&1) &&
+    return 0
+  WORKER_PROBE_CODE=$(printf '%s\n' "$out" | sed -n 's/.*"event":"db_probe_failed".*"code":"\([A-Za-z0-9_]*\)".*/\1/p' | head -n 1)
+  return 1
+}
+
 worker_was_running() {
   local cid
   cid=$(running_cid "$WORKER_SERVICE")
@@ -406,8 +419,12 @@ if worker_was_running; then WORKER_RUNNING=1; fi
 WORKER_BEFORE=0
 if [[ -z $WORKER_SKIP ]] && ((WORKER_RUNNING)); then WORKER_BEFORE=1; fi
 WORKER_BAD_FIELDS=''
+WORKER_PROBE_CODE=''
 if [[ -z $WORKER_SKIP ]] && ! worker_config_ok; then
   fail 2 rejected "worker_config_invalid ${WORKER_BAD_FIELDS:-?}: env/worker.env ditolak worker.mjs --check-config rilis ini; web tidak diganti"
+fi
+if [[ -z $WORKER_SKIP ]] && ! worker_db_probe_ok; then
+  fail 2 rejected "worker_db_probe_failed ${WORKER_PROBE_CODE:-?}: DATABASE_URL di env/worker.env tidak bisa masuk ke postgres (password, peran, atau pg_hba); web tidak diganti"
 fi
 
 # --- 5. Migrasi (expand/contract; tidak ada down-migration saat rollback) ---------------------
