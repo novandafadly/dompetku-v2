@@ -12,7 +12,7 @@ import { background } from './background';
 import { FRESH_AGE_S, SESSION_IDLE_S, SESSION_UPDATE_AGE_S, amrForPath, type Amr } from './policy';
 
 /**
- * Konfigurasi Better Auth 1.7.12 (ADR 0007). Opsi wajib TRD §3.4:
+ * Konfigurasi Better Auth 1.7.16 (ADR 0007). Opsi wajib TRD §3.4:
  * - kata sandi minimal 12 (BSD/AFD), maksimal 128, cek bocor HIBP;
  * - `revokeSessionsOnPasswordReset`, reset dan verifikasi lewat Resend;
  * - sesi di DB tanpa cookie cache, idle 7 hari (expiresIn + updateAge), absolut 30 hari

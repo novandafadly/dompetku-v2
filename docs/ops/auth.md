@@ -1,6 +1,6 @@
 # Auth S4: catatan operasi
 
-Kode: `apps/web/src/server/auth/` (Better Auth 1.7.12, ADR 0007). Migrasi: `packages/db/migrations/0009_better_auth.sql`, `0010_api_daftar_undangan.sql`, diterapkan deployer (`dbmate up`) setelah `0001` sampai `0008`. Tanpa rahasia di dokumen ini.
+Kode: `apps/web/src/server/auth/` (Better Auth 1.7.16, ADR 0007). Migrasi: `packages/db/migrations/0009_better_auth.sql`, `0010_api_daftar_undangan.sql`, diterapkan deployer (`dbmate up`) setelah `0001` sampai `0008`. Tanpa rahasia di dokumen ini.
 
 ## Variabel lingkungan web (`/opt/dompetku/env/web.env`, root 600)
 
