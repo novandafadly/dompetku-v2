@@ -228,3 +228,7 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 - **K3:** batas 15 menit di SQL per ruang (bukan per pengguna, supaya dua anggota tidak menggandakan permintaan ke Yahoo); tidak ada batas harian tambahan.
 - **K4:** label "per jam" memakai satu tanggal per ruang (`provisional_on`), jadi kode dengan harga manual di tanggal yang sama bisa ikut berlabel; dampak hanya salinan.
 - **Menunggu pemilik:** `PRICE_PROVIDER=yahoo` dan egress worker ke Yahoo (langkah VM di `docs/ops/runbook-s14-harga.md`).
+
+## BUG-19: urutan cek `create_reimbursement` (2026-12-23, migrasi `0161`)
+
+- Entri talangan sekarang dicari hanya di `app.my_space_ids()` sebelum dikunci (`for update`). Sebelumnya bukan anggota tetap tertolak (DK404) lewat RLS FORCE, jadi ini pertahanan berlapis: entri ruang lain tidak pernah terkunci atau terbaca dan tidak ada galat lain yang mendahului `entry_not_found`. Perilaku anggota tidak berubah. Validasi argumen murni (nominal, tanggal) tetap lebih dulu karena tidak bergantung pada data. pgTAP `58_reimburse_urutan.sql`.
