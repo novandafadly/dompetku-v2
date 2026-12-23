@@ -229,6 +229,10 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 - **K4:** label "per jam" memakai satu tanggal per ruang (`provisional_on`), jadi kode dengan harga manual di tanggal yang sama bisa ikut berlabel; dampak hanya salinan.
 - **Menunggu pemilik:** `PRICE_PROVIDER=yahoo` dan egress worker ke Yahoo (langkah VM di `docs/ops/runbook-s14-harga.md`).
 
+## UI-03: nama dompet panjang di 320 px (2026-12-23)
+
+- Di bawah 360 px baris Dompet memakai grid empat kolom: nama paling banyak 2 baris selebar penuh sampai caret, tipe dan saldo berbagi baris kedua (saldo memanjang di bawah caret). Tinggi baris turun dari 4 ke 3 baris untuk nama 40 karakter dan saldo `Rp 12.345.678.900`. Tipe tetap utuh ("Bank"); bila tipe lebih panjang dari ruangnya, ia terpotong ellipsis, saldo tidak pernah menyusut. Tangkapan: `docs/design/ui03-dompet-nama-40-320.png`. Detail dompet, sheet reimburse dan kotak "masih berisi saldo" sudah membungkus nama (`break-words`); tidak diubah.
+
 ## BUG-19: urutan cek `create_reimbursement` (2026-12-23, migrasi `0161`)
 
 - Entri talangan sekarang dicari hanya di `app.my_space_ids()` sebelum dikunci (`for update`). Sebelumnya bukan anggota tetap tertolak (DK404) lewat RLS FORCE, jadi ini pertahanan berlapis: entri ruang lain tidak pernah terkunci atau terbaca dan tidak ada galat lain yang mendahului `entry_not_found`. Perilaku anggota tidak berubah. Validasi argumen murni (nominal, tanggal) tetap lebih dulu karena tidak bergantung pada data. pgTAP `58_reimburse_urutan.sql`.

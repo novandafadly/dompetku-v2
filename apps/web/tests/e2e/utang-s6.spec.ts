@@ -32,6 +32,12 @@ test('nama dompet 40 karakter di daftar Dompet: paling banyak 2 baris di 320 px'
   const [rb, mb] = await Promise.all([row.boundingBox(), money.boundingBox()]);
   expect((mb?.x ?? 0) + (mb?.width ?? 0)).toBeLessThanOrEqual((rb?.x ?? 0) + (rb?.width ?? 0));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  // UI-03: tipe dan saldo berbagi satu baris, tipe tidak terpotong (nama 2 baris + 1 baris = 3 baris).
+  const type = row.getByText('Bank', { exact: true });
+  const tb = await type.boundingBox();
+  expect(Math.abs((tb?.y ?? 0) - (mb?.y ?? 99))).toBeLessThan(8);
+  expect((tb?.x ?? 0) + (tb?.width ?? 0)).toBeLessThanOrEqual(mb?.x ?? 0);
+  expect(await type.evaluate((n) => n.scrollWidth <= n.clientWidth)).toBe(true);
   await frame.screenshot({ path: `${SHOTS}/dompet-nama-40-320.png` });
 });
 

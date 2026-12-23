@@ -246,6 +246,11 @@
   grid-template-columns: 2.5rem minmax(0, 1fr);
 }
 
+/* Dompet sempit: ubin, tipe (menyusut), saldo (tidak menyusut) di bawah caret; nama menjangkau kolom teks dan saldo. */
+@utility grid-cols-tile-text-value-caret {
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+}
+
 @utility grid-cols-tile-text-caret {
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
 }
