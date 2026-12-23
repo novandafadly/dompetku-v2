@@ -228,3 +228,7 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 - **K3:** batas 15 menit di SQL per ruang (bukan per pengguna, supaya dua anggota tidak menggandakan permintaan ke Yahoo); tidak ada batas harian tambahan.
 - **K4:** label "per jam" memakai satu tanggal per ruang (`provisional_on`), jadi kode dengan harga manual di tanggal yang sama bisa ikut berlabel; dampak hanya salinan.
 - **Menunggu pemilik:** `PRICE_PROVIDER=yahoo` dan egress worker ke Yahoo (langkah VM di `docs/ops/runbook-s14-harga.md`).
+
+## UI-03: nama dompet panjang di 320 px (2026-12-23)
+
+- Di bawah 360 px baris Dompet memakai grid empat kolom: nama paling banyak 2 baris selebar penuh sampai caret, tipe dan saldo berbagi baris kedua (saldo memanjang di bawah caret). Tinggi baris turun dari 4 ke 3 baris untuk nama 40 karakter dan saldo `Rp 12.345.678.900`. Tipe tetap utuh ("Bank"); bila tipe lebih panjang dari ruangnya, ia terpotong ellipsis, saldo tidak pernah menyusut. Tangkapan: `docs/design/ui03-dompet-nama-40-320.png`. Detail dompet, sheet reimburse dan kotak "masih berisi saldo" sudah membungkus nama (`break-words`); tidak diubah.
