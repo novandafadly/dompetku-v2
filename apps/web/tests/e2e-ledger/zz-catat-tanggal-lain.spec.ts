@@ -1,6 +1,8 @@
 import { expectNoSeriousViolations } from '../e2e/axe';
-import { noHorizontalScroll } from '../e2e-auth/helpers';
+import { randomUUID } from 'node:crypto';
+import { asUser, noHorizontalScroll, spaceOf } from '../e2e-auth/helpers';
 import { adminQuery, expect, test } from './fixtures';
+import { OWNER } from './global-setup';
 import { addWallet, catatSheet, chipsOf, openCatat, toasts } from './helpers';
 
 /**
@@ -61,4 +63,16 @@ test('Tanggal lain… di Catat menyimpan transaksi bertanggal lebih dari 14 hari
     [WALLET, old],
   );
   expect(rows[0]?.n).toBe('1');
+
+  // Rapikan: entri lama itu masuk periode Laporan lalu dan mengubah pembanding spec lain.
+  const { uid } = await spaceOf(OWNER, 'personal');
+  const ids = await adminQuery<{ id: string }>(
+    `select distinct e.id from app.entries e
+       join app.entry_lines l on l.entry_id = e.id join app.accounts a on a.id = l.account_id
+      where a.name = $1 and e.occurred_on = $2::date and e.voided_at is null`,
+    [WALLET, old],
+  );
+  for (const r of ids) {
+    await asUser(uid, `select api.void_entry($1, $2, 1)`, [randomUUID(), r.id]);
+  }
 });
