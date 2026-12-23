@@ -156,7 +156,7 @@ for (const size of [
   { width: 360, height: 640, keyboard: true },
   { width: 320, height: 568, keyboard: false },
 ]) {
-  test(`Talangan aktif ${size.keyboard ? 'di mode keyboard ' : ''}${String(size.width)}×${String(size.height)}: satu baris meta, semua terlihat, tanpa gulir`, async ({
+  test(`Talangan aktif ${size.keyboard ? 'di mode keyboard ' : ''}${String(size.width)}×${String(size.height)}: ${size.width < 360 ? 'dompet satu baris penuh, tanggal dan tombol di bawahnya' : 'satu baris meta'}, semua terlihat, tanpa gulir`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -202,7 +202,15 @@ for (const size of [
     const tanggal = await rect(sheet.getByLabel('Tanggal'));
     const note = await rect(sheet.getByRole('button', { name: 'Tambah keterangan' }));
     const sw = await rect(toggle);
-    for (const r of [tanggal, note, sw]) expect(Math.abs(r.y - dompet.y)).toBeLessThan(1);
+    if (size.width < 360) {
+      // UI-01: di bawah 360 px dompet mengambil satu baris penuh (nama tidak terpotong jadi satu huruf);
+      // tanggal, keterangan, dan Talangan sejajar di baris berikutnya.
+      expect(tanggal.y).toBeGreaterThan(dompet.y + dompet.height);
+      for (const r of [note, sw]) expect(Math.abs(r.y - tanggal.y)).toBeLessThan(1);
+      expect(dompet.width).toBeGreaterThanOrEqual(250);
+    } else {
+      for (const r of [tanggal, note, sw]) expect(Math.abs(r.y - dompet.y)).toBeLessThan(1);
+    }
     expect(dompet.height).toBeLessThanOrEqual(44.5);
     expect(sw.width).toBeGreaterThanOrEqual(44);
     expect(sw.height).toBeGreaterThanOrEqual(44);
