@@ -219,3 +219,12 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 - **K2:** pilihan di UI dibatasi 8 preset (tiap bulan, 2/3/6 bulan, tahun, minggu, 2/4 minggu); API menerima kelipatan 1..12 apa saja.
 - **K3:** mingguan menyimpan `day_of_month` = hari `starts_on` (kolom tetap `NOT NULL`, tidak dipakai) supaya fungsi lama yang membacanya tidak berubah. Anggaran wajib pada kategori yang sama dengan tagihan mingguan selalu bentrok (`obligation_double`), sama seperti bulanan.
 - **K4:** tiap N bulan berjangkar di bulan `starts_on` (bukan bulan tagihan dibuat), jadi membuat tagihan terlambat tidak menggeser ritme.
+
+## Harga per jam dan Perbarui harga (2026-12-23, migrasi `0160`)
+
+- **Arahan pemilik (2026-12-23, "Setuju saranmu"):** migrasi produksi untuk harga per jam, tombol "Perbarui harga" (worker, 1x/15 menit per ruang), dan batas per ruang; maju-saja + pgTAP; VM tidak disentuh agen.
+- **K1:** harga per jam disimpan pada baris yang sama dengan penutupan (`provisional`), bukan tabel riwayat intraday: satu nilai per tanggal tetap sumber kebenaran nilai pasar, dan penutupan selalu menang atas harga sementara.
+- **K2:** tombol mengantre lewat tabel `app.price_refresh_requests` yang dipoll worker tiap menit (web tidak punya pg-boss). Konsekuensi: harga muncul dalam sekitar satu menit, bukan seketika.
+- **K3:** batas 15 menit di SQL per ruang (bukan per pengguna, supaya dua anggota tidak menggandakan permintaan ke Yahoo); tidak ada batas harian tambahan.
+- **K4:** label "per jam" memakai satu tanggal per ruang (`provisional_on`), jadi kode dengan harga manual di tanggal yang sama bisa ikut berlabel; dampak hanya salinan.
+- **Menunggu pemilik:** `PRICE_PROVIDER=yahoo` dan egress worker ke Yahoo (langkah VM di `docs/ops/runbook-s14-harga.md`).

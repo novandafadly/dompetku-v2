@@ -52,10 +52,21 @@ export interface StockTotalVM {
   missingPriceCount: number;
 }
 
+/** Status tombol "Perbarui harga" (`api.price_refresh_status`): tertunda, batas berikutnya, harga per jam. */
+export interface StockRefreshVM {
+  /** Permintaan sudah masuk antrean dan belum selesai. */
+  pending: boolean;
+  /** Waktu paling cepat permintaan berikutnya (ISO UTC); null bila belum pernah meminta. */
+  nextAllowedAt: string | null;
+  /** Tanggal harga sementara (harga per jam) yang masih terbaca; null bila semua harga sudah penutupan. */
+  provisionalOn: IsoDate | null;
+}
+
 export interface StockOverviewVM {
   /** Urutan SQL: nilai pasar terbesar dulu; berlembar 0 di akhir. */
   holdings: StockHoldingVM[];
   total: StockTotalVM;
+  refresh: StockRefreshVM;
 }
 
 /** Pratinjau jual dari `api.preview_sell` (rumus yang sama dengan jual). */

@@ -39,7 +39,7 @@ select is((select string_agg(a.attname || ':' || format_type(a.atttypid, a.attty
            from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
            where n.nspname = 'app' and c.relname = 'stock_prices' and a.attnum > 0 and not a.attisdropped),
   'space_id:uuid:true,ticker:text:true,on_date:date:true,close:bigint:true,source:text:true,status:text:true,'
-  || 'reason:text:false,created_by:uuid:false,created_at:timestamp with time zone:true',
+  || 'reason:text:false,created_by:uuid:false,created_at:timestamp with time zone:true,provisional:boolean:true',
   'kolom stock_prices (per ruang, tanpa kolom pemegang/lembar)');
 select col_is_pk('app', 'stock_prices', array['space_id', 'ticker', 'on_date'], 'satu harga per ruang x kode x tanggal');
 select is((select indexdef from pg_indexes where schemaname = 'app' and indexname = 'stock_prices_ok'),

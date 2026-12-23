@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { useOpenedOnce } from '@/components/ui/use-opened-once';
@@ -11,11 +11,12 @@ import { undoOrNotify } from '@/features/catat/saved-toast';
 import type { ActionResult } from '@/features/ledger/types';
 import { gainText, SAHAM_COPY as C } from '@/features/saham/copy';
 import type { StockScope, StockSource } from '@/features/saham/context';
-import type { StockTradeVM } from '@/features/saham/types';
+import type { StockRefreshVM, StockTradeVM } from '@/features/saham/types';
 import {
   buyStockAction,
   openStockHoldingAction,
   previewSellAction,
+  requestPriceRefreshAction,
   restoreStockTradeAction,
   sellStockAction,
   setStockPriceAction,
@@ -178,6 +179,80 @@ export function StockButton({
         </Suspense>
       ) : null}
     </>
+  );
+}
+
+/** Sesudah permintaan terkirim, tampilkan ulang pada ~25 dan ~70 detik (worker memproses tiap menit). */
+const REFRESH_AFTER_MS = [25_000, 70_000] as const;
+
+/**
+ * `Perbarui harga` (batas 15 menit per ruang diputuskan SQL; status tidak pernah galat). Tombol mati
+ * selama permintaan tertunda (`refresh.pending` dari server) dan selama menunggu jawaban.
+ */
+export function RefreshPricesButton({ refresh }: { refresh: StockRefreshVM }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const t = timers.current;
+    return () => {
+      for (const id of t) clearTimeout(id);
+    };
+  }, []);
+  // Permintaan tertunda saat halaman dibuka (mis. kembali ke tab): muat ulang sampai selesai.
+  useEffect(() => {
+    if (!refresh.pending) return;
+    const id = setTimeout(() => {
+      router.refresh();
+    }, 20_000);
+    return () => {
+      clearTimeout(id);
+    };
+  }, [refresh.pending, router]);
+
+  async function onClick() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await guard(() => requestPriceRefreshAction('pribadi'));
+      if (!res.ok) {
+        toast({ message: C.refreshFailed });
+        return;
+      }
+      const v = res.value;
+      if (v.status === 'queued') {
+        toast({ message: C.refreshQueued });
+        for (const ms of REFRESH_AFTER_MS) {
+          timers.current.push(
+            setTimeout(() => {
+              router.refresh();
+            }, ms),
+          );
+        }
+      } else if (v.status === 'rate_limited') {
+        toast({ message: C.refreshLimited(v.retryAfter) });
+      } else if (v.status === 'market_closed') {
+        toast({ message: C.refreshClosed });
+      } else {
+        toast({ message: C.refreshNone });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const waiting = busy || refresh.pending;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={waiting}
+      onClick={() => {
+        void onClick();
+      }}
+    >
+      {waiting ? C.refreshing : C.refresh}
+    </Button>
   );
 }
 

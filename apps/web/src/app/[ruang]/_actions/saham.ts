@@ -10,6 +10,7 @@ import {
   openStockHolding,
   previewSell,
   previewSellSchema,
+  requestPriceRefresh,
   restoreStockTrade,
   sellStock,
   sellStockSchema,
@@ -19,6 +20,7 @@ import {
   voidStockTrade,
   type BuyStockValue,
   type OpenHoldingValue,
+  type RefreshPricesValue,
   type SellStockValue,
   type SetPriceValue,
 } from '@/server/ledger/saham';
@@ -99,5 +101,14 @@ export async function restoreStockTradeAction(
 ): Promise<ActionResult<{ tradeId: string }>> {
   return mutate('restoreStockTradeAction', actionContext(ruang), async (ctx) =>
     restoreStockTrade(ledger(ctx), parseInput(tradeActionSchema, input)),
+  );
+}
+
+/** Tombol "Perbarui harga": antre permintaan; batas 15 menit per ruang dari SQL (status, bukan galat). */
+export async function requestPriceRefreshAction(
+  ruang: unknown,
+): Promise<ActionResult<RefreshPricesValue>> {
+  return mutate('requestPriceRefreshAction', actionContext(ruang), async (ctx) =>
+    requestPriceRefresh(ledger(ctx)),
   );
 }

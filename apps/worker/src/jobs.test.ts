@@ -26,6 +26,8 @@ describe('JOBS', () => {
       ['purge_closed_accounts', '29 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
+      ['price_intraday', '30 9,14 * * 1-5', 'Asia/Jakarta', 'jobs'],
+      ['price_request', '* * * * *', 'Asia/Jakarta', 'jobs'],
     ]);
   });
 
@@ -87,9 +89,22 @@ describe('JOBS', () => {
     ]);
   });
 
+  it('price_intraday 09:30 dan 14:30 WIB Senin–Jumat; price_request tiap menit, mode sesuai', () => {
+    expect(jobDef('price_intraday')).toMatchObject({ kind: 'price', mode: 'intraday' });
+    expect(jobDef('price_request')).toMatchObject({ kind: 'price', mode: 'request' });
+    expect(jobDef('price_refresh')).toMatchObject({ kind: 'price', mode: 'close' });
+    // Jumat 2026-11-13 WIB: 09:30 dan 14:30, lalu Senin 2026-11-16.
+    expect(next(jobDef('price_intraday').cron, '2026-11-13T00:00:00Z', 4)).toEqual([
+      '2026-11-13T02:30:00.000Z',
+      '2026-11-13T07:30:00.000Z',
+      '2026-11-16T02:30:00.000Z',
+      '2026-11-16T07:30:00.000Z',
+    ]);
+  });
+
   it('tidak bentrok dengan backup 02:00 WIB dan uji restore Minggu 04:00 WIB', () => {
     for (const j of JOBS) {
-      if (j.name === 'price_refresh') continue; // sore WIB, diuji di atas
+      if (j.kind === 'price') continue; // siang/sore WIB atau tiap menit tanpa pekerjaan berat, diuji di atas
       for (const at of next(j.cron, '2026-11-01T00:00:00Z', 14)) {
         // Jam WIB = UTC + 7; semua job selesai sebelum 02:00 (statement_timeout 60 s).
         const d = new Date(at);

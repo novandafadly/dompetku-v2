@@ -3,7 +3,7 @@ import type { Alerter } from './alert';
 import { dqVerdict, type JobDef, type JobName } from './jobs';
 import type { LogFn } from './log';
 import { log as defaultLog } from './log';
-import { refreshPrices } from './price-refresh';
+import { pricePending, refreshPrices } from './price-refresh';
 import { ProviderError, type PriceSource } from './price-source';
 
 /** Bagian pg.Pool yang dipakai; memudahkan pool palsu di tes unit. */
@@ -80,6 +80,16 @@ export async function runJob(
     log('job_skipped', { job: job.name, reason: 'no_provider' });
     return { job: job.name, status: 'skipped', rows: null };
   }
+  if (job.kind === 'price' && job.mode === 'request') {
+    // Poll tiap menit: tanpa permintaan tertunda tidak ada job_runs, ping, atau log. Galat poll (DB mati)
+    // dicatat sekali dan dilewati; run berikutnya mencoba lagi.
+    try {
+      if (!(await pricePending(pool))) return { job: job.name, status: 'skipped', rows: null };
+    } catch (err) {
+      log('job_skipped', { job: job.name, reason: `poll_failed_${errorCode(err)}` });
+      return { job: job.name, status: 'skipped', rows: null };
+    }
+  }
   await safe(alert.start());
 
   // Sapu baris `running` yang ditinggal worker mati di tengah job. Saat start saja tidak cukup:
@@ -109,7 +119,7 @@ export async function runJob(
   try {
     if (job.kind === 'price') {
       // `source` pasti ada (dicek di atas); galat penyedia → ProviderError → kode provider_*.
-      rows = source ? await refreshPrices(pool, source, log) : 0;
+      rows = source ? await refreshPrices(pool, source, log, job.mode) : 0;
     } else {
       const res = await pool.query(job.sql);
       if (job.kind === 'dq') {

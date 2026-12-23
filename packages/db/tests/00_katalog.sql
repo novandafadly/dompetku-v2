@@ -66,7 +66,7 @@ select set_eq($$
         'restore_goal', 'revalue_asset', 'buy_stock', 'sell_stock', 'open_stock_holding', 'void_stock_trade',
         'restore_stock_trade', 'set_stock_price', 'preview_sell', 'create_trip', 'update_trip', 'archive_trip',
         'restore_trip', 'set_entries_trip', 'dismiss_subscription', 'consume_ai_quota',
-        'add_entry_attachment', 'delete_entry_attachment'],
+        'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -80,7 +80,7 @@ select set_eq($$
         'debt_totals', 'trading_overview', 'shared_balances', 'split_history', 'list_goals', 'goal_for_account',
         'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
-        'list_entry_attachments', 'get_entry_attachment'],
+        'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -106,7 +106,8 @@ select set_eq($$
         'private.materialize_bill', 'jobs.materialize_bills', 'private.wa_audit',
         'private.tg_budget_tree', 'private.tg_budget_cascade', 'private.tg_split_guard',
         'private.tg_member_leave_guard', 'private.tg_asset_ledger', 'private.tg_stock_guard',
-        'jobs.price_targets', 'jobs.price_ingest', 'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
+        'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
+        'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
         'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.closure_audit', 'private.is_owner_account'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
@@ -361,6 +362,11 @@ select set_eq($$
     ('dompetku_api', 'app.subscription_dismissals', 'SELECT'),
     ('dompetku_api', 'app.subscription_dismissals', 'INSERT'),
     ('dompetku_auditor', 'app.subscription_dismissals', 'SELECT'),
+    ('dompetku_web', 'app.price_refresh_requests', 'SELECT'),
+    ('dompetku_api', 'app.price_refresh_requests', 'SELECT'),
+    ('dompetku_api', 'app.price_refresh_requests', 'INSERT'),
+    ('dompetku_api', 'app.price_refresh_requests', 'UPDATE'),
+    ('dompetku_auditor', 'app.price_refresh_requests', 'SELECT'),
     -- S17 (0150): kuota harian AI per pengguna (web/api baca milik sendiri, api tulis lewat fungsi, tanpa DELETE).
     ('dompetku_web', 'app.ai_usage', 'SELECT'),
     ('dompetku_api', 'app.ai_usage', 'SELECT'),
@@ -446,7 +452,7 @@ select set_eq($$
                                    'sell_stock', 'open_stock_holding', 'void_stock_trade',
                                    'restore_stock_trade', 'set_stock_price', 'preview_sell',
                                    'create_trip', 'update_trip', 'archive_trip', 'restore_trip', 'set_entries_trip',
-                                   'dismiss_subscription', 'consume_ai_quota',
+                                   'dismiss_subscription', 'consume_ai_quota', 'request_price_refresh',
                                    'add_entry_attachment', 'delete_entry_attachment']) f
      union all
      select 'dompetku_web', 'api.' || f from unnest(array['period_summary', 'month_summary',
@@ -461,7 +467,7 @@ select set_eq($$
                       'list_goals', 'goal_for_account', 'asset_overview', 'stock_overview',
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
-                      'list_entry_attachments', 'get_entry_attachment']) f
+                      'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',
@@ -496,6 +502,7 @@ select set_eq($$
      select 'dompetku_worker', 'jobs.' || f from unnest(array['purge_unfinished_users',
                       'purge_audit', 'purge_voided', 'purge_idempotency', 'dq_reconcile',
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
+                      'price_request_claim', 'price_request_finish', 'price_request_pending',
                       'net_worth_snapshot', 'purge_closed_accounts']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,

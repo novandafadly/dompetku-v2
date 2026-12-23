@@ -1,6 +1,6 @@
 # Runbook harga saham otomatis (adapter Yahoo)
 
-Status: kode ada di repo (`yahooSource` di `apps/worker/src/price-source.ts`), **belum menyala**. Tanpa `PRICE_PROVIDER` di `worker.env`, job `price_refresh` dilewati dan harga tetap manual (jalur utama, K1). Mengisi variabel di VM adalah langkah pemilik (atau sesi server), bukan agen repo.
+Status: kode ada di repo (`yahooSource` di `apps/worker/src/price-source.ts`), **belum menyala**. Tanpa `PRICE_PROVIDER` di `worker.env`, job `price_refresh`, `price_intraday`, dan `price_request` dilewati dan harga tetap manual (jalur utama, K1). Mengisi variabel di VM adalah langkah pemilik (atau sesi server), bukan agen repo.
 
 ## Apa yang dilakukan adapter
 
@@ -26,6 +26,15 @@ Kosongkan `PRICE_PROVIDER` di `worker.env` dan restart worker. Harga yang sudah 
 
 Gejala: `price_refresh` `failed` dengan `provider_http_4xx`/`provider_shape` berhari-hari, ping `/fail` ke check `dompetku-jobs` (maksimal dua kali per hari kerja). Tindakan: matikan seperti di atas, isi harga manual, buka PR perbaikan adapter. Tidak ada dampak pada ledger, laporan, atau anggaran (harga saham hanya memengaruhi nilai pasar dan kekayaan bersih).
 
-## Belum ada (butuh migrasi, menunggu persetujuan pemilik)
+## Harga per jam dan tombol "Perbarui harga" (migrasi `0160`)
 
-Pembaruan sepanjang hari (09:30, 14:00), label "harga per jam", dan tombol "Perbarui harga": tabel harga hanya menyimpan satu nilai per tanggal tanpa penanda harga berjalan, jadi menyimpan harga berjalan sebagai penutupan menyesatkan. Rincian di `docs/superpowers/handoff/s14.md` bagian "Task 8".
+Menyala bersama `PRICE_PROVIDER` (tanpa penyedia semuanya dilewati; tombol tetap mengantre tetapi tidak diproses, jadi salin di UI menyebut "sekitar satu menit" hanya berlaku sesudah penyedia menyala).
+
+- `app.stock_prices.provisional`: harga berjalan (bukan penutupan), hanya untuk sumber `provider`. Satu baris per tanggal tetap: harga sementara ditimpa harga sementara berikutnya dan oleh penutupan 16:30/19:30; tidak pernah menimpa penutupan penyedia atau harga manual; harga manual menimpa semuanya dan bukan sementara.
+- Job `price_intraday`: Senin-Jumat 09:30 dan 14:30 WIB, harga sementara untuk semua ruang pemegang; dilewati hari libur dan di luar 09:00-16:15 WIB. Tidak mengunci run penutupan (`done_today` hanya dihitung dari penutupan).
+- Job `price_request`: tiap menit memeriksa `app.price_refresh_requests` (poll murah, `jobs.price_request_pending()`); tanpa permintaan tertunda tidak ada baris `job_runs`, ping, atau log. Dengan permintaan: ambil harga hanya untuk kode di ruang yang meminta, tulis dengan cakupan `claimed`, tutup permintaan apa pun hasilnya. Klaim yang menggantung > 10 menit diambil ulang.
+- Batas 15 menit per ruang dan penolakan hari libur/ruang tanpa lembar diputuskan SQL (`api.request_price_refresh`), bukan UI.
+- Label UI "harga per jam" muncul bila tanggal harga sama dengan harga sementara terbaru ruang itu; sesudah penutupan sore label hilang sendiri.
+- Memantau: `select job, started_at, status, rows, error from jobs.job_runs where job in ('price_intraday','price_request') order by started_at desc limit 10;`. `price_request` hanya punya baris bila ada yang meminta.
+- Mematikan: kosongkan `PRICE_PROVIDER` (semua job harga dilewati). Harga sementara yang sudah masuk diganti penutupan berikutnya atau harga manual.
+- Migrasi maju-saja; `migrate:down` ditolak di produksi. Image web pra-0160 tetap jalan terhadap DB 0160 (2 argumen `jobs.price_ingest` dipertahankan).

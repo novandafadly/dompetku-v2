@@ -1,7 +1,12 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountVM } from '@/features/ledger/types';
-import type { StockHoldingVM, StockOverviewVM, StockTotalVM } from '@/features/saham/types';
+import type {
+  StockHoldingVM,
+  StockOverviewVM,
+  StockRefreshVM,
+  StockTotalVM,
+} from '@/features/saham/types';
 import { StockActions, StockBalance, StockSection, stockScope } from './dompet-saham';
 
 afterEach(cleanup);
@@ -20,6 +25,11 @@ vi.mock('./saham-islands', () => ({
   }) => (
     <button type="button" data-kind={kind} data-ticker={ticker ?? ''} aria-label={ariaLabel}>
       {label}
+    </button>
+  ),
+  RefreshPricesIsland: () => (
+    <button type="button" data-kind="refresh">
+      Perbarui harga
     </button>
   ),
   VoidTradeIsland: ({ ticker }: { ticker: string }) => (
@@ -76,9 +86,16 @@ const total = (over: Partial<StockTotalVM> = {}): StockTotalVM => ({
   ...over,
 });
 
-const ov = (holdings: StockHoldingVM[], t: Partial<StockTotalVM> = {}): StockOverviewVM => ({
+const noRefresh: StockRefreshVM = { pending: false, nextAllowedAt: null, provisionalOn: null };
+
+const ov = (
+  holdings: StockHoldingVM[],
+  t: Partial<StockTotalVM> = {},
+  refresh: StockRefreshVM = noRefresh,
+): StockOverviewVM => ({
   holdings,
   total: total(t),
+  refresh,
 });
 
 const acc = (id: string, name: string, pocket: AccountVM['pocket']): AccountVM => ({
@@ -148,6 +165,41 @@ describe('StockBalance (S14-SH1)', () => {
     );
     expect(container).toHaveTextContent('Belum ada saham');
     expect(container).not.toHaveTextContent('Rp');
+  });
+});
+
+describe('Harga per jam dan Perbarui harga', () => {
+  it('harga sementara di tanggal terlama: label per jam; tanpa penanda: label tanggal biasa', () => {
+    const prov: StockRefreshVM = {
+      pending: false,
+      nextAllowedAt: null,
+      provisionalOn: '2026-11-14',
+    };
+    const { container, rerender } = render(<StockBalance overview={ov([holding()], {}, prov)} />);
+    expect(container).toHaveTextContent(/Harga per jam/);
+    rerender(<StockBalance overview={ov([holding()])} />);
+    expect(container).not.toHaveTextContent(/Harga per jam/);
+  });
+
+  it('baris kode ikut menandai per jam bila tanggal harganya sama dengan harga sementara', () => {
+    const prov: StockRefreshVM = {
+      pending: false,
+      nextAllowedAt: null,
+      provisionalOn: '2026-11-14',
+    };
+    render(<StockSection scope={scopeOf(ov([holding()]))} overview={ov([holding()], {}, prov)} />);
+    expect(screen.getByTestId('holding-BBCA')).toHaveTextContent(/· per jam/);
+  });
+
+  it('tombol Perbarui harga hanya bila ada saham dan status diberikan', () => {
+    const { rerender } = render(
+      <StockActions scope={scopeOf(ov([holding()]))} refresh={noRefresh} />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('data-kind'))).toContain(
+      'refresh',
+    );
+    rerender(<StockActions scope={scopeOf(ov([]))} refresh={noRefresh} />);
+    expect(screen.queryByText('Perbarui harga')).toBeNull();
   });
 });
 
