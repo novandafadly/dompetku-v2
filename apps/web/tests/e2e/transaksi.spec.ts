@@ -311,3 +311,22 @@ test.describe('Transaksi 320', () => {
     );
   });
 });
+
+test('UI-04: judul transaksi panjang di 320 px boleh dua baris, nominal utuh, tanpa gulir horizontal', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/dev/ui#kategori');
+  const frame = page.locator('[data-frame="tx-judul-panjang"]');
+  const title = frame.getByText('Beli GOTO 1.000 lembar di harga rata-rata baru', { exact: true });
+  await title.scrollIntoViewIfNeeded();
+  const lh = await title.evaluate((n) => parseFloat(getComputedStyle(n).lineHeight));
+  const box = await title.boundingBox();
+  expect(Math.round((box?.height ?? 0) / lh)).toBe(2);
+  const row = frame.getByRole('link').first();
+  const money = row.locator('.num').last();
+  const [rb, mb] = await Promise.all([row.boundingBox(), money.boundingBox()]);
+  expect((mb?.x ?? 0) + (mb?.width ?? 0)).toBeLessThanOrEqual((rb?.x ?? 0) + (rb?.width ?? 0));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await frame.screenshot({ path: '/tmp/claude-0/sdd/shots14/tx-judul-320.png' });
+});

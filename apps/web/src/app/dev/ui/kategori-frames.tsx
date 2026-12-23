@@ -7,6 +7,7 @@ import { AccountHistoryView } from '@/features/dompet/account-history-view';
 import { AccountListView } from '@/features/dompet/account-list-view';
 import { AddAccountSheet } from '@/features/dompet/add-account-sheet';
 import { AddWalletButton } from '@/features/dompet/add-wallet-button';
+import { EntryRowView } from '@/features/transaksi/entry-row-view';
 import { ArchiveDialog } from '@/features/kategori/archive-dialog';
 import { CategoryForm, type CategoryFormMode } from '@/features/kategori/category-form';
 import { CategoryList } from '@/features/kategori/category-list';
@@ -326,6 +327,34 @@ export function KategoriFrames() {
           opening={[{ id: 'e-0', href: href('e-0'), value: 1_000_000 }]}
           dompetHref={href('')}
         />
+      </Frame>
+      <Frame id="tx-judul-panjang" title="Transaksi nyata · Judul panjang, nominal 13 karakter">
+        <ul className="m-0 list-none p-0">
+          {(
+            [
+              ['e-t1', 'expense', 'Beli GOTO 1.000 lembar di harga rata-rata baru', 1_250_000],
+              ['e-t2', 'expense', 'Setor modal Tabungan Pendidikan Anak Pertama', 12_500_000],
+            ] as const
+          ).map(([id, kind, description, amount]) => (
+            <EntryRowView
+              key={id}
+              href={href(id)}
+              entry={{
+                id,
+                version: 1,
+                kind,
+                occurredOn: '2026-10-30',
+                createdAt: '2026-10-30T03:00:00Z',
+                createdBy: { id: 'u-1', name: 'Novanda', initial: 'N' },
+                accountId: 'a-1',
+                accountName: 'BCA Operasional',
+                amount,
+                categoryName: 'Belanja',
+                description,
+              }}
+            />
+          ))}
+        </ul>
       </Frame>
       <Frame id="d-tambah" title="Dompet nyata · Sheet Tambah dompet (tekan tombol)">
         <div>

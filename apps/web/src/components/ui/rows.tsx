@@ -3,7 +3,7 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MoneyText, type MoneyKind } from './money-text';
-import { rowSub, rowTitle } from './row-text';
+import { rowSub, rowTitleWrap } from './row-text';
 import { rowDivider, rowLink, tile } from './styles';
 
 // Baris lain ada di bill-row, budget-row, activity-row, wallet-row: satu berkas per jenis baris
@@ -48,7 +48,7 @@ export function TxRow({
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.75">
-          <span title={label} className={rowTitle}>
+          <span title={label} className={rowTitleWrap}>
             {label}
           </span>
           {meta === undefined ? null : <span className={rowSub}>{meta}</span>}
