@@ -239,6 +239,7 @@ begin
   delete from app.bills;
   delete from app.subscription_dismissals;
   delete from app.entry_attachments;
+  delete from app.rate_hits;
   delete from app.ai_usage;
   delete from app.budgets;
   delete from app.goals;

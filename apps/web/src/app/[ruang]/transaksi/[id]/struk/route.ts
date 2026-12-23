@@ -43,7 +43,7 @@ export async function POST(
   const resolved = await params;
   const ctx = await ruangContext(Promise.resolve({ ruang: resolved.ruang }));
 
-  if (!receiptUploadLimiter.allow(ctx.userId)) {
+  if (!(await receiptUploadLimiter.allow(ctx.userId))) {
     return json({ error: 'rate_limited' }, 429, { 'Retry-After': '3600' });
   }
 
@@ -78,7 +78,7 @@ export async function POST(
     if (e instanceof ReceiptValidationError) {
       switch (e.code) {
         case 'not_configured':
-          receiptUploadLimiter.release(ctx.userId);
+          await receiptUploadLimiter.release(ctx.userId);
           return json({ error: 'not_configured' }, 503);
         case 'file_too_large':
           return json({ error: 'file_too_large' }, 413);
@@ -87,13 +87,13 @@ export async function POST(
         case 'invalid_id':
           return json({ error: 'not_found' }, 404);
         default:
-          receiptUploadLimiter.release(ctx.userId);
+          await receiptUploadLimiter.release(ctx.userId);
           return json({ error: 'error' }, 500);
       }
     }
     if (e instanceof ReceiptCryptoError) {
       console.error('[struk] konfigurasi kunci bermasalah', e.code);
-      receiptUploadLimiter.release(ctx.userId);
+      await receiptUploadLimiter.release(ctx.userId);
       return json({ error: 'not_configured' }, 503);
     }
     const dbErr = domainError(e);
@@ -105,7 +105,7 @@ export async function POST(
       return json({ error: dbErr.message }, 422);
     }
     console.error('[struk] gagal unggah', errorTag(e));
-    receiptUploadLimiter.release(ctx.userId);
+    await receiptUploadLimiter.release(ctx.userId);
     return json({ error: 'error' }, 500);
   }
 }
