@@ -9,6 +9,7 @@ import { lazy, Suspense, type ComponentProps } from 'react';
 
 const load = () => import('./saham-client');
 const ButtonLazy = lazy(() => load().then((m) => ({ default: m.StockButton })));
+const RefreshLazy = lazy(() => load().then((m) => ({ default: m.RefreshPricesButton })));
 const VoidLazy = lazy(() => load().then((m) => ({ default: m.VoidTradeButton })));
 
 export function StockButtonIsland(props: ComponentProps<typeof ButtonLazy>) {
@@ -23,6 +24,14 @@ export function VoidTradeIsland(props: ComponentProps<typeof VoidLazy>) {
   return (
     <Suspense fallback={null}>
       <VoidLazy {...props} />
+    </Suspense>
+  );
+}
+
+export function RefreshPricesIsland(props: ComponentProps<typeof RefreshLazy>) {
+  return (
+    <Suspense fallback={null}>
+      <RefreshLazy {...props} />
     </Suspense>
   );
 }

@@ -5,6 +5,7 @@ import type {
   SellPreviewVM,
   StockHoldingVM,
   StockOverviewVM,
+  StockRefreshVM,
   StockTotalVM,
   StockTradeVM,
 } from '@/features/saham/types';
@@ -141,6 +142,17 @@ const overviewRow = z.object({
   last_trade_id: z.uuid().nullable(),
   missing_price_count: z.number().int().min(0),
 });
+const statusRow = z.object({
+  pending: z.boolean(),
+  next_allowed_at: z.string().nullable(),
+  provisional_on: z.iso.date().nullable(),
+});
+const refreshResult = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('queued') }),
+  z.object({ status: z.literal('rate_limited'), retry_after: z.number().int().min(0).max(3600) }),
+  z.object({ status: z.literal('market_closed') }),
+  z.object({ status: z.literal('no_holdings') }),
+]);
 const tradeRow = z.object({
   id: z.uuid(),
   holding_id: z.uuid(),
@@ -243,7 +255,18 @@ export async function stockOverviewTx(
     heldPending: totalRow.held_pending,
     missingPriceCount: totalRow.missing_price_count,
   };
-  return { holdings, total };
+  const { rows: st } = await c.query<Record<string, unknown>>(
+    `select pending, next_allowed_at::text as next_allowed_at, provisional_on::text as provisional_on
+       from api.price_refresh_status(p_space_id => $1)`,
+    [ctx.spaceId],
+  );
+  const s = statusRow.parse(st[0]);
+  const refresh: StockRefreshVM = {
+    pending: s.pending,
+    nextAllowedAt: s.next_allowed_at === null ? null : new Date(s.next_allowed_at).toISOString(),
+    provisionalOn: s.provisional_on,
+  };
+  return { holdings, total, refresh };
 }
 
 export async function loadStockOverview(
@@ -435,3 +458,27 @@ export const voidStockTrade = (ctx: LedgerCtx, i: z.input<typeof tradeActionSche
 /** `api.restore_stock_trade`: pulihkan (Urungkan batal, Sampah); aturan terakhir sama. */
 export const restoreStockTrade = (ctx: LedgerCtx, i: z.input<typeof tradeActionSchema>) =>
   tradeAction(ctx, 'restore_stock_trade', i);
+
+export type RefreshPricesValue =
+  | { status: 'queued' }
+  | { status: 'rate_limited'; retryAfter: number }
+  | { status: 'market_closed' }
+  | { status: 'no_holdings' };
+
+/**
+ * `api.request_price_refresh`: minta harga terbaru untuk kode yang dipegang di ruang konteks. Hanya
+ * mengantre (worker mengambil dalam ~1 menit); batas 15 menit per ruang, hari libur, dan ruang tanpa
+ * lembar diputuskan SQL dan dikembalikan sebagai status, bukan galat.
+ */
+export async function requestPriceRefresh(ctx: LedgerCtx): Promise<RefreshPricesValue> {
+  const r = await callApi(
+    ctx,
+    null,
+    'select api.request_price_refresh(p_space_id => $1) as r',
+    [ctx.spaceId],
+    refreshResult,
+  );
+  return r.status === 'rate_limited'
+    ? { status: 'rate_limited', retryAfter: r.retry_after }
+    : { status: r.status };
+}

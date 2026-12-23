@@ -262,7 +262,7 @@ export function DompetDetailReal({
         account.archived ? null : isAsset ? (
           isStock ? (
             scope === null ? null : (
-              <StockActions scope={scope} />
+              <StockActions scope={scope} refresh={stockData?.refresh} />
             )
           ) : (
             <div className="flex flex-col gap-3">

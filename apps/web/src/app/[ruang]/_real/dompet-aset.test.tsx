@@ -31,6 +31,7 @@ vi.mock('./aset-islands', () => ({
 vi.mock('./saham-islands', () => ({
   StockButtonIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
   VoidTradeIsland: () => <button type="button">Batalkan</button>,
+  RefreshPricesIsland: () => <button type="button">Perbarui harga</button>,
 }));
 vi.mock('./dompet-islands', () => ({
   AddWalletHostIsland: (props: { children: ReactNode }) => <div>{props.children}</div>,
@@ -450,6 +451,7 @@ describe('Detail aset (S14-AS3)', () => {
             heldPending: false,
             missingPriceCount: 0,
           },
+          refresh: { pending: false, nextAllowedAt: null, provisionalOn: null },
         }}
       />,
     );

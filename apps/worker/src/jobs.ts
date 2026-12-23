@@ -1,3 +1,5 @@
+import type { PriceMode } from './price-refresh';
+
 /**
  * Job terjadwal worker (AFD §5, BSD §10). Semua WIB; jendela 01:00–01:30 WIB tidak bentrok
  * dengan base backup 02:00 dan uji restore Minggu 04:00 (runbook S2). materialize_bills (S9, K3)
@@ -16,7 +18,9 @@ export type JobName =
   | 'purge_wa_messages'
   | 'purge_closed_accounts'
   | 'net_worth_snapshot'
-  | 'price_refresh';
+  | 'price_refresh'
+  | 'price_intraday'
+  | 'price_request';
 
 interface JobBase {
   name: JobName;
@@ -31,7 +35,8 @@ interface JobBase {
  * PriceSource lewat jobs.price_targets/price_ingest (price-refresh.ts), tanpa SQL tetap.
  */
 export type JobDef =
-  (JobBase & { kind: 'count' | 'dq'; sql: string }) | (JobBase & { kind: 'price' });
+  | (JobBase & { kind: 'count' | 'dq'; sql: string })
+  | (JobBase & { kind: 'price'; mode: PriceMode });
 
 const TZ = 'Asia/Jakarta';
 
@@ -122,6 +127,27 @@ export const JOBS: readonly JobDef[] = [
     tz: TZ,
     check: 'jobs',
     kind: 'price',
+    mode: 'close',
+  },
+  {
+    // Harga berjalan saat bursa buka (09:30 dan 14:30 WIB, Senin–Jumat): bertanda sementara, ditimpa
+    // penutupan 16:30. Di luar jam 09:00–16:15 atau hari libur dilewati (price-refresh.ts).
+    name: 'price_intraday',
+    cron: '30 9,14 * * 1-5',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'price',
+    mode: 'intraday',
+  },
+  {
+    // Tombol "Perbarui harga" (batas 15 menit per ruang di SQL): poll tiap menit; tanpa permintaan tertunda
+    // tidak ada job_runs, ping, atau log (run-job.ts), jadi tidak berisik.
+    name: 'price_request',
+    cron: '* * * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'price',
+    mode: 'request',
   },
 ];
 

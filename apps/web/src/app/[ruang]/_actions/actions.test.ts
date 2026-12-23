@@ -381,6 +381,7 @@ const SAHAM_ACTIONS = [
   'setStockPriceAction',
   'voidStockTradeAction',
   'restoreStockTradeAction',
+  'requestPriceRefreshAction',
 ];
 const WRAPPERS = [
   'createEntry',

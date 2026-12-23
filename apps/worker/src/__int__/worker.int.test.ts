@@ -422,6 +422,7 @@ describe('S14: net_worth_snapshot, price_refresh (StubPriceSource), DQ08/18/19',
       delete from app.trips;
       delete from app.stock_trades;
       delete from app.stock_holdings;
+      delete from app.price_refresh_requests;
       delete from app.stock_prices;
       delete from app.asset_details;
       delete from app.net_worth_snapshots;
@@ -520,6 +521,72 @@ describe('S14: net_worth_snapshot, price_refresh (StubPriceSource), DQ08/18/19',
     });
     expect(later).toEqual({ job: 'price_refresh', status: 'ok', rows: 1 });
     expect(await prices()).toEqual([{ on: TUE, close: '9875', source: 'provider', status: 'ok' }]);
+  });
+
+  it('price_intraday dan price_request: harga sementara, ditimpa penutupan; permintaan ditutup', async () => {
+    const provisionalOf = async () =>
+      (
+        await admin.query<{ close: string; provisional: boolean }>(
+          `select close::text, provisional from app.stock_prices where on_date = $1 and ticker = 'BBCA'`,
+          [TUE],
+        )
+      ).rows;
+    await clearPriceRuns();
+    // Penutupan tes sebelumnya di tanggal ini tidak boleh ditimpa harga sementara (justru yang diuji di bawah).
+    await admin.query("delete from app.stock_prices where on_date = $1 and ticker = 'BBCA'", [TUE]);
+    const intra = jobDef('price_intraday');
+    const first = await runJob(workerAt(`${TUE} 10:00+07`), intra, hc(), {
+      log: quiet,
+      priceSource: echo(9900),
+    });
+    expect(first).toEqual({ job: 'price_intraday', status: 'ok', rows: 1 });
+    expect(await provisionalOf()).toEqual([{ close: '9900', provisional: true }]);
+
+    // Tanpa permintaan tertunda: tidak ada job_runs baru, sumber tidak dipanggil.
+    const reqJob = jobDef('price_request');
+    const src = echo(9950);
+    const runsBefore = await lastRunId();
+    expect(
+      await runJob(workerAt(`${TUE} 10:05+07`), reqJob, hc(), { log: quiet, priceSource: src }),
+    ).toEqual({
+      job: 'price_request',
+      status: 'skipped',
+      rows: null,
+    });
+    expect(src.calls).toEqual([]);
+    expect(await runsSince(runsBefore, 'price_request')).toEqual([]);
+
+    await admin.query(
+      'insert into app.price_refresh_requests (space_id, requested_by, requested_at) values ($1, $2, $3)',
+      [personal, uid, `${TUE} 10:06+07`],
+    );
+    const req = await runJob(workerAt(`${TUE} 10:07+07`), reqJob, hc(), {
+      log: quiet,
+      priceSource: src,
+    });
+    expect(req).toEqual({ job: 'price_request', status: 'ok', rows: 1 });
+    expect(src.calls).toEqual([{ tickers: ['BBCA'], on: TUE }]);
+    expect(await provisionalOf()).toEqual([{ close: '9950', provisional: true }]);
+    const done = await admin.query<{ processed: boolean }>(
+      'select processed_at is not null as processed from app.price_refresh_requests where space_id = $1',
+      [personal],
+    );
+    expect(done.rows).toEqual([{ processed: true }]);
+    // Selesai: poll berikutnya kosong.
+    expect(
+      (await runJob(workerAt(`${TUE} 10:08+07`), reqJob, hc(), { log: quiet, priceSource: src }))
+        .status,
+    ).toBe('skipped');
+
+    // Penutupan 16:30 menimpa harga sementara; penutupan itu tidak ditimpa sementara berikutnya.
+    await clearPriceRuns();
+    const close = await runJob(workerAt(`${TUE} 16:30+07`), priceJob, hc(), {
+      log: quiet,
+      priceSource: echo(9875),
+    });
+    expect(close).toEqual({ job: 'price_refresh', status: 'ok', rows: 1 });
+    expect(await provisionalOf()).toEqual([{ close: '9875', provisional: false }]);
+    await admin.query('delete from app.price_refresh_requests where space_id = $1', [personal]);
   });
 
   it('price_refresh: Sabtu dan hari di app.holidays dilewati tanpa memanggil sumber', async () => {

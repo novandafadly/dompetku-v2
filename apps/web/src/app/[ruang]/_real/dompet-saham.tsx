@@ -17,8 +17,8 @@ import {
   SAHAM_COPY as C,
   sharesLabel,
 } from '@/features/saham/copy';
-import type { StockHoldingVM, StockOverviewVM } from '@/features/saham/types';
-import { StockButtonIsland, VoidTradeIsland } from './saham-islands';
+import type { StockHoldingVM, StockOverviewVM, StockRefreshVM } from '@/features/saham/types';
+import { RefreshPricesIsland, StockButtonIsland, VoidTradeIsland } from './saham-islands';
 
 /**
  * Detail dompet saham mode nyata (S14-SH1, SH2; Server Component, HTML murni; tombol dan sheet =
@@ -92,7 +92,9 @@ export function StockBalance({ overview }: { overview: StockOverviewVM }) {
         ) : oldest === null ? null : (
           <span className="flex items-center gap-1.5">
             <ClockIcon size={14} className="shrink-0" />
-            {C.priceDate(oldest)}
+            {overview.refresh.provisionalOn === oldest
+              ? C.priceHourly(oldest)
+              : C.priceDate(oldest)}
           </span>
         )}
         {total.heldPending ? (
@@ -112,7 +114,13 @@ export function StockBalance({ overview }: { overview: StockOverviewVM }) {
 }
 
 /** Aksi kepala dompet (SH1): Beli saham, Jual saham, Isi harga, Saham yang sudah dimiliki. */
-export function StockActions({ scope }: { scope: StockScope }) {
+export function StockActions({
+  scope,
+  refresh,
+}: {
+  scope: StockScope;
+  refresh?: StockRefreshVM | undefined;
+}) {
   const hasShares = scope.holdings.length > 0;
   return (
     <div className="flex flex-col gap-3">
@@ -128,6 +136,7 @@ export function StockActions({ scope }: { scope: StockScope }) {
           <>
             <StockButtonIsland kind="sell" scope={scope} label={C.sell} />
             <StockButtonIsland kind="price" scope={scope} label={C.setPrice} />
+            {refresh === undefined ? null : <RefreshPricesIsland refresh={refresh} />}
           </>
         ) : null}
         <StockButtonIsland kind="open" scope={scope} label={C.open} variant="link" />
@@ -179,10 +188,12 @@ function HoldingRow({
   h,
   scope,
   accountName,
+  hourlyOn,
 }: {
   h: StockHoldingVM;
   scope: StockScope;
   accountName: string;
+  hourlyOn: IsoDate | null;
 }) {
   const one: StockScope = {
     ...scope,
@@ -227,7 +238,9 @@ function HoldingRow({
             <span>
               {[
                 h.avgCost === null ? null : C.avg(h.avgCost),
-                h.close !== null && h.closeOn !== null ? C.priceMeta(h.close, h.closeOn) : null,
+                h.close !== null && h.closeOn !== null
+                  ? C.priceMeta(h.close, h.closeOn, hourlyOn === h.closeOn)
+                  : null,
               ]
                 .filter((x) => x !== null)
                 .join(' · ')}
@@ -379,7 +392,13 @@ export function StockSection({
         <ListCard title={C.listTitle}>
           <ul>
             {owned.map((h) => (
-              <HoldingRow key={h.holdingId} h={h} scope={scope} accountName={scope.account.name} />
+              <HoldingRow
+                key={h.holdingId}
+                h={h}
+                scope={scope}
+                accountName={scope.account.name}
+                hourlyOn={overview.refresh.provisionalOn}
+              />
             ))}
           </ul>
         </ListCard>

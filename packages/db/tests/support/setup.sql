@@ -246,6 +246,7 @@ begin
   delete from app.trips;
   delete from app.stock_trades;
   delete from app.stock_holdings;
+  delete from app.price_refresh_requests;
   delete from app.stock_prices;
   delete from app.debts;
   delete from app.contacts;

@@ -25,6 +25,7 @@ const m = vi.hoisted(() => ({
   setStockPrice: vi.fn(),
   voidStockTrade: vi.fn(),
   restoreStockTrade: vi.fn(),
+  requestPriceRefresh: vi.fn(),
 }));
 
 vi.mock('@/server/auth/next', () => ({
@@ -45,6 +46,7 @@ vi.mock('@/server/ledger/saham', async (orig) => ({
   setStockPrice: m.setStockPrice,
   voidStockTrade: m.voidStockTrade,
   restoreStockTrade: m.restoreStockTrade,
+  requestPriceRefresh: m.requestPriceRefresh,
 }));
 
 const saham = await import('./saham');
@@ -59,7 +61,8 @@ type Wrapper =
   | 'previewSell'
   | 'setStockPrice'
   | 'voidStockTrade'
-  | 'restoreStockTrade';
+  | 'restoreStockTrade'
+  | 'requestPriceRefresh';
 const CASES: Record<string, { input: unknown; wrapper: Wrapper; refresh: boolean }> = {
   buyStockAction: {
     input: {
@@ -110,6 +113,7 @@ const CASES: Record<string, { input: unknown; wrapper: Wrapper; refresh: boolean
     wrapper: 'restoreStockTrade',
     refresh: true,
   },
+  requestPriceRefreshAction: { input: undefined, wrapper: 'requestPriceRefresh', refresh: true },
 };
 const NAMES = Object.keys(CASES);
 const WRAPPERS = Object.values(CASES).map((c) => c.wrapper);

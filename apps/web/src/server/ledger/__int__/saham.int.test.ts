@@ -10,6 +10,7 @@ import {
   loadStockOverview,
   openStockHolding,
   previewSell,
+  requestPriceRefresh,
   restoreStockTrade,
   sellStock,
   setStockPrice,
@@ -412,5 +413,27 @@ describe('saham (S14 Task 10)', () => {
         ),
       ),
     ).toBe('not_found');
+  });
+
+  it('Perbarui harga: tanpa lembar = no_holdings; sesudah beli antre (atau bursa tutup), ulang < 15 menit = rate_limited; status di ikhtisar', async () => {
+    expect(await requestPriceRefresh(nPribadi)).toEqual({ status: 'no_holdings' });
+    await buy({ shares: 100, price: 9000, fee: 0 });
+    const first = await requestPriceRefresh(nPribadi);
+    // Jam dinding nyata: akhir pekan/libur = market_closed (diputuskan SQL; sisi tertutup diuji pgTAP 57).
+    expect(['queued', 'market_closed']).toContain(first.status);
+    const o = await overview();
+    expect(o.refresh.provisionalOn).toBeNull();
+    if (first.status === 'queued') {
+      expect(o.refresh.pending).toBe(true);
+      expect(o.refresh.nextAllowedAt).not.toBeNull();
+      const again = await requestPriceRefresh(nPribadi);
+      expect(again.status).toBe('rate_limited');
+    } else {
+      expect(o.refresh.pending).toBe(false);
+    }
+    // Ruang pasangan tidak melihat dan tidak bisa meminta untuk ruang N (RLS/assert_member).
+    expect((await overview.call(null, fPribadi, ajaib).catch(() => 'galat')) === 'galat').toBe(
+      true,
+    );
   });
 });
