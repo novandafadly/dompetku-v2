@@ -11,8 +11,10 @@ import { rowDivider, rowLink, tile } from './styles';
 
 /**
  * Dompet: ubin ikon tipe, nama, tipe, saldo, caret; seluruh baris tautan ke riwayat. Di bawah
- * 360 px saldo turun ke baris kedua kolom teks (grid; urutan DOM tetap) agar nama 40 karakter
- * dengan saldo `Rp 12.345.678.900` tidak terperas ke kolom 20 px. Nama paling banyak 2 baris.
+ * 360 px nama memakai baris sendiri (paling banyak 2 baris, lebar penuh sampai caret) dan tipe +
+ * saldo berbagi baris kedua (grid; urutan DOM tetap; saldo memanjang di bawah caret): tipe
+ * terpotong ellipsis, saldo tidak pernah menyusut, jadi nama 40 karakter dengan saldo
+ * `Rp 12.345.678.900` paling banyak 3 baris, bukan 4.
  */
 export function WalletRow({
   href,
@@ -35,27 +37,27 @@ export function WalletRow({
     <li className={rowDivider}>
       <Link
         href={href}
-        className={`${rowLink} max-narrow:grid max-narrow:grid-cols-tile-text-caret max-narrow:items-center max-narrow:gap-y-0.75`}
+        className={`${rowLink} max-narrow:grid max-narrow:grid-cols-tile-text-value-caret max-narrow:items-center max-narrow:gap-y-0.75`}
       >
         <span aria-hidden="true" className={`size-10 ${tile} max-narrow:row-span-2`}>
           {icon}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.75">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.75 max-narrow:contents">
           <span
             title={name}
-            className="line-clamp-2 text-body/tight font-semibold break-words text-text"
+            className="line-clamp-2 text-body/tight font-semibold break-words text-text max-narrow:col-span-2 max-narrow:col-start-2 max-narrow:row-start-1"
           >
             {name}
           </span>
-          <span className={rowSub}>{type}</span>
+          <span className={`${rowSub} max-narrow:col-start-2 max-narrow:row-start-2`}>{type}</span>
         </span>{' '}
-        <span className="max-narrow:col-start-2 max-narrow:row-start-2 max-narrow:justify-self-start">
+        <span className="max-narrow:col-span-2 max-narrow:col-start-3 max-narrow:row-start-2 max-narrow:justify-self-end">
           {value ?? <MoneyText value={balance} />}
         </span>
         <CaretRightIcon
           size={16}
           weight="bold"
-          className="shrink-0 text-text-muted max-narrow:col-start-3 max-narrow:row-span-2 max-narrow:row-start-1"
+          className="shrink-0 text-text-muted max-narrow:col-start-4 max-narrow:row-start-1"
         />
       </Link>
     </li>
