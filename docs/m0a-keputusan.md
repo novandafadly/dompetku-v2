@@ -259,3 +259,7 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 ## Perbaikan probe DB worker: CA Postgres (2026-12-23)
 
 - PR #90 menjalankan probe tanpa memasang CA Postgres, padahal `DATABASE_URL` worker memakai `sslmode=verify-full`; di VM probe selalu keluar 1 (`worker_start_failed code=unknown`). Perbaikan: `deploy` memasang `$ROOT/pki/postgres/ca.crt` ke `/etc/dompetku/ca.crt:ro` (sama seperti compose worker), `probeDb` membuat klien di dalam `try` dan melaporkan kode Node non-SQL (ENOENT, ECONNREFUSED, kode TLS) alih-alih `unknown`; hanya kode berpola huruf besar/angka, tidak pernah pesan. `deploy-test.sh` kini menegaskan mount CA (gagal bila dilepas). Skrip di VM: `/opt/dompetku/bin/deploy`.
+
+## Catat dan Ubah: Tanggal lain… (2026-12-23)
+
+- Dropdown Tanggal di sheet Catat dan Ubah hanya menawarkan 14 hari terakhir, padahal server menerima tanggal lebih lama selama tidak sebelum dompet dibuka (`private.check_date`). Opsi terakhir `Tanggal lain…` kini menukar dropdown dengan kolom tanggal biasa dalam sel yang sama (tinggi 44 px, tata letak baris tetap) berbatas tanggal dompet dibuka sampai hari ini WIB; tanggal di luar batas diabaikan, memilih tanggal menutup kolom dan tanggalnya muncul di daftar. Komponen: `DateMetaSelect` (`features/catat/wallet-picker.tsx`). Tanpa migrasi, tanpa dependensi baru. Sheet Bayar tagihan, Bayar utang, dan Lunasi patungan memakai pola 14 hari yang sama dan belum diubah (permintaan pemilik hanya Catat/Ubah).

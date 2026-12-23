@@ -1,6 +1,14 @@
 'use client';
 
-import { useId, type ReactNode, type Ref, type RefObject } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react';
 import { Chip, ChipGroup } from '@/components/ui/chip';
 import { ArrowsLeftRightIcon } from '@/components/ui/icons/arrows-left-right';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
@@ -98,6 +106,114 @@ export function MetaSelect({
         >
           <CaretDownIcon size={14} weight="bold" />
         </span>
+      </div>
+    </div>
+  );
+}
+
+/** Nilai khusus opsi terakhir pemilih tanggal; tidak pernah menjadi tanggal. */
+export const OTHER_DATE_VALUE = '__tanggal-lain__';
+export const OTHER_DATE_LABEL = 'Tanggal lain…';
+
+/**
+ * Pemilih Tanggal di baris meta (Catat, Ubah): daftar 14 hari terakhir + opsi `Tanggal lain…`
+ * yang menukar pilihan itu dengan kolom tanggal biasa dalam sel yang sama (tinggi 44 px, tata letak
+ * baris tidak bergeser) berbatas `min` (tanggal dompet dibuka) sampai `max` (hari ini WIB). Memilih
+ * tanggal menutup kolom dan tanggalnya muncul di daftar; kolom ditutup juga bila fokus pergi tanpa
+ * perubahan. Server menerima tanggal lama selama tidak sebelum dompet dibuka (`private.check_date`).
+ */
+export function DateMetaSelect({
+  min,
+  max,
+  options,
+  onChange,
+  value,
+  busy = false,
+  invalid = false,
+  describedBy,
+  tight = false,
+  icon,
+  label,
+  selectRef,
+  stacked = false,
+  dataDate,
+}: {
+  min: string | undefined;
+  max: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+  value: string;
+  busy?: boolean;
+  invalid?: boolean;
+  describedBy?: string | undefined;
+  tight?: boolean;
+  icon: ReactNode;
+  label: string;
+  selectRef?: Ref<HTMLSelectElement>;
+  stacked?: boolean;
+  dataDate?: string;
+}) {
+  const [custom, setCustom] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (custom) inputRef.current?.focus();
+  }, [custom]);
+
+  if (!custom) {
+    return (
+      <MetaSelect
+        stacked={stacked}
+        label={label}
+        icon={icon}
+        value={value}
+        {...(dataDate === undefined ? {} : { dataDate })}
+        onChange={(v) => {
+          if (v === OTHER_DATE_VALUE) setCustom(true);
+          else onChange(v);
+        }}
+        options={[...options, { value: OTHER_DATE_VALUE, label: OTHER_DATE_LABEL }]}
+        {...(selectRef === undefined ? {} : { selectRef })}
+        tight={tight}
+        busy={busy}
+        invalid={invalid}
+        describedBy={describedBy}
+      />
+    );
+  }
+  return (
+    <div className="min-w-0 flex-1">
+      <label htmlFor={id} className="sr-only">
+        {label}: pilih tanggal
+      </label>
+      <div className="relative">
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 flex items-center text-text-soft ${tight ? 'left-3 max-tablet:left-2.5' : 'left-3'}`}
+        >
+          {icon}
+        </span>
+        <input
+          id={id}
+          ref={inputRef}
+          type="date"
+          value={value}
+          {...(min === undefined ? {} : { min })}
+          max={max}
+          aria-invalid={invalid || undefined}
+          aria-disabled={busy || undefined}
+          aria-describedby={describedBy}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (busy || v === '' || v > max || (min !== undefined && v < min)) return;
+            onChange(v);
+            setCustom(false);
+          }}
+          onBlur={() => {
+            setCustom(false);
+          }}
+          className={`h-11 w-full min-w-0 rounded-lg border border-border bg-transparent text-label font-semibold text-text hover-pointer:bg-hover aria-invalid:border-2 aria-invalid:border-danger ${tight ? 'pr-2 pl-9.5 max-tablet:pl-8.5' : 'pr-2 pl-9.5'}`}
+        />
       </div>
     </div>
   );

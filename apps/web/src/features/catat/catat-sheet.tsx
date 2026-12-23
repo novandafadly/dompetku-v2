@@ -62,7 +62,7 @@ import { TRIP_PICKER_COPY, TripPickerRow } from './trip-picker';
 import { TYPE_TITLE, TypeMenu, TypeMenuButton } from './type-menu';
 import { useCatat } from './use-catat';
 import { useKeyboardMode } from './use-keyboard-mode';
-import { CROSS_COPY, DestinationChips, MetaSelect } from './wallet-picker';
+import { CROSS_COPY, DateMetaSelect, DestinationChips, MetaSelect } from './wallet-picker';
 
 // Halaman "Ruang lain…" (S7-C1) dimuat malas saat diketuk pertama kali: tidak ikut JS muat awal.
 const SpaceTargetPage = lazy(() => import('./space-target-page'));
@@ -1153,12 +1153,14 @@ function CatatSession({
                 invalid={c.field === 'account_id'}
                 describedBy={c.field === 'account_id' ? fieldErrorId : undefined}
               />
-              <MetaSelect
+              <DateMetaSelect
                 stacked={preset !== undefined}
                 label="Tanggal"
                 icon={<CalendarBlankIcon size={18} />}
                 value={draft.date}
                 dataDate={draft.date}
+                min={opened}
+                max={today}
                 onChange={c.setDate}
                 options={dates.map((d) => ({ value: d, label: dayLabel(d, today) }))}
                 selectRef={dateRef}
