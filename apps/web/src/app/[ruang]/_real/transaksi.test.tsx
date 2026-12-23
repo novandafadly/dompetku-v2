@@ -61,8 +61,8 @@ describe('TransaksiReal', () => {
     expect(link).toHaveTextContent('Makan · BCA');
     expect(screen.getByRole('region', { name: /^Kemarin/ })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    // Filter tanpa dukungan loader tidak dirender di mode nyata.
-    expect(screen.queryByRole('searchbox')).toBeNull();
+    // Kotak cari ada (formulir GET); chip filter prototipe (state klien) tidak dirender.
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Filter' })).toBeNull();
     // Navigasi bulan: tautan server, bulan berikutnya mati di bulan berjalan.
     expect(screen.getByRole('link', { name: 'Bulan sebelumnya' })).toHaveAttribute(
@@ -141,6 +141,51 @@ describe('TransaksiReal', () => {
     expect(screen.getByRole('link', { name: 'Sampah' })).toHaveAttribute(
       'href',
       '/pribadi/sampah?theme=light',
+    );
+  });
+
+  it('kotak cari + filter: formulir GET ke halaman ini dengan nilai aktif dan Atur ulang', () => {
+    const CAT = '11111111-1111-4111-8111-111111111111';
+    render(
+      <TransaksiReal
+        {...base}
+        month="2026-11"
+        query="?theme=gelap"
+        filter={{ q: 'kopi', categoryId: CAT, from: '2026-10-01' }}
+        categories={[
+          { id: CAT, parentId: null, name: 'Makan', type: 'expense', icon: 'x', archived: false },
+        ]}
+        accounts={[
+          {
+            id: 'acc-1',
+            name: 'BCA',
+            pocket: 'operasional',
+            walletType: 'bank',
+            openedOn: '2026-01-01',
+            archived: false,
+            balance: 0,
+          },
+        ]}
+        data={{ entries: [], summary: ZERO, hasAny: true, firstMonth: '2026-10' }}
+      />,
+    );
+    const form = screen.getByRole('search', { name: 'Cari transaksi' });
+    expect(form).toHaveAttribute('method', 'get');
+    expect(form).toHaveAttribute('action', '/pribadi/transaksi');
+    expect(within(form).getByRole('searchbox')).toHaveValue('kopi');
+    expect(within(form).getByLabelText('Kategori')).toHaveValue(CAT);
+    expect(within(form).getByLabelText('Dari tanggal')).toHaveValue('2026-10-01');
+    expect(form.querySelector('input[name="bulan"]')).toBeNull();
+    expect(form.querySelector('input[name="theme"]')).toHaveValue('gelap');
+    expect(screen.getByText('Tidak ada transaksi yang cocok.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Atur ulang' })).toHaveAttribute(
+      'href',
+      '/pribadi/transaksi?theme=gelap',
+    );
+    // Navigasi bulan membawa filter.
+    expect(screen.getAllByRole('link', { name: 'Bulan sebelumnya' })[0]).toHaveAttribute(
+      'href',
+      expect.stringContaining('q=kopi'),
     );
   });
 });

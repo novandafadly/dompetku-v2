@@ -3,6 +3,7 @@ import type { EntryVM, MonthSummaryVM } from '@/features/ledger/types';
 import type pg from 'pg';
 import { listEntriesTx, monthSummaryTx } from './read';
 import { withLedger } from './retry';
+import type { TransaksiFilter } from './transaksi-filter';
 import type { LedgerCtx } from './write';
 
 /**
@@ -43,12 +44,19 @@ async function spaceMarksTx(
 }
 
 /**
+ * `filter` (cari teks, kategori, dompet, rentang tanggal; tanpa filter = semua) hanya menyaring
+ * `entries`; ringkasan bulan dan penanda ruang tidak ikut tersaring. Rentang tanggal menggantikan
+ * batas bulan untuk daftar.
  * `month` = 'YYYY-MM' yang sudah divalidasi page; tidak sah = galat Zod dari loader. Semua bacaan
  * berurutan di satu `withLedger` (satu koneksi pool per muat; 40001/40P01 mengulang seluruh blok).
  */
-export async function loadTransaksi(ctx: LedgerCtx, month: string): Promise<TransaksiData> {
+export async function loadTransaksi(
+  ctx: LedgerCtx,
+  month: string,
+  filter: TransaksiFilter = {},
+): Promise<TransaksiData> {
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
-    const entries = await listEntriesTx(c, ctx, { month });
+    const entries = await listEntriesTx(c, ctx, { month, filter });
     const summary = await monthSummaryTx(c, ctx, month);
     const marks = await spaceMarksTx(c, ctx);
     return { entries, summary, ...marks };
