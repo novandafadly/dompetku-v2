@@ -380,9 +380,17 @@ test('pemilik: Detail nyata: Ubah, konflik versi dari tab lain, Batalkan + Urung
   try {
     const tab = await other.newPage();
     await tab.goto(path);
-    await tab.getByRole('main').getByRole('button', { name: 'Ubah' }).click();
     const tabSheet = tab.getByRole('dialog', { name: 'Ubah transaksi' });
-    await tabSheet.getByRole('textbox', { name: 'Nominal' }).fill('45000');
+    const tabAmount = tabSheet.getByRole('textbox', { name: 'Nominal' });
+    // Halaman baru dari goto: klik sebelum hidrasi hilang diam-diam (dialog tak pernah terbuka, tes
+    // menunggu sampai timeout di bawah beban CPU). Klik ulang sampai dialog benar-benar terbuka.
+    await expect(async () => {
+      if ((await tabSheet.count()) === 0) {
+        await tab.getByRole('main').getByRole('button', { name: 'Ubah' }).click();
+      }
+      await expect(tabAmount).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await tabAmount.fill('45000');
     await tabSheet.getByRole('button', { name: 'Simpan perubahan' }).click();
     await expect(tabSheet).toHaveCount(0);
   } finally {
