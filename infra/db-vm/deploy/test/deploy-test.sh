@@ -383,6 +383,8 @@ worker_is 'worker tidak disentuh saat probe DB gagal' "$D6"
 grep -q "^migrate $D8\$" "$SIM/calls" && { echo 'GAGAL: migrasi jalan walau probe DB gagal'; exit 1; }
 grep -q "^run .*--network dompetku_worker_db.*--env-file $W/root/env/worker.env .*@$D8 worker/worker.mjs --check-config --probe-db\$" "$SIM/calls" ||
   { echo 'GAGAL: probe DB tidak dijalankan di network worker_db dengan image rilis'; exit 1; }
+grep -q "^run .* -v $W/root/pki/postgres/ca.crt:/etc/dompetku/ca.crt:ro .*--probe-db\$" "$SIM/calls" ||
+  { echo 'GAGAL: probe DB tanpa mount CA Postgres (verify-full akan selalu gagal)'; exit 1; }
 tail -n 1 "$W/log/deploy.log" | grep -q '"result":"rejected".*worker_db_probe_failed 28P01' ||
   { echo 'GAGAL: audit worker_db_probe_failed'; exit 1; }
 rm "$SIM/badworkerdb"
