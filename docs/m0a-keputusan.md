@@ -255,3 +255,7 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 - Keputusan agen: komponen prototipe `features/transaksi/filters.tsx` (state klien atas data demo, memfilter di klien) tidak dipakai di mode nyata. Pengganti `features/transaksi/filter-bar.tsx` adalah Server Component berisi formulir GET (tautan bisa dibagikan, tombol Kembali jalan, 0 byte JS klien tambahan, budget 162 kB aman). Gaya field mengikuti prototipe (`fieldShell`, ikon yang sama). Chip Kantor/reimburse prototipe belum ada di mode nyata.
 - Rentang tanggal menggantikan batas bulan untuk daftar; ringkasan bulan tetap per bulan terpilih (tidak ikut tersaring), dengan catatan di panel. Batas tetap 1000 baris.
 - Layar: `docs/design/transaksi-cari-320.png`. Tes: unit parser, view, page, int loader (`transaksi-filter.int.test.ts`), e2e ledger `zz-transaksi-cari.spec.ts`.
+
+## Perbaikan probe DB worker: CA Postgres (2026-12-23)
+
+- PR #90 menjalankan probe tanpa memasang CA Postgres, padahal `DATABASE_URL` worker memakai `sslmode=verify-full`; di VM probe selalu keluar 1 (`worker_start_failed code=unknown`). Perbaikan: `deploy` memasang `$ROOT/pki/postgres/ca.crt` ke `/etc/dompetku/ca.crt:ro` (sama seperti compose worker), `probeDb` membuat klien di dalam `try` dan melaporkan kode Node non-SQL (ENOENT, ECONNREFUSED, kode TLS) alih-alih `unknown`; hanya kode berpola huruf besar/angka, tidak pernah pesan. `deploy-test.sh` kini menegaskan mount CA (gagal bila dilepas). Skrip di VM: `/opt/dompetku/bin/deploy`.

@@ -20,7 +20,7 @@ Deployer **melewati** worker (bukan gagal, kode 0, web tetap terpasang) dan menu
 
 Bila `worker.env` ada tetapi ditolak `--check-config` (mis. `DATABASE_URL` kosong), audit `"result":"rejected"` dengan detail `worker_config_invalid <NAMA_VARIABEL,...>` (tanpa nilai), kode 2; timer mencoba lagi tiap 5 menit sampai env diperbaiki (tidak dicatat `failed`).
 
-Bila env valid tetapi login ke postgres gagal (password `worker.env` tidak cocok dengan peran `dompetku_worker`, `pg_hba` menolak), probe DB (`--check-config --probe-db`, dijalankan di network `dompetku_worker_db`) menolak rilis dengan audit `"result":"rejected"`, detail `worker_db_probe_failed <KODE>` (mis. `28P01` = password salah), kode 2, juga sebelum migrasi dan web diganti. Perbaiki password di `worker.env` (atau `alter role dompetku_worker password ...` di postgres) lalu tunggu timer berikutnya.
+Bila env valid tetapi login ke postgres gagal (password `worker.env` tidak cocok dengan peran `dompetku_worker`, `pg_hba` menolak), probe DB (`--check-config --probe-db`, dijalankan di network `dompetku_worker_db`) menolak rilis dengan audit `"result":"rejected"`, detail `worker_db_probe_failed <KODE>` (mis. `28P01` = password salah; `ECONNREFUSED`, `ENOENT`, atau kode TLS seperti `UNABLE_TO_VERIFY_LEAF_SIGNATURE` = jaringan/CA), kode 2, juga sebelum migrasi dan web diganti. Perbaiki password di `worker.env` (atau `alter role dompetku_worker password ...` di postgres) lalu tunggu timer berikutnya.
 
 Urutan langkah di bawah boleh sebelum atau sesudah PR S7 di-merge. Deployer di VM adalah salinan manual: sampai langkah 2 dikerjakan, deployer lama hanya mengganti web dan worker tidak pernah berjalan.
 

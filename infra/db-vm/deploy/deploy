@@ -271,10 +271,13 @@ worker_config_ok() {
 # DATABASE_URL + select 1. Menangkap password worker.env salah (28P01), peran atau pg_hba yang menolak
 # SEBELUM migrasi dan sebelum web diganti (tanpa ini baru ketahuan setelah web terpasang, lewat
 # RestartCount worker, dan ikut rollback). Hanya kode galat yang disimpan (WORKER_PROBE_CODE).
+# CA Postgres dipasang seperti di compose worker (`./pki/postgres/ca.crt:/etc/dompetku/ca.crt:ro`):
+# DATABASE_URL memakai sslmode=verify-full, tanpa CA probe selalu gagal.
 worker_db_probe_ok() {
   local out
   out=$(docker run --rm --network "$WORKER_DB_NETWORK" --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --user 65532:65532 --env-file "$WORKER_ENV" "$IMAGE@$TO_DIGEST" worker/worker.mjs --check-config --probe-db 2>&1) &&
+    --user 65532:65532 --env-file "$WORKER_ENV" -v "$ROOT/pki/postgres/ca.crt:/etc/dompetku/ca.crt:ro" \
+    "$IMAGE@$TO_DIGEST" worker/worker.mjs --check-config --probe-db 2>&1) &&
     return 0
   WORKER_PROBE_CODE=$(printf '%s\n' "$out" | sed -n 's/.*"event":"db_probe_failed".*"code":"\([A-Za-z0-9_]*\)".*/\1/p' | head -n 1)
   return 1
