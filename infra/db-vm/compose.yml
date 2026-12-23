@@ -162,7 +162,7 @@ services:
     # memasangnya bersama wa-proxy sesudah web sehat, tidak pernah menggagalkan atau me-rollback web
     # karena openwa, dan melewatinya selama env/openwa.env belum ada (required: false agar compose
     # untuk web dan migrate tetap jalan).
-    image: ghcr.io/rmyndharis/openwa:0.40.0@sha256:1398b22a353d62ec5e802767ab3358183716d4cbb4fe40a2d7b9c3a41e58b947
+    image: ghcr.io/rmyndharis/openwa:0.41.3@sha256:04e7f6ebcfcded7313eb9cf19fbb9ab71826d44c1f719847e6f60821933eab87
     profiles: [web]
     restart: unless-stopped
     env_file:
