@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { z } from 'zod';
 import type { AttachmentVM, ReceiptMime } from '@/features/transaksi/struk-types';
-import { createRateLimiter } from '@/server/wa/ratelimit';
+import { createDbRateLimiter } from '@/server/ratelimit-db';
 import { withLedger } from './retry';
 import {
   decryptReceipt,
@@ -25,14 +25,14 @@ import type { LedgerCtx } from './write';
  */
 
 export const RECEIPT_UPLOAD_PER_USER_PER_HOUR = 20;
-export const receiptUploadLimiter = createRateLimiter(RECEIPT_UPLOAD_PER_USER_PER_HOUR, 3_600_000);
+export const receiptUploadLimiter = createDbRateLimiter('receipt_upload');
 
 /** Unduh (dekripsi di server) lebih murah dari unggah, tapi tetap dibatasi per user. */
 export const RECEIPT_VIEW_PER_USER_PER_HOUR = 300;
-export const receiptViewLimiter = createRateLimiter(RECEIPT_VIEW_PER_USER_PER_HOUR, 3_600_000);
+export const receiptViewLimiter = createDbRateLimiter('receipt_view');
 
 export const RECEIPT_DELETE_PER_USER_PER_HOUR = 60;
-export const receiptDeleteLimiter = createRateLimiter(RECEIPT_DELETE_PER_USER_PER_HOUR, 3_600_000);
+export const receiptDeleteLimiter = createDbRateLimiter('receipt_delete');
 
 export type ReceiptValidationCode =
   'invalid_id' | 'not_configured' | 'file_too_large' | 'invalid_image' | 'decrypt_failed';

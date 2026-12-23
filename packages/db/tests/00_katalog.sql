@@ -66,7 +66,8 @@ select set_eq($$
         'restore_goal', 'revalue_asset', 'buy_stock', 'sell_stock', 'open_stock_holding', 'void_stock_trade',
         'restore_stock_trade', 'set_stock_price', 'preview_sell', 'create_trip', 'update_trip', 'archive_trip',
         'restore_trip', 'set_entries_trip', 'dismiss_subscription', 'consume_ai_quota',
-        'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh'],
+        'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
+        'rate_limit_consume', 'rate_limit_release'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -367,6 +368,12 @@ select set_eq($$
     ('dompetku_api', 'app.price_refresh_requests', 'INSERT'),
     ('dompetku_api', 'app.price_refresh_requests', 'UPDATE'),
     ('dompetku_auditor', 'app.price_refresh_requests', 'SELECT'),
+    -- BUG-06 (0162): batas laju per pengguna (web/api baca milik sendiri, api tulis lewat fungsi).
+    ('dompetku_web', 'app.rate_hits', 'SELECT'),
+    ('dompetku_api', 'app.rate_hits', 'SELECT'),
+    ('dompetku_api', 'app.rate_hits', 'INSERT'),
+    ('dompetku_api', 'app.rate_hits', 'DELETE'),
+    ('dompetku_auditor', 'app.rate_hits', 'SELECT'),
     -- S17 (0150): kuota harian AI per pengguna (web/api baca milik sendiri, api tulis lewat fungsi, tanpa DELETE).
     ('dompetku_web', 'app.ai_usage', 'SELECT'),
     ('dompetku_api', 'app.ai_usage', 'SELECT'),
@@ -453,7 +460,8 @@ select set_eq($$
                                    'restore_stock_trade', 'set_stock_price', 'preview_sell',
                                    'create_trip', 'update_trip', 'archive_trip', 'restore_trip', 'set_entries_trip',
                                    'dismiss_subscription', 'consume_ai_quota', 'request_price_refresh',
-                                   'add_entry_attachment', 'delete_entry_attachment']) f
+                                   'add_entry_attachment', 'delete_entry_attachment', 'rate_limit_consume',
+                                   'rate_limit_release']) f
      union all
      select 'dompetku_web', 'api.' || f from unnest(array['period_summary', 'month_summary',
                       'safe_to_spend', 'net_worth', 'activity_feed', 'trash_list',

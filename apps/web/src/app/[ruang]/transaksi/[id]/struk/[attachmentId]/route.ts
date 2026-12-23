@@ -55,7 +55,7 @@ export async function GET(
   if (isPrototype()) notFound();
   const resolved = await params;
   const ctx = await ruangContext(Promise.resolve({ ruang: resolved.ruang }));
-  if (!receiptViewLimiter.allow(ctx.userId)) {
+  if (!(await receiptViewLimiter.allow(ctx.userId))) {
     return rateLimited();
   }
 
@@ -78,7 +78,7 @@ export async function GET(
     unstable_rethrow(e);
     if (isSpaceNotFoundError(e)) notFound();
     // Kegagalan server (500/503) tidak memakan jatah per jam.
-    receiptViewLimiter.release(ctx.userId);
+    await receiptViewLimiter.release(ctx.userId);
     if (e instanceof ReceiptValidationError) {
       if (e.code === 'not_configured') return json({ error: 'not_configured' }, 503);
       if (e.code === 'decrypt_failed') {
@@ -107,7 +107,7 @@ export async function DELETE(
   }
   const resolved = await params;
   const ctx = await ruangContext(Promise.resolve({ ruang: resolved.ruang }));
-  if (!receiptDeleteLimiter.allow(ctx.userId)) {
+  if (!(await receiptDeleteLimiter.allow(ctx.userId))) {
     return rateLimited();
   }
 
@@ -122,7 +122,7 @@ export async function DELETE(
     unstable_rethrow(e);
     if (isSpaceNotFoundError(e)) notFound();
     console.error('[struk] gagal hapus', errorTag(e));
-    receiptDeleteLimiter.release(ctx.userId);
+    await receiptDeleteLimiter.release(ctx.userId);
     return json({ error: 'error' }, 500);
   }
 }
