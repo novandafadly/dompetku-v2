@@ -35,7 +35,7 @@ import { CategoryChips } from './category-chips';
 import { ConflictNotice } from './conflict-notice';
 import { TRIP_PICKER_COPY, TripPickerRow } from './trip-picker';
 import { amountOnly, useEditEntry, type EditGalat, type EditSource } from './use-edit-entry';
-import { MetaSelect } from './wallet-picker';
+import { DateMetaSelect, MetaSelect } from './wallet-picker';
 
 const TripChoicePage = lazy(() => import('./trip-choice-page'));
 
@@ -534,11 +534,13 @@ function EditSession({
                 invalid={e.fieldCode === 'account_archived'}
                 describedBy={e.fieldCode === 'account_archived' ? fieldErrorId : undefined}
               />
-              <MetaSelect
+              <DateMetaSelect
                 label="Tanggal"
                 icon={<CalendarBlankIcon size={18} />}
                 value={draft.date}
                 dataDate={draft.date}
+                min={opened}
+                max={today}
                 onChange={e.setDate}
                 options={dates.map((d) => ({ value: d, label: dayLabel(d, today) }))}
                 selectRef={dateRef}
