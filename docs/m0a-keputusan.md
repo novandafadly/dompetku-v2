@@ -236,3 +236,7 @@ Format: keputusan — alasan — risiko bila salah. Butir bertanda **[konfirmasi
 ## BUG-19: urutan cek `create_reimbursement` (2026-12-23, migrasi `0161`)
 
 - Entri talangan sekarang dicari hanya di `app.my_space_ids()` sebelum dikunci (`for update`). Sebelumnya bukan anggota tetap tertolak (DK404) lewat RLS FORCE, jadi ini pertahanan berlapis: entri ruang lain tidak pernah terkunci atau terbaca dan tidak ada galat lain yang mendahului `entry_not_found`. Perilaku anggota tidak berubah. Validasi argumen murni (nominal, tanggal) tetap lebih dulu karena tidak bergantung pada data. pgTAP `58_reimburse_urutan.sql`.
+
+## UI-04: judul baris transaksi di 320 px (2026-12-23)
+
+- Judul `TxRow` (Transaksi, riwayat dompet, Beranda terbaru, daftar reimburse lewat baris yang sama) di bawah 360 px boleh dua baris dengan ellipsis di baris kedua (`rowTitleWrap`), sebelumnya satu baris sehingga `Setor modal...` dan `Beli GOTO 1.0...` terpotong oleh nominal. Meta (kategori, dompet) tetap satu baris ellipsis. Tes S6 "keterangan satu baris" diubah jadi paling banyak dua baris. `ActivityRow` prototipe sengaja tidak disentuh (headroom budget Beranda prototipe); baris Aktivitas nyata sudah menurunkan nominal panjang ke baris kedua, dan tinggi empat barisnya berasal dari kalimat + dua baris perubahan + waktu, bukan dari lebar. Tangkapan: `docs/design/ui04-transaksi-judul-320.png`.

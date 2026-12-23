@@ -41,7 +41,7 @@ test('nama dompet 40 karakter di daftar Dompet: paling banyak 2 baris di 320 px'
   await frame.screenshot({ path: `${SHOTS}/dompet-nama-40-320.png` });
 });
 
-test('riwayat dompet: nominal Rp 12.345.678.900 utuh, keterangan ellipsis satu baris dengan title', async ({
+test('riwayat dompet: nominal Rp 12.345.678.900 utuh, keterangan paling banyak dua baris dengan title (UI-04)', async ({
   page,
 }) => {
   await page.goto('/dev/ui#kategori');
@@ -55,7 +55,7 @@ test('riwayat dompet: nominal Rp 12.345.678.900 utuh, keterangan ellipsis satu b
     'title',
     'Belanja bulanan dengan deskripsi yang sangat panjang sekali',
   );
-  expect(await lines(label)).toBe(1);
+  expect(await lines(label)).toBeLessThanOrEqual(2);
   expect(await label.evaluate((n) => getComputedStyle(n).textOverflow)).toBe('ellipsis');
   // Nominal tidak terpotong: lebar isi = lebar tampak, dan ada di dalam baris.
   const money = row.locator('.num');
