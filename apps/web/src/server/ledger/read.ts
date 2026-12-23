@@ -23,6 +23,7 @@ import {
   type TripChoiceVM,
 } from '@/features/ledger/trip-types';
 import { splitContextTx } from './patungan';
+import { likePattern, SEARCH_MAX, type TransaksiFilter } from './transaksi-filter';
 import { withLedger } from './retry';
 import type { LedgerCtx } from './write';
 
@@ -317,23 +318,41 @@ async function queryEntries(c: pg.PoolClient, sql: string, params: unknown[]): P
 export async function listEntriesTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
-  i: { month: string; accountId?: string },
+  i: { month: string; accountId?: string; filter?: TransaksiFilter },
 ): Promise<EntryVM[]> {
   const m = month.parse(i.month);
   const accountId = i.accountId === undefined ? null : uuid.parse(i.accountId);
+  // Filter Transaksi (`?q=&kategori=&dompet=&dari=&sampai=`): sudah divalidasi `parseTransaksiFilter`,
+  // tetapi id dan tanggal diparse ulang di sini (jalur lain tidak boleh melewati validasi).
+  const f = i.filter ?? {};
+  const categoryId = f.categoryId === undefined ? null : uuid.parse(f.categoryId);
+  const filterAccount = f.accountId === undefined ? null : uuid.parse(f.accountId);
+  const ranged = f.from !== undefined || f.to !== undefined;
+  const lo = ranged ? (f.from ?? '2000-01-01') : `${m}-01`;
+  const hi = ranged ? (f.to ?? '2100-12-31') : null;
+  const like = f.q === undefined || f.q === '' ? null : likePattern(f.q.slice(0, SEARCH_MAX));
   return queryEntries(
     c,
     `select ${ENTRY_COLUMNS}
        from app.entries e ${ENTRY_JOINS}
       where e.space_id = $1 and e.voided_at is null and ${HIDE_SYSTEM_LEG}
         and e.occurred_on >= $2::date
-        and e.occurred_on < ($2::date + interval '1 month')::date
+        and e.occurred_on <= coalesce($4::date, (($2::date + interval '1 month')::date - 1))
         and ($3::uuid is null or exists (
               select 1 from app.entry_lines l
                where l.space_id = e.space_id and l.entry_id = e.id and l.account_id = $3))
+        and ($5::uuid is null or exists (
+              select 1 from app.entry_lines l
+               where l.space_id = e.space_id and l.entry_id = e.id and l.account_id = $5))
+        and ($6::uuid is null or e.category_id = $6)
+        and ($7::text is null
+             or coalesce(e.description, '') ilike $7 escape '\\'
+             or coalesce(cat.name, '') ilike $7 escape '\\'
+             or ma.name ilike $7 escape '\\'
+             or coalesce(ca.name, '') ilike $7 escape '\\')
       ${ENTRY_ORDER}
       limit 1000`,
-    [ctx.spaceId, `${m}-01`, accountId],
+    [ctx.spaceId, lo, accountId, hi, filterAccount, categoryId, like],
   );
 }
 

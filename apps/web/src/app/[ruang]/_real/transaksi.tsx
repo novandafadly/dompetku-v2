@@ -7,14 +7,20 @@ import { CaretRightIcon } from '@/components/ui/icons/caret-right';
 import { EmptyState, ErrorState } from '@/components/ui/state';
 import { focusRing } from '@/components/ui/styles';
 import { groupByDayVM } from '@/features/ledger/group-by-day';
-import type { Ruang } from '@/features/ledger/types';
+import type { AccountVM, CategoryVM, Ruang } from '@/features/ledger/types';
 import { buildEntryHref, buildHref, buildSectionHref, RUANG_LABEL } from '@/features/shell/hrefs';
 import { PageHeader } from '@/features/shell/page-header';
+import { FilterBar } from '@/features/transaksi/filter-bar';
 import { EntryListView, SampahLink } from '@/features/transaksi/entry-list-view';
 import { laporanHref } from '@/features/laporan/href';
 import { SummaryViewVM } from '@/features/transaksi/summary-view-vm';
 import { TransaksiLayout } from '@/features/transaksi/transaksi-layout';
 import type { TransaksiData } from '@/server/ledger/transaksi';
+import {
+  isFilterActive,
+  withFilterQuery,
+  type TransaksiFilter,
+} from '@/server/ledger/transaksi-filter';
 import { CatatEmptyIsland, RetryIsland } from './transaksi-islands';
 
 /** Tautan 44×44 berbentuk IconButton (navigasi bulan nyata = tautan server, bukan state klien). */
@@ -41,8 +47,9 @@ function MonthStep({
 
 /**
  * Transaksi mode nyata (Server Component): daftar per hari (`groupByDayVM` di server) dan
- * ringkasan bulan (`MonthSummaryVM`) dari data ruang ini saja. Filter kategori, Kantor,
- * reimburse, dan pencarian tidak dirender (loader belum mendukungnya); "Muat lagi" tidak ada
+ * ringkasan bulan (`MonthSummaryVM`) dari data ruang ini saja. Cari teks, kategori, dompet, dan
+ * rentang tanggal lewat `FilterBar` (formulir GET, disaring di SQL oleh loader; chip Kantor dan
+ * reimburse milik prototipe belum ada); "Muat lagi" tidak ada
  * (satu bulan, maks. 1000 entri, dirender semua). Pulau klien = tombol Catat dan Coba lagi.
  */
 export function TransaksiReal({
@@ -52,6 +59,9 @@ export function TransaksiReal({
   minMonth,
   query,
   data,
+  filter = {},
+  categories = [],
+  accounts = [],
 }: {
   ruang: Ruang;
   today: IsoDate;
@@ -62,9 +72,15 @@ export function TransaksiReal({
   /** Query yang dibawa tautan (mode nyata: hanya `theme`), '' atau '?a=b'. */
   query: string;
   data: TransaksiData;
+  /** Cari dan filter dari query halaman (sudah divalidasi page). */
+  filter?: TransaksiFilter;
+  categories?: CategoryVM[];
+  accounts?: AccountVM[];
 }) {
+  const active = isFilterActive(filter);
   const current = today.slice(0, 7);
-  const monthHref = (m: string) => buildHref(ruang, 'transaksi', query, { value: m, today });
+  const monthHref = (m: string) =>
+    buildHref(ruang, 'transaksi', withFilterQuery(query, filter), { value: m, today });
   const nav = (
     <div role="group" aria-label="Bulan" className="flex items-center justify-between gap-2">
       <MonthStep
@@ -94,6 +110,12 @@ export function TransaksiReal({
         idBase="hari"
         hrefFor={(id) => buildEntryHref(ruang, id, query, { value: month, today })}
       />
+    ) : active ? (
+      <EmptyState
+        art="meong-tidur"
+        title="Tidak ada transaksi yang cocok."
+        description="Ubah kata kunci atau filter, atau atur ulang."
+      />
     ) : data.hasAny ? (
       <EmptyState art="meong-tidur" title={`Belum ada transaksi di ${monthName(month)}.`} />
     ) : (
@@ -112,6 +134,16 @@ export function TransaksiReal({
       list={
         <div className="flex flex-col gap-3 tablet:gap-4">
           {nav}
+          <FilterBar
+            action={`/${ruang}/transaksi` as Route}
+            filter={filter}
+            month={month === current ? undefined : month}
+            hidden={[...new URLSearchParams(query)]}
+            categories={categories}
+            accounts={accounts}
+            today={today}
+            clearHref={buildHref(ruang, 'transaksi', query, { value: month, today })}
+          />
           {list}
           <SampahLink href={buildSectionHref(ruang, 'sampah', query)} />
         </div>
