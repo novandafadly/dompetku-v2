@@ -1122,9 +1122,16 @@ function CatatSession({
                 {PATUNGAN_COPY.noPersonalWallet}
               </p>
             ) : null}
-            <div className={preset === undefined ? 'flex gap-2' : 'flex gap-2 max-narrow:flex-col'}>
+            <div
+              className={
+                preset === undefined
+                  ? 'flex gap-2 max-narrow:flex-wrap'
+                  : 'flex gap-2 max-narrow:flex-col'
+              }
+            >
               <MetaSelect
                 stacked={preset !== undefined}
+                fullRowNarrow={preset === undefined}
                 label={
                   splitting
                     ? PATUNGAN_COPY.fromPersonal

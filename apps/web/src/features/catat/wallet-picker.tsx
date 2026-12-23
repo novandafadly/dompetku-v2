@@ -23,6 +23,7 @@ export function MetaSelect({
   busy = false,
   tight = false,
   stacked = false,
+  fullRowNarrow = false,
 }: {
   label: string;
   icon: ReactNode;
@@ -46,10 +47,15 @@ export function MetaSelect({
    * label tampak (12/600) di atasnya; di lebar lain label tetap hanya untuk pembaca layar.
    */
   stacked?: boolean;
+  /**
+   * Di bawah 360 px pemilih ini mengambil satu baris penuh (UI-01, S12S13-C7): dua kolom ±88 px
+   * memotong nama dompet dan tanggal menjadi satu huruf; baris berikutnya memuat pemilih lain dan tombol ikon.
+   */
+  fullRowNarrow?: boolean;
 }) {
   const id = useId();
   return (
-    <div className="min-w-0 flex-1">
+    <div className={`min-w-0 flex-1 ${fullRowNarrow ? 'max-narrow:basis-full' : ''}`}>
       <label
         htmlFor={id}
         className={
