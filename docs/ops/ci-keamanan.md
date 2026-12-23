@@ -62,7 +62,7 @@ Risiko sisa yang diterima: CVE yang belum punya entri OSV, dan kode yang tidak b
 
 - Tidak ada HTTP keluar di CI: `apps/worker/src/test-setup.ts` (setupFiles unit dan int) membuat `fetch` global menolak semua host selain loopback; tes harga memakai `StubPriceSource` dan server stub lokal. Tes `price-source.test.ts` memastikan pagar itu aktif.
 - Pembungkus `httpJson` (`apps/worker/src/price-source.ts`): origin `https:` tetap per adapter, `redirect: 'error'`, timeout 10 s, badan maks 256 KiB, Zod; galat hanya kode `provider_*` (tanpa URL, kunci, isi respons) di log, `job_runs`, dan ping.
-- Egress worker (`worker_egress`, `172.16.29.0/24`) tidak difilter per host, tetapi IMDS, VCN, jaringan privat, CGNAT, dan port host di-DROP `firewall.sh` (`DOMPETKU-WORKER-EGRESS`, uji `firewall-test.sh`). Host penyedia harga (Task 8) dicatat di sini saat adapter ditambah.
+- Egress worker (`worker_egress`, `172.16.29.0/24`) tidak difilter per host, tetapi IMDS, VCN, jaringan privat, CGNAT, dan port host di-DROP `firewall.sh` (`DOMPETKU-WORKER-EGRESS`, uji `firewall-test.sh`). Host penyedia harga: `query1.finance.yahoo.com` (adapter `yahoo`, URL dasar tetap di kode, `redirect: 'error'`; `docs/ops/runbook-s14-harga.md`); tes memastikan fetch ke host itu tetap diblokir di CI.
 
 ## Image OpenWA (Catat via WhatsApp)
 

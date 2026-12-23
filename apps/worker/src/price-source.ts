@@ -31,17 +31,23 @@ export type ProviderCode =
   | 'provider_partial';
 
 export class ProviderError extends Error {
-  constructor(readonly code: ProviderCode) {
+  /** Status HTTP untuk galat 4xx/5xx (adapter membedakan 404 "kode tidak dikenal" dari 429/5xx); bukan bagian pesan. */
+  constructor(
+    readonly code: ProviderCode,
+    readonly status?: number,
+  ) {
     super(code);
     this.name = 'ProviderError';
   }
 }
 
 /**
- * Adapter terdaftar menurut nilai PRICE_PROVIDER. Kosong sampai Task 8 (K1: Yahoo best-effort);
- * nilai lain ditolak checkConfig.
+ * Adapter terdaftar menurut nilai PRICE_PROVIDER (K1: Yahoo best-effort, tidak resmi). Nilai lain
+ * ditolak checkConfig. Diisi di bawah, sesudah httpJson terdefinisi.
  */
-export const PROVIDERS: ReadonlyMap<string, () => PriceSource> = new Map();
+export const PROVIDERS: ReadonlyMap<string, () => PriceSource> = new Map([
+  ['yahoo', () => yahooSource()],
+]);
 
 export interface HttpOptions {
   /** Origin tetap penyedia (https:). Path relatif tidak bisa keluar dari origin ini. */
@@ -84,7 +90,10 @@ export function httpJson(opts: HttpOptions) {
     }
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
-      throw new ProviderError(res.status < 500 ? 'provider_http_4xx' : 'provider_http_5xx');
+      throw new ProviderError(
+        res.status < 500 ? 'provider_http_4xx' : 'provider_http_5xx',
+        res.status,
+      );
     }
 
     let text: string;
@@ -146,4 +155,83 @@ export class StubPriceSource implements PriceSource {
     this.calls.push({ tickers: [...tickers], on });
     return this.answer(tickers, on);
   }
+}
+
+const YAHOO_BASE = 'https://query1.finance.yahoo.com';
+const YAHOO_PARALLEL = 5;
+
+const YahooChart = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          timestamp: z.array(z.number()).optional(),
+          indicators: z.object({
+            quote: z.array(z.object({ close: z.array(z.number().nullable()).optional() })).min(1),
+          }),
+        }),
+      )
+      .min(1)
+      .nullable(),
+  }),
+});
+
+/** Tanggal WIB (UTC+7, tanpa DST) dari stempel detik Unix, `YYYY-MM-DD`. */
+const wibDate = (seconds: number): string =>
+  new Date((seconds + 7 * 3600) * 1000).toISOString().slice(0, 10);
+
+/**
+ * Adapter Yahoo Finance (endpoint chart tidak resmi, tanpa kunci; K1 best-effort, bisa berubah atau
+ * memblokir kapan saja, jadi harga manual tetap jalur utama). Satu GET per kode (`BBCA` → `BBCA.JK`,
+ * 1d, 5 hari terakhir), paling banyak 5 sekaligus. Hanya penutupan tanggal `on` (WIB) yang diambil:
+ * tanggal tanpa candle atau close kosong = kode tidak dikembalikan (run jadi parsial). 404 (kode tidak
+ * dikenal) dilewati; 429, 5xx, timeout, jaringan, dan bentuk tak sesuai menggagalkan run dengan kode
+ * singkat. Harga dibulatkan ke rupiah utuh.
+ */
+export function yahooSource(opts: { fetch?: typeof fetch; base?: string } = {}): PriceSource {
+  const get = httpJson({
+    base: opts.base ?? YAHOO_BASE,
+    ...(opts.fetch ? { fetch: opts.fetch } : {}),
+    // Yahoo menolak klien tanpa User-Agent; nilai generik, tanpa identitas.
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; price-refresh)' },
+  });
+
+  async function one(ticker: string, on: string): Promise<PriceQuote | undefined> {
+    let body: z.infer<typeof YahooChart>;
+    try {
+      body = await get(`/v8/finance/chart/${ticker}.JK?range=5d&interval=1d`, YahooChart);
+    } catch (err) {
+      if (err instanceof ProviderError && err.status === 404) return undefined;
+      throw err;
+    }
+    const result = body.chart.result?.[0];
+    const closes = result?.indicators.quote[0]?.close;
+    const stamps = result?.timestamp;
+    if (!stamps || !closes) return undefined;
+    // Candle terakhir yang jatuh pada tanggal WIB `on` (Yahoo kadang menyertakan candle berjalan ganda).
+    for (let i = stamps.length - 1; i >= 0; i--) {
+      const at = stamps[i];
+      if (at === undefined || wibDate(at) !== on) continue;
+      const close = closes[i];
+      return typeof close === 'number' && Number.isFinite(close) && close >= 1
+        ? { ticker, close: Math.round(close) }
+        : undefined;
+    }
+    return undefined;
+  }
+
+  return {
+    async fetchClose(tickers, on) {
+      const out: PriceQuote[] = [];
+      for (let i = 0; i < tickers.length; i += YAHOO_PARALLEL) {
+        const slice = tickers.slice(i, i + YAHOO_PARALLEL);
+        for (const q of await Promise.all(
+          slice.map(async (t) => (/^[A-Z]{4}$/.test(t) ? one(t, on) : undefined)),
+        )) {
+          if (q) out.push(q);
+        }
+      }
+      return out;
+    },
+  };
 }
