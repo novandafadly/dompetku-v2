@@ -74,6 +74,10 @@ describe('PRICE_PROVIDER (S14, K1)', () => {
     expect('priceProvider' in loadConfig({ DATABASE_URL: DB, PRICE_PROVIDER: ' ' })).toBe(false);
   });
 
+  it('yahoo diterima sebagai adapter terdaftar', () => {
+    expect(loadConfig({ DATABASE_URL: DB, PRICE_PROVIDER: 'yahoo' }).priceProvider).toBe('yahoo');
+  });
+
   it('nama yang bukan adapter terdaftar ditolak, galat hanya nama variabel', () => {
     for (const v of ['tidak-ada', 'constructor', 'https://harga.example/rahasia']) {
       expect(checkConfig({ DATABASE_URL: DB, PRICE_PROVIDER: v })).toEqual({

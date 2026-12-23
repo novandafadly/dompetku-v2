@@ -5,7 +5,7 @@ import { PROVIDERS } from './price-source';
  * Env worker (`/opt/dompetku/env/worker.env`, diisi pemilik). URL Healthchecks opsional (hanya
  * `https:`): kosong = ping dilewati dengan log `alert_skipped`. PRICE_PROVIDER opsional (S14, K1):
  * kosong = price_refresh dilewati (harga manual); nilai harus nama adapter terdaftar. Tanpa
- * variabel kunci API: adapter yang direncanakan (Yahoo, Task 8) tidak memakai kunci.
+ * variabel kunci API: adapter `yahoo` tidak memakai kunci.
  */
 export interface Config {
   databaseUrl: string;
