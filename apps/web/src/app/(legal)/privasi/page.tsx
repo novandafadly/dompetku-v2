@@ -23,7 +23,7 @@ export default function Page() {
             'Akun: nama panggilan, alamat email, kata sandi (disimpan sebagai hash, tidak pernah sebagai teks), kunci sandi (passkey), rahasia autentikasi dua langkah, dan kode pemulihan (disimpan sebagai hash).',
             'Data keuangan yang kamu catat: transaksi (jumlah, tanggal, kategori, catatan), dompet dan saldo, tagihan, anggaran, tujuan tabungan, utang dan piutang beserta nama kontak yang kamu tulis, patungan, trip, aset dan saham, serta foto struk bila kamu mengunggahnya.',
             'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
-            'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat lewat WhatsApp. Isi pesan tidak disimpan; kami menyimpan pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari.',
+            'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat dan bertanya lewat WhatsApp. Database DompetKu tidak menyimpan isi pesan: yang tersimpan hanya pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari. Perangkat lunak OpenWA di server yang sama, yang menjembatani WhatsApp, menyimpan teks pesan yang kamu kirim dan balasan bot selama 7 hari sebelum dihapus otomatis. Balasan perintah saldo dan aman, yang memuat angka saldo, lewat jalur yang sama dan ikut tersimpan 7 hari.',
             'Data teknis keamanan: alamat IP dan jenis peramban pada peristiwa masuk, keluar, dan perubahan keamanan (log audit, dihapus setelah 1 tahun), serta sesi masuk aktif.',
             'Metrik pemakaian tanpa nominal: jumlah ketukan dan durasi saat mencatat, untuk memperbaiki aplikasi.',
           ]}
@@ -47,7 +47,7 @@ export default function Page() {
             'Hosting: server aplikasi dan basis data berjalan di infrastruktur Oracle Cloud (OCI), cadangan di Object Storage OCI wilayah Batam, Indonesia.',
             'Email: pengiriman email verifikasi dan pemulihan lewat Resend. Resend menerima alamat email tujuan dan isi email transaksional.',
             'Pemeriksaan kata sandi bocor: saat membuat kata sandi, 5 karakter awal hash SHA-1 dikirim ke layanan Have I Been Pwned (k-anonymity); kata sandi tidak pernah dikirim.',
-            'Catat lewat WhatsApp: memakai perangkat lunak OpenWA yang tidak resmi dari WhatsApp. Pesanmu melewati WhatsApp dan server kami. Fitur ini opsional, dan akun WhatsApp pemakai maupun bot dapat dibatasi oleh WhatsApp. Gunakan atas kesadaran risiko itu.',
+            'Catat lewat WhatsApp: memakai perangkat lunak OpenWA yang tidak resmi dari WhatsApp. Pesanmu dan balasan bot, termasuk angka saldo yang kamu tanyakan, melewati WhatsApp dan server kami. Fitur ini opsional, dan akun WhatsApp pemakai maupun bot dapat dibatasi oleh WhatsApp. Gunakan atas kesadaran risiko itu.',
             'Fitur AI (Ketik cepat dan Analisis AI), hanya bila kamu memakainya dan dinyalakan pemilik: teks yang kamu ketik untuk Ketik cepat, atau angka ringkasan periode (total pemasukan, pengeluaran, dan kategori teratas, tanpa catatan transaksi, nama kontak, atau nama dompet) untuk Analisis AI, dikirim ke penyedia model (Google Gemini atau Anthropic Claude) untuk diproses. Hasil selalu perlu kamu konfirmasi sebelum tersimpan.',
             'Foto struk disimpan terenkripsi di basis data kami dan tidak dikirim ke penyedia AI.',
           ]}

@@ -507,3 +507,55 @@ describe('parseMessage: tanggal', () => {
     expect(performance.now() - t0).toBeLessThan(300);
   });
 });
+
+describe('parseMessage: perintah baca saldo dan aman', () => {
+  const q = (what: 'saldo' | 'aman', space: 'personal' | 'shared'): ParseResult => ({
+    kind: 'query',
+    what,
+    space,
+  });
+  it.each<[string, ParseResult]>([
+    ['saldo', q('saldo', 'personal')],
+    ['aman', q('aman', 'personal')],
+    ['SALDO', q('saldo', 'personal')],
+    ['  Aman  ', q('aman', 'personal')],
+    ['saldo?', q('saldo', 'personal')],
+    ['aman ?', q('aman', 'personal')],
+    ['aman??', q('aman', 'personal')],
+    ['saldo bersama', q('saldo', 'shared')],
+    ['Saldo Bersama?', q('saldo', 'shared')],
+    ['b saldo', q('saldo', 'shared')],
+    ['B SALDO', q('saldo', 'shared')],
+    ['aman bersama', q('aman', 'shared')],
+    ['b aman', q('aman', 'shared')],
+    ['b aman?', q('aman', 'shared')],
+  ])('%j = perintah', (text, expected) => {
+    expect(parse(text)).toEqual(expected);
+  });
+
+  it.each([
+    '25rb saldo gopay',
+    'saldo 25rb',
+    'saldo gopay',
+    'aman 25rb',
+    'saldo bersama 25rb',
+    'saldo @cimb',
+    'b saldo bersama',
+    'bersama saldo',
+    'saldo kantor',
+    'saldoku',
+    'amanah',
+    'cek saldo',
+    'saldo.',
+  ])('%j bukan perintah', (text) => {
+    expect(parse(text).kind).not.toBe('query');
+  });
+
+  it('25rb saldo gopay tetap pengeluaran Rp 25.000 berketerangan "saldo gopay"', () => {
+    expect(parse('25rb saldo gopay')).toEqual(entry('expense', 25000, 'personal', 'saldo gopay'));
+  });
+
+  it('b saldo 25rb tetap catatan Bersama', () => {
+    expect(parse('b 25rb saldo')).toEqual(entry('expense', 25000, 'shared', 'saldo'));
+  });
+});

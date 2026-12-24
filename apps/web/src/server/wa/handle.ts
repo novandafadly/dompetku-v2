@@ -11,6 +11,7 @@ import { createEntry, voidEntry, type LedgerCtx } from '../ledger/write';
 import type { WaEnv } from './config';
 import { resolveDate } from './date';
 import { parseMessage, type DateSpec, type ParseResult } from './parse';
+import { loadAman, loadSaldo, QUERY_REPLY } from './query';
 import { toE164 } from './phone';
 import { createLinkLimiter, createRateLimiter, type RateLimiter } from './ratelimit';
 import type { InboundMessage, WaTransport } from './transport';
@@ -40,6 +41,9 @@ const RUANG_LABEL = { personal: 'Pribadi', shared: 'Bersama' } as const;
 type SpaceKind = keyof typeof RUANG_LABEL;
 
 const WALLET_LIST_MAX = 12;
+
+/** Perintah baca `saldo`/`aman` per nomor per jam (migrasi tidak perlu: dalam memori seperti `hubung`). */
+export const QUERY_PER_HOUR = 20;
 
 /** " Pilih: @bca, @cimb" (dipotong di 12 nama); kosong bila tidak ada penanda yang bisa dibentuk. */
 function walletList(options: readonly string[]): string {
@@ -113,6 +117,8 @@ export type WaLogEvent =
   | 'rejected'
   | 'cancelled'
   | 'cancel_unavailable'
+  | 'queried'
+  | 'query_limited'
   | 'db_error'
   | 'save_failed'
   | 'finish_failed'
@@ -132,6 +138,8 @@ export interface WaDeps {
   linkLimiter: RateLimiter;
   /** Petunjuk "belum terhubung": maksimum sekali per jam per nomor. */
   hintLimiter: RateLimiter;
+  /** Perintah baca `saldo`/`aman`: 20/jam per nomor, di atas batas laju per menit. */
+  queryLimiter: RateLimiter;
   /** Bawaan: `console.warn('[wa] …')`. */
   log?: WaLog;
   /** Jam (ms) untuk batas umur pesan; bawaan `Date.now`. */
@@ -159,6 +167,7 @@ export function createWaDeps(
     limiter: createRateLimiter(env.ratePerMin, MINUTE, now),
     linkLimiter: createLinkLimiter(now),
     hintLimiter: createRateLimiter(1, HOUR, now),
+    queryLimiter: createRateLimiter(QUERY_PER_HOUR, HOUR, now),
     now,
   };
 }
@@ -572,6 +581,56 @@ async function link(r: Run, userId: string | null, code: string): Promise<void> 
   await reply(r, REPLY.linked);
 }
 
+/**
+ * `saldo` / `aman`: hanya membaca, sebagai pengguna pengirim (RLS). Pesan sudah diklaim, jadi
+ * kiriman ulang webhook tidak dijawab dua kali dan tidak memakan jatah tanya. Batas tanya dihitung
+ * sesudah klaim. Galat DB menjawab ⚠️ tanpa menyentuh angka; klaim ditutup `rejected` agar tidak
+ * menahan `batal` (pesan pending lain menghalangi batal).
+ */
+async function query(
+  r: Run,
+  userId: string,
+  p: Extract<ParseResult, { kind: 'query' }>,
+): Promise<void> {
+  if (!r.deps.queryLimiter.allow(r.phone)) {
+    await finish(r, userId, 'rejected');
+    r.log('query_limited');
+    await reply(r, QUERY_REPLY.limited);
+    return;
+  }
+  const { pools } = r.deps;
+  let text: string;
+  try {
+    let spaceId: string;
+    try {
+      spaceId = (await resolveSpace(pools, userId, p.space === 'shared' ? 'bersama' : 'pribadi'))
+        .spaceId;
+    } catch (e) {
+      if (!(e instanceof SpaceNotFoundError)) throw e;
+      await finish(r, userId, 'rejected');
+      r.log('rejected', 'no_space');
+      await reply(r, REPLY.noSpace(p.space));
+      return;
+    }
+    const ctx: LedgerCtx = { pools, userId, spaceId };
+    if (p.what === 'saldo') {
+      const data = await loadSaldo(ctx);
+      text = data === null ? QUERY_REPLY.noWallets(p.space) : QUERY_REPLY.saldo(p.space, data);
+    } else {
+      const data = await loadAman(ctx);
+      text = data.hasWallets ? QUERY_REPLY.aman(p.space, data) : QUERY_REPLY.noWallets(p.space);
+    }
+  } catch (e) {
+    await finish(r, userId, 'rejected');
+    r.log('db_error', errCode(e));
+    await reply(r, QUERY_REPLY.unavailable);
+    return;
+  }
+  await finish(r, userId, 'ignored');
+  r.log('queried');
+  await reply(r, text);
+}
+
 function rejectReply(reason: Extract<ParseResult, { kind: 'reject' }>['reason']): string {
   switch (reason) {
     case 'too_large':
@@ -596,6 +655,9 @@ async function dispatch(r: Run, userId: string, parsed: ParseResult): Promise<vo
       break;
     case 'cancel':
       await cancel(r, userId);
+      break;
+    case 'query':
+      await query(r, userId, parsed);
       break;
     case 'reject':
       await finish(r, userId, 'rejected');

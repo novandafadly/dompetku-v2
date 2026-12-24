@@ -119,7 +119,7 @@ const BILLS_WITHIN_DAYS = 7;
  * Ada tagihan aktif di ruang ini (`hasBills` di kartu Tagihan 7 hari dan bagian `hasObligations`
  * kartu Aman). Dipanggil sekali per transaksi `loadBeranda`.
  */
-async function hasActiveBillsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<boolean> {
+export async function hasActiveBillsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<boolean> {
   const { rows } = await c.query<{ any: boolean }>(
     `select exists (select 1 from app.bills b where b.space_id = $1 and b.archived_at is null)
               as any`,
@@ -129,7 +129,7 @@ async function hasActiveBillsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<boole
 }
 
 /** Ada anggaran wajib berlabel periode ini (`hasObligations` kartu Aman bila belum ada tagihan). */
-async function hasWajibBudgetsTx(
+export async function hasWajibBudgetsTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
   labelMonth: IsoDate,
