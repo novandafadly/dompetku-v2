@@ -23,6 +23,8 @@ export type ParseResult =
       date?: DateSpec;
     }
   | { kind: 'cancel' }
+  /** `stop`: seluruh pesan persis "stop" (huruf besar diabaikan); mematikan semua pengingat. */
+  | { kind: 'stop' }
   /** Perintah baca saja (`saldo`, `aman`): hanya bila SELURUH pesan persis bentuk perintah. */
   | { kind: 'query'; what: 'saldo' | 'aman'; space: 'personal' | 'shared' }
   | { kind: 'link'; code: string }
@@ -271,6 +273,7 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
   const norm = text.toLowerCase().trim().replace(/\s+/g, ' ');
   if (norm === '') return { kind: 'reject', reason: 'empty' };
   if (norm === 'batal') return { kind: 'cancel' };
+  if (norm === 'stop') return { kind: 'stop' };
   const q = QUERY_RE.exec(norm.replace(/ ?\?+$/, ''));
   if (q && !(q[1] !== undefined && q[3] !== undefined)) {
     return {

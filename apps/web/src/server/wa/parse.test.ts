@@ -559,3 +559,29 @@ describe('parseMessage: perintah baca saldo dan aman', () => {
     expect(parse('b 25rb saldo')).toEqual(entry('expense', 25000, 'shared', 'saldo'));
   });
 });
+
+describe('parseMessage: perintah stop (pengingat)', () => {
+  it.each(['stop', 'STOP', 'Stop', '  stop  ', 'sTop\n', 'stop'])(
+    '%j = stop, huruf besar dan spasi tepi diabaikan',
+    (input) => {
+      expect(parse(input)).toEqual({ kind: 'stop' });
+    },
+  );
+  it.each([
+    'stop kontak',
+    '25rb stop kontak',
+    'stop 25rb',
+    'stop!',
+    'stop?',
+    'berhenti',
+    'stopp',
+    'stop pengingat',
+    '@stop',
+    'b stop',
+  ])('%j bukan stop', (input) => {
+    expect(parse(input).kind).not.toBe('stop');
+  });
+  it('catatan yang memuat kata stop tetap pengeluaran', () => {
+    expect(parse('25rb stop kontak')).toEqual(entry('expense', 25000, 'personal', 'stop kontak'));
+  });
+});

@@ -2,6 +2,7 @@ import { ErrorState, EmptyState } from '@/components/ui/state';
 import type { Ruang } from '@/features/ledger/types';
 import { WA_TITLE_ID } from '@/features/wa/ids';
 import type { WaLinkStatus } from '@/server/wa/link';
+import type { WaReminderState } from '@/server/wa/reminders';
 import { RetryIsland } from './transaksi-islands';
 import { WhatsappBackIsland, WhatsappManagerIsland } from './whatsapp-islands';
 
@@ -27,7 +28,15 @@ function WaHeader({ ruang }: { ruang: Ruang }) {
  * WhatsApp mode nyata (Server Component). Fitur mati = keadaan tenang tanpa tombol Hubungkan;
  * selain itu pulau klien menerima status yang nomornya sudah disamarkan di server.
  */
-export function WhatsappReal({ ruang, status }: { ruang: Ruang; status: WaLinkStatus }) {
+export function WhatsappReal({
+  ruang,
+  status,
+  reminders,
+}: {
+  ruang: Ruang;
+  status: WaLinkStatus;
+  reminders: WaReminderState | null;
+}) {
   return (
     <section className={WA_WIDTH}>
       <WaHeader ruang={ruang} />
@@ -44,7 +53,7 @@ export function WhatsappReal({ ruang, status }: { ruang: Ruang; status: WaLinkSt
           description="Fitur ini belum dinyalakan di server DompetKu. Setelah dinyalakan, nomormu bisa dihubungkan dari sini."
         />
       ) : (
-        <WhatsappManagerIsland status={status} />
+        <WhatsappManagerIsland status={status} reminders={reminders} />
       )}
     </section>
   );

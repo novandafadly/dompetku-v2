@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Syarat Layanan · DompetKu' };
 
 export default function Page() {
   return (
-    <LegalPage title="Syarat Layanan" updated="16 Desember 2026">
+    <LegalPage title="Syarat Layanan" updated="24 Desember 2026">
       <Section title="1. Tentang layanan">
         <P>
           DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama yang dikelola{' '}
@@ -52,6 +52,11 @@ export default function Page() {
           Fitur catat lewat WhatsApp memakai perangkat lunak pihak ketiga yang tidak resmi. Layanan
           ini dapat berhenti sewaktu-waktu, dan akun WhatsApp yang terlibat dapat dibatasi oleh
           WhatsApp. Kami tidak bertanggung jawab atas pembatasan itu.
+        </P>
+        <P>
+          Pengingat tagihan lewat WhatsApp hanya dikirim bila kamu menyalakannya sendiri, dan bisa
+          dimatikan kapan saja. Pengingat adalah bantuan, bukan jaminan: pesan bisa terlambat, tidak
+          sampai, atau terkirim lebih dari sekali, jadi tetap periksa tagihanmu di aplikasi.
         </P>
       </Section>
       <Section title="7. Ketersediaan dan data">

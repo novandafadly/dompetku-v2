@@ -12,7 +12,7 @@ import {
 import { createBill, payBill } from '../../ledger/rencana';
 import { createAccount, type LedgerCtx } from '../../ledger/write';
 import { WaSendError } from '../openwa';
-import { runTick, type SenderDeps } from '../reminder-sender';
+import { processClaimed, runTick, type SenderDeps } from '../reminder-sender';
 import type { WaTransport } from '../transport';
 
 vi.mock('server-only', () => ({}));
@@ -256,6 +256,27 @@ describe('pengirim pengingat tagihan', () => {
     await runTick(r.deps);
     expect(r.sendText).not.toHaveBeenCalled();
     expect((await outbox())[0]?.status).toBe('unknown');
+  });
+
+  it('stop sesudah klaim, sebelum kirim: tidak dikirim (skipped disabled)', async () => {
+    await bill(nBersama, 'Internet', 350_000, 1);
+    await setPrefs(n, true);
+    await enqueue(n);
+    const claimed = await withAnon(h.pools.app, (c) =>
+      c.query<{ id: string; user_id: string; kind: 'bills'; for_date: string }>(
+        'select id, user_id, kind, for_date::text as for_date from api.wa_outbox_claim()',
+      ),
+    );
+    const row = claimed.rows[0];
+    expect(row).toBeDefined();
+    // Pemilik membalas stop sesudah klaim.
+    await withUser(h.pools.app, n.id, (c) =>
+      c.query('select api.update_wa_reminder_prefs(false, false, null)'),
+    );
+    const r = rig();
+    if (row) await processClaimed(r.deps, row);
+    expect(r.sendText).not.toHaveBeenCalled();
+    expect(await outbox()).toEqual([{ status: 'skipped', last_code: 'disabled' }]);
   });
 
   it('semua sakelar mati: tidak ada yang antre dan tidak ada yang terkirim', async () => {

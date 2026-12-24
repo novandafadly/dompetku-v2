@@ -30,6 +30,21 @@ describe('halaman hukum', () => {
     expect(text).toMatch(/perintah saldo dan aman[^.]*ikut tersimpan 7 hari/);
   });
 
+  it('Kebijakan Privasi dan Syarat: pengingat WhatsApp dijelaskan (opt-in, isi, OpenWA 7 hari, cara mematikan)', () => {
+    const { container } = render(<Privasi />);
+    const text = container.textContent;
+    expect(text).toContain(
+      'Pengingat tagihan lewat WhatsApp, hanya bila kamu menyalakannya sendiri',
+    );
+    expect(text).toContain('nama tagihan tetap terlihat walau nominal disembunyikan');
+    expect(text).toContain('perangkat lunak tidak resmi yang menyimpan teks pesan 7 hari');
+    expect(text).toContain('membalas stop');
+    const terms = render(<Syarat />).container.textContent;
+    expect(terms).toContain(
+      'Pengingat tagihan lewat WhatsApp hanya dikirim bila kamu menyalakannya sendiri',
+    );
+  });
+
   it('Syarat Layanan: judul dan penanda isian harga serta yurisdiksi', () => {
     render(<Syarat />);
     expect(screen.getByRole('heading', { level: 1, name: 'Syarat Layanan' })).toBeTruthy();

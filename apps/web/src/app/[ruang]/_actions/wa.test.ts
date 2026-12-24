@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   refresh: vi.fn(),
   createWaLinkCode: vi.fn(),
   unlinkWa: vi.fn(),
+  updateWaReminders: vi.fn(),
 }));
 
 vi.mock('@/server/auth/next', () => ({
@@ -28,7 +29,9 @@ vi.mock('@/server/wa/link', () => ({
   unlinkWa: m.unlinkWa,
 }));
 
-import { createLinkCode, unlinkWa } from './wa';
+vi.mock('@/server/wa/reminders', () => ({ updateWaReminders: m.updateWaReminders }));
+
+import { createLinkCode, setWaReminders, unlinkWa } from './wa';
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -99,5 +102,33 @@ describe('unlinkWa', () => {
     expect(await unlinkWa()).toEqual({ ok: false, error: { code: 'unknown' } });
     expect(m.refresh).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('setWaReminders', () => {
+  it('user dari sesi, input divalidasi, lalu refresh()', async () => {
+    m.updateWaReminders.mockResolvedValue(undefined);
+    expect(await setWaReminders({ billsEnabled: true })).toEqual({ ok: true, value: undefined });
+    expect(m.updateWaReminders).toHaveBeenCalledWith(
+      { pools: POOLS, userId: USER_ID },
+      { billsEnabled: true },
+    );
+    expect(m.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('gerbang sesi lebih dulu; redirect diteruskan tanpa menyentuh DB', async () => {
+    m.requireDataUser.mockImplementation(() => redirect('/masuk'));
+    await expect(setWaReminders({ billsEnabled: true })).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_REDIRECT') as unknown,
+    });
+    expect(m.updateWaReminders).not.toHaveBeenCalled();
+  });
+
+  it('input bukan boolean ditolak (invalid) tanpa menyentuh DB', async () => {
+    const res = await setWaReminders({ billsEnabled: 'ya' } as unknown as {
+      billsEnabled: boolean;
+    });
+    expect(res).toMatchObject({ ok: false, error: { code: 'invalid' } });
+    expect(m.updateWaReminders).not.toHaveBeenCalled();
   });
 });

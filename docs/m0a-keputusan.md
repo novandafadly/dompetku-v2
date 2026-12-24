@@ -291,3 +291,14 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM. Semua sakelar masih mati (
 - **Galat OpenWA:** `WaSendError.clear` = jelas tidak terkirim (tidak terhubung, 4xx, 502, 503) → `failed` (SQL mengantre ulang +5/+15/+60 menit, maksimum 4 percobaan). Habis waktu, 504, dan 5xx lain tidak jelas → `unknown`, tidak pernah diulang. Proses mati sesudah klaim: baris tetap `sending`, jadi `unknown` sesudah 2 menit oleh klaim berikutnya. Risikonya satu pesan hilang, bukan dobel.
 - **Log:** hanya nama kejadian dan kode mesin; tanpa nomor, nama tagihan, nominal, atau isi pesan.
 - **Ajakan mencatat (`nudge`)** dari antrean ditutup `skipped` (`kind_unsupported`) sampai PR 5.
+
+## Pengingat WhatsApp: sakelar dan `stop` (PR 4, 2026-12-24)
+
+Tanpa migrasi, tanpa variabel baru di VM, tanpa langkah VM. Bawaan tetap mati untuk semua orang; tidak ada kode atau data awal yang menyalakannya.
+
+- **Halaman Menu > WhatsApp:** dua sakelar, Pengingat tagihan (`bills_enabled`) dan Tampilkan nominal tagihan (`show_amounts`), lewat `api.get/update_wa_reminder_prefs` sebagai pengguna itu sendiri. Nomor belum terhubung: kedua sakelar terkunci dan halaman menjelaskan alasannya. Sakelar Ajakan mencatat sengaja belum ditampilkan (pengirimnya PR 5). Halaman menulis 08.00 WIB, H-1, hari H, H+1, H+7, dan bahwa memutus atau mengganti nomor mematikan pengingat.
+- **Status kirim terakhir:** dari baris `app.wa_outbox` milik sendiri (`sent`, `failed`, `unknown`). `sent` ditulis "diterima OpenWA, belum tentu sudah sampai di HP"; `unknown` ditulis "tidak pasti terkirim".
+- **`stop`:** dikenali hanya bila seluruh pesan persis `stop` (huruf besar dan spasi tepi diabaikan; `25rb stop kontak` tetap pengeluaran). Memanggil `api.update_wa_reminder_prefs(false, false, null)` sebagai pengirim: mematikan tagihan dan ajakan mencatat, membatalkan baris `queued` miliknya, tanpa mengubah pilihan nominal. Tidak memakai batas 20 tanya per jam. Dijawab sama walau pengingat sudah mati. Nomor belum terhubung mendapat petunjuk menghubungkan yang sudah ada.
+- **Celah yang ditutup:** `stop` yang datang sesudah klaim tetapi sebelum kirim. Pengirim membaca `bills_enabled` lagi saat menyusun pesan dan menutup baris `skipped` (`disabled`) bila sudah mati.
+- **e2e ledger:** server e2e sekarang memakai variabel `WA_*` palsu (OpenWA di port mati) supaya halaman WhatsApp aktif; pengirim ikut menyala tetapi antrean kosong, tidak ada pesan terkirim. `resetData` e2e kini juga menghapus tabel WhatsApp.
+- **Privasi dan Syarat:** ditambah penjelasan pengingat (opt-in, isi pesan, OpenWA menyimpan teks 7 hari, nama tagihan tetap terlihat walau nominal disembunyikan, cara mematikan). Bagian `[ISI PEMILIK]` tidak disentuh; tanggal pembaruan 24 Desember 2026.

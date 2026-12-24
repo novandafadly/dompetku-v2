@@ -91,6 +91,8 @@ async function finish(
 
 interface Prepared {
   phone: string | null;
+  /** Saklar tagihan masih menyala (stop bisa datang sesudah klaim). */
+  enabled: boolean;
   bills: ReminderBill[];
   total: Rupiah | null;
 }
@@ -102,7 +104,11 @@ async function prepare(deps: SenderDeps, userId: string): Promise<Prepared> {
       'select phone_e164 from app.wa_links where user_id = app.current_user_id()',
     );
     const phone = link.rows[0]?.phone_e164 ?? null;
-    if (phone === null) return { phone, bills: [], total: null };
+    const prefs = await client.query<{ bills_enabled: boolean }>(
+      'select bills_enabled from api.get_wa_reminder_prefs()',
+    );
+    const enabled = prefs.rows[0]?.bills_enabled === true;
+    if (phone === null || !enabled) return { phone, enabled, bills: [], total: null };
     const res = await client.query(
       `select b.space_kind, b.name, b.amount, b.due_on::text as due_on, b.days_until,
               (sum(b.amount) over ())::bigint as total
@@ -111,6 +117,7 @@ async function prepare(deps: SenderDeps, userId: string): Promise<Prepared> {
     const rows = res.rows.map((r) => BillRow.parse(r));
     return {
       phone,
+      enabled,
       bills: rows.map((r) => ({
         space: r.space_kind,
         name: r.name,
@@ -136,6 +143,10 @@ export async function processClaimed(deps: SenderDeps, c: Claimed): Promise<bool
   } catch (e) {
     deps.log('reminder_prepare_error', errCode(e));
     await finish(deps, c, 'failed', 'prepare_error');
+    return false;
+  }
+  if (!prepared.enabled) {
+    await finish(deps, c, 'skipped', 'disabled');
     return false;
   }
   if (prepared.phone === null) {

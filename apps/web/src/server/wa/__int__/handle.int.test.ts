@@ -1488,3 +1488,142 @@ describe('handleInbound: saldo dan aman (Postgres sungguhan)', () => {
     }
   });
 });
+
+describe('handleInbound: stop (pengingat, Postgres sungguhan)', () => {
+  let n: Persona;
+  let f: Persona;
+  let nPribadi: LedgerCtx;
+
+  beforeEach(async () => {
+    await resetLedger(h);
+    const personas = await seedPersonas(h, { farida: 'bergabung' });
+    n = personas.n;
+    f = must(personas.f);
+    nPribadi = { pools: h.pools, userId: n.id, spaceId: await spaceIdOf(h, n.id, 'personal') };
+    await wallet(nPribadi);
+    await linkDirect(n, N_PHONE);
+    await linkDirect(f, F_PHONE);
+  });
+
+  async function prefs(p: Persona): Promise<{ bills: boolean; nudge: boolean; amounts: boolean }> {
+    return withUser(h.pools.app, p.id, async (c) => {
+      const { rows } = await c.query<{ b: boolean; n: boolean; a: boolean }>(
+        'select bills_enabled as b, nudge_enabled as n, show_amounts as a from api.get_wa_reminder_prefs()',
+      );
+      return {
+        bills: rows[0]?.b ?? false,
+        nudge: rows[0]?.n ?? false,
+        amounts: rows[0]?.a ?? true,
+      };
+    });
+  }
+  async function turnOn(p: Persona): Promise<void> {
+    await withUser(h.pools.app, p.id, (c) =>
+      c.query('select api.update_wa_reminder_prefs(true, true, false)'),
+    );
+  }
+  async function enqueue(p: Persona): Promise<void> {
+    await h.admin.query(
+      `insert into app.wa_outbox (user_id, kind, for_date, send_after, expires_at, status)
+       values ($1, 'bills', current_date, now() - interval '1 minute', now() + interval '2 hours', 'queued')`,
+      [p.id],
+    );
+  }
+  const STOP_REPLY =
+    'Pengingat dimatikan. Catat, saldo, dan aman tetap jalan.\nNyalakan lagi di app: Menu > WhatsApp.';
+
+  it.each(['stop', 'STOP', 'Stop', '  stop  '])(
+    '%j mematikan semua pengingat orang itu, nominal tidak berubah, balasan persis',
+    async (text) => {
+      await turnOn(n);
+      await turnOn(f);
+      const r = rig();
+      await handleInbound(r.deps, msg(text));
+      expect(await prefs(n)).toEqual({ bills: false, nudge: false, amounts: false });
+      // Pasangan tidak terpengaruh.
+      expect((await prefs(f)).bills).toBe(true);
+      expect(r.sent).toEqual([{ to: N_PHONE, text: STOP_REPLY }]);
+    },
+  );
+
+  it('baris antrean yang belum terkirim ikut dibatalkan; baris orang lain tetap', async () => {
+    await turnOn(n);
+    await turnOn(f);
+    await enqueue(n);
+    await enqueue(f);
+    const r = rig();
+    await handleInbound(r.deps, msg('stop'));
+    const { rows } = await h.admin.query<{
+      user_id: string;
+      status: string;
+      last_code: string | null;
+    }>('select user_id, status, last_code from app.wa_outbox order by user_id');
+    const mine = rows.find((x) => x.user_id === n.id);
+    const theirs = rows.find((x) => x.user_id === f.id);
+    expect(mine).toMatchObject({ status: 'skipped', last_code: 'disabled' });
+    expect(theirs?.status).toBe('queued');
+  });
+
+  it('stop saat pengingat sudah mati tetap dijawab sama', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('stop'));
+    await handleInbound(r.deps, msg('stop'));
+    expect(r.sent.map((s) => s.text)).toEqual([STOP_REPLY, STOP_REPLY]);
+  });
+
+  it('stop tidak terkena batas 20 tanya per jam milik saldo dan aman', async () => {
+    const r = rig();
+    for (let i = 0; i < 25; i += 1) await handleInbound(r.deps, msg('stop'));
+    expect(r.sent).toHaveLength(25);
+    expect(r.sent.every((s) => s.text === STOP_REPLY)).toBe(true);
+    // Jatah tanya tidak termakan: saldo masih dijawab angka, bukan "Terlalu sering".
+    await handleInbound(r.deps, msg('saldo'));
+    expect(r.sent[25]?.text).not.toContain('Terlalu sering');
+  });
+
+  it('kiriman ulang webhook yang sama (duplikat) tidak dijawab dua kali', async () => {
+    const r = rig();
+    const m = msg('stop');
+    await handleInbound(r.deps, m);
+    await handleInbound(r.deps, m);
+    expect(r.sent).toHaveLength(1);
+  });
+
+  it('nomor belum terhubung: mendapat petunjuk menghubungkan, tidak ada yang berubah', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('stop', { from: ASING_FROM }));
+    expect(r.sent).toHaveLength(1);
+    expect(r.sent[0]).toEqual({ to: ASING_PHONE, text: REPLY.unlinked });
+    const { rows } = await h.admin.query('select 1 from app.wa_reminder_prefs');
+    expect(rows).toHaveLength(0);
+  });
+
+  it('catatan yang memuat kata stop tetap menjadi pengeluaran dan tidak mematikan pengingat', async () => {
+    await turnOn(n);
+    const r = rig();
+    await handleInbound(r.deps, msg('25rb stop kontak'));
+    expect((await prefs(n)).bills).toBe(true);
+    const { rows } = await h.admin.query<{ description: string | null }>(
+      `select description from app.entries where kind = 'expense'`,
+    );
+    expect(rows.map((x) => x.description)).toEqual(['stop kontak']);
+  });
+
+  it('isolasi: sakelar dan status kirim orang lain tidak terbaca atau terubah', async () => {
+    await turnOn(f);
+    await enqueue(f);
+    // N tidak melihat baris antrean F.
+    const seen = await withUser(h.pools.app, n.id, (c) => c.query('select 1 from app.wa_outbox'));
+    expect(seen.rows).toHaveLength(0);
+    // N memanggil update: hanya miliknya yang berubah.
+    await withUser(h.pools.app, n.id, (c) =>
+      c.query('select api.update_wa_reminder_prefs(false, false, false)'),
+    );
+    expect((await prefs(f)).bills).toBe(true);
+    const { rows } = await h.admin.query<{ status: string }>(
+      'select status from app.wa_outbox where user_id = $1',
+      [f.id],
+    );
+    expect(rows[0]?.status).toBe('queued');
+  });
+});
