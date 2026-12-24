@@ -13,6 +13,7 @@ afterEach(cleanup);
 const base: WaReminderViewState = {
   linked: true,
   billsEnabled: false,
+  nudgeEnabled: false,
   showAmounts: true,
   last: null,
 };
@@ -25,12 +26,12 @@ function setup(over: Partial<WaReminderViewState> = {}, save?: WaReminderViewPro
 }
 
 describe('WaReminderView', () => {
-  it('bawaan: pengingat mati, nominal nyala, tanpa sakelar Ajakan mencatat', () => {
+  it('bawaan: pengingat tagihan dan ajakan mencatat mati, nominal nyala', () => {
     setup();
     expect(screen.getByRole('switch', { name: 'Pengingat tagihan' })).not.toBeChecked();
     expect(screen.getByRole('switch', { name: 'Tampilkan nominal tagihan' })).toBeChecked();
-    expect(screen.queryByText(/Ajakan mencatat/i)).toBeNull();
-    expect(screen.getAllByRole('switch')).toHaveLength(2);
+    expect(screen.getByRole('switch', { name: 'Ajakan mencatat' })).not.toBeChecked();
+    expect(screen.getAllByRole('switch')).toHaveLength(3);
   });
 
   it('menulis jam dan hari, putus nomor mematikan, dan stop', () => {
@@ -46,6 +47,7 @@ describe('WaReminderView', () => {
     setup({ linked: false });
     expect(screen.getByRole('switch', { name: 'Pengingat tagihan' })).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Tampilkan nominal tagihan' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Ajakan mencatat' })).toBeDisabled();
     expect(screen.getByText(/Hubungkan nomormu dulu/)).toBeTruthy();
   });
 
@@ -61,6 +63,14 @@ describe('WaReminderView', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Tampilkan nominal tagihan' }));
     await waitFor(() => {
       expect(save).toHaveBeenCalledWith({ showAmounts: false });
+    });
+  });
+
+  it('ajakan mencatat: menyimpan hanya nudgeEnabled', async () => {
+    const save = setup();
+    fireEvent.click(screen.getByRole('switch', { name: 'Ajakan mencatat' }));
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledWith({ nudgeEnabled: true });
     });
   });
 

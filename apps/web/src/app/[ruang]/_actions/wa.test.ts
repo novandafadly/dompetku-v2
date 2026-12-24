@@ -116,6 +116,15 @@ describe('setWaReminders', () => {
     expect(m.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('ajakan mencatat diteruskan', async () => {
+    m.updateWaReminders.mockResolvedValue(undefined);
+    await setWaReminders({ nudgeEnabled: true });
+    expect(m.updateWaReminders).toHaveBeenCalledWith(
+      { pools: POOLS, userId: USER_ID },
+      { nudgeEnabled: true },
+    );
+  });
+
   it('gerbang sesi lebih dulu; redirect diteruskan tanpa menyentuh DB', async () => {
     m.requireDataUser.mockImplementation(() => redirect('/masuk'));
     await expect(setWaReminders({ billsEnabled: true })).rejects.toMatchObject({

@@ -1,6 +1,11 @@
 import type { IsoDate, Rupiah } from '@dompetku/domain';
 import { describe, expect, it } from 'vitest';
-import { buildBillsReminder as build, REMINDER_FOOTER, type ReminderBill } from './reminder-text';
+import {
+  buildBillsReminder as build,
+  buildNudge,
+  REMINDER_FOOTER,
+  type ReminderBill,
+} from './reminder-text';
 
 const d = (s: string): IsoDate => s;
 const rp = (n: number): Rupiah => n;
@@ -115,5 +120,23 @@ describe('buildBillsReminder', () => {
     );
     expect(one).toContain('Internet · Bersama');
     expect(one).not.toMatch(/Rp/);
+  });
+});
+
+describe('buildNudge', () => {
+  it('dengan catatan terakhir: persis tiga baris desain', () => {
+    expect(buildNudge(d('2026-12-21'), d('2026-12-24'))).toBe(
+      [
+        'Belum ada catatan sejak Sen, 21 Des.',
+        'Balas satu baris untuk mencatat, misalnya 25rb makan siang. Kalau memang tidak ada pengeluaran, tandai di app.',
+        'Balas stop untuk berhenti.',
+      ].join('\n'),
+    );
+  });
+  it('tahun lain ikut ditulis; belum pernah mencatat: tanpa tanggal', () => {
+    expect(buildNudge(d('2025-12-21'), d('2026-12-24'))).toContain('sejak Min, 21 Des 2025.');
+    const never = buildNudge(null, d('2026-12-24'));
+    expect(never.split('\n')[0]).toBe('Belum ada catatan.');
+    expect(never).not.toMatch(/Rp|sejak/);
   });
 });

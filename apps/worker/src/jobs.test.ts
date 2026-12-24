@@ -25,6 +25,7 @@ describe('JOBS', () => {
       ['purge_wa_messages', '27 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_closed_accounts', '29 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['wa_bills', '0 8 * * *', 'Asia/Jakarta', 'jobs'],
+      ['wa_nudge', '30 19 * * *', 'Asia/Jakarta', 'jobs'],
       ['wa_outbox_check', '50 20 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
@@ -54,6 +55,12 @@ describe('JOBS', () => {
       kind: 'count',
       sql: "select jobs.wa_enqueue_reminders('bills') as n",
     });
+    expect(JOBS.find((x) => x.name === 'wa_nudge')).toMatchObject({
+      kind: 'count',
+      sql: "select jobs.wa_enqueue_reminders('nudge') as n",
+    });
+    // 19:30 WIB = 12:30Z, sebelum batas kirim terakhir 20:45 WIB dan alert antrean 20:50 WIB.
+    expect(next('30 19 * * *', '2026-11-03T12:29:00Z')).toEqual(['2026-11-03T12:30:00.000Z']);
     expect(JOBS.find((x) => x.name === 'wa_outbox_check')).toMatchObject({
       kind: 'count',
       sql: 'select jobs.wa_outbox_check() as n',
@@ -120,7 +127,7 @@ describe('JOBS', () => {
   it('tidak bentrok dengan backup 02:00 WIB dan uji restore Minggu 04:00 WIB', () => {
     for (const j of JOBS) {
       if (j.kind === 'price') continue; // siang/sore WIB atau tiap menit tanpa pekerjaan berat, diuji di atas
-      if (j.name === 'wa_bills' || j.name === 'wa_outbox_check') continue; // 08:00 dan 20:50 WIB, diuji di atas
+      if (j.name === 'wa_bills' || j.name === 'wa_nudge' || j.name === 'wa_outbox_check') continue; // 08:00, 19:30, 20:50 WIB, diuji di atas
       for (const at of next(j.cron, '2026-11-01T00:00:00Z', 14)) {
         // Jam WIB = UTC + 7; semua job selesai sebelum 02:00 (statement_timeout 60 s).
         const d = new Date(at);

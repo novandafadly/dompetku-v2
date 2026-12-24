@@ -302,3 +302,15 @@ Tanpa migrasi, tanpa variabel baru di VM, tanpa langkah VM. Bawaan tetap mati un
 - **Celah yang ditutup:** `stop` yang datang sesudah klaim tetapi sebelum kirim. Pengirim membaca `bills_enabled` lagi saat menyusun pesan dan menutup baris `skipped` (`disabled`) bila sudah mati.
 - **e2e ledger:** server e2e sekarang memakai variabel `WA_*` palsu (OpenWA di port mati) supaya halaman WhatsApp aktif; pengirim ikut menyala tetapi antrean kosong, tidak ada pesan terkirim. `resetData` e2e kini juga menghapus tabel WhatsApp.
 - **Privasi dan Syarat:** ditambah penjelasan pengingat (opt-in, isi pesan, OpenWA menyimpan teks 7 hari, nama tagihan tetap terlihat walau nominal disembunyikan, cara mematikan). Bagian `[ISI PEMILIK]` tidak disentuh; tanggal pembaruan 24 Desember 2026.
+
+## Pengingat WhatsApp: ajakan mencatat (PR 5, 2026-12-24)
+
+Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah ada di `0163`.
+
+- **Job `wa_nudge`** pukul 19.30 WIB memanggil `jobs.wa_enqueue_reminders('nudge')` (fungsi lama). SQL itu menentukan siapa yang diajak: sakelar menyala, nomor terhubung, kemarin dan hari ini tanpa catatan buatannya sendiri yang hidup (tanggal WIB, di ruang mana pun), tanpa tanda "tidak ada pengeluaran" miliknya sejak kemarin, dan belum ada ajakan untuk masa kosong yang sama (sekali per masa kosong, lalu diam sampai ada catatan baru). Paling lambat terkirim 20.45 WIB; lewat itu baris `expired`, tidak disusulkan.
+- **Saldo awal dompet dihitung catatan buatannya** (itu entri dengan `created_by`). Orang yang baru membuat dompet dengan saldo awal tidak diajak sampai dua hari berikutnya. Definisi ini sudah ada di 0163 dan pengirim memakai definisi yang sama.
+- **Syarat dihitung lagi tepat sebelum kirim** oleh pengirim web sebagai pengguna yang dituju (RLS): sakelar ajakan, nomor, catatan sejak kemarin, tanda hari kosong. Gagal syarat: baris `skipped` (`disabled`, `no_link`, atau `recorded`) tanpa kirim.
+- **Pesan**: tiga baris dari desain, memuat tanggal catatan terakhir (atau "Belum ada catatan." bila tidak pernah), tanpa nominal atau nama apa pun dari data keuangan.
+- **Sakelar "Ajakan mencatat"** di Menu > WhatsApp (bawaan mati, terkunci tanpa nomor). `stop` sudah mematikannya sejak PR 4; kill switch `wa_reminders` sudah menutup pengisian dan klaim untuk kedua jenis.
+- **Privasi dan Syarat** menyebut ajakan mencatat. Bagian `[ISI PEMILIK]` tidak disentuh.
+- `kind_unsupported` dihapus; pengirim memakai satu fungsi `deliver` untuk kedua jenis.

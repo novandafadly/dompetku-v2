@@ -1,11 +1,11 @@
 import 'server-only';
-import { nowTimeWIB, type Rupiah } from '@dompetku/domain';
+import { addDays, nowTimeWIB, type IsoDate, type Rupiah } from '@dompetku/domain';
 import { z } from 'zod';
 import { createPools, withAnon, withUser, type Pools } from '../db';
 import { readServerEnv } from '../env';
 import { readWaEnv } from './config';
 import { createOpenWaTransport, WaSendError } from './openwa';
-import { buildBillsReminder, type ReminderBill } from './reminder-text';
+import { buildBillsReminder, buildNudge, type ReminderBill } from './reminder-text';
 import type { WaTransport } from './transport';
 
 /**
@@ -130,13 +130,103 @@ async function prepare(deps: SenderDeps, userId: string): Promise<Prepared> {
   });
 }
 
-/** Memproses satu baris yang sudah diklaim. true = ada percobaan kirim (jeda antar pesan berlaku). */
-export async function processClaimed(deps: SenderDeps, c: Claimed): Promise<boolean> {
-  if (c.kind !== 'bills') {
-    // Ajakan mencatat (nudge) belum punya penyusun pesan; tidak boleh terkirim apa adanya.
-    await finish(deps, c, 'skipped', 'kind_unsupported');
+interface NudgePrepared {
+  phone: string | null;
+  enabled: boolean;
+  /** Masih perlu diajak: kemarin dan hari ini tanpa catatan buatannya dan bukan hari kosong. */
+  due: boolean;
+  last: IsoDate | null;
+  today: IsoDate;
+}
+
+const nudgeRow = z.object({
+  last: z.string().nullable(),
+  today: z.string(),
+  marked: z.boolean(),
+});
+
+/**
+ * Syarat ajakan dihitung lagi tepat sebelum kirim, sebagai pengguna yang dituju (RLS), dengan
+ * definisi yang sama dengan `jobs.wa_enqueue_reminders('nudge')`: catatan buatannya sendiri yang
+ * tidak dibatalkan (tanggal WIB), dan tanda "tidak ada pengeluaran" miliknya sejak kemarin.
+ */
+async function prepareNudge(deps: SenderDeps, userId: string): Promise<NudgePrepared> {
+  return withUser(deps.pools.app, userId, async (client) => {
+    const link = await client.query<{ phone_e164: string }>(
+      'select phone_e164 from app.wa_links where user_id = app.current_user_id()',
+    );
+    const phone = link.rows[0]?.phone_e164 ?? null;
+    const prefs = await client.query<{ nudge_enabled: boolean }>(
+      'select nudge_enabled from api.get_wa_reminder_prefs()',
+    );
+    const enabled = prefs.rows[0]?.nudge_enabled === true;
+    const res = await client.query(
+      `select (select max((e.created_at at time zone 'Asia/Jakarta')::date)::text
+                 from app.entries e
+                where e.created_by = app.current_user_id() and e.voided_at is null) as last,
+              app.today()::text as today,
+              exists (select 1 from app.no_spend_days d
+                       where d.marked_by = app.current_user_id()
+                         and d.on_date >= app.today() - 1) as marked`,
+    );
+    const r = nudgeRow.parse(res.rows[0]);
+    const last = r.last;
+    const due = !r.marked && (last === null || last < addDays(r.today, -1));
+    return { phone, enabled, due, last, today: r.today };
+  });
+}
+
+async function processNudge(deps: SenderDeps, c: Claimed): Promise<boolean> {
+  let p: NudgePrepared;
+  try {
+    p = await prepareNudge(deps, c.user_id);
+  } catch (e) {
+    deps.log('reminder_prepare_error', errCode(e));
+    await finish(deps, c, 'failed', 'prepare_error');
     return false;
   }
+  if (!p.enabled) {
+    await finish(deps, c, 'skipped', 'disabled');
+    return false;
+  }
+  if (p.phone === null) {
+    await finish(deps, c, 'skipped', 'no_link');
+    return false;
+  }
+  if (!p.due) {
+    await finish(deps, c, 'skipped', 'recorded');
+    return false;
+  }
+  return deliver(deps, c, p.phone, buildNudge(p.last, p.today));
+}
+
+/** Kirim satu pesan dan tutup barisnya; true = ada percobaan kirim (jeda antar pesan berlaku). */
+async function deliver(
+  deps: SenderDeps,
+  c: Claimed,
+  phone: string,
+  text: string,
+): Promise<boolean> {
+  try {
+    await deps.transport.sendText(phone, text);
+  } catch (e) {
+    if (e instanceof WaSendError && e.clear) {
+      deps.log('reminder_send_failed', 'clear');
+      await finish(deps, c, 'failed', 'send_failed');
+    } else {
+      deps.log('reminder_send_failed', 'unclear');
+      await finish(deps, c, 'unknown', 'send_unclear');
+    }
+    return true;
+  }
+  deps.log('reminder_sent');
+  await finish(deps, c, 'sent', 'ok');
+  return true;
+}
+
+/** Memproses satu baris yang sudah diklaim. true = ada percobaan kirim (jeda antar pesan berlaku). */
+export async function processClaimed(deps: SenderDeps, c: Claimed): Promise<boolean> {
+  if (c.kind === 'nudge') return processNudge(deps, c);
   let prepared: Prepared;
   try {
     prepared = await prepare(deps, c.user_id);
@@ -158,21 +248,7 @@ export async function processClaimed(deps: SenderDeps, c: Claimed): Promise<bool
     await finish(deps, c, 'skipped', 'no_bills');
     return false;
   }
-  try {
-    await deps.transport.sendText(prepared.phone, text);
-  } catch (e) {
-    if (e instanceof WaSendError && e.clear) {
-      deps.log('reminder_send_failed', 'clear');
-      await finish(deps, c, 'failed', 'send_failed');
-    } else {
-      deps.log('reminder_send_failed', 'unclear');
-      await finish(deps, c, 'unknown', 'send_unclear');
-    }
-    return true;
-  }
-  deps.log('reminder_sent');
-  await finish(deps, c, 'sent', 'ok');
-  return true;
+  return deliver(deps, c, prepared.phone, text);
 }
 
 /** Satu putaran: klaim satu per satu sampai antrean kosong. Mengembalikan jumlah baris diproses. */

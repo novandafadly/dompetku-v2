@@ -25,12 +25,14 @@ export async function unlinkWa(): Promise<ActionResult<void>> {
 
 const reminderInput = z.object({
   billsEnabled: z.boolean().optional(),
+  nudgeEnabled: z.boolean().optional(),
   showAmounts: z.boolean().optional(),
 });
 
-/** Ubah saklar pengingat milik sendiri (pengingat tagihan, tampilkan nominal). Nomor belum terhubung: ditolak DB. */
+/** Ubah saklar pengingat milik sendiri (pengingat tagihan, ajakan mencatat, tampilkan nominal). Nomor belum terhubung: ditolak DB. */
 export async function setWaReminders(input: {
   billsEnabled?: boolean;
+  nudgeEnabled?: boolean;
   showAmounts?: boolean;
 }): Promise<ActionResult<void>> {
   return mutate('setWaReminders', accountContext(), (ctx) =>

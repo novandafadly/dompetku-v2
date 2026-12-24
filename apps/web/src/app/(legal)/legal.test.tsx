@@ -39,9 +39,10 @@ describe('halaman hukum', () => {
     expect(text).toContain('nama tagihan tetap terlihat walau nominal disembunyikan');
     expect(text).toContain('perangkat lunak tidak resmi yang menyimpan teks pesan 7 hari');
     expect(text).toContain('membalas stop');
+    expect(text).toContain('Ajakan mencatat, juga hanya bila kamu menyalakannya sendiri');
     const terms = render(<Syarat />).container.textContent;
     expect(terms).toContain(
-      'Pengingat tagihan lewat WhatsApp hanya dikirim bila kamu menyalakannya sendiri',
+      'Pengingat tagihan dan ajakan mencatat lewat WhatsApp hanya dikirim bila kamu menyalakannya',
     );
   });
 

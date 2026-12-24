@@ -18,6 +18,7 @@ export type JobName =
   | 'purge_wa_messages'
   | 'purge_closed_accounts'
   | 'wa_bills'
+  | 'wa_nudge'
   | 'wa_outbox_check'
   | 'net_worth_snapshot'
   | 'price_refresh'
@@ -121,6 +122,16 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: "select jobs.wa_enqueue_reminders('bills') as n",
+  },
+  {
+    // Pengingat WhatsApp (0163): 19:30 WIB mengisi antrean ajakan mencatat (paling lambat terkirim
+    // 20:45, lewat itu dibatalkan). Syarat per orang dihitung SQL; sekali per masa kosong.
+    name: 'wa_nudge',
+    cron: '30 19 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: "select jobs.wa_enqueue_reminders('nudge') as n",
   },
   {
     // Pengingat WhatsApp (0163): 20:50 WIB (sesudah batas kirim terakhir 20:45) galat bila ada baris
