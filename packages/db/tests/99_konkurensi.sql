@@ -40,7 +40,7 @@
 -- entri, sehingga void generik paralel void_stock_trade tidak deadlock; archive_account paralel buy_stock (kedua urutan).
 -- ID: B8, C2, C3, C4, C6, C9, T11, T15
 begin;
-select plan(230);
+select plan(234);
 
 select tests.peer_open('adm', 'postgres');
 select tests.peer_val('adm', 'select tests.wipe()');
@@ -1320,6 +1320,26 @@ select is(tests.peer_val('adm', format($$select (select archived_at is null from
   || (select count(*) from app.stock_holdings h join app.accounts a on a.id = h.account_id
        where a.archived_at is not null and h.account_id in (%L, %L))$$, :'sek_a', :'sek_b', :'sek_a', :'sek_b')),
   'true/true/0', 'tidak pernah lembar di dompet saham terarsip [T11]');
+
+-- Pengingat WA (0163): dua pengirim paralel pada satu baris antrean = tepat satu yang mengambil
+-- (for update skip locked, yang kedua tidak menunggu); sesudah commit baris berstatus sending, attempts 1.
+select tests.peer_val('adm', format($$select tests.owner_exec(null, %L)$$, format($i$insert into app.wa_links (user_id, phone_e164, verified_at)
+  values (%L, '+6281234569999', now())$i$, tests.n()))) is not null;
+select tests.peer_val('adm', format($$select tests.owner_exec(null, %L)$$, format($i$insert into app.wa_reminder_prefs (user_id, bills_enabled)
+  values (%L, true)$i$, tests.n()))) is not null;
+select tests.peer_val('adm', format($$select tests.owner_exec(null, %L)$$, format($i$insert into app.wa_outbox (user_id, kind, for_date, send_after, expires_at)
+  values (%L, 'bills', app.today(), now() - interval '1 minute', now() + interval '1 hour')$i$, tests.n()))) is not null;
+select tests.peer_exec('a', 'begin');
+select tests.peer_exec('b', 'begin');
+select tests.peer_exec('b', $$set local lock_timeout = '3s'$$);
+select is(tests.peer_val('a', 'select count(*) from api.wa_outbox_claim()'), '1', 'pengirim pertama mengambil baris antrean [B13]');
+select is(tests.peer_val('b', 'select count(*) from api.wa_outbox_claim()'), '0',
+  'pengirim kedua paralel tidak mengambil baris yang sama dan tidak menunggu [B13]');
+select tests.peer_exec('a', 'commit');
+select tests.peer_exec('b', 'commit');
+select is(tests.peer_val('adm', $$select string_agg(status || ':' || attempts, ',') from app.wa_outbox$$), 'sending:1',
+  'tepat satu klaim: sending, attempts 1 [B13]');
+select is(tests.peer_val('a', 'select count(*) from api.wa_outbox_claim()'), '0', 'baris sending tidak diambil lagi [B13]');
 
 select tests.peer_close('ka');
 select tests.peer_close('kb');

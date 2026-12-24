@@ -252,6 +252,10 @@ begin
   delete from app.debts;
   delete from app.contacts;
   delete from app.entry_tombstones;
+  delete from app.wa_outbox;
+  delete from app.wa_reminder_prefs;
+  delete from app.wa_link_codes;
+  delete from app.wa_links;
   delete from app.accounts;
   delete from app.categories;
   delete from app.no_spend_days;

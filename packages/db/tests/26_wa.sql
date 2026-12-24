@@ -18,7 +18,8 @@ select set_eq($$
   select c.relname::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'app' and c.relname like 'wa\_%' and c.relkind = 'r'
     and c.relrowsecurity and c.relforcerowsecurity $$,
-  array['wa_links', 'wa_link_codes', 'wa_messages'], 'tiga tabel WA ber-RLS ENABLE + FORCE');
+  array['wa_links', 'wa_link_codes', 'wa_messages', 'wa_reminder_prefs', 'wa_outbox'],
+  'tabel WA ber-RLS ENABLE + FORCE (tiga tabel catat + saklar dan antrean pengingat, 0163)');
 select columns_are('app', 'wa_messages',
   array['message_id', 'user_id', 'entry_id', 'entry_version', 'status', 'created_at'],
   'wa_messages tanpa kolom teks mentah pesan');
@@ -28,8 +29,8 @@ select set_eq($$
   select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'api' and p.proname like 'wa\_%' and p.prosecdef
     and 'search_path=""' = any (p.proconfig) and p.proowner = 'dompetku_api'::regrole $$,
-  array['wa_create_link_code', 'wa_confirm_link', 'wa_resolve_sender', 'wa_unlink'],
-  'fungsi WA DEFINER = create_link_code, confirm_link, resolve_sender, unlink (milik dompetku_api)');
+  array['wa_create_link_code', 'wa_confirm_link', 'wa_resolve_sender', 'wa_unlink', 'wa_outbox_claim', 'wa_outbox_finish'],
+  'fungsi WA DEFINER = create_link_code, confirm_link, resolve_sender, unlink, outbox_claim, outbox_finish (milik dompetku_api)');
 -- Pemilik (dompetku_api, dan owner lewat keanggotaan) punya hak otomatis; selain itu hanya web.
 select set_eq(format($$
   select r.rolname::text from pg_roles r cross join pg_proc p join pg_namespace n on n.oid = p.pronamespace
