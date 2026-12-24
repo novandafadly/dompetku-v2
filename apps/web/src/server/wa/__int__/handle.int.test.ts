@@ -1263,6 +1263,18 @@ describe('handleInbound: saldo dan aman (Postgres sungguhan)', () => {
     expect((await safe(nPribadi))?.operasional).toBe(5_050_000);
   });
 
+  it('lebih dari 12 dompet: 12 baris, sisanya dihitung, total tetap seluruhnya (dijumlah SQL)', async () => {
+    for (let i = 0; i < 14; i += 1) {
+      await wallet(nPribadi, 'operasional', `Dompet ${String(i).padStart(2, '0')}`, 100_000);
+    }
+    const r = rig();
+    await handleInbound(r.deps, msg('saldo'));
+    const text = strip(r.sent[0]?.text ?? '');
+    expect(text.split('\n').filter((l) => l.startsWith('Dompet '))).toHaveLength(12);
+    expect(text).toContain('…dan 2 dompet lain');
+    expect(text).toContain(`Total: ${strip(formatRupiah(1_400_000))}`);
+  });
+
   it('saldo mengikuti entri: pengeluaran mengurangi, batal mengembalikan', async () => {
     await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
     const r = rig();
