@@ -17,6 +17,8 @@ export type JobName =
   | 'materialize_bills'
   | 'purge_wa_messages'
   | 'purge_closed_accounts'
+  | 'wa_bills'
+  | 'wa_outbox_check'
   | 'net_worth_snapshot'
   | 'price_refresh'
   | 'price_intraday'
@@ -109,6 +111,26 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: 'select jobs.purge_closed_accounts() as n',
+  },
+  {
+    // Pengingat WhatsApp (0163): 08:00 WIB mengisi antrean tagihan hari ini. Worker hanya mengisi
+    // tabel; yang mengirim proses web (instrumentation.ts). Tanpa saklar menyala tidak ada baris.
+    name: 'wa_bills',
+    cron: '0 8 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: "select jobs.wa_enqueue_reminders('bills') as n",
+  },
+  {
+    // Pengingat WhatsApp (0163): 20:50 WIB (sesudah batas kirim terakhir 20:45) galat bila ada baris
+    // macet; kode galat DK500 sampai ke Healthchecks tanpa nama, nominal, atau nomor.
+    name: 'wa_outbox_check',
+    cron: '50 20 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.wa_outbox_check() as n',
   },
   {
     // S14 (K10): snapshot kekayaan bersih H−1 + hari kotor (maks 400 hari), idempoten.

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { WaEnv } from './config';
-import { createOpenWaTransport } from './openwa';
+import { createOpenWaTransport, WaSendError } from './openwa';
 
 vi.mock('server-only', () => ({}));
 
@@ -178,6 +178,34 @@ describe('sendText', () => {
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toContain('401');
     expect((err as Error).message).not.toContain(env.apiKey);
+  });
+  it.each([
+    [400, true],
+    [401, true],
+    [404, true],
+    [502, true],
+    [503, true],
+    [500, false],
+    [504, false],
+  ])('status %i: jelas gagal = %s', async (status, clear) => {
+    const f = vi.fn().mockResolvedValue(new Response('', { status }));
+    const err = await createOpenWaTransport(env, f)
+      .sendText('+628123', 'x')
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(WaSendError);
+    expect((err as WaSendError).clear).toBe(clear);
+  });
+  it('tidak terhubung = jelas gagal; habis waktu = tidak jelas', async () => {
+    const refused = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
+    const e1 = await createOpenWaTransport(env, refused)
+      .sendText('+628123', 'x')
+      .catch((e: unknown) => e);
+    expect((e1 as WaSendError).clear).toBe(true);
+    const timeout = vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError'));
+    const e2 = await createOpenWaTransport(env, timeout)
+      .sendText('+628123', 'x')
+      .catch((e: unknown) => e);
+    expect((e2 as WaSendError).clear).toBe(false);
   });
   it('galat jaringan tidak membocorkan kunci', async () => {
     const f = vi.fn().mockRejectedValue(new Error(`connect ${env.apiKey}`));

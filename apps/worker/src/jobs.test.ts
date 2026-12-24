@@ -24,6 +24,8 @@ describe('JOBS', () => {
       ['materialize_bills', '5 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_wa_messages', '27 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_closed_accounts', '29 1 * * *', 'Asia/Jakarta', 'jobs'],
+      ['wa_bills', '0 8 * * *', 'Asia/Jakarta', 'jobs'],
+      ['wa_outbox_check', '50 20 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
       ['price_intraday', '30 9,14 * * 1-5', 'Asia/Jakarta', 'jobs'],
@@ -45,6 +47,19 @@ describe('JOBS', () => {
       '2026-11-08T18:15:00.000Z',
       '2026-11-15T18:15:00.000Z',
     ]);
+  });
+
+  it('pengingat WhatsApp: wa_bills 08:00 WIB mengisi antrean, wa_outbox_check 20:50 WIB sesudah batas kirim terakhir 20:45', () => {
+    expect(JOBS.find((x) => x.name === 'wa_bills')).toMatchObject({
+      kind: 'count',
+      sql: "select jobs.wa_enqueue_reminders('bills') as n",
+    });
+    expect(JOBS.find((x) => x.name === 'wa_outbox_check')).toMatchObject({
+      kind: 'count',
+      sql: 'select jobs.wa_outbox_check() as n',
+    });
+    expect(next('0 8 * * *', '2026-11-03T00:59:00Z')).toEqual(['2026-11-03T01:00:00.000Z']);
+    expect(next('50 20 * * *', '2026-11-03T13:49:00Z')).toEqual(['2026-11-03T13:50:00.000Z']);
   });
 
   it('purge_wa_messages harian 01:27 WIB (K7 S10), jam di dalam jendela 01:00–01:30, sebelum backup 02:00', () => {
@@ -105,6 +120,7 @@ describe('JOBS', () => {
   it('tidak bentrok dengan backup 02:00 WIB dan uji restore Minggu 04:00 WIB', () => {
     for (const j of JOBS) {
       if (j.kind === 'price') continue; // siang/sore WIB atau tiap menit tanpa pekerjaan berat, diuji di atas
+      if (j.name === 'wa_bills' || j.name === 'wa_outbox_check') continue; // 08:00 dan 20:50 WIB, diuji di atas
       for (const at of next(j.cron, '2026-11-01T00:00:00Z', 14)) {
         // Jam WIB = UTC + 7; semua job selesai sebelum 02:00 (statement_timeout 60 s).
         const d = new Date(at);
