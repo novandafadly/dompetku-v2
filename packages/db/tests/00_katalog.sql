@@ -67,7 +67,8 @@ select set_eq($$
         'restore_stock_trade', 'set_stock_price', 'preview_sell', 'create_trip', 'update_trip', 'archive_trip',
         'restore_trip', 'set_entries_trip', 'dismiss_subscription', 'consume_ai_quota',
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
-        'rate_limit_consume', 'rate_limit_release'],
+        'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
+        'wa_outbox_finish'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -81,7 +82,8 @@ select set_eq($$
         'debt_totals', 'trading_overview', 'shared_balances', 'split_history', 'list_goals', 'goal_for_account',
         'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
-        'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status'],
+        'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
+        'get_wa_reminder_prefs', 'wa_reminder_bills'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -109,6 +111,7 @@ select set_eq($$
         'private.tg_member_leave_guard', 'private.tg_asset_ledger', 'private.tg_stock_guard',
         'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
         'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
+        'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
         'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.closure_audit', 'private.is_owner_account'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
@@ -278,6 +281,14 @@ select set_eq($$
     ('dompetku_api', 'app.wa_link_codes', 'INSERT'),
     ('dompetku_api', 'app.wa_link_codes', 'UPDATE'),
     ('dompetku_api', 'app.wa_link_codes', 'DELETE'),
+    -- Pengingat WA (0163): web baca baris sendiri; api tulis saklar, ambil dan tutup antrean (tanpa insert/delete antrean).
+    ('dompetku_web', 'app.wa_reminder_prefs', 'SELECT'),
+    ('dompetku_web', 'app.wa_outbox', 'SELECT'),
+    ('dompetku_api', 'app.wa_reminder_prefs', 'SELECT'),
+    ('dompetku_api', 'app.wa_reminder_prefs', 'INSERT'),
+    ('dompetku_api', 'app.wa_reminder_prefs', 'UPDATE'),
+    ('dompetku_api', 'app.wa_outbox', 'SELECT'),
+    ('dompetku_api', 'app.wa_outbox', 'UPDATE'),
     -- S11 (0130): kontak dan utang (pola ruang; api tulis tanpa DELETE), view sisa (security_invoker).
     ('dompetku_web', 'app.contacts', 'SELECT'),
     ('dompetku_web', 'app.debts', 'SELECT'),
@@ -461,7 +472,10 @@ select set_eq($$
                                    'create_trip', 'update_trip', 'archive_trip', 'restore_trip', 'set_entries_trip',
                                    'dismiss_subscription', 'consume_ai_quota', 'request_price_refresh',
                                    'add_entry_attachment', 'delete_entry_attachment', 'rate_limit_consume',
-                                   'rate_limit_release']) f
+                                   'rate_limit_release', 'update_wa_reminder_prefs',
+                                   'wa_outbox_finish']) f
+     union all
+     select 'dompetku_api', 'api.wa_outbox_claim'
      union all
      select 'dompetku_web', 'api.' || f from unnest(array['period_summary', 'month_summary',
                       'safe_to_spend', 'net_worth', 'activity_feed', 'trash_list',
@@ -475,7 +489,8 @@ select set_eq($$
                       'list_goals', 'goal_for_account', 'asset_overview', 'stock_overview',
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
-                      'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status']) f
+                      'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
+                      'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',
@@ -511,7 +526,7 @@ select set_eq($$
                       'purge_audit', 'purge_voided', 'purge_idempotency', 'dq_reconcile',
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
                       'price_request_claim', 'price_request_finish', 'price_request_pending',
-                      'net_worth_snapshot', 'purge_closed_accounts']) f
+                      'net_worth_snapshot', 'purge_closed_accounts', 'wa_enqueue_reminders', 'wa_outbox_check']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,
   'matriks EXECUTE fungsi');
