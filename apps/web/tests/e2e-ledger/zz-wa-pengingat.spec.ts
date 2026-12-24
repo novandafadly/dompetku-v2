@@ -22,7 +22,7 @@ test('belum terhubung: sakelar terkunci + penjelasan jam; 320/390/1280 bebas gul
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/pribadi/whatsapp');
-    await expect(page.getByRole('heading', { name: 'Pengingat tagihan', level: 2 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pengingat', level: 2 })).toBeVisible();
     await expect(
       page.getByText('Hubungkan nomormu dulu untuk menyalakan pengingat.'),
     ).toBeVisible();
@@ -30,6 +30,7 @@ test('belum terhubung: sakelar terkunci + penjelasan jam; 320/390/1280 bebas gul
     await expect(page.getByText(/H-1.*H\+1.*H\+7/)).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Pengingat tagihan' })).toBeDisabled();
     await expect(page.getByRole('switch', { name: 'Tampilkan nominal tagihan' })).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Ajakan mencatat' })).toBeDisabled();
     await expect(page.getByTestId('wa-last')).toHaveCount(0);
     await noHorizontalScroll(page);
     await expectNoSeriousViolations(page);
@@ -51,10 +52,12 @@ test('terhubung: sakelar tersimpan, bertahan, dan status kirim terakhir jujur', 
   await page.goto('/pribadi/whatsapp');
   const bills = page.getByRole('switch', { name: 'Pengingat tagihan' });
   const amounts = page.getByRole('switch', { name: 'Tampilkan nominal tagihan' });
+  const nudge = page.getByRole('switch', { name: 'Ajakan mencatat' });
   await expect(bills).toBeEnabled();
   // Bawaan: pengingat mati, nominal menyala.
   await expect(bills).not.toBeChecked();
   await expect(amounts).toBeChecked();
+  await expect(nudge).not.toBeChecked();
 
   await bills.check();
   await expect
@@ -64,6 +67,16 @@ test('terhubung: sakelar tersimpan, bertahan, dan status kirim terakhir jujur', 
         [uid],
       );
       return rows[0]?.b ?? false;
+    })
+    .toBe(true);
+  await nudge.check();
+  await expect
+    .poll(async () => {
+      const rows = await adminQuery<{ n: boolean }>(
+        'select nudge_enabled as n from app.wa_reminder_prefs where user_id = $1',
+        [uid],
+      );
+      return rows[0]?.n ?? false;
     })
     .toBe(true);
   await amounts.uncheck();
@@ -79,6 +92,7 @@ test('terhubung: sakelar tersimpan, bertahan, dan status kirim terakhir jujur', 
 
   await page.reload();
   await expect(page.getByRole('switch', { name: 'Pengingat tagihan' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Ajakan mencatat' })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Tampilkan nominal tagihan' })).not.toBeChecked();
 
   // Status kirim terakhir: `sent` = diterima OpenWA, bukan pasti sampai; `unknown` = tidak pasti.

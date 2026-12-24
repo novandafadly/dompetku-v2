@@ -5,21 +5,26 @@ import { card } from '@/components/ui/styles';
 import type { ActionResult } from '@/features/ledger/types';
 
 /**
- * Sakelar pengingat WhatsApp (PR 4 Pengingat WhatsApp). Dua sakelar: pengingat tagihan dan
- * tampilkan nominal. Ajakan mencatat belum ada pengirimnya (PR 5), jadi tidak ditampilkan.
+ * Sakelar pengingat WhatsApp (PR 4 dan 5 Pengingat WhatsApp): pengingat tagihan, ajakan mencatat,
+ * dan tampilkan nominal.
  * Aksi diterima lewat props supaya tampilan bisa diuji tanpa server.
  */
 
 export interface WaReminderViewState {
   linked: boolean;
   billsEnabled: boolean;
+  nudgeEnabled: boolean;
   showAmounts: boolean;
   last: { status: 'sent' | 'failed' | 'unknown'; label: string } | null;
 }
 
 export interface WaReminderViewProps {
   state: WaReminderViewState;
-  save: (input: { billsEnabled?: boolean; showAmounts?: boolean }) => Promise<ActionResult<void>>;
+  save: (input: {
+    billsEnabled?: boolean;
+    nudgeEnabled?: boolean;
+    showAmounts?: boolean;
+  }) => Promise<ActionResult<void>>;
 }
 
 export function lastSendText(last: NonNullable<WaReminderViewState['last']>): string {
@@ -36,20 +41,22 @@ export function saveFailedText(code: string): string {
 
 export function WaReminderView({ state, save }: WaReminderViewProps) {
   const [bills, setBills] = useState(state.billsEnabled);
+  const [nudge, setNudge] = useState(state.nudgeEnabled);
   const [amounts, setAmounts] = useState(state.showAmounts);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Status dari server berubah (putus nomor, `stop` dari WhatsApp): ikuti server.
-  const key = `${String(state.linked)}:${String(state.billsEnabled)}:${String(state.showAmounts)}`;
+  const key = `${String(state.linked)}:${String(state.billsEnabled)}:${String(state.nudgeEnabled)}:${String(state.showAmounts)}`;
   const [seen, setSeen] = useState(key);
   if (seen !== key) {
     setSeen(key);
     setBills(state.billsEnabled);
+    setNudge(state.nudgeEnabled);
     setAmounts(state.showAmounts);
   }
 
   async function change(
-    input: { billsEnabled: boolean } | { showAmounts: boolean },
+    input: { billsEnabled: boolean } | { nudgeEnabled: boolean } | { showAmounts: boolean },
     revert: () => void,
   ) {
     if (busy) return;
@@ -72,14 +79,14 @@ export function WaReminderView({ state, save }: WaReminderViewProps) {
   return (
     <section aria-labelledby="wa-reminder" className={`flex flex-col gap-3 p-4 ${card}`}>
       <h2 id="wa-reminder" className="text-body font-bold text-text">
-        Pengingat tagihan
+        Pengingat
       </h2>
       <p className="text-label font-medium text-text-soft text-pretty">
         {locked
           ? 'Hubungkan nomormu dulu untuk menyalakan pengingat.'
           : 'Mati sampai kamu menyalakannya sendiri.'}{' '}
-        Pesan dikirim pukul 08.00 WIB: sehari sebelum jatuh tempo (H-1), pada hari H, sehari
-        sesudahnya (H+1), dan tujuh hari sesudahnya (H+7), selama tagihan belum dibayar atau
+        Pengingat tagihan dikirim pukul 08.00 WIB: sehari sebelum jatuh tempo (H-1), pada hari H,
+        sehari sesudahnya (H+1), dan tujuh hari sesudahnya (H+7), selama tagihan belum dibayar atau
         dilewati. Memutus atau mengganti nomor mematikan pengingat. Balas stop di WhatsApp untuk
         mematikan seketika.
       </p>
@@ -92,6 +99,18 @@ export function WaReminderView({ state, save }: WaReminderViewProps) {
           setBills(v);
           void change({ billsEnabled: v }, () => {
             setBills(!v);
+          });
+        }}
+      />
+      <Switch
+        label="Ajakan mencatat"
+        hint="Pukul 19.30 WIB, bila kemarin dan hari ini kamu belum mencatat apa pun dan belum menandai hari tanpa pengeluaran. Dikirim sekali, lalu diam sampai ada catatan baru."
+        checked={nudge}
+        disabled={locked || busy}
+        onChange={(v) => {
+          setNudge(v);
+          void change({ nudgeEnabled: v }, () => {
+            setNudge(!v);
           });
         }}
       />

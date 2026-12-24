@@ -54,9 +54,10 @@ export default function Page() {
           WhatsApp. Kami tidak bertanggung jawab atas pembatasan itu.
         </P>
         <P>
-          Pengingat tagihan lewat WhatsApp hanya dikirim bila kamu menyalakannya sendiri, dan bisa
-          dimatikan kapan saja. Pengingat adalah bantuan, bukan jaminan: pesan bisa terlambat, tidak
-          sampai, atau terkirim lebih dari sekali, jadi tetap periksa tagihanmu di aplikasi.
+          Pengingat tagihan dan ajakan mencatat lewat WhatsApp hanya dikirim bila kamu menyalakannya
+          sendiri, dan bisa dimatikan kapan saja. Pengingat adalah bantuan, bukan jaminan: pesan
+          bisa terlambat, tidak sampai, atau terkirim lebih dari sekali, jadi tetap periksa
+          tagihanmu di aplikasi.
         </P>
       </Section>
       <Section title="7. Ketersediaan dan data">

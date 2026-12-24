@@ -95,3 +95,17 @@ export function buildBillsReminder(
   lines.push('', ...REMINDER_FOOTER);
   return lines.join('\n');
 }
+
+export const NUDGE_FOOTER = 'Balas stop untuk berhenti.';
+
+/**
+ * Ajakan mencatat (PR 5). `last` = tanggal catatan terakhir buatan orang itu (null = belum pernah
+ * mencatat), `today` = hari ini WIB. Tanpa nominal atau nama apa pun dari data keuangan.
+ */
+export function buildNudge(last: IsoDate | null, today: IsoDate): string {
+  return [
+    last === null ? 'Belum ada catatan.' : `Belum ada catatan sejak ${dayLabel(last, today)}.`,
+    'Balas satu baris untuk mencatat, misalnya 25rb makan siang. Kalau memang tidak ada pengeluaran, tandai di app.',
+    NUDGE_FOOTER,
+  ].join('\n');
+}
