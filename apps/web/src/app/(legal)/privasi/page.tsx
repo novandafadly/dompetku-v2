@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Kebijakan Privasi · DompetKu' };
  */
 export default function Page() {
   return (
-    <LegalPage title="Kebijakan Privasi" updated="16 Desember 2026">
+    <LegalPage title="Kebijakan Privasi" updated="24 Desember 2026">
       <Section title="1. Siapa kami">
         <P>
           DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
@@ -24,6 +24,7 @@ export default function Page() {
             'Data keuangan yang kamu catat: transaksi (jumlah, tanggal, kategori, catatan), dompet dan saldo, tagihan, anggaran, tujuan tabungan, utang dan piutang beserta nama kontak yang kamu tulis, patungan, trip, aset dan saham, serta foto struk bila kamu mengunggahnya.',
             'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
             'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat dan bertanya lewat WhatsApp. Database DompetKu tidak menyimpan isi pesan: yang tersimpan hanya pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari. Perangkat lunak OpenWA di server yang sama, yang menjembatani WhatsApp, menyimpan teks pesan yang kamu kirim dan balasan bot selama 7 hari sebelum dihapus otomatis. Balasan perintah saldo dan aman, yang memuat angka saldo, lewat jalur yang sama dan ikut tersimpan 7 hari.',
+            'Pengingat tagihan lewat WhatsApp, hanya bila kamu menyalakannya sendiri di Menu > WhatsApp (bawaannya mati). Pesannya memuat nama tagihan, jenis ruang (Pribadi atau Bersama), dan tanggal jatuh tempo, serta nominal bila kamu tidak mematikan pilihan "Tampilkan nominal tagihan"; nama tagihan tetap terlihat walau nominal disembunyikan. Pesan dikirim lewat OpenWA, perangkat lunak tidak resmi yang menyimpan teks pesan 7 hari. Database DompetKu hanya menyimpan antrean pengiriman tanpa isi pesan (status, tanggal, kode galat), dihapus setelah 30 hari. Matikan kapan saja di Menu > WhatsApp atau dengan membalas stop; memutus atau mengganti nomor juga mematikannya.',
             'Data teknis keamanan: alamat IP dan jenis peramban pada peristiwa masuk, keluar, dan perubahan keamanan (log audit, dihapus setelah 1 tahun), serta sesi masuk aktif.',
             'Metrik pemakaian tanpa nominal: jumlah ketukan dan durasi saat mencatat, untuk memperbaiki aplikasi.',
           ]}

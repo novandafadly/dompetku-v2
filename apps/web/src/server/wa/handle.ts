@@ -97,6 +97,8 @@ export const REPLY = {
   unlinked:
     'Nomor ini belum terhubung ke DompetKu. Buka menu WhatsApp di app untuk membuat kode, lalu kirim: hubung KODE',
   linked: '✅ Nomor terhubung. Contoh: 25rb makan siang',
+  stopped:
+    'Pengingat dimatikan. Catat, saldo, dan aman tetap jalan.\nNyalakan lagi di app: Menu > WhatsApp.',
   /** Kode salah, kedaluwarsa, nomor milik akun lain, atau batas percobaan: satu teks yang sama. */
   linkFailed: '❌ Kode tidak berlaku. Buat kode baru di app.',
 } as const;
@@ -118,6 +120,7 @@ export type WaLogEvent =
   | 'cancelled'
   | 'cancel_unavailable'
   | 'queried'
+  | 'reminders_stopped'
   | 'query_limited'
   | 'db_error'
   | 'save_failed'
@@ -631,6 +634,27 @@ async function query(
   await reply(r, text);
 }
 
+/**
+ * `stop`: mematikan semua pengingat pengirim (`api.update_wa_reminder_prefs`, sebagai dirinya;
+ * baris antrean yang menunggu dibatalkan di fungsi itu). Tanpa batas tanya `saldo`/`aman`, dan
+ * dijawab sama walau pengingat sudah mati. Galat DB: balasan gagal umum, klaim ditutup `rejected`.
+ */
+async function stop(r: Run, userId: string): Promise<void> {
+  try {
+    await withUser(r.deps.pools.app, userId, (c) =>
+      c.query('select api.update_wa_reminder_prefs(false, false, null)'),
+    );
+  } catch (e) {
+    await finish(r, userId, 'rejected');
+    r.log('db_error', errCode(e));
+    await reply(r, REPLY.failed);
+    return;
+  }
+  await finish(r, userId, 'ignored');
+  r.log('reminders_stopped');
+  await reply(r, REPLY.stopped);
+}
+
 function rejectReply(reason: Extract<ParseResult, { kind: 'reject' }>['reason']): string {
   switch (reason) {
     case 'too_large':
@@ -658,6 +682,9 @@ async function dispatch(r: Run, userId: string, parsed: ParseResult): Promise<vo
       break;
     case 'query':
       await query(r, userId, parsed);
+      break;
+    case 'stop':
+      await stop(r, userId);
       break;
     case 'reject':
       await finish(r, userId, 'rejected');

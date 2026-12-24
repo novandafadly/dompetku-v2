@@ -77,6 +77,11 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     begin;
     select set_config('dompetku.purge', 'on', true);
     delete from app.product_events;
+    delete from app.wa_outbox;
+    delete from app.wa_reminder_prefs;
+    delete from app.wa_messages;
+    delete from app.wa_link_codes;
+    delete from app.wa_links;
     delete from app.idempotency_keys;
     delete from app.invitations;
     insert into private.split_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;

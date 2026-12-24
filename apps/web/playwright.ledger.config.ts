@@ -42,6 +42,7 @@ const DATA_SPECS = [
   /[\\/]zz-s16\.spec\.ts$/,
   /[\\/]zz-s17\.spec\.ts$/,
   /[\\/]zz-s18\.spec\.ts$/,
+  /[\\/]zz-wa-pengingat\.spec\.ts$/,
 ];
 
 export default defineConfig({
@@ -85,6 +86,12 @@ export default defineConfig({
       AUTH_EMAIL_FILE: LEDGER_MAIL_FILE,
       AUTH_CHECK_PWNED: '0',
       RECEIPT_ENCRYPTION_KEY: '11'.repeat(32),
+      // Halaman WhatsApp aktif (zz-wa-pengingat). OpenWA tiruan di port mati: tidak ada pesan terkirim.
+      WA_WEBHOOK_SECRET: 'e2e-webhook-bukan-rahasia',
+      OPENWA_URL: 'http://127.0.0.1:9',
+      OPENWA_API_KEY: 'e2e-bukan-rahasia',
+      OPENWA_SESSION: 'e2e-sesi',
+      WA_BOT_NUMBER: '+6281200000000',
     },
     url: `http://localhost:${String(port)}/api/health`,
     reuseExistingServer: false,

@@ -19,7 +19,7 @@ vi.mock('./transaksi-islands', () => ({
 describe('WhatsappReal', () => {
   it('fitur mati: keadaan tenang, tanpa pengelola dan tanpa tombol Hubungkan', () => {
     island.mockClear();
-    render(<WhatsappReal ruang="pribadi" status={{ state: 'off' }} />);
+    render(<WhatsappReal ruang="pribadi" status={{ state: 'off' }} reminders={null} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('WhatsApp');
     expect(screen.getByText('Catat lewat WhatsApp belum aktif.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Buat kode|Hubung/ })).toBeNull();
@@ -28,7 +28,7 @@ describe('WhatsappReal', () => {
 
   it('nomor bot belum diatur: keadaan tenang, tanpa pengelola dan tanpa Hubungkan', () => {
     island.mockClear();
-    render(<WhatsappReal ruang="pribadi" status={{ state: 'nobot' }} />);
+    render(<WhatsappReal ruang="pribadi" status={{ state: 'nobot' }} reminders={null} />);
     expect(screen.getByText('Nomor bot belum diatur.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Buat kode|Hubung/ })).toBeNull();
     expect(island).not.toHaveBeenCalled();
@@ -37,8 +37,8 @@ describe('WhatsappReal', () => {
   it('aktif: pulau menerima status yang sudah tersamar; H1 bisa difokus', () => {
     island.mockClear();
     const status = { state: 'linked', masked: '+62 812••••89', botNumber: null } as const;
-    render(<WhatsappReal ruang="bersama" status={status} />);
-    expect(island).toHaveBeenCalledWith({ status });
+    render(<WhatsappReal ruang="bersama" status={status} reminders={null} />);
+    expect(island).toHaveBeenCalledWith({ status, reminders: null });
     expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('tabindex', '-1');
   });
 });

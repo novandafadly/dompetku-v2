@@ -629,7 +629,7 @@ for (const path of [
   'detail',
   '/pribadi/sampah',
   '/pribadi/dompet',
-  // WhatsApp (Catat WA Task 6): fitur mati di e2e, jadi keadaan "belum aktif"; pulau klien malas.
+  // WhatsApp (Catat WA Task 6): fitur menyala di e2e (WA_* di playwright.ledger.config.ts); pulau klien malas.
   '/pribadi/whatsapp',
 ]) {
   test(`JS muat dingin ${path} mode nyata ≤ ${String(BUDGET_KB)} kB`, async ({

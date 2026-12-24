@@ -571,6 +571,7 @@ describe('gerbang (Review Focus 5)', () => {
         'runAnalysisAction',
         'createLinkCode',
         'unlinkWa',
+        'setWaReminders',
         'getSettingsAction',
         'cancelAccountDeletionAction',
         'updateSettingsAction',
