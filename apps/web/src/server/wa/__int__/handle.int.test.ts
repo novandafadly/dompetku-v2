@@ -12,6 +12,7 @@ import {
   type Persona,
 } from '../../ledger/__int__/harness';
 import { createAsset } from '../../ledger/aset';
+import { createBill } from '../../ledger/rencana';
 import {
   archiveAccount,
   createAccount,
@@ -1206,5 +1207,272 @@ describe('handleInbound: tanggal (Postgres sungguhan)', () => {
     await handleInbound(r.deps, msg('10rb kopi tgl 31/2'));
     const logged = JSON.stringify(r.log.mock.calls);
     for (const bad of ['tgl', 'kemarin', '9/11', '31/2']) expect(logged).not.toContain(bad);
+  });
+});
+
+describe('handleInbound: saldo dan aman (Postgres sungguhan)', () => {
+  let n: Persona;
+  let f: Persona;
+  let nPribadi: LedgerCtx;
+  let nBersama: LedgerCtx;
+  let fPribadi: LedgerCtx;
+  const strip = (t: string) => t.replaceAll('\u00a0', ' ');
+
+  beforeEach(async () => {
+    await resetLedger(h);
+    const personas = await seedPersonas(h, { farida: 'bergabung' });
+    n = personas.n;
+    f = must(personas.f);
+    nPribadi = { pools: h.pools, userId: n.id, spaceId: await spaceIdOf(h, n.id, 'personal') };
+    nBersama = { pools: h.pools, userId: n.id, spaceId: await spaceIdOf(h, n.id, 'shared') };
+    fPribadi = { pools: h.pools, userId: f.id, spaceId: await spaceIdOf(h, f.id, 'personal') };
+    await linkDirect(n, N_PHONE);
+    await linkDirect(f, F_PHONE);
+  });
+
+  async function safe(ctx: LedgerCtx) {
+    return withUser(h.pools.app, ctx.userId, async (c) => {
+      const { rows } = await c.query<{ operasional: number; total: number; per_day: number }>(
+        'select operasional, total, per_day from api.safe_to_spend(p_space_id => $1)',
+        [ctx.spaceId],
+      );
+      return rows[0];
+    });
+  }
+
+  it('saldo: hanya dompet operasional aktif, total sama dengan operasional safe_to_spend', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 3_900_000);
+    await wallet(nPribadi, 'operasional', 'CIMB', 1_150_000);
+    await wallet(nPribadi, 'tabungan', 'Dana Darurat', 9_000_000);
+    await wallet(nPribadi, 'kantor', 'Kas Kantor', 7_000_000);
+    const dead = await wallet(nPribadi, 'operasional', 'Lama', 0);
+    await archiveAccount(nPribadi, dead);
+
+    const r = rig();
+    await handleInbound(r.deps, msg('saldo'));
+
+    expect(r.sent).toHaveLength(1);
+    const text = strip(r.sent[0]?.text ?? '');
+    expect(r.sent[0]?.to).toBe(N_PHONE);
+    expect(text).toContain('Saldo operasional Pribadi, ');
+    expect(text).toContain('BCA: Rp 3.900.000');
+    expect(text).toContain('CIMB: Rp 1.150.000');
+    expect(text).toContain('Total: Rp 5.050.000');
+    expect(text).toContain('Tabungan dan dompet lain ada di app.');
+    for (const hidden of ['Dana Darurat', 'Kas Kantor', 'Lama']) expect(text).not.toContain(hidden);
+    expect((await safe(nPribadi))?.operasional).toBe(5_050_000);
+  });
+
+  it('saldo mengikuti entri: pengeluaran mengurangi, batal mengembalikan', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const r = rig();
+    await handleInbound(r.deps, msg('25rb makan siang'));
+    await handleInbound(r.deps, msg('saldo?'));
+    expect(strip(r.sent[1]?.text ?? '')).toContain('BCA: Rp 975.000');
+    await handleInbound(r.deps, msg('batal'));
+    await handleInbound(r.deps, msg('saldo'));
+    expect(strip(r.sent[3]?.text ?? '')).toContain('BCA: Rp 1.000.000');
+  });
+
+  it('saldo dan aman tidak menghalangi batal atas catatan sebelumnya', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const r = rig();
+    await handleInbound(r.deps, msg('25rb makan siang'));
+    await handleInbound(r.deps, msg('saldo'));
+    await handleInbound(r.deps, msg('aman'));
+    await handleInbound(r.deps, msg('batal'));
+    expect(r.sent[3]?.text).toContain('↩️ Dibatalkan');
+    expect((await entries())[0]?.voided_at).not.toBeNull();
+  });
+
+  it('aman: angka sama dengan api.safe_to_spend (sumber Beranda), tanpa rumus baru', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 5_200_000);
+    const r = rig();
+    await handleInbound(r.deps, msg('aman'));
+    const s = await safe(nPribadi);
+    const text = strip(r.sent[0]?.text ?? '');
+    expect(text.startsWith(`Aman dipakai Pribadi: ${strip(formatRupiah(s?.total ?? 0))}`)).toBe(
+      true,
+    );
+    expect(text).toContain(`Saldo operasional: ${strip(formatRupiah(s?.operasional ?? 0))}`);
+    // Tanpa tagihan dan anggaran wajib: baris rinciannya tidak ada.
+    expect(text).not.toContain('Tagihan s.d.');
+    expect(text).not.toContain('Sisa anggaran wajib');
+  });
+
+  it('aman: ada tagihan → baris rincian tampil; tagihan melebihi saldo → Lewat batas (angka minus, tanpa per hari)', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 100_000);
+    const cat = await h.admin.query<{ id: string }>(
+      `select id from app.categories where space_id = $1 and type = 'expense' limit 1`,
+      [nPribadi.spaceId],
+    );
+    const today = todayWIB();
+    const day = Math.min(Number(today.slice(8, 10)), 28);
+    await createBill(nPribadi, {
+      clientId: randomUUID(),
+      name: 'Kontrakan',
+      amount: 900_000,
+      categoryId: cat.rows[0]?.id ?? '',
+      dayOfMonth: day,
+      startsOn: today,
+    });
+    const r = rig();
+    await handleInbound(r.deps, msg('aman'));
+    const text = strip(r.sent[0]?.text ?? '');
+    const s = await safe(nPribadi);
+    expect(text).toContain('Tagihan s.d. ');
+    expect(text).toContain('Sisa anggaran wajib: Rp 0');
+    if ((s?.total ?? 0) < 0) {
+      expect(text).toContain(
+        'Lewat batas: pengeluaran wajib periode ini melebihi saldo operasional.',
+      );
+      expect(text).not.toContain('Sekitar');
+      expect(text).toContain('Aman dipakai Pribadi: \u2212Rp ');
+    } else {
+      // Tanggal jatuh tempo di bulan depan (hari ini > 28): tagihan belum dihitung periode ini.
+      expect(text).toContain('Sekitar ');
+    }
+  });
+
+  it('b saldo / saldo bersama / b aman / aman bersama membaca ruang Bersama, bukan Pribadi', async () => {
+    await wallet(nPribadi, 'operasional', 'RahasiaN', 111_000);
+    await wallet(nBersama, 'operasional', 'Kas Rumah', 2_000_000);
+    const r = rig();
+    for (const t of ['b saldo', 'saldo bersama', 'b aman', 'aman bersama']) {
+      await handleInbound(r.deps, msg(t));
+    }
+    expect(r.sent).toHaveLength(4);
+    for (const s of r.sent) {
+      expect(s.text).not.toContain('RahasiaN');
+      expect(s.text).toContain('Bersama');
+    }
+    expect(strip(r.sent[0]?.text ?? '')).toContain('Kas Rumah: Rp 2.000.000');
+    expect(strip(r.sent[2]?.text ?? '')).toContain('Aman dipakai Bersama: Rp 2.000.000');
+  });
+
+  it('privasi: data Pribadi tidak pernah keluar ke nomor pasangan, balasan hanya ke pengirim', async () => {
+    await wallet(nPribadi, 'operasional', 'RahasiaN', 111_000);
+    await wallet(fPribadi, 'operasional', 'RahasiaF', 222_000);
+    await wallet(nBersama, 'operasional', 'Kas Rumah', 2_000_000);
+    const r = rig();
+    await handleInbound(
+      r.deps,
+      msg('saldo', { from: F_FROM, messageId: `true_${F_FROM}_${randomUUID()}` }),
+    );
+    await handleInbound(
+      r.deps,
+      msg('aman bersama', { from: F_FROM, messageId: `true_${F_FROM}_${randomUUID()}` }),
+    );
+    await handleInbound(r.deps, msg('saldo bersama'));
+    const toF = r.sent.filter((s) => s.to === F_PHONE);
+    const toN = r.sent.filter((s) => s.to === N_PHONE);
+    expect(toF).toHaveLength(2);
+    expect(toN).toHaveLength(1);
+    expect(r.sent.every((s) => s.to === N_PHONE || s.to === F_PHONE)).toBe(true);
+    for (const s of toF) expect(s.text).not.toContain('RahasiaN');
+    expect(toF[0]?.text).toContain('RahasiaF');
+    for (const s of toN) {
+      expect(s.text).not.toContain('RahasiaF');
+      expect(s.text).not.toContain('RahasiaN');
+    }
+  });
+
+  it('"25rb saldo gopay" tetap pengeluaran Rp 25.000, bukan perintah', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const r = rig();
+    await handleInbound(r.deps, msg('25rb saldo gopay'));
+    const rows = await entries();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'expense', amount: 25_000, description: 'saldo gopay' });
+    expect(r.sent[0]?.text).toContain('✅');
+  });
+
+  it('tanpa dompet operasional: petunjuk, bukan angka nol', async () => {
+    await wallet(nPribadi, 'tabungan', 'Hanya Tabungan', 1_000_000);
+    const r = rig();
+    await handleInbound(r.deps, msg('saldo'));
+    await handleInbound(r.deps, msg('aman'));
+    expect(r.sent.map((s) => s.text)).toEqual([
+      '❌ Belum ada dompet operasional di ruang Pribadi. Buka app dulu.',
+      '❌ Belum ada dompet operasional di ruang Pribadi. Buka app dulu.',
+    ]);
+  });
+
+  it('nomor belum terhubung: petunjuk menghubungkan, tanpa data', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const r = rig();
+    await handleInbound(
+      r.deps,
+      msg('saldo', { from: ASING_FROM, messageId: `true_${ASING_FROM}_x1` }),
+    );
+    expect(r.sent).toEqual([{ to: ASING_PHONE, text: REPLY.unlinked }]);
+  });
+
+  it('webhook terkirim ulang: dijawab sekali dan tidak memakan jatah tanya', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const r = rig();
+    const m = msg('saldo');
+    await handleInbound(r.deps, m);
+    await handleInbound(r.deps, m);
+    expect(r.sent).toHaveLength(1);
+    for (let i = 0; i < 19; i += 1) await handleInbound(r.deps, msg('saldo'));
+    // 1 + 19 = 20 dijawab; duplikat tidak dihitung, jadi tidak ada yang terbatasi.
+    expect(r.sent).toHaveLength(20);
+    expect(r.sent.every((s) => s.text.includes('Saldo operasional'))).toBe(true);
+  });
+
+  it('batas tanya: 20 per jam per nomor; ke-21 ditolak; pulih sesudah satu jam; nomor lain tidak ikut', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    await wallet(fPribadi, 'operasional', 'BCA-F', 1_000_000);
+    const r = rig();
+    for (let i = 0; i < 20; i += 1) {
+      await handleInbound(r.deps, msg(i % 2 === 0 ? 'saldo' : 'aman'));
+      // Batas laju per menit (30) tidak ikut menahan: maju 1 menit tiap 10 pesan.
+      if (i % 10 === 9) r.clock.advance(61_000);
+    }
+    expect(r.sent).toHaveLength(20);
+    await handleInbound(r.deps, msg('saldo'));
+    expect(r.sent).toHaveLength(21);
+    expect(r.sent[20]?.text).toBe('⚠️ Terlalu sering bertanya. Coba lagi dalam satu jam.');
+    expect(r.log).toHaveBeenCalledWith('query_limited');
+    // Catat tidak terkena batas tanya.
+    await handleInbound(r.deps, msg('10rb kopi'));
+    expect(r.sent[21]?.text).toContain('✅');
+    // Nomor lain tetap bisa bertanya.
+    await handleInbound(
+      r.deps,
+      msg('saldo', { from: F_FROM, messageId: `true_${F_FROM}_${randomUUID()}` }),
+    );
+    expect(strip(r.sent[22]?.text ?? '')).toContain('BCA-F');
+    r.clock.advance(HOUR + 1000);
+    await handleInbound(r.deps, msg('saldo'));
+    expect(r.sent[23]?.text).toContain('Saldo operasional');
+  });
+
+  it('DB tidak terjangkau: balasan ⚠️ tanpa angka, klaim ditutup rejected, tidak melempar', async () => {
+    await wallet(nPribadi, 'operasional', 'BCA', 1_000_000);
+    const pools = failingPools(/account_balances/, 3);
+    try {
+      const r = rig({ pools });
+      const m = msg('saldo');
+      await expect(handleInbound(r.deps, m)).resolves.toBeUndefined();
+      expect(r.sent.map((s) => s.text)).toEqual([
+        '⚠️ Belum bisa mengambil angka. Coba lagi sebentar lagi.',
+      ]);
+      expect((await messageRow(m.messageId))?.status).toBe('rejected');
+    } finally {
+      await pools.end();
+    }
+  });
+
+  it('log tidak memuat teks perintah, nama dompet, atau nominal', async () => {
+    await wallet(nPribadi, 'operasional', 'RahasiaN', 123_456);
+    const r = rig();
+    await handleInbound(r.deps, msg('saldo'));
+    await handleInbound(r.deps, msg('aman bersama'));
+    const logged = JSON.stringify(r.log.mock.calls);
+    for (const bad of ['saldo', 'aman', 'RahasiaN', '123456', '123.456']) {
+      expect(logged).not.toContain(bad);
+    }
   });
 });

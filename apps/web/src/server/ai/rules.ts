@@ -773,7 +773,7 @@ export function parseByRules(input: RuleParseInput): RuleParseResult {
 
   const wa = parseMessage(waSafe, { maxAmount });
 
-  if (wa.kind === 'cancel' || wa.kind === 'link') {
+  if (wa.kind === 'cancel' || wa.kind === 'link' || wa.kind === 'query') {
     return { ok: false, reason: 'no_amount', hardReject: false };
   }
   if (wa.kind === 'reject') {

@@ -23,6 +23,8 @@ export type ParseResult =
       date?: DateSpec;
     }
   | { kind: 'cancel' }
+  /** Perintah baca saja (`saldo`, `aman`): hanya bila SELURUH pesan persis bentuk perintah. */
+  | { kind: 'query'; what: 'saldo' | 'aman'; space: 'personal' | 'shared' }
   | { kind: 'link'; code: string }
   | {
       kind: 'reject';
@@ -41,6 +43,10 @@ export type ParseResult =
 const MAX_DESCRIPTION = 200;
 const INCOME_WORDS = new Set(['gaji', 'masuk', 'terima', 'pemasukan']);
 const LINK_RE = /^hubung\s+([a-z0-9]{6})$/;
+// Perintah baca: `saldo`/`aman` (Pribadi), `saldo bersama`/`b saldo`/`aman bersama`/`b aman`
+// (Bersama), `?` di akhir diabaikan. Pesan lain yang memuat kata itu (`25rb saldo gopay`) tetap
+// dibaca sebagai catatan.
+const QUERY_RE = /^(?:(b) )?(saldo|aman)(?: (bersama))?$/;
 const ANY_DIGIT_RE = /\p{Nd}/u;
 // Angka bulat, atau ribuan bertitik (25.000, 1.250.000).
 const PLAIN_RE = /^(\d+|\d{1,3}(?:\.\d{3})+)$/;
@@ -265,6 +271,14 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
   const norm = text.toLowerCase().trim().replace(/\s+/g, ' ');
   if (norm === '') return { kind: 'reject', reason: 'empty' };
   if (norm === 'batal') return { kind: 'cancel' };
+  const q = QUERY_RE.exec(norm.replace(/ ?\?+$/, ''));
+  if (q && !(q[1] !== undefined && q[3] !== undefined)) {
+    return {
+      kind: 'query',
+      what: q[2] === 'aman' ? 'aman' : 'saldo',
+      space: q[1] !== undefined || q[3] !== undefined ? 'shared' : 'personal',
+    };
+  }
   const link = LINK_RE.exec(norm);
   if (link) return { kind: 'link', code: (link[1] ?? '').toUpperCase() };
 

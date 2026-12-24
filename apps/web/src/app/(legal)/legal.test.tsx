@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import Privasi from './privasi/page';
@@ -10,6 +12,22 @@ describe('halaman hukum', () => {
     expect(screen.getAllByText(/ISI PEMILIK/).length).toBeGreaterThan(3);
     expect(screen.getByRole('heading', { name: /Penghapusan akun/ })).toBeTruthy();
     expect(screen.getByText(/Draf ini disusun/)).toBeTruthy();
+  });
+
+  it('Kebijakan Privasi: isi pesan WhatsApp disimpan OpenWA 7 hari, sama dengan konfigurasi compose', () => {
+    const compose = readFileSync(
+      resolve(__dirname, '../../../../../infra/db-vm/compose.yml'),
+      'utf8',
+    );
+    const days = /MESSAGE_RETENTION_DAYS: '(\d+)'/.exec(compose)?.[1];
+    expect(days).toBe('7');
+    const { container } = render(<Privasi />);
+    const text = container.textContent;
+    expect(text).not.toMatch(/Isi pesan tidak disimpan/);
+    expect(text).toContain('Database DompetKu tidak menyimpan isi pesan');
+    expect(text).toContain(`OpenWA di server yang sama`);
+    expect(text).toContain(`selama ${days ?? '?'} hari`);
+    expect(text).toMatch(/perintah saldo dan aman[^.]*ikut tersimpan 7 hari/);
   });
 
   it('Syarat Layanan: judul dan penanda isian harga serta yurisdiksi', () => {
