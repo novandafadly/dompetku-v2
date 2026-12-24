@@ -3,6 +3,20 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { WaEnv } from './config';
 import type { InboundMessage, WaTransport } from './transport';
 
+/**
+ * Pengiriman gagal. `clear` = jelas tidak terkirim (tidak terhubung, 4xx, 502, 503), aman diulang;
+ * selain itu (habis waktu, 504, 5xx lain) pesan mungkin sudah terkirim, jadi tidak boleh diulang.
+ */
+export class WaSendError extends Error {
+  override name = 'WaSendError';
+  constructor(
+    message: string,
+    readonly clear: boolean,
+  ) {
+    super(message);
+  }
+}
+
 const SIGNATURE_HEADER = 'x-openwa-signature'; // "sha256=<hex>" atas body mentah (docs/06 §6.6)
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -70,10 +84,17 @@ export function createOpenWaTransport(env: WaEnv, fetchImpl: typeof fetch = fetc
             signal: AbortSignal.timeout(10_000),
           },
         );
-      } catch {
-        throw new Error('OpenWA sendText gagal: tidak terhubung');
+      } catch (e) {
+        const name = typeof e === 'object' && e !== null ? (e as { name?: unknown }).name : null;
+        if (name === 'TimeoutError' || name === 'AbortError')
+          throw new WaSendError('OpenWA sendText gagal: habis waktu', false);
+        throw new WaSendError('OpenWA sendText gagal: tidak terhubung', true);
       }
-      if (!res.ok) throw new Error(`OpenWA sendText gagal: status ${String(res.status)}`);
+      if (!res.ok) {
+        const clear =
+          (res.status >= 400 && res.status < 500) || res.status === 502 || res.status === 503;
+        throw new WaSendError(`OpenWA sendText gagal: status ${String(res.status)}`, clear);
+      }
     },
   };
 }
