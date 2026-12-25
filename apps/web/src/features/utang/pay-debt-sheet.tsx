@@ -35,7 +35,7 @@ export interface PaySubmit {
   debtId: string;
   accountId: string;
   amount: Rupiah;
-  occurredOn: IsoDate;
+  occurredOn?: IsoDate;
   allowNegative: boolean;
 }
 export type PayResult =
@@ -165,7 +165,7 @@ function PaySession({
         debtId: target.debtId,
         accountId: account.id,
         amount,
-        occurredOn: date,
+        ...(date === today ? {} : { occurredOn: date }),
         allowNegative: negative || forced,
       });
     } catch {

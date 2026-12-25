@@ -450,7 +450,6 @@ describe('RencanaHost: Tagihan', () => {
         occurrenceId: 'o1',
         accountId: 'a1',
         amount: 512_000,
-        occurredOn: '2026-11-06',
         allowNegative: false,
         clientId: expect.any(String) as string,
       }),

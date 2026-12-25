@@ -187,9 +187,9 @@ describe('PayDebtSheet (S11-BY1)', () => {
       debtId: 'd1',
       accountId: 'a-bca',
       amount: 375_000,
-      occurredOn: '2026-11-13',
       allowNegative: false,
     });
+    expect(onPay.mock.calls[0]?.[0]).not.toHaveProperty('occurredOn');
     expect(onPaid.mock.calls[0]?.[0]).toMatchObject({ remaining: 1_125_000, name: 'Budi' });
   });
 
@@ -275,6 +275,21 @@ describe('PayDebtSheet (S11-BY1)', () => {
       screen.getByText('Belum ada dompet di Pribadi. Tambah dompet dulu untuk membayar.'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Bayar/ })).toBeNull();
+  });
+
+  it('tanggal yang diubah pengguna tetap dikirim', async () => {
+    const user = userEvent.setup();
+    const { onPay } = setup();
+    await user.type(amountBox(), '100000');
+    const select = screen.getByRole('combobox', { name: 'Tanggal bayar' });
+    const earlier = within(select).getAllByRole('option')[1];
+    if (!earlier) throw new Error('tidak ada opsi tanggal sebelumnya');
+    await user.selectOptions(select, earlier);
+    await user.click(submit());
+    await waitFor(() => {
+      expect(onPay).toHaveBeenCalledTimes(1);
+    });
+    expect(onPay.mock.calls[0]?.[0]).toMatchObject({ occurredOn: '2026-11-12' });
   });
 
   it('tanggal bayar tidak lebih awal dari tanggal mulai utang', () => {
