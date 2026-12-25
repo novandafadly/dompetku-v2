@@ -70,6 +70,8 @@ describe('Beranda S9 (periode gajian, aman dipakai lengkap)', () => {
       status: 'aman',
       reason: null,
       hasObligations: true,
+      // Catatan gajian tergantung tanggal jalan tes; dijaga di beranda.int.test.
+      hints: expect.any(Array) as unknown,
     });
     expect(b.billsDue).toEqual({
       hasBills: true,
