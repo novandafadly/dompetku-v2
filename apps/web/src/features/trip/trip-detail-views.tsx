@@ -87,14 +87,18 @@ export function TripHero({
   return (
     <section aria-labelledby={titleId} className={`flex flex-col gap-3 p-4 laptop:p-5 ${heroCard}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
+        {/* Di bawah 360 px judul memakai satu baris penuh dan tag ruang naik ke atasnya (S15-C2:
+            tanpa ini judul pendek membungkus tiga baris di 320 px). */}
         <h1
           id={titleId}
           tabIndex={-1}
-          className="min-w-0 flex-1 text-title font-extrabold break-words text-text outline-none"
+          className="min-w-0 flex-1 text-title font-extrabold break-words text-text outline-none max-narrow:basis-full"
         >
           {trip.name}
         </h1>
-        <SpaceTag space={ruang} />
+        <span className="max-narrow:order-first">
+          <SpaceTag space={ruang} />
+        </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-meta font-medium text-text-soft">
         <span>

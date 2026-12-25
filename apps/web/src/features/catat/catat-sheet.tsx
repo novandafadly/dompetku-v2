@@ -472,7 +472,7 @@ function CatatSession({
               icon={<ArrowLeftIcon size={20} />}
               onClick={back}
             />
-            <h3 className="min-w-0 truncate text-subheading font-extrabold">
+            <h3 className="min-w-0 text-subheading leading-tight font-extrabold text-pretty">
               {PATUNGAN_COPY.sharesTitle}
             </h3>
           </>
