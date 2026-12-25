@@ -74,7 +74,7 @@ const ruangInput = z.object({ ruang: z.enum(['pribadi', 'bersama']) });
  * `spaceId` kiriman klien tidak pernah dipakai.
  */
 export async function actionContext(ruang: unknown): Promise<ActionCtx> {
-  const state = await requireDataUser();
+  const state = await requireDataUser(true);
   if (state === null) throw new PrototypeActionError();
   const parsed = parseInput(ruangInput, { ruang });
   const pools = authService().pools;

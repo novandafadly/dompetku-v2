@@ -38,17 +38,24 @@ export function useSessionValue<T>(open: boolean, create: () => T): T | null {
 export function RealCatatSheet({
   home,
   options,
+  accountKey,
   ...props
 }: LazySheetProps & {
   /** Ruang halaman; opsinya dimuat server untuk layout (data ruang ini saja). */
   home: Ruang;
   options: CatatOptions;
   today: IsoDate;
+  accountKey?: string;
 }) {
   const router = useRouter();
   const nav = useNav();
   const source = useSessionValue(props.open, () =>
-    realCatatSource({ ruang: home, options, ruangLabel: RUANG_LABEL }),
+    realCatatSource({
+      ruang: home,
+      options,
+      ruangLabel: RUANG_LABEL,
+      ...(accountKey === undefined ? {} : { accountKey }),
+    }),
   );
   if (source === null) return null;
   return (

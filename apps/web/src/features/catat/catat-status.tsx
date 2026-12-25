@@ -17,6 +17,11 @@ export const CATAT_COPY = {
   idem: 'Catatan ini sudah pernah terkirim dengan isi berbeda. Periksa riwayat Transaksi, lalu simpan sebagai catatan baru bila memang belum ada.',
   simpanBaru: 'Simpan sebagai catatan baru',
   tambahDompet: 'Tambah dompet',
+  muatUlang: 'Muat ulang',
+  basi: 'DompetKu baru diperbarui. Muat ulang supaya catatan ini bisa disimpan; isianmu disimpan sementara dan bisa dilanjutkan.',
+  lanjutkan: 'Lanjutkan',
+  buang: 'Buang',
+  adaCadangan: 'Ada catatan yang belum tersimpan. Lanjutkan?',
 } as const;
 
 /** Salinan galat simpan per jenis (s6-bingkai.md, "Tambahan salinan (keputusan controller)"). */
@@ -28,8 +33,10 @@ export function galatText(
     | 'cross_space_not_allowed'
     | 'cross_space_kantor'
     | 'split_needs_partner'
-    | 'asset_negative',
+    | 'asset_negative'
+    | 'stale',
 ): string {
+  if (kind === 'stale') return CATAT_COPY.basi;
   if (kind === 'asset_negative') return 'Nilai aset tidak cukup. Aset tidak bisa minus.';
   if (kind === 'split_needs_partner') return 'Patungan butuh dua anggota di Bersama.';
   if (kind === 'cross_space_not_allowed') {

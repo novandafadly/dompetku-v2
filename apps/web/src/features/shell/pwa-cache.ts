@@ -6,6 +6,8 @@
  * dan membersihkan `sessionStorage` agar perangkat bersama tidak menyimpan sisa halaman akun lama.
  */
 
+import { DRAFT_KEY_PREFIX } from '@/lib/draft-key';
+
 export const USER_CACHE_PREFIX = 'dompetku-pages-';
 
 function notifyWorkerClear(worker: ServiceWorker): Promise<void> {
@@ -25,7 +27,7 @@ function notifyWorkerClear(worker: ServiceWorker): Promise<void> {
   });
 }
 
-export async function clearClientCaches(): Promise<void> {
+export async function clearClientCaches(opts: { keepDrafts?: boolean } = {}): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
     if ('caches' in window) {
@@ -55,7 +57,14 @@ export async function clearClientCaches(): Promise<void> {
   }
 
   try {
-    window.sessionStorage.clear();
+    if (opts.keepDrafts === true) {
+      const store = window.sessionStorage;
+      for (const k of Object.keys(store)) {
+        if (!k.startsWith(DRAFT_KEY_PREFIX)) store.removeItem(k);
+      }
+    } else {
+      window.sessionStorage.clear();
+    }
   } catch {
     // Abaikan bila storage diblokir.
   }

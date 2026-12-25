@@ -112,9 +112,12 @@ type Step = 'awal' | 'totp' | 'pemulihan';
 export function MasukReal({
   notice,
   clearCaches = false,
+  keepDrafts = false,
 }: {
   notice: string | null;
   clearCaches?: boolean;
+  /** Sesi habis di tengah Catat: cache halaman dibersihkan, cadangan isian dibiarkan (FE-01). */
+  keepDrafts?: boolean;
 }) {
   const [step, setStep] = useState<Step>('awal');
   const [state, action, pending] = useActionState(async (prev: SignInState, form: FormData) => {
@@ -128,8 +131,8 @@ export function MasukReal({
   const [passkeyPending, startPasskey] = useTransition();
 
   useEffect(() => {
-    if (clearCaches) void clearClientCaches();
-  }, [clearCaches]);
+    if (clearCaches) void clearClientCaches({ keepDrafts });
+  }, [clearCaches, keepDrafts]);
 
   if (step === 'totp')
     return (

@@ -1,6 +1,8 @@
 'use client';
 
 import { newClientId } from '@/features/catat/client-id';
+import { clearDraft, loadDraft, storeDraft } from '@/features/catat/draft-store';
+import { isStaleDeploy } from '@/features/catat/stale';
 import { savedToast } from '@/features/catat/saved-toast';
 import type {
   CatatOptions,
@@ -30,6 +32,15 @@ export interface RealCatatSourceArgs {
   ruang: Ruang;
   options: CatatOptions;
   ruangLabel: Record<Ruang, string>;
+  /** Kunci akun untuk cadangan isian (FE-01); tanpa itu tidak ada cadangan. */
+  accountKey?: string;
+}
+
+/** Fetch Server Action putus; `stale` bila server tidak mengenal action (klien dari rilis lama). */
+function failed(e: unknown): SaveOutcome {
+  return isStaleDeploy(e)
+    ? { ok: false, code: 'network', stale: true }
+    : { ok: false, code: 'network' };
 }
 
 /**
@@ -47,7 +58,12 @@ function deferred<T>(start: () => Promise<T>): Promise<T> {
   };
 }
 
-export function realCatatSource({ ruang, options, ruangLabel }: RealCatatSourceArgs): CatatSource {
+export function realCatatSource({
+  ruang,
+  options,
+  ruangLabel,
+  accountKey,
+}: RealCatatSourceArgs): CatatSource {
   const loaded = new Map<Ruang, CatatOptions>([[ruang, options]]);
   const frozen = new Map<string, Promise<CategoryVM[]>>();
   // Dompet tujuan antar ruang (S7-C1), per ruang tujuan, hanya selama sesi sheet ini. Dimuat saat
@@ -133,13 +149,13 @@ export function realCatatSource({ ruang, options, ruangLabel }: RealCatatSourceA
           theirs,
         ),
       };
-    } catch {
+    } catch (e) {
       // Fetch Server Action putus: "Coba lagi" dengan clientId yang sama.
-      return { ok: false, code: 'network' };
+      return failed(e);
     }
   };
 
-  return {
+  const base: CatatSource = {
     ruangLabel,
     options(r) {
       return loaded.get(r) ?? optionsOf(r);
@@ -257,9 +273,9 @@ export function realCatatSource({ ruang, options, ruangLabel }: RealCatatSourceA
             },
           ),
         };
-      } catch {
+      } catch (e) {
         // Fetch Server Action putus (offline, server mati): "Coba lagi" dengan clientId yang sama.
-        return { ok: false, code: 'network' };
+        return failed(e);
       }
     },
     track({ ruang: r, ...e }) {
@@ -285,6 +301,23 @@ export function realCatatSource({ ruang, options, ruangLabel }: RealCatatSourceA
       } catch {
         return false;
       }
+    },
+  };
+  if (accountKey === undefined) return base;
+  const saveNow = base.save.bind(base);
+  return {
+    ...base,
+    async save(d) {
+      // Cadangan isian sebelum dikirim: sesi habis (redirect) atau aplikasi lama tidak menghilangkannya.
+      storeDraft(accountKey, d);
+      const out = await saveNow(d);
+      // Jawaban server sudah datang (berhasil atau ditolak): cadangan tidak diperlukan lagi.
+      if (out.ok || (out.code !== 'network' && out.stale !== true)) clearDraft(accountKey);
+      return out;
+    },
+    recoverDraft: () => loadDraft(accountKey),
+    dropDraft: () => {
+      clearDraft(accountKey);
     },
   };
 }

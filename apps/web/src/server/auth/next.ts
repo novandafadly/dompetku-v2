@@ -121,11 +121,12 @@ export type Level = 'full' | 'securing';
 /**
  * Gerbang halaman dan Server Action. `full` = data (faktor kuat + akun diprovisikan);
  * `securing` = hanya /amankan. Menolak dengan redirect, tidak pernah mengembalikan sesi lemah
- * untuk level `full`.
+ * untuk level `full`. Dari Server Action (`fromAction`), sesi yang habis diarahkan ke /masuk dengan
+ * alasan `sesi` supaya halaman masuk tidak membersihkan isian Catat yang belum tersimpan (FE-01).
  */
-export async function requireUser(level: Level): Promise<SessionState> {
+export async function requireUser(level: Level, fromAction = false): Promise<SessionState> {
   const state = await currentSession();
-  if (!state) redirect('/masuk');
+  if (!state) redirect(fromAction ? '/masuk?status=sesi' : '/masuk');
   const { access } = state;
   if (access.kind === 'denied') redirect('/masuk?status=faktor');
   if (level === 'full' && access.kind !== 'full') redirect('/amankan');
@@ -137,7 +138,7 @@ export async function requireUser(level: Level): Promise<SessionState> {
  * Gerbang setiap page ruang (/pribadi, /bersama). Mode prototipe: tanpa gerbang (data demo).
  * Aturan M1: query data ruang hanya sesudah gerbang ini, memakai state.userId di withUser.
  */
-export async function requireDataUser(): Promise<SessionState | null> {
+export async function requireDataUser(fromAction = false): Promise<SessionState | null> {
   if (isPrototype()) return null;
-  return requireUser('full');
+  return requireUser('full', fromAction);
 }

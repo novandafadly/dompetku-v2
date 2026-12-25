@@ -43,4 +43,14 @@ describe('clearClientCaches (S18)', () => {
     expect(postMessage).toHaveBeenCalledWith({ type: 'CLEAR_USER_CACHES' }, expect.any(Array));
     expect(window.sessionStorage.length).toBe(0);
   });
+
+  it('keepDrafts: sesi habis membersihkan sisanya tapi membiarkan cadangan isian Catat (FE-01)', async () => {
+    window.sessionStorage.setItem('k', 'v');
+    window.sessionStorage.setItem('dompetku-catat-draft:u1', '{}');
+    await clearClientCaches({ keepDrafts: true });
+    expect(window.sessionStorage.getItem('k')).toBeNull();
+    expect(window.sessionStorage.getItem('dompetku-catat-draft:u1')).toBe('{}');
+    await clearClientCaches();
+    expect(window.sessionStorage.length).toBe(0);
+  });
 });
