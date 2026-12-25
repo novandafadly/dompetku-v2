@@ -162,7 +162,8 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
     case 'account_exists':
       return {
         kind: 'error',
-        message: 'Akun untuk email ini sudah dibuat. Masuk untuk melanjutkan mengamankan akun.',
+        message:
+          'Akun untuk email ini sudah dibuat. Masuk, lalu buka tautan undangan ini lagi untuk melanjutkan mengamankan akun.',
       };
     case 'invite_invalid':
       return {
@@ -170,6 +171,18 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
         message: 'Undangan ini tidak berlaku lagi. Minta pengundang mengirim undangan baru.',
       };
   }
+}
+
+/** JB-01: akun undangan yang setengah jadi mengikat diri ke tautan undangan terbaru. */
+export async function resumeInvitationAction(form: FormData): Promise<void> {
+  const headers = await requestHeaders();
+  const service = authService();
+  if (!(await service.allowed('rl-undangan', headers, 20, 10 * 60)))
+    redirect('/terima-undangan?status=terlalu-sering');
+  const token = text(form, 'token');
+  const r = await service.resumeInvitation(headers, token);
+  if (r === 'ok') redirect('/amankan');
+  redirect((r === 'invite_invalid' ? '/terima-undangan' : '/masuk') as Route);
 }
 
 export async function declineInvitationAction(form: FormData): Promise<void> {

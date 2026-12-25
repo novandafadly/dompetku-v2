@@ -599,6 +599,43 @@ export class AuthService {
     }
   }
 
+  /**
+   * Akun undangan yang belum selesai diamankan (JB-01): pengundang mengirim ulang undangan, jadi
+   * tautan pertama yang tersimpan di `undangan:<user>` sudah hangus. Pemilik akun itu sendiri
+   * (sesi masuk, email sama dengan undangan baru, belum punya ruang) mengikat akunnya ke tautan
+   * baru. Satu transaksi: hapus baris lama lalu isi baru (`identifier` tidak unik). Tidak
+   * membuat akun, tidak mengubah kata sandi, tidak menyentuh faktor yang sudah terdaftar.
+   */
+  async resumeInvitation(
+    headers: Headers,
+    token: string,
+  ): Promise<'ok' | 'invite_invalid' | 'not_allowed'> {
+    const invite = await this.peekInvitation(token);
+    if (!invite) return 'invite_invalid';
+    const { state } = await this.session(headers);
+    if (!state || state.provisioned || !state.emailVerified) return 'not_allowed';
+    if (state.email.trim().toLowerCase() !== invite.email.trim().toLowerCase())
+      return 'not_allowed';
+    const client = await this.pools.auth.connect();
+    try {
+      await client.query('begin');
+      await client.query('delete from auth.verification where identifier = $1', [
+        `undangan:${state.userId}`,
+      ]);
+      await client.query(
+        `insert into auth.verification (identifier, value, "expiresAt") values ($1, $2, $3)`,
+        [`undangan:${state.userId}`, inviteTokenHash(token).toString('hex'), invite.expiresAt],
+      );
+      await client.query('commit');
+    } catch (e) {
+      await client.query('rollback');
+      throw e;
+    } finally {
+      client.release();
+    }
+    return 'ok';
+  }
+
   async declineInvitation(headers: Headers, token: string): Promise<boolean> {
     try {
       await withAnon(this.pools.app, (c) =>

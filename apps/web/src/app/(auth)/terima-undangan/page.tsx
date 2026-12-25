@@ -7,8 +7,8 @@ import { UsersThreeFillIcon } from '@/components/ui/icons/users-three-fill';
 import { heroCard } from '@/components/ui/styles';
 import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { LinkButton } from '@/features/auth/link-button';
-import { declineInvitationAction } from '@/server/auth/actions';
-import { authService, requestHeaders } from '@/server/auth/next';
+import { declineInvitationAction, resumeInvitationAction } from '@/server/auth/actions';
+import { authService, currentSession, requestHeaders } from '@/server/auth/next';
 import { isPrototype } from '@/server/env';
 import { INVALID_INVITE, InvalidLink, TOO_MANY_INVITE_TRIES } from '../_components/invalid-link';
 import { param, type SearchParams } from '../_components/params';
@@ -40,6 +40,14 @@ export default async function TerimaUndanganPage({ searchParams }: { searchParam
     return <InvalidLink {...TOO_MANY_INVITE_TRIES} />;
   const invite = await authService().peekInvitation(token);
   if (!invite) return <InvalidLink {...INVALID_INVITE} />;
+  // JB-01: akun untuk email ini sudah dibuat dari tautan lama dan sedang masuk, belum selesai
+  // diamankan: lanjutkan dengan tautan ini, bukan "Buat akun" (akan ditolak: akun sudah ada).
+  const me = await currentSession();
+  const resume =
+    me !== null &&
+    !me.provisioned &&
+    me.emailVerified &&
+    me.email.trim().toLowerCase() === invite.email.trim().toLowerCase();
   return (
     <>
       <div aria-hidden="true" className="flex items-center gap-3">
@@ -59,9 +67,18 @@ export default async function TerimaUndanganPage({ searchParams }: { searchParam
           <span>Tidak pernah terlihat: isi ruang Pribadi masing-masing.</span>
         </li>
       </ul>
-      <LinkButton href={`/buat-akun?t=${encodeURIComponent(token)}` as Route} size="lg">
-        Terima undangan
-      </LinkButton>
+      {resume ? (
+        <form action={resumeInvitationAction}>
+          <input type="hidden" name="token" value={token} />
+          <Button type="submit" size="lg" className="w-full">
+            Lanjutkan mengamankan akun
+          </Button>
+        </form>
+      ) : (
+        <LinkButton href={`/buat-akun?t=${encodeURIComponent(token)}` as Route} size="lg">
+          Terima undangan
+        </LinkButton>
+      )}
       <form action={declineInvitationAction}>
         <input type="hidden" name="token" value={token} />
         <Button type="submit" variant="text" className="w-full">

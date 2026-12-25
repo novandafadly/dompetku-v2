@@ -188,6 +188,67 @@ describe('undangan', () => {
     expect((await h.service.session(later.headers())).state?.access.kind).toBe('full');
   });
 
+  it('undangan dikirim ulang sesudah akun dibuat: akun setengah jadi mengikat ke tautan baru lalu selesai (JB-01)', async () => {
+    const { browser: owner } = await bootstrapOwner(h);
+    const ownerId = await userId(h, OWNER);
+    const first = await invite(owner);
+    const b = new Browser('198.51.100.9');
+    const signUp = await h.service.signUpInvitee(b.headers(), first, 'Farida', PASSWORD);
+    expect(signUp.result.kind).toBe('ok');
+    b.absorb(signUp.setCookie);
+
+    const [pending] = await h.service.listInvitations(ownerId);
+    const resent = await h.service.resendInvitation(
+      owner.headers(),
+      ownerId,
+      'Novanda',
+      pending?.id ?? '',
+      null,
+    );
+    expect(resent.kind).toBe('sent');
+    const second = linkFromLastMail(h, 't');
+    expect(second).not.toBe(first);
+
+    // Tautan lama hangus; tautan baru tidak bisa dipakai membuat akun lagi.
+    expect(await h.service.peekInvitation(first)).toBeNull();
+    expect(
+      (await h.service.signUpInvitee(new Browser().headers(), second, 'F', PASSWORD)).result.kind,
+    ).toBe('account_exists');
+
+    // Orang lain (tanpa sesi akun itu) tidak bisa mengikat; sesi dengan email beda juga tidak.
+    expect(await h.service.resumeInvitation(new Browser().headers(), second)).toBe('not_allowed');
+    expect(await h.service.resumeInvitation(owner.headers(), second)).toBe('not_allowed');
+    expect(await h.service.resumeInvitation(b.headers(), first)).toBe('invite_invalid');
+    const rows = await h.admin.query('select 1 from auth.verification where identifier like $1', [
+      'undangan:%',
+    ]);
+    expect(rows.rows).toHaveLength(1);
+
+    expect(await h.service.resumeInvitation(b.headers(), second)).toBe('ok');
+    // Satu baris saja per akun, bukan dua.
+    const bound = await h.admin.query(
+      'select value from auth.verification where identifier like $1',
+      ['undangan:%'],
+    );
+    expect(bound.rows).toHaveLength(1);
+
+    await secureWithTotp(h, b);
+    expect((await h.service.session(b.headers())).state?.access.kind).toBe('full');
+    expect(await h.service.household(ownerId)).toEqual({ role: 'owner', members: 2 });
+  });
+
+  it('akun setengah jadi tanpa kirim ulang: lanjutkan dengan tautan yang sama tetap aman (idempoten)', async () => {
+    const { browser: owner } = await bootstrapOwner(h);
+    const token = await invite(owner);
+    const b = new Browser('198.51.100.9');
+    const r = await h.service.signUpInvitee(b.headers(), token, 'Farida', PASSWORD);
+    b.absorb(r.setCookie);
+    expect(await h.service.resumeInvitation(b.headers(), token)).toBe('ok');
+    expect(await h.service.resumeInvitation(b.headers(), token)).toBe('ok');
+    await secureWithTotp(h, b);
+    expect((await h.service.session(b.headers())).state?.access.kind).toBe('full');
+  });
+
   it('pengguna ketiga ditolak (batas 2 user)', async () => {
     const { browser: owner } = await bootstrapOwner(h);
     await acceptAsPartner(await invite(owner));
