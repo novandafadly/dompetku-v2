@@ -442,6 +442,32 @@ describe('useCatat keadaan simpan', () => {
   });
 });
 
+describe('useCatat: dompet tujuan transfer membatasi tanggal (lanjutan PR #93)', () => {
+  const TUJUAN_BARU = acc('p-baru', 'Dompet Baru', 0, { openedOn: '2026-12-10' });
+  const withNew = {
+    pribadi: { ...OPTIONS.pribadi, accounts: [...OPTIONS.pribadi.accounts, TUJUAN_BARU] },
+  };
+
+  it('transfer ke dompet baru: counterAccount = dompet tujuan; jenis lain tanpa counterAccount', () => {
+    const source = fakeSource(() => Promise.resolve(OK), {
+      options: vi.fn((r: Ruang) => (r === 'pribadi' ? withNew.pribadi : OPTIONS[r])),
+    });
+    const { result } = render(source);
+    expect(result.current.counterAccount).toBeUndefined();
+    act(() => {
+      result.current.setType('transfer');
+    });
+    act(() => {
+      result.current.setCounterAccount('p-baru');
+    });
+    expect(result.current.counterAccount?.openedOn).toBe('2026-12-10');
+    act(() => {
+      result.current.setType('expense');
+    });
+    expect(result.current.counterAccount).toBeUndefined();
+  });
+});
+
 describe('useCatat perbaikan review', () => {
   function deferred<T>() {
     let resolve!: (v: T) => void;

@@ -33,6 +33,7 @@ import { toast } from '@/components/ui/toast';
 import type { Ruang } from '@/features/ledger/types';
 import { PATUNGAN_COPY, shareNote } from '@/features/ledger/patungan-copy';
 import { AppKeypad } from './app-keypad';
+import { earliestDate } from './earliest-date';
 import {
   accountArchivedText,
   beforeOpeningText,
@@ -741,7 +742,7 @@ function CatatSession({
     </>
   ) : undefined;
 
-  const opened = c.payerAccount?.openedOn;
+  const { min: opened, limiting: openingWallet } = earliestDate(c.payerAccount, c.counterAccount);
   // Tanggal sebelum dompet dibuka tidak ditawarkan (S6-C5); nilai sekarang tetap ada agar Select jujur.
   const baseDates = Array.from({ length: DATE_CHOICES }, (_, i) => addDays(today, -i)).filter(
     (d) => opened === undefined || d >= opened || d === draft.date,
@@ -786,7 +787,10 @@ function CatatSession({
     c.fieldCode === 'trip_entry_invalid'
       ? null
       : c.fieldCode === 'before_opening'
-        ? beforeOpeningText(c.payerAccount.name, c.payerAccount.openedOn)
+        ? beforeOpeningText(
+            (openingWallet ?? c.payerAccount).name,
+            (openingWallet ?? c.payerAccount).openedOn,
+          )
         : accountArchivedText(c.payerAccount.name);
   const showTripRow =
     c.canTrip && (c.tripOptions.length > 0 || c.selectedTrip !== null || tripError !== null);
