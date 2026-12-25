@@ -315,6 +315,10 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah
 - **Privasi dan Syarat** menyebut ajakan mencatat. Bagian `[ISI PEMILIK]` tidak disentuh.
 - `kind_unsupported` dihapus; pengirim memakai satu fungsi `deliver` untuk kedua jenis.
 
+## Catat Bersama tanpa dompet Pribadi (UI-05, 2026-12-25)
+
+Temuan S12S13-C14. Bila patungan menyala tetapi Pribadi belum punya dompet, baris "Dibagi rata dengan ..." dan tombol "Ubah pembagian" disembunyikan (tidak ada yang bisa membayar), dan pesan "Belum ada dompet di Pribadi" diberi tombol "Tambah dompet Pribadi" yang menutup sheet dan membuka alur tambah dompet Pribadi. Simpan tetap nonaktif. Tanpa migrasi.
+
 ## Catat: tanggal transfer mengikuti dompet tujuan (2026-12-25)
 
 Lanjutan PR #93. Server menolak tanggal sebelum salah satu dompet dibuka (`before_opening` di `api.create_transfer`: `greatest(from.opened_on, to.opened_on)`), tetapi pemilih tanggal di sheet Catat hanya memakai dompet asal. Kini transfer memakai tanggal buka yang lebih akhir dari asal dan tujuan (dompet ruang ini atau dompet di ruang lain), dan pesan `before_opening` menyebut dompet yang membatasi. Sheet Ubah tidak mengedit transfer, jadi tidak berubah. Tanpa migrasi.

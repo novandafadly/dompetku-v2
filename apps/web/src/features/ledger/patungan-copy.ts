@@ -37,6 +37,7 @@ export const PATUNGAN_COPY = {
   toggle: 'Dibayar dari dompet pribadi',
   fromPersonal: 'Dari dompet pribadi',
   noPersonalWallet: 'Belum ada dompet di Pribadi. Tambah dompet di Pribadi dulu.',
+  addPersonalWallet: 'Tambah dompet Pribadi',
   editShares: 'Ubah pembagian',
   sharesTitle: 'Pembagian · Bersama',
   howToSplit: 'Cara bagi',

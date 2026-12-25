@@ -202,7 +202,7 @@ describe('CatatSheet · bagi tagihan Bersama (S12-CT1, CT2)', () => {
     expect(screen.getByRole('heading', { name: 'Pembagian · Bersama' })).toBeTruthy();
   });
 
-  it('tanpa dompet di Pribadi: baris petunjuk dan Simpan tidak bisa', async () => {
+  it('tanpa dompet di Pribadi: bagi rata disembunyikan, ada tautan tambah dompet, Simpan tidak bisa', async () => {
     const user = userEvent.setup();
     const { save } = setup();
     // Ganti dompet Pribadi dengan daftar kosong lewat sumber baru.
@@ -215,6 +215,7 @@ describe('CatatSheet · bagi tagihan Bersama (S12-CT1, CT2)', () => {
       save,
       undo: () => Promise.resolve(false),
     };
+    const onAddAccount = vi.fn();
     function Host() {
       const [open, setOpen] = useState(true);
       return (
@@ -226,6 +227,7 @@ describe('CatatSheet · bagi tagihan Bersama (S12-CT1, CT2)', () => {
           today={TODAY}
           keypad="os"
           hourWIB={12}
+          onAddAccount={onAddAccount}
         />
       );
     }
@@ -236,7 +238,11 @@ describe('CatatSheet · bagi tagihan Bersama (S12-CT1, CT2)', () => {
     expect(
       await screen.findByText('Belum ada dompet di Pribadi. Tambah dompet di Pribadi dulu.'),
     ).toBeTruthy();
+    expect(screen.queryByText(/Dibagi rata dengan/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ubah pembagian' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
     expect(save).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Tambah dompet Pribadi' }));
+    expect(onAddAccount).toHaveBeenCalledWith('pribadi');
   });
 });
