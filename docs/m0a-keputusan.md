@@ -351,3 +351,11 @@ Audit: `bensin 50` jadi Rp50, `bonus 2jt` dan `transfer 500rb ke gopay` jadi pen
 ## Lewat tengah malam: tanggal bawaan dan data basi (BE-01, QB-05, 2026-12-25)
 
 Sheet Bayar tagihan, Bayar utang/cicilan, Lunasi patungan, dan reimburse mengirim `occurredOn` dari prop `today` yang dirender saat halaman dimuat; sesudah tengah malam WIB tanggal itu basi. Sekarang tanggal hanya dikirim bila pengguna mengubahnya; kosong berarti server memakai `app.today()`. Sheet saham dan aset sudah begitu. Shell ruang (mode nyata) memanggil `router.refresh()` saat app kembali terlihat bila hari WIB sudah berganti atau datanya lebih tua dari 60 detik, kecuali ada dialog terbuka atau perangkat luring. Tanpa migrasi.
+
+## Kartu Aman dipakai di sekitar gajian: dua catatan, tanpa mengubah angka (AK-01, AK-03, 2026-12-25)
+
+Awal periode gajian anggaran lama belum disalin dan pemasukan belum masuk, jadi "Aman dipakai" terlihat longgar atau kecil tanpa penjelasan. Ditambah dua catatan di bawah status kartu Beranda dan satu baris di balasan WhatsApp `aman`; `amanStatus` dan rumus SQL tidak diubah, tanpa migrasi.
+
+- `no_budget`: tidak ada anggaran wajib berlabel periode ini, tetapi bulan label sebelumnya punya. Tautan ke Rencana (tombol Salin anggaran periode lalu ada di sana).
+- `no_income`: umur periode < 7 hari (hari ini − awal periode) dan tidak ada entri pemasukan hidup sejak awal periode. Tombol "Catat pemasukan" membuka sheet Catat (pulau klien malas, tidak menambah JS muat awal prototipe).
+- Dibaca lewat `amanHintsTx` (satu kueri, konteks pengguna/RLS); dipakai loader Beranda dan `loadAman` WhatsApp. Pemasukan = `kind = 'income'` saja (saldo awal bukan pemasukan).

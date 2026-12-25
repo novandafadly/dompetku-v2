@@ -14,6 +14,16 @@ const load = () => import('./beranda-client');
 const NoSpend = lazy(() => load().then((m) => ({ default: m.NoSpendButton })));
 const Catat = lazy(() => load().then((m) => ({ default: m.CatatStep })));
 
+const Income = lazy(() => load().then((m) => ({ default: m.CatatIncomeLink })));
+
+export function CatatIncomeIsland({ label }: { label: string }) {
+  return (
+    <Suspense fallback={null}>
+      <Income label={label} />
+    </Suspense>
+  );
+}
+
 export function NoSpendIsland(props: ComponentProps<typeof NoSpendButton>) {
   return (
     <Suspense fallback={null}>

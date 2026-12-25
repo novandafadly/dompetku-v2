@@ -6,7 +6,10 @@ import { WarningOctagonIcon } from '@/components/ui/icons/warning-octagon';
 import { MoneyText } from '@/components/ui/money-text';
 import { SpaceTag } from '@/components/ui/space-tag';
 import { heroCard } from '@/components/ui/styles';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { AmanReason, Ruang, SafeToSpendFullVM } from '@/features/ledger/types';
+import { AMAN_HINT } from './aman-hints';
 
 /**
  * Kartu utama "Aman dipakai" mode nyata (S9-BR1). Server Component, tanpa `'use client'` dan tanpa
@@ -82,9 +85,12 @@ export function AmanCardView({
   ruang,
   vm,
   holidayNote,
+  incomeAction,
 }: {
   ruang: Ruang;
   vm: SafeToSpendFullVM;
+  /** Tombol "Catat pemasukan" (pulau klien dari halaman); kosong = hanya teks. */
+  incomeAction?: ReactNode;
   /** Data libur tahun akhir periode kosong dan periode memakai gajian (bukan bulan kalender). */
   holidayNote: boolean;
 }) {
@@ -107,7 +113,7 @@ export function AmanCardView({
     <section
       aria-labelledby="aman-dipakai"
       data-testid="balance-card"
-      className={`flex flex-col gap-3 p-4 laptop:p-6 ${holidayNote ? '' : 'pb-1.75 laptop:pb-3.75'} ${heroCard}`}
+      className={`flex flex-col gap-3 p-4 laptop:p-6 ${holidayNote || (vm.hints ?? []).length > 0 ? '' : 'pb-1.75 laptop:pb-3.75'} ${heroCard}`}
     >
       <div className="flex items-start justify-between gap-2">
         <h2 id="aman-dipakai" className="text-label font-semibold text-text-soft">
@@ -192,6 +198,38 @@ export function AmanCardView({
           </tr>
         </tfoot>
       </table>
+      {(vm.hints ?? []).map((h) =>
+        h.kind === 'no_budget' ? (
+          <p
+            key="no_budget"
+            data-testid="aman-hint-no-budget"
+            className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
+          >
+            <InfoIcon size={14} className="mt-0.5 shrink-0" />
+            <span>
+              <strong className="font-bold text-text">{AMAN_HINT.noBudgetTitle}</strong>{' '}
+              {AMAN_HINT.noBudgetBody}{' '}
+              <Link
+                href={`/${ruang}/rencana`}
+                className="font-bold text-accent-text underline underline-offset-2"
+              >
+                {AMAN_HINT.noBudgetLink}
+              </Link>
+            </span>
+          </p>
+        ) : (
+          <p
+            key="no_income"
+            data-testid="aman-hint-no-income"
+            className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
+          >
+            <InfoIcon size={14} className="mt-0.5 shrink-0" />
+            <span>
+              {AMAN_HINT.noIncomeIntro(h.days)} {AMAN_HINT.noIncomeBody} {incomeAction}
+            </span>
+          </p>
+        ),
+      )}
       {holidayNote ? (
         <p className="flex items-start gap-1.5 text-meta font-medium text-text-muted">
           <InfoIcon size={14} className="mt-0.5 shrink-0" />

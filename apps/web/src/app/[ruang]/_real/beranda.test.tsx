@@ -10,6 +10,7 @@ afterEach(cleanup);
 vi.mock('./beranda-islands', () => ({
   NoSpendIsland: () => <button type="button">Tanpa pengeluaran hari ini</button>,
   CatatStepIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
+  CatatIncomeIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
 }));
 vi.mock('../_actions/beranda', () => ({ markNoSpendDayAction: vi.fn() }));
 vi.mock('@/features/shell/page-header', () => ({
@@ -729,5 +730,11 @@ describe('BerandaReal Bersama: kartu Saldo patungan (S12-PT1)', () => {
     cleanup();
     render(view({}, 'pribadi'));
     expect(screen.queryByText('Saldo patungan')).toBeNull();
+  });
+
+  it('catatan periode baru tanpa pemasukan memuat tombol Catat pemasukan dari pulau klien', () => {
+    render(view({ safe: { ...base.safe, hints: [{ kind: 'no_income', days: 1 }] } }, 'pribadi'));
+    expect(screen.getByTestId('aman-hint-no-income').textContent).toContain('1 hari lalu');
+    expect(screen.getByRole('button', { name: 'Catat pemasukan' })).toBeTruthy();
   });
 });

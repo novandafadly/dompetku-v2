@@ -228,7 +228,8 @@ describe('satu transaksi baca per page', () => {
       expect(peak).toBe(1);
       // `bersama` (Task 13) dan bacaan S9 (periode, status, kartu Tagihan/Anggaran) tidak ada di
       // bentuk lama; isinya diuji di beranda.int.test dan rencana.int.test.
-      const { status, reason, hasObligations, ...safe } = result.safe;
+      const { status, reason, hasObligations, hints, ...safe } = result.safe;
+      expect(Array.isArray(hints)).toBe(true);
       expect([status, reason, hasObligations]).toEqual(['aman', null, false]);
       expect({
         ...result,

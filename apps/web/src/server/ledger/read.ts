@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { z } from 'zod';
 import { monthYearLabel, shortDateLabel, type IsoDate, type Rupiah } from '@dompetku/domain';
 import type {
+  AmanHint,
   AccountVM,
   AssetKind,
   CategoryVM,
@@ -883,6 +884,37 @@ export async function payPeriodTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<Per
     holidaysKnown: r.holidays_known,
     basis: periodBasis(r.label_month, r.starts_on),
   };
+}
+
+/**
+ * Catatan kartu Aman di sekitar gajian (AK-01, AK-03). Hanya baca; tanpa rumus baru:
+ * - `no_budget`: tidak ada anggaran wajib berlabel periode ini, tetapi bulan label sebelumnya ada;
+ * - `no_income`: umur periode (hari ini − awal) < 7 hari dan tidak ada pemasukan hidup sejak awal.
+ */
+export async function amanHintsTx(
+  c: pg.PoolClient,
+  ctx: LedgerCtx,
+  period: { from: IsoDate; labelMonth: IsoDate },
+): Promise<AmanHint[]> {
+  const { rows } = await c.query<{ no_budget: boolean; age: number; has_income: boolean }>(
+    `select (not exists (select 1 from app.budgets b
+                          where b.space_id = $1 and b.month = $2::date and b.wajib)
+            and exists (select 1 from app.budgets b
+                         where b.space_id = $1 and b.wajib
+                           and b.month = ($2::date - interval '1 month')::date)) as no_budget,
+            (app.today() - $3::date)::int as age,
+            exists (select 1 from app.entries e
+                     where e.space_id = $1 and e.voided_at is null and e.kind = 'income'
+                       and e.occurred_on >= $3::date) as has_income`,
+    [ctx.spaceId, period.labelMonth, period.from],
+  );
+  const r = rows[0];
+  const hints: AmanHint[] = [];
+  if (r?.no_budget === true) hints.push({ kind: 'no_budget' });
+  if (r !== undefined && !r.has_income && r.age >= 0 && r.age < 7) {
+    hints.push({ kind: 'no_income', days: r.age });
+  }
+  return hints;
 }
 
 export async function payPeriod(ctx: LedgerCtx): Promise<PeriodVM> {

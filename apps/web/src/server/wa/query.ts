@@ -6,10 +6,18 @@ import {
   type IsoDate,
   type Rupiah,
 } from '@dompetku/domain';
+import { waHintLines } from '@/features/beranda/aman-hints';
 import { amanStatus } from '@/features/beranda/aman-status';
+import type { AmanHint } from '@/features/ledger/types';
 import { hasActiveBillsTx, hasWajibBudgetsTx } from '../ledger/beranda';
 import { withLedger } from '../ledger/retry';
-import { payPeriodTx, safeToSpendTx, spendPaceTx, type SafeToSpendRaw } from '../ledger/read';
+import {
+  amanHintsTx,
+  payPeriodTx,
+  safeToSpendTx,
+  spendPaceTx,
+  type SafeToSpendRaw,
+} from '../ledger/read';
 import type { LedgerCtx } from '../ledger/write';
 
 /**
@@ -43,6 +51,8 @@ export interface AmanData {
   pace: { avgDaily: Rupiah; overdueBills: number };
   /** Ada tagihan aktif atau anggaran wajib periode ini (baris rincian kartu Beranda). */
   hasObligations: boolean;
+  /** Catatan sekitar gajian (anggaran belum diisi, belum ada pemasukan); tidak mengubah angka. */
+  hints?: AmanHint[];
 }
 
 /** "Rab, 23 Des" (tahun hanya bila bukan tahun hari ini): hari selalu disebut, tidak "Hari ini". */
@@ -90,6 +100,7 @@ export const QUERY_REPLY = {
           : `Hati-hati: rata-rata belanjamu ${avg} per hari, lebih dari jatah harian.`,
       );
     }
+    lines.push(...waHintLines(d.hints));
     lines.push('', `Saldo operasional: ${formatRupiah(safe.operasional)}`);
     if (d.hasObligations) {
       lines.push(
@@ -154,6 +165,7 @@ export async function loadAman(ctx: LedgerCtx): Promise<AmanData> {
       safe,
       pace,
       hasObligations,
+      hints: await amanHintsTx(c, ctx, period),
     };
   });
 }

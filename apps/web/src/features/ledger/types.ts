@@ -271,6 +271,13 @@ export type AmanReason =
  * akhir periode gajian) dan `api.spend_pace`; `status`/`reason` dari fungsi murni `amanStatus`.
  * Prototipe tetap memakai `SafeToSpendVM` (tipe saja, nol byte).
  */
+/**
+ * Catatan tambahan kartu Aman (AK-01, AK-03); tidak mengubah angka atau status:
+ * - `no_budget`: periode ini belum punya anggaran wajib tapi periode lalu punya;
+ * - `no_income`: periode baru mulai `days` hari lalu (< 7) dan belum ada pemasukan tercatat.
+ */
+export type AmanHint = { kind: 'no_budget' } | { kind: 'no_income'; days: number };
+
 export interface SafeToSpendFullVM extends SafeToSpendVM {
   until: IsoDate;
   daysLeft: number;
@@ -280,6 +287,8 @@ export interface SafeToSpendFullVM extends SafeToSpendVM {
   reason: AmanReason;
   /** Ruang punya tagihan aktif atau anggaran wajib berlabel periode ini (baris rincian kartu). */
   hasObligations: boolean;
+  /** Catatan di bawah status (kosong = tidak ada); lihat `AmanHint`. */
+  hints?: AmanHint[];
 }
 
 export interface TodayStatusVM {

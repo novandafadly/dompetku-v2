@@ -20,6 +20,7 @@ import {
 } from '@/features/bersama/contribution-card-view';
 import { RecentEntriesView, type RecentRow } from '@/features/beranda/recent-entries-view';
 import { AmanCardView } from '@/features/beranda/aman-card-view';
+import { AMAN_HINT } from '@/features/beranda/aman-hints';
 import { SafeToSpendEmptyView } from '@/features/beranda/safe-to-spend-view';
 import {
   entryMetaKindVM,
@@ -43,7 +44,7 @@ import { BudgetsNearCard } from './budgets-near-view';
 import { DebtsCard } from './debts-card-view';
 import { SplitCard, SplitCardError } from './split-card-view';
 import { berandaSteps, bersamaView, type BerandaStepState } from './beranda-steps';
-import { CatatStepIsland, NoSpendIsland } from './beranda-islands';
+import { CatatIncomeIsland, CatatStepIsland, NoSpendIsland } from './beranda-islands';
 
 /**
  * Beranda mode nyata (Server Component): kartu utama (`SafeToSpendVM`), S6-B1, checklist,
@@ -231,6 +232,7 @@ export function BerandaReal({
             ruang={ruang}
             vm={data.safe}
             holidayNote={!data.period.holidaysKnown && data.period.basis === 'gajian'}
+            incomeAction={<CatatIncomeIsland label={AMAN_HINT.noIncomeLink} />}
           />
           {invite}
           <NoSpendIsland
