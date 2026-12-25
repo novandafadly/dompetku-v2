@@ -304,6 +304,28 @@ describe('handleInbound (Postgres sungguhan)', () => {
     ]);
   });
 
+  it('angka polos kecil ("bensin 50") ditolak dengan dua kemungkinan, tanpa entri', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('bensin 50'));
+    expect(await entries()).toHaveLength(0);
+    expect(r.sent).toEqual([{ to: N_PHONE, text: '❌ Rp50 atau Rp50.000? Tulis 50rb atau rp50.' }]);
+    await handleInbound(r.deps, msg('parkir rp500'));
+    expect((await entries()).map((e) => e.amount)).toEqual([500]);
+  });
+
+  it('"transfer 500rb ke gopay" (dompet sendiri) ditolak; "tf mama 500rb" dan "topup game 50rb" tercatat', async () => {
+    await wallet(nPribadi, 'operasional', 'GoPay');
+    const r = rig();
+    await handleInbound(r.deps, msg('transfer 500rb ke gopay'));
+    expect(await entries()).toHaveLength(0);
+    expect(r.sent[0]?.text).toMatch(/Transfer/);
+    await handleInbound(r.deps, msg('tarik tunai 500rb'));
+    expect(await entries()).toHaveLength(0);
+    await handleInbound(r.deps, msg('tf mama 500rb'));
+    await handleInbound(r.deps, msg('topup game 50rb'));
+    expect((await entries()).map((e) => e.amount).sort((a, b) => a - b)).toEqual([50_000, 500_000]);
+  });
+
   it('kamus didahulukan dari riwayat; tanpa kecocokan kamus = saran teratas (riwayat)', async () => {
     const { rows } = await h.admin.query<{ id: string }>(
       `select id from app.categories where space_id = $1 and name = 'Kopi & Camilan'`,

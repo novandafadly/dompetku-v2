@@ -53,6 +53,8 @@ export type ParseEntryErrorCode =
   | 'future_date'
   | 'too_old_date'
   | 'bad_date'
+  | 'ambiguous_amount'
+  | 'transfer'
   | 'quota_exceeded'
   | 'network';
 
@@ -61,6 +63,8 @@ export type ParseEntryResult =
   | {
       ok: false;
       code: ParseEntryErrorCode;
+      /** Nominal polos untuk `ambiguous_amount`. */
+      amount?: number;
       quota?: { used: number; limit: number; remaining: number; exhausted: boolean };
     };
 
@@ -183,7 +187,9 @@ function mapRuleReject(
     | 'too_large'
     | 'future_date'
     | 'too_old_date'
-    | 'bad_date',
+    | 'bad_date'
+    | 'ambiguous_amount'
+    | 'transfer',
 ): ParseEntryErrorCode {
   switch (reason) {
     case 'empty':
@@ -196,6 +202,10 @@ function mapRuleReject(
       return 'too_old_date';
     case 'bad_date':
       return 'bad_date';
+    case 'ambiguous_amount':
+      return 'ambiguous_amount';
+    case 'transfer':
+      return 'transfer';
     default:
       return 'no_amount';
   }
@@ -267,7 +277,11 @@ export async function parseFreeTextEntry(
 
   // 2. Penolakan keras (tanggal masa depan / terlalu besar / kosong) → jangan buang kuota AI.
   if (!ruleResult.ok && ruleResult.hardReject) {
-    return { ok: false, code: mapRuleReject(ruleResult.reason) };
+    return {
+      ok: false,
+      code: mapRuleReject(ruleResult.reason),
+      ...(ruleResult.amount === undefined ? {} : { amount: ruleResult.amount }),
+    };
   }
 
   // 3. Cek apakah ada penyedia LLM aktif (Gemini / Claude).

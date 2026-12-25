@@ -74,3 +74,13 @@ export function walletHandle(name: string): string | null {
     .replace(/^-+|-+$/g, '');
   return h === '' ? null : `@${h}`;
 }
+
+/**
+ * Apakah teks menyebut salah satu dompet `accounts` (salah satu kata pada nama dompet, tanpa huruf
+ * besar/kecil dan diakritik). Dipakai menolak "transfer 500rb ke gopay": perpindahan uang
+ * antar dompet sendiri bukan pengeluaran. Kata satu huruf tidak dihitung.
+ */
+export function mentionsWallet(text: string, accounts: readonly WalletOption[]): boolean {
+  const ws = new Set(words(text).filter((w) => w.length >= 2));
+  return accounts.some((a) => words(a.name).some((w) => w.length >= 2 && ws.has(w)));
+}

@@ -169,23 +169,23 @@ describe('parseMessage: satuan terpisah, batas aturan', () => {
     ['50 k rbt', entry('expense', 50000, 'personal', 'rbt')],
     ['1 jt jutawan', entry('expense', 1000000, 'personal', 'jutawan')],
     ['25 rb rb.', entry('expense', 25000, 'personal', 'rb.')],
-    // `k` diikuti huruf bukan satuan: angka bulat + keterangan (pilihan terdokumentasi).
-    ['50 kopi', entry('expense', 50, 'personal', 'kopi')],
-    ['50 ke pasar', entry('expense', 50, 'personal', 'ke pasar')],
+    // `k` diikuti huruf bukan satuan: angka polos kecil, ambigu (Rp50 atau Rp50.000) -> ditolak.
+    ['50 kopi', { kind: 'reject', reason: 'ambiguous_amount', amount: 50 }],
+    ['50 ke pasar', { kind: 'reject', reason: 'ambiguous_amount', amount: 50 }],
     // `m` diikuti huruf bukan satuan (hanya `m` sendirian yang ditolak): kata keterangan biasa.
-    ['2 mie', entry('expense', 2, 'personal', 'mie')],
+    ['2 mie', { kind: 'reject', reason: 'ambiguous_amount', amount: 2 }],
     ['2 mie ayam 25 rb', { kind: 'reject', reason: 'many_amounts' }],
     ['25 rb mie ayam', entry('expense', 25000, 'personal', 'mie ayam')],
-    ['3 martabak', entry('expense', 3, 'personal', 'martabak')],
-    ['5 meter', entry('expense', 5, 'personal', 'meter')],
-    ['100 meja', entry('expense', 100, 'personal', 'meja')],
+    ['3 martabak', { kind: 'reject', reason: 'ambiguous_amount', amount: 3 }],
+    ['5 meter', { kind: 'reject', reason: 'ambiguous_amount', amount: 5 }],
+    ['100 meja', { kind: 'reject', reason: 'ambiguous_amount', amount: 100 }],
     // `mil` hanya sendirian; kata lain yang diawali `mil` tetap keterangan.
-    ['3 milo', entry('expense', 3, 'personal', 'milo')],
-    ['2 tri', entry('expense', 2, 'personal', 'tri')],
+    ['3 milo', { kind: 'reject', reason: 'ambiguous_amount', amount: 3 }],
+    ['2 tri', { kind: 'reject', reason: 'ambiguous_amount', amount: 2 }],
     ['15 rb makan', entry('expense', 15000, 'personal', 'makan')],
     // Kata Kiril/aksen yang tidak diawali satuan tetap keterangan.
-    ['5 кофе', entry('expense', 5, 'personal', 'кофе')],
-    ['5 café', entry('expense', 5, 'personal', 'café')],
+    ['5 кофе', { kind: 'reject', reason: 'ambiguous_amount', amount: 5 }],
+    ['5 café', { kind: 'reject', reason: 'ambiguous_amount', amount: 5 }],
   ])('%j', (input, expected) => {
     expect(parse(input)).toEqual(expected);
   });
@@ -314,7 +314,7 @@ describe('parseMessage: penanda dompet @nama', () => {
 
   it('penanda tidak dibaca sebagai nominal atau satuan', () => {
     expect(parse('@k 25rb')).toEqual(walletEntry('', 'k', { amount: 25000 }));
-    expect(parse('25 @rb')).toEqual(walletEntry('', 'rb', { amount: 25 }));
+    expect(parse('25000 @rb')).toEqual(walletEntry('', 'rb', { amount: 25000 }));
     expect(parse('@2 25rb')).toEqual(walletEntry('', '2', { amount: 25000 }));
   });
 
@@ -454,7 +454,7 @@ describe('parseMessage: tanggal', () => {
     expect(parse('tgl 9 25rb')).toMatchObject({ amount: 25000, date: { kind: 'day', day: 9 } });
     expect(parse('25rb tgl 9/11')).toMatchObject({ amount: 25000 });
     expect(parse('25 rb tgl 9/11')).toMatchObject({ amount: 25000 });
-    expect(parse('tgl 9 25')).toMatchObject({ amount: 25, date: { kind: 'day', day: 9 } });
+    expect(parse('tgl 9 rp25')).toMatchObject({ amount: 25, date: { kind: 'day', day: 9 } });
   });
 
   it('nominal sesudah tgl-hari tetap nominal, bukan bagian tanggal (tgl 9 2000 = Rp2000 tgl 9)', () => {
@@ -583,5 +583,63 @@ describe('parseMessage: perintah stop (pengingat)', () => {
   });
   it('catatan yang memuat kata stop tetap pengeluaran', () => {
     expect(parse('25rb stop kontak')).toEqual(entry('expense', 25000, 'personal', 'stop kontak'));
+  });
+});
+
+describe('parseMessage: nominal ambigu, kata pemasukan, transfer', () => {
+  it.each(['50 kopi', '+50 bonus', '999 parkir', 'bensin 50', '5 meter'])(
+    '%j ditolak ambiguous_amount',
+    (input) => {
+      expect(parse(input)).toMatchObject({ kind: 'reject', reason: 'ambiguous_amount' });
+    },
+  );
+
+  it.each([
+    ['rp500 parkir', 500],
+    ['rp 500 parkir', 500],
+    ['500rb parkir', 500000],
+    ['1.000 parkir', 1000],
+    ['500k parkir', 500000],
+  ])('%j diterima', (input, amount) => {
+    expect(parse(input)).toMatchObject({ kind: 'entry', amount });
+  });
+
+  it.each([
+    ['bonus 2jt', 'income'],
+    ['thr 1jt', 'income'],
+    ['gajian 5jt', 'income'],
+    ['refund 50rb', 'income'],
+    ['cashback 10rb', 'income'],
+    ['bayar gaji mbak 1,5jt', 'expense'],
+    ['tiket masuk ancol 50rb', 'expense'],
+    ['beli bonus card 50rb', 'expense'],
+    ['parkir masuk mall 5rb', 'expense'],
+    ['tol masuk 20rb', 'expense'],
+    ['+50rb bayar hutang', 'income'],
+    ['+ 50rb gaji', 'income'],
+    ['b + 50rb gaji', 'income'],
+    ['25.000 kopi + roti', 'expense'],
+    ['25.000 kopi +', 'expense'],
+  ])('%j = %s', (input, type) => {
+    expect(parse(input)).toMatchObject({ kind: 'entry', type });
+  });
+
+  it('+ mandiri di tengah tetap masuk keterangan', () => {
+    expect(parse('25.000 kopi + roti')).toMatchObject({ description: 'kopi + roti' });
+  });
+
+  it.each(['transfer 500rb ke gopay', 'tf mama 500rb', 'pindah 1jt', 'topup game 50rb'])(
+    '%j membawa transferWord',
+    (input) => {
+      expect(parse(input)).toMatchObject({ kind: 'entry', transferWord: true });
+    },
+  );
+
+  it('tanpa kata transfer kunci transferWord tidak ada', () => {
+    expect(parse('25rb makan')).not.toHaveProperty('transferWord');
+  });
+
+  it('tarik tunai ditolak', () => {
+    expect(parse('tarik tunai 500rb')).toEqual({ kind: 'reject', reason: 'transfer' });
   });
 });

@@ -40,3 +40,13 @@ describe('REPLY dompet', () => {
     expect(REPLY.walletNone('x', 'personal', [])).toBe('❌ Dompet @x tidak ada di ruang Pribadi.');
   });
 });
+
+describe('balasan nominal ambigu dan transfer', () => {
+  it('menyebut dua kemungkinan dan cara menulisnya', () => {
+    expect(REPLY.ambiguousAmount(50)).toBe('❌ Rp50 atau Rp50.000? Tulis 50rb atau rp50.');
+    expect(REPLY.ambiguousAmount(500)).toBe('❌ Rp500 atau Rp500.000? Tulis 500rb atau rp500.');
+  });
+  it('transfer diarahkan ke app', () => {
+    expect(REPLY.transfer).toMatch(/Transfer/);
+  });
+});

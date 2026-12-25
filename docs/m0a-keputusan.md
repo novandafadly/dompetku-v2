@@ -336,3 +336,14 @@ Audit menemukan `25,000` tersimpan Rp25: kolom sudah mengirim 25 saat "25" baru 
 - `parseNominal` (di `packages/domain`) menerima koma sebagai pemisah ribuan hanya untuk bentuk `^\d{1,3}(,\d{3})+$` (opsional `Rp`), dan sen nol `,00` gaya Indonesia (`25.000,00`). Tetap ditolak: `1,555rb`, `1,2,3jt`, `25.000,50`, `1,2345`. `parseRupiah` tidak berubah (sengaja ketat).
 - Kolom nominal: nilai langsung dikirim saat teks tampungan sudah terbaca (`25,000`); bila tidak terbaca saat dilepas, nilai dikosongkan (bukan dibiarkan pada nilai lama), teks tetap terlihat, dan muncul galat `role="alert"` dengan contoh penulisan. Ini juga mengubah perilaku lama "buffer tidak sah dibuang, nilai lama tetap".
 - Catat: keterangan `maxLength` 200 (sama dengan server), nominal di atas Rp 10 triliun diberi galat isian dan Simpan nonaktif, bukan "kendala di server".
+
+## WhatsApp dan Ketik cepat: nominal ambigu, jenis, transfer (OP-03, OP-04, BE-03, QP-04, 2026-12-25)
+
+Audit: `bensin 50` jadi Rp50, `bonus 2jt` dan `transfer 500rb ke gopay` jadi pengeluaran, `bayar gaji mbak 1,5jt` jadi pemasukan. Perubahan tanpa migrasi; mengubah aturan tertulis spec 4.1 (`50 kopi` = Rp50) dan `parse.test.ts`.
+
+- Angka polos di bawah 1.000 tanpa satuan dan tanpa `rp` ditolak `ambiguous_amount`; balasan menyebut dua kemungkinan. Juga untuk `+50`. Ketik cepat memakai parser yang sama: penolakan keras (tanpa AI, tanpa kuota) dengan kalimat yang sama; kolom Nominal biasa tidak berubah.
+- Kata pemasukan: `gaji`, `gajian`, `masuk`, `terima`, `pemasukan`, `bonus`, `thr`, `refund`, `cashback`. Kata belanja yang menang: `beli`, `bayar`, `tiket`, `tol`, `parkir`. `+` eksplisit menang atas keduanya; `+` mandiri hanya berarti pemasukan di awal pesan.
+- `transfer`, `tf`, `pindah`, `topup` ditolak dengan arahan ke app hanya bila keterangan menyebut dompet aktif ruang tujuan (atau memakai `@dompet`); `tarik tunai` selalu ditolak. Ketik cepat: sama bila dompet ketemu.
+- Ketik cepat: sebagian nama dompet berkata banyak (`bca` untuk "BCA Utama") dipakai hanya bila tepat satu dompet cocok dan tidak ada kecocokan lain; dua cocok = ambigu, tidak ditebak. Penebakan ini hanya di web.
+- Tidak diubah (menunggu pemilik): arti kata `bersama`; tanggal pesan yang telat tiba (BE-04).
+- Sisa: BE-04 (tanggal "hari ini" pesan WA dari `sentAt`) tidak dikerjakan di PR ini karena memerlukan perubahan alur tanggal; dicatat untuk PR berikutnya.

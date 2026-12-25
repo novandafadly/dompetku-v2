@@ -131,12 +131,14 @@ export type FreeTextErrorCode =
   | 'future_date'
   | 'too_old_date'
   | 'bad_date'
+  | 'ambiguous_amount'
+  | 'transfer'
   | 'quota_exceeded'
   | 'network';
 
 export type FreeTextOutcome =
   | { ok: true; preview: FreeTextPreview }
-  | { ok: false; code: FreeTextErrorCode; quota?: FreeTextQuotaVM };
+  | { ok: false; code: FreeTextErrorCode; quota?: FreeTextQuotaVM; amount?: number };
 
 export interface CatatSource {
   ruangLabel: Record<Ruang, string>;
