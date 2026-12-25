@@ -3,6 +3,7 @@
 import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { MeongTile } from '@/components/ui/category-icon';
 import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
@@ -17,6 +18,8 @@ import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings'
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
 
 const IDLE: FormState = { kind: 'idle' };
+const changePasswordGuarded = guardAction(changePasswordAction, errorState);
+const deleteAccountGuarded = guardAction(deleteAccountAction, errorState);
 
 export function PengaturanBack({ ruang }: { ruang: Ruang }) {
   const router = useRouter();
@@ -37,7 +40,7 @@ export function PengaturanBack({ ruang }: { ruang: Ruang }) {
 }
 
 export function PasswordForm() {
-  const [state, action, pending] = useActionState(changePasswordAction, IDLE);
+  const [state, action, pending] = useActionState(changePasswordGuarded, IDLE);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const fieldError = (field: string) =>
@@ -201,7 +204,7 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
  */
 export function DeleteAccountForm({ closure }: { closure: AccountClosureVM }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState(deleteAccountAction, IDLE);
+  const [state, action, pending] = useActionState(deleteAccountGuarded, IDLE);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [cancelPending, startCancel] = useTransition();

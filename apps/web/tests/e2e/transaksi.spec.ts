@@ -209,9 +209,9 @@ test.describe('Transaksi 390', () => {
     ).toBeVisible();
 
     await page.goto(`/bersama/transaksi/${mine.id}?${q}`);
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
     await page.goto(`/pribadi/transaksi/tidak-ada?${q}`);
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
   });
 
   test('batalkan lalu urungkan', async ({ page }) => {

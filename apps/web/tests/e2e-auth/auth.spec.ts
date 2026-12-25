@@ -449,7 +449,7 @@ test('pemilik: Detail nyata: Ubah, konflik versi dari tab lain, Batalkan + Urung
     '/pribadi/transaksi/bukan-uuid',
   ]) {
     await page.goto(bad);
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
   }
 });
 
@@ -606,10 +606,10 @@ test('pemilik: Dompet nyata: daftar saldo, Tambah dompet dengan saldo awal, riwa
   const lintas = await (
     await page.request.get(walletPath.replace('/pribadi/', '/bersama/'))
   ).text();
-  expect(lintas).toContain('This page could not be found.');
+  expect(lintas).toContain('Halaman tidak ditemukan');
   expect(lintas).not.toContain(UI_WALLET);
   const bukanId = await (await page.request.get('/pribadi/dompet/bukan-uuid')).text();
-  expect(bukanId).toContain('This page could not be found.');
+  expect(bukanId).toContain('Halaman tidak ditemukan');
 });
 
 const KATEGORI_BARU = 'Kategori UI E2E';

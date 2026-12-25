@@ -382,3 +382,11 @@ Sesudah deploy, HP yang masih memegang JavaScript rilis lama memanggil Server Ac
 - Cadangan isian: `realCatatSource` menulis isian ke `sessionStorage` (kunci per akun `dompetku-catat-draft:<id akun>`, hanya kolom isian yang dikenal, divalidasi saat dibaca) sebelum Simpan dikirim; dibuang saat server menjawab (berhasil atau ditolak), dibiarkan saat jaringan putus, rilis lama, atau redirect sesi habis. Sheet Catat yang dibuka lagi menawarkan "Lanjutkan"/"Buang" bila ruang dan dompetnya masih sama.
 - Sesi habis dari Server Action diarahkan ke `/masuk?status=sesi` (pesan jelas); halaman masuk tetap membersihkan cache halaman tapi tidak cadangan isian. Keluar tetap `sessionStorage.clear()` penuh. Akun lain yang masuk di tab yang sama tidak melihat isian akun sebelumnya (kunci per akun).
 - Tidak dikerjakan sesuai batas: enkripsi cadangan via rahasia CI. Tanpa migrasi, env, atau langkah VM.
+
+## Halaman galat berbahasa Indonesia dan form yang tahan jaringan putus (BE-05, FE-02, 2026-12-25)
+
+Sebelumnya tidak ada `error.tsx`, `global-error.tsx`, atau `not-found.tsx`: galat dan 404 memakai layar bawaan Next berbahasa Inggris, dan jaringan putus di tengah form `useActionState` melempar ke batas galat sehingga halaman diganti dan isian hilang.
+
+- `app/global-error.tsx`, `app/[ruang]/error.tsx`, `app/(auth)/error.tsx`, `app/not-found.tsx` memakai satu `ErrorView` (`components/ui/error-view.tsx`): judul, penjelasan, kode rujukan (digest, hash tanpa isi), tombol "Muat ulang" (`reset`) dan tautan pulang. Isi galat asli tidak pernah ditampilkan atau dicatat (hanya nama dan digest); pesan bisa memuat nominal atau deskripsi.
+- `lib/safe-action.ts` `guardAction` membungkus ke-14 Server Action form `useActionState` (auth dan Pengaturan): jaringan putus menjadi pesan di form ("Belum terkirim… Isianmu tidak hilang"), klien rilis lama menjadi "DompetKu baru diperbarui…". `unstable_rethrow` dipanggil paling dulu, sehingga redirect dan notFound Next tetap lewat.
+- Tanpa migrasi, env, atau langkah VM.

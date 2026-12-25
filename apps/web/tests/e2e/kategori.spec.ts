@@ -16,7 +16,7 @@ test('prototipe: /pribadi/kategori tidak ada dan Kategori di Menu tetap Segera',
   await page.setViewportSize({ width: 390, height: 844 });
   // Status stream sudah 200 saat page melempar notFound (Suspense root); isinya halaman 404.
   await page.goto(`/pribadi/kategori?today=${TODAY}`);
-  await expect(page.getByText('This page could not be found.')).toBeVisible();
+  await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
   await page.goto(`/pribadi/beranda?today=${TODAY}`);
   await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
   const menu = page.getByRole('dialog', { name: 'Menu' });
