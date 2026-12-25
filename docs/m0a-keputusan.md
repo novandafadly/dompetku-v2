@@ -328,3 +328,11 @@ Temuan S12S13-C14. Bila patungan menyala tetapi Pribadi belum punya dompet, bari
 ## Catat: tanggal transfer mengikuti dompet tujuan (2026-12-25)
 
 Lanjutan PR #93. Server menolak tanggal sebelum salah satu dompet dibuka (`before_opening` di `api.create_transfer`: `greatest(from.opened_on, to.opened_on)`), tetapi pemilih tanggal di sheet Catat hanya memakai dompet asal. Kini transfer memakai tanggal buka yang lebih akhir dari asal dan tujuan (dompet ruang ini atau dompet di ruang lain), dan pesan `before_opening` menyebut dompet yang membatasi. Sheet Ubah tidak mengedit transfer, jadi tidak berubah. Tanpa migrasi.
+
+## Nominal berkoma dan batas isian Catat (QP-01, QP-02, QP-05, 2026-12-25)
+
+Audit menemukan `25,000` tersimpan Rp25: kolom sudah mengirim 25 saat "25" baru diketik, lalu teks tampungan "25,000" tidak terbaca saat dilepas dan nilai lama dipertahankan diam-diam. Tempelan seperti `Rp 25.000,00` ditolak tanpa pesan.
+
+- `parseNominal` (di `packages/domain`) menerima koma sebagai pemisah ribuan hanya untuk bentuk `^\d{1,3}(,\d{3})+$` (opsional `Rp`), dan sen nol `,00` gaya Indonesia (`25.000,00`). Tetap ditolak: `1,555rb`, `1,2,3jt`, `25.000,50`, `1,2345`. `parseRupiah` tidak berubah (sengaja ketat).
+- Kolom nominal: nilai langsung dikirim saat teks tampungan sudah terbaca (`25,000`); bila tidak terbaca saat dilepas, nilai dikosongkan (bukan dibiarkan pada nilai lama), teks tetap terlihat, dan muncul galat `role="alert"` dengan contoh penulisan. Ini juga mengubah perilaku lama "buffer tidak sah dibuang, nilai lama tetap".
+- Catat: keterangan `maxLength` 200 (sama dengan server), nominal di atas Rp 10 triliun diberi galat isian dan Simpan nonaktif, bukan "kendala di server".

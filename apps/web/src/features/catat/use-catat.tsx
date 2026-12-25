@@ -5,6 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { suggestTrip } from '@/features/ledger/trip-present';
 import type { AccountVM, CategoryVM, LedgerErrorCode, Ruang } from '@/features/ledger/types';
 import { newClientId } from './client-id';
+
+/** Batas nominal server (`private.check_amount`, Rp 10 triliun). */
+const MAX_AMOUNT = 10 ** 13;
 import {
   isPromise,
   type CatatDraft,
@@ -372,7 +375,10 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     draft.amount > selectedAccount.balance
       ? selectedAccount
       : undefined;
-  const canSave = valid && !saving && galatKind !== 'not_found' && assetShort === undefined;
+  // Batas server (private.check_amount): di atasnya jawabannya "kendala di server", jadi cegah di klien.
+  const amountTooBig = draft.amount !== null && draft.amount > MAX_AMOUNT;
+  const canSave =
+    valid && !saving && galatKind !== 'not_found' && assetShort === undefined && !amountTooBig;
 
   const toIdle = () => {
     setStatus('idle');
@@ -923,6 +929,7 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     setTrip,
     canSave,
     assetShort,
+    amountTooBig,
     loading,
     status,
     field: fieldCode === null ? null : (FIELD_OF[fieldCode] ?? null),
