@@ -320,3 +320,11 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah
 - **S15-C2 diperbaiki:** di bawah 360 px, judul Detail trip memakai satu baris penuh dan tag ruang naik ke atasnya (`max-narrow:basis-full` + `order-first`). `Bali, Desember 2026` di 320 px dari tiga baris menjadi satu baris (diverifikasi dari tangkapan baru, audit overflow 90 baris = 0; 1280 px tidak berubah).
 - **S12S13-C17 diperbaiki:** judul sheet `Pembagian · Bersama` boleh membungkus (`text-pretty`, tanpa `truncate`) sehingga tidak terpotong di 320 px.
 - **Dilewati, perlu keputusan desain atau memang perilaku gulir sheet:** (a) S12S13-C13 isian tanggal sheet Ubah tujuan "tertutup footer": footer sheet menempel dan isi menggulir di bawahnya, tidak ada isi yang hilang, dan format tanggal mengikuti locale perangkat; usulan bila dianggap cacat: beri `scroll-padding-bottom` setinggi footer pada area gulir sheet (berlaku untuk semua sheet). (b) S12S13-C10 daftar Tujuan di 320 px (status, persen, `Lihat dompet` turun baris): sudah diterima bingkai TJ3; mengubahnya = mendesain ulang kartu. (c) S20-C2/C3 kolom `Ulangi` dan petunjuk tiap N bulan di bawah lipatan sheet tagihan: usulan memindahkan `Ulangi` tepat di bawah `Jatuh tempo`, itu perubahan urutan isian (keputusan UX), jadi tidak dilakukan di sini.
+
+## Catat Bersama tanpa dompet Pribadi (UI-05, 2026-12-25)
+
+Temuan S12S13-C14. Bila patungan menyala tetapi Pribadi belum punya dompet, baris "Dibagi rata dengan ..." dan tombol "Ubah pembagian" disembunyikan (tidak ada yang bisa membayar), dan pesan "Belum ada dompet di Pribadi" diberi tombol "Tambah dompet Pribadi" yang menutup sheet dan membuka alur tambah dompet Pribadi. Simpan tetap nonaktif. Tanpa migrasi.
+
+## Catat: tanggal transfer mengikuti dompet tujuan (2026-12-25)
+
+Lanjutan PR #93. Server menolak tanggal sebelum salah satu dompet dibuka (`before_opening` di `api.create_transfer`: `greatest(from.opened_on, to.opened_on)`), tetapi pemilih tanggal di sheet Catat hanya memakai dompet asal. Kini transfer memakai tanggal buka yang lebih akhir dari asal dan tujuan (dompet ruang ini atau dompet di ruang lain), dan pesan `before_opening` menyebut dompet yang membatasi. Sheet Ubah tidak mengedit transfer, jadi tidak berubah. Tanpa migrasi.

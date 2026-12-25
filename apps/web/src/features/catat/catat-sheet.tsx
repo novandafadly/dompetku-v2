@@ -33,6 +33,7 @@ import { toast } from '@/components/ui/toast';
 import type { Ruang } from '@/features/ledger/types';
 import { PATUNGAN_COPY, shareNote } from '@/features/ledger/patungan-copy';
 import { AppKeypad } from './app-keypad';
+import { earliestDate } from './earliest-date';
 import {
   accountArchivedText,
   beforeOpeningText,
@@ -741,13 +742,16 @@ function CatatSession({
     </>
   ) : undefined;
 
-  const opened = c.payerAccount?.openedOn;
+  const { min: opened, limiting: openingWallet } = earliestDate(c.payerAccount, c.counterAccount);
   // Tanggal sebelum dompet dibuka tidak ditawarkan (S6-C5); nilai sekarang tetap ada agar Select jujur.
   const baseDates = Array.from({ length: DATE_CHOICES }, (_, i) => addDays(today, -i)).filter(
     (d) => opened === undefined || d >= opened || d === draft.date,
   );
   const dates = baseDates.includes(draft.date) ? baseDates : [...baseDates, draft.date];
   const splitting = draft.split !== undefined;
+  // Patungan menyala tetapi Pribadi belum punya dompet: tidak ada yang bisa membayar, jadi baris bagi rata disembunyikan.
+  const noPersonalWallet =
+    splitting && c.personal.status === 'ready' && c.personal.accounts.length === 0;
   const personalOptions =
     c.personal.status === 'ready'
       ? c.personal.accounts.map((a) => ({ value: a.id, label: a.name }))
@@ -783,7 +787,10 @@ function CatatSession({
     c.fieldCode === 'trip_entry_invalid'
       ? null
       : c.fieldCode === 'before_opening'
-        ? beforeOpeningText(c.payerAccount.name, c.payerAccount.openedOn)
+        ? beforeOpeningText(
+            (openingWallet ?? c.payerAccount).name,
+            (openingWallet ?? c.payerAccount).openedOn,
+          )
         : accountArchivedText(c.payerAccount.name);
   const showTripRow =
     c.canTrip && (c.tripOptions.length > 0 || c.selectedTrip !== null || tripError !== null);
@@ -1080,7 +1087,7 @@ function CatatSession({
                 )}
               </p>
             ) : null}
-            {draft.split === undefined || c.splitPeople === undefined ? null : (
+            {draft.split === undefined || c.splitPeople === undefined || noPersonalWallet ? null : (
               <div className="flex items-center gap-2">
                 <p
                   id={splitHintId}
@@ -1116,11 +1123,26 @@ function CatatSession({
                 </button>
               </div>
             )}
-            {splitting && c.personal.status === 'ready' && c.personal.accounts.length === 0 ? (
-              <p className="flex items-center gap-1.5 text-meta font-semibold text-text-soft">
-                <InfoIcon size={14} className="shrink-0" />
-                {PATUNGAN_COPY.noPersonalWallet}
-              </p>
+            {noPersonalWallet ? (
+              <div className="flex items-center gap-2">
+                <p
+                  role="status"
+                  className="flex min-w-0 flex-1 items-start gap-1.5 text-meta font-semibold text-text-soft"
+                >
+                  <InfoIcon size={14} className="mt-0.5 shrink-0" />
+                  <span className="min-w-0 text-pretty">{PATUNGAN_COPY.noPersonalWallet}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onAddAccount?.('pribadi');
+                  }}
+                  className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-meta font-bold text-accent-text hover-pointer:underline ${focusRing}`}
+                >
+                  {PATUNGAN_COPY.addPersonalWallet}
+                </button>
+              </div>
             ) : null}
             <div
               className={
