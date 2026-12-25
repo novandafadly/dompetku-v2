@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useActionState, useId, useState, useTransition } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons/check';
 import { DeviceMobileIcon } from '@/components/ui/icons/device-mobile';
@@ -29,6 +30,10 @@ import { createCredential } from './passkey';
 export type SecuringStep = 'verifikasi-email' | 'faktor' | 'pemulihan';
 
 const IDLE: FormState = { kind: 'idle' };
+const resendVerificationGuarded = guardAction(resendVerificationAction, errorState);
+const totpBeginGuarded = guardAction(totpBeginAction, errorState);
+const totpConfirmGuarded = guardAction(totpConfirmAction, errorState);
+const finishSecuringGuarded = guardAction(finishSecuringAction, errorState);
 
 /** Dua langkah: faktor masuk (passkey atau kode 6 digit), lalu kode pemulihan. */
 function Stepper({ current }: { current: 'faktor' | 'pemulihan' }) {
@@ -77,7 +82,7 @@ function SignOut() {
 }
 
 function VerifyEmail({ email }: { email: string }) {
-  const [state, action, pending] = useActionState(resendVerificationAction, IDLE);
+  const [state, action, pending] = useActionState(resendVerificationGuarded, IDLE);
   return (
     <>
       <span
@@ -103,8 +108,8 @@ function VerifyEmail({ email }: { email: string }) {
 }
 
 function TotpSetup({ onBack }: { onBack: () => void }) {
-  const [setup, begin, beginPending] = useActionState(totpBeginAction, IDLE as TotpSetupState);
-  const [confirm, confirmAction, confirmPending] = useActionState(totpConfirmAction, IDLE);
+  const [setup, begin, beginPending] = useActionState(totpBeginGuarded, IDLE as TotpSetupState);
+  const [confirm, confirmAction, confirmPending] = useActionState(totpConfirmGuarded, IDLE);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const secretId = useId();
@@ -253,7 +258,7 @@ function Factor({ recovery }: { recovery: boolean }) {
 function RecoveryCodes() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [creating, startCreate] = useTransition();
-  const [state, finish, finishing] = useActionState(finishSecuringAction, IDLE);
+  const [state, finish, finishing] = useActionState(finishSecuringGuarded, IDLE);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const checkId = useId();

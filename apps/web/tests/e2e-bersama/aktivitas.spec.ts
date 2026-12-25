@@ -125,7 +125,7 @@ test.describe.serial('Aktivitas Bersama nyata', () => {
     }
     // Status stream sudah 200 saat page melempar notFound (Suspense root); isinya halaman 404.
     await page.goto('/pribadi/aktivitas');
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
     await expect(page.getByRole('region').locator('li')).toHaveCount(0);
     await partnerPage.goto('/bersama/aktivitas');
     await expect(partnerPage.getByRole('region').locator('li')).toHaveCount(30);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
@@ -11,9 +12,11 @@ import { requestResetAction, resetPasswordAction, type FormState } from '@/serve
 import { Notice } from './notice';
 
 const IDLE: FormState = { kind: 'idle' };
+const requestResetGuarded = guardAction(requestResetAction, errorState);
+const resetPasswordGuarded = guardAction(resetPasswordAction, errorState);
 
 export function LupaSandiReal() {
-  const [state, action, pending] = useActionState(requestResetAction, IDLE);
+  const [state, action, pending] = useActionState(requestResetGuarded, IDLE);
   const [email, setEmail] = useState('');
   return (
     <>
@@ -52,7 +55,7 @@ export function LupaSandiReal() {
 }
 
 export function AturSandiReal({ token }: { token: string }) {
-  const [state, action, pending] = useActionState(resetPasswordAction, IDLE);
+  const [state, action, pending] = useActionState(resetPasswordGuarded, IDLE);
   const [password, setPassword] = useState('');
   return (
     <>

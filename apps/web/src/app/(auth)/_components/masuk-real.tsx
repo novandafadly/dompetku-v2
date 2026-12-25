@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useEffect, useState, useTransition } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
 import { FingerprintIcon } from '@/components/ui/icons/fingerprint';
@@ -26,6 +27,9 @@ import { LOGIN_FAILED } from '@/features/auth/login-copy';
 import { getAssertion } from './passkey';
 
 const IDLE: FormState = { kind: 'idle' };
+const signInPasswordGuarded = guardAction(signInPasswordAction, errorState);
+const verifyTotpGuarded = guardAction(verifyTotpAction, errorState);
+const recoverySignInGuarded = guardAction(recoverySignInAction, errorState);
 
 const PASSKEY_ERROR = {
   unsupported:
@@ -48,7 +52,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
 }
 
 function TotpStep({ onBack }: { onBack: () => void }) {
-  const [state, action, pending] = useActionState(verifyTotpAction, IDLE);
+  const [state, action, pending] = useActionState(verifyTotpGuarded, IDLE);
   const [code, setCode] = useState('');
   return (
     <>
@@ -68,7 +72,7 @@ function TotpStep({ onBack }: { onBack: () => void }) {
 }
 
 function RecoveryStep({ onBack, initialEmail }: { onBack: () => void; initialEmail: string }) {
-  const [state, action, pending] = useActionState(recoverySignInAction, IDLE);
+  const [state, action, pending] = useActionState(recoverySignInGuarded, IDLE);
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
   return (
@@ -121,7 +125,7 @@ export function MasukReal({
 }) {
   const [step, setStep] = useState<Step>('awal');
   const [state, action, pending] = useActionState(async (prev: SignInState, form: FormData) => {
-    const next = await signInPasswordAction(prev, form);
+    const next = await signInPasswordGuarded(prev, form);
     if (next.kind === 'totp') setStep('totp');
     return next;
   }, IDLE as SignInState);

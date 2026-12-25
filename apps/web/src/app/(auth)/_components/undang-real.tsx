@@ -2,6 +2,7 @@
 
 import type { Route } from 'next';
 import { useActionState, useState } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { PaperPlaneTiltIcon } from '@/components/ui/icons/paper-plane-tilt';
@@ -18,6 +19,8 @@ import {
 import { Notice } from './notice';
 
 const IDLE: FormState = { kind: 'idle' };
+const resendInvitationGuarded = guardAction(resendInvitationAction, errorState);
+const createInvitationGuarded = guardAction(createInvitationAction, errorState);
 
 export interface InvitationView {
   id: string;
@@ -36,7 +39,7 @@ const STATUS: Record<InvitationView['status'], string> = {
 };
 
 function Pending({ invitation }: { invitation: InvitationView }) {
-  const [state, resend, pending] = useActionState(resendInvitationAction, IDLE);
+  const [state, resend, pending] = useActionState(resendInvitationGuarded, IDLE);
   const [email, setEmail] = useState(invitation.email);
   return (
     <section aria-labelledby="undangan-tertunda" className={`flex flex-col gap-4 p-4 ${card}`}>
@@ -90,7 +93,7 @@ export function UndangReal({
   owner: boolean;
   notice: string | null;
 }) {
-  const [state, action, pending] = useActionState(createInvitationAction, IDLE);
+  const [state, action, pending] = useActionState(createInvitationGuarded, IDLE);
   const [email, setEmail] = useState('');
   const open = invitations.find((i) => i.status === 'pending');
   const history = invitations.filter((i) => i !== open).slice(0, 5);

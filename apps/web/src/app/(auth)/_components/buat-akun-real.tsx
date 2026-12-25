@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { EnvelopeSimpleIcon } from '@/components/ui/icons/envelope-simple';
 import { TextField } from '@/components/ui/text-field';
@@ -11,6 +12,7 @@ import { signUpAction, type FormState } from '@/server/auth/actions';
 import { Notice } from './notice';
 
 const IDLE: FormState = { kind: 'idle' };
+const signUpGuarded = guardAction(signUpAction, errorState);
 
 /**
  * Buat akun. Dengan token undangan: email dari undangan (tidak bisa diganti), lanjut ke /amankan.
@@ -24,7 +26,7 @@ export function BuatAkunReal({
   token: string;
   invitedEmail: string | null;
 }) {
-  const [state, action, pending] = useActionState(signUpAction, IDLE);
+  const [state, action, pending] = useActionState(signUpGuarded, IDLE);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

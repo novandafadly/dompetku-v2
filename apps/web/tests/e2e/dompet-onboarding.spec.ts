@@ -97,9 +97,9 @@ test.describe('Dompet', () => {
     await expect(main.getByRole('listitem').first()).toBeVisible();
 
     await page.goto(`/bersama/dompet/acc-bca?${q}`);
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
     await page.goto(`/pribadi/dompet/tidak-ada?${q}`);
-    await expect(page.getByText('This page could not be found.')).toBeVisible();
+    await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
   });
 
   test('lolos axe dan tanpa gulir horizontal di 320 px', async ({ page }) => {

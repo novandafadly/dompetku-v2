@@ -158,5 +158,5 @@ test('c di dalam field teks tidak membuka Catat', async ({ page }) => {
 test('ruang tidak dikenal menghasilkan 404', async ({ page }) => {
   const res = await page.goto('/lainnya/beranda');
   expect(res?.status()).toBe(404);
-  await expect(page.getByText('This page could not be found')).toBeVisible();
+  await expect(page.getByText('Halaman tidak ditemukan')).toBeVisible();
 });
