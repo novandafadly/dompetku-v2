@@ -179,6 +179,8 @@ function CatatSession({
   });
   const { draft, status } = c;
   const { ruangLabel } = source;
+  // Isian yang belum tersimpan dari sesi sebelumnya (FE-01): dibaca sekali saat sheet dibuka.
+  const [offer, setOffer] = useState(() => source.recoverDraft?.() ?? null);
 
   // Telemetri: satu alur per sheet dibuka. Sesi yang lahir tertutup (sebelum dibuka pertama kali)
   // tidak pernah menjadi alur. Event lewat `source.track` (kirim-dan-lupakan).
@@ -224,6 +226,7 @@ function CatatSession({
   const dateRef = useRef<HTMLSelectElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const alertId = useId();
+  const offerId = useId();
   const switchId = useId();
   const saldoId = useId();
   const fieldErrorId = useId();
@@ -646,13 +649,15 @@ function CatatSession({
   }
 
   const primaryLabel =
-    status === 'galat' && (c.galatKind === 'network' || c.galatKind === 'server')
-      ? CATAT_COPY.cobaLagi
-      : status === 'saldo_kurang'
-        ? CATAT_COPY.tetapSimpan
-        : status === 'idem_mismatch'
-          ? CATAT_COPY.simpanBaru
-          : 'Simpan';
+    status === 'galat' && c.galatKind === 'stale'
+      ? CATAT_COPY.muatUlang
+      : status === 'galat' && (c.galatKind === 'network' || c.galatKind === 'server')
+        ? CATAT_COPY.cobaLagi
+        : status === 'saldo_kurang'
+          ? CATAT_COPY.tetapSimpan
+          : status === 'idem_mismatch'
+            ? CATAT_COPY.simpanBaru
+            : 'Simpan';
   const alertShown = status === 'galat' || status === 'idem_mismatch';
   // Label kaki yang panjang tetap satu baris (S6-C3/C4): "Pindah ke …" jadi ikon berlabel di HP.
   const moveLabelClass =
@@ -675,6 +680,32 @@ function CatatSession({
   const footer = hasAccounts ? (
     <>
       {keypad === 'app' ? <AppKeypad value={draft.amount} onChange={c.setAmount} /> : null}
+      {offer !== null && status === 'idle' && draft.amount === null ? (
+        <CatatAlert id={offerId} tone="warning" compact={compact}>
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{CATAT_COPY.adaCadangan}</span>
+            <Button
+              variant="text"
+              onClick={() => {
+                c.restore(offer);
+                source.dropDraft?.();
+                setOffer(null);
+              }}
+            >
+              {CATAT_COPY.lanjutkan}
+            </Button>
+            <Button
+              variant="text"
+              onClick={() => {
+                source.dropDraft?.();
+                setOffer(null);
+              }}
+            >
+              {CATAT_COPY.buang}
+            </Button>
+          </span>
+        </CatatAlert>
+      ) : null}
       {status === 'galat' ? (
         <CatatAlert id={alertId} tone="danger" compact={compact}>
           {galatText(c.galatKind ?? 'network')}

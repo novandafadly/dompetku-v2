@@ -23,6 +23,8 @@ COPY packages/demo-data/package.json packages/demo-data/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store && pnpm install --frozen-lockfile
 COPY . .
+# Sidik rilis untuk `deploymentId` Next (FE-01); hanya dibaca saat build.
+ARG BUILD_SHA=""
 # Build produksi: mode prototipe (data demo, /dev/ui) tidak boleh ikut.
 RUN test -z "${NEXT_PUBLIC_PROTOTYPE:-}" \
     && rm -f apps/web/.env apps/web/.env.* \

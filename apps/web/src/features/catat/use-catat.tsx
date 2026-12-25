@@ -66,7 +66,9 @@ export type CatatGalatKind =
   | 'cross_space_kantor'
   | 'split_needs_partner'
   // S14: aset tidak bisa minus (balapan dengan tab lain; sumber aset dijaga di klien juga).
-  | 'asset_negative';
+  | 'asset_negative'
+  // FE-01: aplikasi dari rilis lama; "Muat ulang" menggantikan "Coba lagi".
+  | 'stale';
 
 /** Dompet tujuan di ruang lain (S7-C1): dimuat saat halaman "Ruang lain…" dibuka. */
 export interface CrossTargets {
@@ -853,15 +855,17 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     } else {
       setStatus('galat');
       setGalatKind(
-        out.code === 'network' ||
-          out.code === 'not_found' ||
-          out.code === 'cross_space_not_allowed' ||
-          out.code === 'cross_space_kantor' ||
-          out.code === 'asset_negative'
-          ? out.code
-          : out.code === 'split_needs_partner' || out.code === 'split_shared_only'
-            ? 'split_needs_partner'
-            : 'server',
+        out.stale === true
+          ? 'stale'
+          : out.code === 'network' ||
+              out.code === 'not_found' ||
+              out.code === 'cross_space_not_allowed' ||
+              out.code === 'cross_space_kantor' ||
+              out.code === 'asset_negative'
+            ? out.code
+            : out.code === 'split_needs_partner' || out.code === 'split_shared_only'
+              ? 'split_needs_partner'
+              : 'server',
       );
     }
     return out;
@@ -870,8 +874,16 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
   /** Simpan biasa (tanpa saldo negatif). Tidak berbuat apa-apa selama menyimpan. */
   const save = () => send(draft.clientId, false);
   /** "Coba lagi" (S6-C2): clientId yang sama, jadi server mengembalikan entri yang sama bila sudah tercatat. */
-  const retry = () =>
-    galatKind === 'not_found' ? Promise.resolve(null) : send(draft.clientId, allowNegative.current);
+  const retry = () => {
+    if (galatKind === 'stale') {
+      // Isian sudah dicadangkan sebelum dikirim; sesudah dimuat ulang sheet menawarkan melanjutkannya.
+      window.location.reload();
+      return Promise.resolve(null);
+    }
+    return galatKind === 'not_found'
+      ? Promise.resolve(null)
+      : send(draft.clientId, allowNegative.current);
+  };
   /** "Tetap simpan" (S6-C3): clientId sama, `allowNegative`. */
   const saveAnyway = () => send(draft.clientId, true);
   /** "Simpan sebagai catatan baru" (S6-C4): satu-satunya jalan (selain pindah ruang) ke clientId baru. */
@@ -880,6 +892,15 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     const id = newClientId();
     setDraft((d) => ({ ...d, clientId: id }));
     return send(id, allowNegative.current);
+  };
+
+  /** Pulihkan isian cadangan (FE-01): hanya ruang yang sama dan dompet yang masih ada. */
+  const restore = (d: CatatDraft): boolean => {
+    if (busy.current || d.ruang !== draft.ruang) return false;
+    if (opts?.accounts.some((a) => a.id === d.accountId) !== true) return false;
+    setDraft(d);
+    toIdle();
+    return true;
   };
 
   const archivedAccount =
@@ -948,5 +969,6 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     retry,
     saveAnyway,
     saveAsNew,
+    restore,
   };
 }

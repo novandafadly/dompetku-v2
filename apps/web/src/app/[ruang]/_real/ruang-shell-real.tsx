@@ -29,6 +29,7 @@ export function RuangShellReal({
   today,
   solo,
   fur = 'jahe',
+  accountKey,
   children,
 }: {
   ruang: Ruang;
@@ -43,6 +44,8 @@ export function RuangShellReal({
   solo: boolean;
   /** Bulu kucing Pribadi (0156): penanda `data-fur` menukar ubin lewat CSS; jahe = bawaan, tanpa penanda. */
   fur?: Fur;
+  /** Id akun pemilik sesi: kunci cadangan isian Catat (FE-01). */
+  accountKey?: string;
   children: ReactNode;
 }) {
   return (
@@ -56,6 +59,7 @@ export function RuangShellReal({
           ...(trips === undefined ? {} : { trips }),
         },
         today,
+        ...(accountKey === undefined ? {} : { accountKey }),
       }}
     >
       <PwaBridge />

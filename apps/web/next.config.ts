@@ -10,6 +10,9 @@ const config: NextConfig = {
   outputFileTracingRoot: root,
   poweredByHeader: false,
   reactStrictMode: true,
+  // Sidik rilis (FE-01): klien rilis lama yang memanggil Server Action rilis baru dikenali dan
+  // diminta memuat ulang. Kosong di dev dan CI tanpa BUILD_SHA.
+  ...(process.env.BUILD_SHA ? { deploymentId: process.env.BUILD_SHA } : {}),
   typedRoutes: true,
   images: { unoptimized: true },
   transpilePackages: ['@dompetku/domain', '@dompetku/demo-data'],

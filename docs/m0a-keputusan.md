@@ -372,3 +372,13 @@ Orang yang memakai passkey atau autentikator lalu pindah HP hanya melihat "Email
 - Lupa kata sandi: catatan bahwa kata sandi baru saja belum cukup bila akun memakai passkey atau autentikator.
 - CY-02: memilih aplikasi autentikator di /amankan padahal akun sudah punya satu (mis. masuk dengan kode pemulihan di HP baru) dulu redirect diam-diam; kini pesan jelas (`TOTP_ALREADY`) dan autentikator lama tidak dihapus atau diganti (int test menjaga tabel `twoFactor` tak berubah).
 - Tes e2e-auth memakai teks baru. Tanpa migrasi.
+
+## Aplikasi lama sesudah rilis dan isian Catat yang hilang (FE-01, FE-07, 2026-12-25)
+
+Sesudah deploy, HP yang masih memegang JavaScript rilis lama memanggil Server Action yang tidak dikenal server baru; Catat menampilkan "koneksi terputus" yang menyesatkan. Sesi yang habis di tengah Simpan melempar redirect ke /masuk dan isian hilang.
+
+- `deploymentId` Next diambil dari `BUILD_SHA` (ARG di tahap build Dockerfile, `next.config.ts`; kosong di dev dan CI tanpa SHA). Klien rilis lama dikenali Next sebagai `UnrecognizedActionError`.
+- Catat nyata: galat itu ditandai `stale`, pesan "DompetKu baru diperbarui…" dan tombol utama berubah jadi "Muat ulang" (bukan "Coba lagi").
+- Cadangan isian: `realCatatSource` menulis isian ke `sessionStorage` (kunci per akun `dompetku-catat-draft:<id akun>`, hanya kolom isian yang dikenal, divalidasi saat dibaca) sebelum Simpan dikirim; dibuang saat server menjawab (berhasil atau ditolak), dibiarkan saat jaringan putus, rilis lama, atau redirect sesi habis. Sheet Catat yang dibuka lagi menawarkan "Lanjutkan"/"Buang" bila ruang dan dompetnya masih sama.
+- Sesi habis dari Server Action diarahkan ke `/masuk?status=sesi` (pesan jelas); halaman masuk tetap membersihkan cache halaman tapi tidak cadangan isian. Keluar tetap `sessionStorage.clear()` penuh. Akun lain yang masuk di tab yang sama tidak melihat isian akun sebelumnya (kunci per akun).
+- Tidak dikerjakan sesuai batas: enkripsi cadangan via rahasia CI. Tanpa migrasi, env, atau langkah VM.

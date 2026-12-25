@@ -85,7 +85,13 @@ export type SaveOutcome =
       /** Tagihan patungan (S12): `Urungkan` menghapus tagihan, bukan entri biasa. */
       splitId?: string;
     }
-  | { ok: false; code: LedgerErrorCode; field?: string };
+  | {
+      ok: false;
+      code: LedgerErrorCode;
+      field?: string;
+      /** Aplikasi di HP berasal dari rilis lama: Server Action tidak dikenal server (FE-01). */
+      stale?: true;
+    };
 
 export type CatatStatus =
   'idle' | 'menyimpan' | 'galat' | 'saldo_kurang' | 'idem_mismatch' | 'field';
@@ -165,6 +171,10 @@ export interface CatatSource {
    */
   parseFreeText?(ruang: Ruang, text: string): Promise<FreeTextOutcome>;
   save(draft: CatatDraft & { allowNegative: boolean }): Promise<SaveOutcome>;
+  /** Isian yang belum tersimpan dari sesi sebelumnya (sesi habis, aplikasi lama); mode nyata saja. */
+  recoverDraft?(): CatatDraft | null;
+  /** Buang isian cadangan (dipulihkan atau dibuang pengguna). */
+  dropDraft?(): void;
   undo(saved: {
     entryId: string;
     version: number;

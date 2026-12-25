@@ -526,3 +526,63 @@ describe('realCatatSource', () => {
     });
   });
 });
+
+describe('cadangan isian dan rilis lama (FE-01)', () => {
+  const KEY = 'dompetku-catat-draft:u1';
+  const withKey = () =>
+    realCatatSource({
+      ruang: 'pribadi',
+      options: PRIBADI,
+      ruangLabel: { pribadi: 'Pribadi', bersama: 'Bersama' },
+      accountKey: 'u1',
+    });
+
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it('isian dicadangkan sebelum dikirim dan dibuang sesudah berhasil', async () => {
+    m.saveCatat.mockImplementation(() => {
+      expect(window.sessionStorage.getItem(KEY)).not.toBeNull();
+      return Promise.resolve({
+        ok: true,
+        value: { entryId: ENTRY, version: 1, replayed: false },
+      });
+    });
+    const out = await withKey().save(draft());
+    expect(out.ok).toBe(true);
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('galat jaringan menyimpan cadangan, bisa dipulihkan lalu dibuang', async () => {
+    m.saveCatat.mockRejectedValue(new TypeError('fetch failed'));
+    const s = withKey();
+    const out = await s.save(draft());
+    expect(out).toEqual({ ok: false, code: 'network' });
+    expect(s.recoverDraft?.()?.clientId).toBe(CLIENT);
+    s.dropDraft?.();
+    expect(s.recoverDraft?.()).toBeNull();
+  });
+
+  it('Server Action tidak dikenal (rilis lama) ditandai stale dan cadangan tetap ada', async () => {
+    const { UnrecognizedActionError } =
+      await import('next/dist/client/components/unrecognized-action-error');
+    m.saveCatat.mockRejectedValue(new UnrecognizedActionError('Server Action "x" was not found'));
+    const out = await withKey().save(draft());
+    expect(out).toEqual({ ok: false, code: 'network', stale: true });
+    expect(window.sessionStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it('ditolak server (saldo kurang) membuang cadangan: jawaban sudah datang', async () => {
+    m.saveCatat.mockResolvedValue({ ok: false, error: { code: 'saldo_negatif' } });
+    await withKey().save(draft());
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('tanpa accountKey tidak ada cadangan', async () => {
+    m.saveCatat.mockRejectedValue(new TypeError('fetch failed'));
+    await source().save(draft());
+    expect(window.sessionStorage.length).toBe(0);
+    expect('recoverDraft' in source()).toBe(false);
+  });
+});

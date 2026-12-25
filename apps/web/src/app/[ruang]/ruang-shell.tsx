@@ -34,6 +34,8 @@ export interface RealCatat {
   options: CatatOptions;
   /** Hari ini WIB dari server. */
   today: IsoDate;
+  /** Id akun untuk cadangan isian Catat di sessionStorage (FE-01); id milik sendiri, bukan rahasia. */
+  accountKey?: string;
 }
 
 const NO_EXTRA = {};

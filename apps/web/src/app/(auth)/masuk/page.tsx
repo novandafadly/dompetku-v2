@@ -10,6 +10,7 @@ const NOTICE: Record<string, string> = {
   terverifikasi: 'Email terkonfirmasi. Masuk untuk melanjutkan mengamankan akun.',
   'sandi-diganti': 'Kata sandi sudah diganti dan semua perangkat dikeluarkan. Masuk lagi.',
   keluar: 'Kamu sudah keluar.',
+  sesi: 'Sesimu berakhir. Masuk lagi; catatan yang belum tersimpan masih ada dan bisa dilanjutkan.',
   faktor: 'Masuk dengan passkey, atau kata sandi dan kode 6 digit, untuk membuka DompetKu.',
 };
 
@@ -19,5 +20,5 @@ export default async function MasukPage({ searchParams }: { searchParams: Search
   if (state?.access.kind === 'full') redirect('/pribadi/beranda' as Route);
   if (state?.access.kind === 'securing') redirect('/amankan');
   const status = await param(searchParams, 'status');
-  return <MasukReal notice={NOTICE[status] ?? null} clearCaches />;
+  return <MasukReal notice={NOTICE[status] ?? null} clearCaches keepDrafts={status === 'sesi'} />;
 }

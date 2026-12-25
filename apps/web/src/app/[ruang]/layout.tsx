@@ -45,6 +45,7 @@ export default async function RuangLayout({
       today={todayWIB()}
       solo={settings.spaceMode === 'sendiri'}
       fur={settings.fur}
+      accountKey={ctx.userId}
     >
       {closure.status === 'pending' && closure.purgeAfter !== null ? (
         <p
