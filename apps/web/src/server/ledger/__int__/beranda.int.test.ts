@@ -4,8 +4,9 @@ import { PARTNER } from '../../auth/__int__/harness';
 import { withUser } from '../../db';
 import { loadBeranda } from '../beranda';
 import { isSpaceNotFoundError } from '../errors';
-import { listAccounts } from '../read';
+import { amanHintsTx, listAccounts } from '../read';
 import { resolveSpace } from '../space';
+import { setBudget } from '../rencana';
 import { createAccount, createEntry, type LedgerCtx } from '../write';
 import { createLedgerHarness, resetLedger, seedPersonas, type Persona } from './harness';
 
@@ -80,6 +81,8 @@ describe('loadBeranda (persona N)', () => {
           status: 'aman',
           reason: null,
           hasObligations: false,
+          // Tergantung tanggal jalan tes (umur periode < 7 hari): bentuknya saja yang dijaga.
+          hints: expect.any(Array) as unknown,
         },
         billsDue: { items: [], hasBills: false },
         budgetsNear: { items: [], hasBudgets: false },
@@ -279,6 +282,89 @@ describe('loadBeranda (persona N)', () => {
         c.query('select api.revoke_invitation(p_invitation_id => $1)', [id]),
       );
       expect((await loadBeranda(await ctxOf(n, 'bersama'))).bersama?.pendingInvite).toBeNull();
+    });
+  });
+
+  describe('catatan kartu Aman sekitar gajian (AK-01, AK-03)', () => {
+    async function today(): Promise<string> {
+      const { rows } = await h.admin.query<{ d: string }>('select app.today()::text as d');
+      return rows[0]?.d ?? '';
+    }
+    const monthOf = (iso: string, delta: number): string => {
+      const d = new Date(`${iso.slice(0, 7)}-01T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() + delta);
+      return d.toISOString().slice(0, 10);
+    };
+    const hintsOf = (ctx: LedgerCtx, from: string, labelMonth: string) =>
+      withUser(h.pools.app, ctx.userId, (c) => amanHintsTx(c, ctx, { from, labelMonth }));
+
+    it('anggaran wajib periode lalu ada, periode ini belum: no_budget; setelah diisi hilang', async () => {
+      await resetLedger(h);
+      const { n } = await seedPersonas(h, { farida: 'diundang' });
+      const ctx = await ctxOf(n, 'pribadi');
+      const t = await today();
+      const label = monthOf(t, 0);
+      const cat = await firstExpenseCategory(ctx);
+      const longAgo = monthOf(t, -3);
+      expect(await hintsOf(ctx, longAgo, label)).not.toContainEqual({ kind: 'no_budget' });
+      await setBudget(ctx, {
+        categoryId: cat,
+        month: monthOf(t, -1).slice(0, 7),
+        amount: 500_000,
+        wajib: true,
+      });
+      expect(await hintsOf(ctx, longAgo, label)).toContainEqual({ kind: 'no_budget' });
+      await setBudget(ctx, {
+        categoryId: cat,
+        month: label.slice(0, 7),
+        amount: 600_000,
+        wajib: true,
+      });
+      expect(await hintsOf(ctx, longAgo, label)).not.toContainEqual({ kind: 'no_budget' });
+    });
+
+    it('anggaran periode lalu tidak wajib: tanpa no_budget', async () => {
+      await resetLedger(h);
+      const { n } = await seedPersonas(h, { farida: 'diundang' });
+      const ctx = await ctxOf(n, 'pribadi');
+      const t = await today();
+      await setBudget(ctx, {
+        categoryId: await firstExpenseCategory(ctx),
+        month: monthOf(t, -1).slice(0, 7),
+        amount: 500_000,
+        wajib: false,
+      });
+      expect(await hintsOf(ctx, monthOf(t, -3), monthOf(t, 0))).toEqual([]);
+    });
+
+    it('periode < 7 hari tanpa pemasukan: no_income; ada pemasukan atau periode lama: tidak', async () => {
+      await resetLedger(h);
+      const { n } = await seedPersonas(h, { farida: 'diundang' });
+      const ctx = await ctxOf(n, 'pribadi');
+      const t = await today();
+      const label = monthOf(t, 0);
+      expect(await hintsOf(ctx, t, label)).toEqual([{ kind: 'no_income', days: 0 }]);
+      const old = new Date(`${t}T00:00:00Z`);
+      old.setUTCDate(old.getUTCDate() - 7);
+      expect(await hintsOf(ctx, old.toISOString().slice(0, 10), label)).toEqual([]);
+      const acc = await wallet(ctx, 'BCA', 1_000_000);
+      const incomeCat = (
+        await h.admin.query<{ id: string }>(
+          `select id from app.categories where space_id = $1 and type = 'income' and parent_id is null
+            order by sort_order limit 1`,
+          [ctx.spaceId],
+        )
+      ).rows[0]?.id;
+      if (!incomeCat) throw new Error('kategori pemasukan tidak ada');
+      await createEntry(ctx, {
+        clientId: randomUUID(),
+        accountId: acc,
+        kind: 'income',
+        amount: 5_000_000,
+        categoryId: incomeCat,
+        description: 'Gaji',
+      });
+      expect(await hintsOf(ctx, t, label)).toEqual([]);
     });
   });
 });

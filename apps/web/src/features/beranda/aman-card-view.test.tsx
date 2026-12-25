@@ -149,4 +149,41 @@ describe('AmanCardView (S9-BR1)', () => {
       expect(src, f).not.toMatch(/demo-data|demo-context/);
     }
   });
+
+  it('catatan anggaran belum diisi: teks dan tautan Salin anggaran ke Rencana, angka tidak berubah', () => {
+    show({ hints: [{ kind: 'no_budget' }] }, { ruang: 'bersama' });
+    expect(screen.getByTestId('aman-hint-no-budget').textContent).toContain(
+      'Anggaran periode ini belum diisi.',
+    );
+    const link = screen.getByRole('link', { name: 'Salin anggaran periode lalu' });
+    expect(link.getAttribute('href')).toBe('/bersama/rencana');
+    expect(norm(screen.getByTestId('hero-amount').textContent)).toContain('4.000.000');
+    expect(screen.getByTestId('aman-status').textContent).toContain('Aman');
+  });
+
+  it('catatan periode baru tanpa pemasukan: menyebut umur periode dan memuat tombol dari halaman', () => {
+    render(
+      <AmanCardView
+        ruang="pribadi"
+        vm={{ ...BASE, hints: [{ kind: 'no_income', days: 3 }] }}
+        holidayNote={false}
+        incomeAction={<button type="button">Catat pemasukan</button>}
+      />,
+    );
+    const note = screen.getByTestId('aman-hint-no-income');
+    expect(note.textContent).toContain('Periode baru mulai 3 hari lalu');
+    expect(note.textContent).toContain('belum ada pemasukan tercatat');
+    expect(screen.getByRole('button', { name: 'Catat pemasukan' })).toBeTruthy();
+  });
+
+  it('hari pertama: "mulai hari ini"; tanpa hints tidak ada catatan', () => {
+    show({ hints: [{ kind: 'no_income', days: 0 }] });
+    expect(screen.getByTestId('aman-hint-no-income').textContent).toContain(
+      'Periode baru mulai hari ini',
+    );
+    cleanup();
+    show();
+    expect(screen.queryByTestId('aman-hint-no-income')).toBeNull();
+    expect(screen.queryByTestId('aman-hint-no-budget')).toBeNull();
+  });
 });

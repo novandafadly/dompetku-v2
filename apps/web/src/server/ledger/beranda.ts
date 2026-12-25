@@ -17,6 +17,7 @@ import type pg from 'pg';
 import { bersamaBerandaTx } from './bersama';
 import { guarded } from './guarded';
 import {
+  amanHintsTx,
   hasExpenseTx,
   listAccountsTx,
   payPeriodTx,
@@ -247,6 +248,7 @@ export async function loadBeranda(
         ...raw,
         ...amanStatus(raw, pace),
         hasObligations,
+        hints: await amanHintsTx(c, ctx, period),
       };
       const today = await todayStatusTx(c, ctx);
       const accounts = given === undefined ? await listAccountsTx(c, ctx) : null;

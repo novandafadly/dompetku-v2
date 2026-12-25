@@ -94,6 +94,20 @@ describe('QUERY_REPLY.aman', () => {
       ].join('\n'),
     );
   });
+  it('catatan gajian: satu baris per catatan, angka dan status tidak berubah', () => {
+    const plain = QUERY_REPLY.aman('personal', base);
+    const text = QUERY_REPLY.aman('personal', {
+      ...base,
+      hints: [{ kind: 'no_budget' }, { kind: 'no_income', days: 2 }],
+    });
+    expect(text).toContain(
+      'Catatan: anggaran periode ini belum diisi (periode lalu ada). Salin di app: Rencana.',
+    );
+    expect(text).toContain(
+      'Catatan: periode baru mulai 2 hari lalu dan belum ada pemasukan tercatat, jadi saldo bisa terlihat kecil.',
+    );
+    expect(text.replace(/Catatan: .*\n/g, '')).toBe(plain);
+  });
   it('per hari sama dengan rata-rata: tetap aman, tanpa peringatan', () => {
     expect(
       QUERY_REPLY.aman('personal', { ...base, pace: { avgDaily: 100_000, overdueBills: 0 } }),
