@@ -47,6 +47,24 @@ describe('useCatat (sumber demo)', () => {
     expect(result.current.draft.categoryId).toBeUndefined();
   });
 
+  it('nominal di atas batas server tidak bisa disimpan dan ditandai amountTooBig', () => {
+    const store = createDemoStore(full());
+    const { result } = setup(store, 'bersama');
+    const chip = result.current.chips[0];
+    if (!chip) throw new Error('no chip');
+    act(() => {
+      result.current.setCategory(chip.id);
+      result.current.setAmount(10 ** 13);
+    });
+    expect(result.current.amountTooBig).toBe(false);
+    expect(result.current.canSave).toBe(true);
+    act(() => {
+      result.current.setAmount(10 ** 13 + 1);
+    });
+    expect(result.current.amountTooBig).toBe(true);
+    expect(result.current.canSave).toBe(false);
+  });
+
   it('switchRuang resets wallet, category and clientId; keeps the amount', () => {
     const store = createDemoStore(full());
     const { result } = setup(store, 'bersama');

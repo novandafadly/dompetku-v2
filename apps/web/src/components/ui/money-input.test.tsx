@@ -146,7 +146,7 @@ describe('MoneyInput', () => {
     expect(input).toHaveValue('1.500.000');
   });
 
-  it('keyboard: buffer tidak sah dibuang saat blur, nilai lama tetap', async () => {
+  it('keyboard: buffer tidak terbaca mengosongkan nilai, teks tetap terlihat, ada galat', async () => {
     const onValue = vi.fn();
     const user = userEvent.setup();
     render(<Harness onValue={onValue} initial={2000} />);
@@ -154,7 +154,67 @@ describe('MoneyInput', () => {
     await user.click(input);
     await user.keyboard('rbrb');
     await user.tab();
-    expect(input).toHaveValue('2.000');
+    expect(onValue).toHaveBeenLastCalledWith(null);
+    expect(input).toHaveValue('2.000rbrb');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent(/35rb/);
+    await user.clear(input);
+    await user.type(input, '35rb');
+    await user.tab();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onValue).toHaveBeenLastCalledWith(35000);
+  });
+
+  it('keyboard: "25,000" = 25000, bukan 25', async () => {
+    const onValue = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onValue={onValue} />);
+    const input = screen.getByLabelText('Nominal');
+    await user.type(input, '25,000');
+    expect(onValue).toHaveBeenLastCalledWith(25000);
+    await user.tab();
+    expect(onValue).toHaveBeenLastCalledWith(25000);
+    expect(input).toHaveValue('25.000');
+  });
+
+  it('keyboard: "1,000,000" = 1000000', async () => {
+    const onValue = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onValue={onValue} />);
+    const input = screen.getByLabelText('Nominal');
+    await user.type(input, '1,000,000');
+    await user.tab();
+    expect(onValue).toHaveBeenLastCalledWith(1000000);
+    expect(input).toHaveValue('1.000.000');
+  });
+
+  it('keyboard: "25.000,00" = 25000 dan "1,555rb" ditolak dengan galat', async () => {
+    const onValue = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onValue={onValue} />);
+    const input = screen.getByLabelText('Nominal');
+    await user.type(input, '25.000,00');
+    await user.tab();
+    expect(onValue).toHaveBeenLastCalledWith(25000);
+    await user.clear(input);
+    await user.type(input, '1,555rb');
+    await user.tab();
+    expect(onValue).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['25,000', 25000],
+    ['Rp 25.000,00', 25000],
+  ])('paste "%s" = %d', async (text, n) => {
+    const onValue = vi.fn();
+    const user = userEvent.setup();
+    render(<Harness onValue={onValue} />);
+    const input = screen.getByLabelText('Nominal');
+    await user.click(input);
+    await user.paste(text);
+    expect(onValue).toHaveBeenLastCalledWith(n);
+    expect(input).toHaveValue('25.000');
   });
 
   it.each(['1.5jt', '1,5jt'])('keyboard: "%s" = 1500000', async (text) => {
@@ -200,7 +260,7 @@ describe('MoneyInput', () => {
           <button
             type="button"
             onClick={() => {
-              setV(null);
+              setV(7000);
             }}
           >
             reset
@@ -213,6 +273,6 @@ describe('MoneyInput', () => {
     await user.type(input, 'r');
     expect(input).toHaveValue('5r');
     await user.click(screen.getByRole('button', { name: 'reset' }));
-    expect(input).toHaveValue('');
+    expect(input).toHaveValue('7.000');
   });
 });

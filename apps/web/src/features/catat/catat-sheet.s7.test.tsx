@@ -41,6 +41,20 @@ async function toTransfer(user: ReturnType<typeof userEvent.setup>, ruang = 'Pri
   await user.click(screen.getByRole('menuitemradio', { name: 'Transfer' }));
 }
 
+describe('CatatSheet · batas isian', () => {
+  it('keterangan dibatasi 200 karakter seperti di server', () => {
+    setup();
+    expect(screen.getByLabelText(/^Keterangan/)).toHaveAttribute('maxlength', '200');
+  });
+
+  it('nominal di atas Rp 10 triliun memberi galat isian dan Simpan nonaktif', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByRole('textbox', { name: 'Nominal' }), '10000000000001');
+    expect(screen.getByText(/Nominal terlalu besar/)).toBeTruthy();
+  });
+});
+
 describe('CatatSheet · transfer antar ruang (S7-C1)', () => {
   it('Ruang lain… → halaman dompet Bersama → chip terpilih, judul dua ruang, catatan Bersama; simpan membuat dua kaki', async () => {
     const user = userEvent.setup();

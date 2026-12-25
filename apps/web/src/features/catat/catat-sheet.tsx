@@ -88,6 +88,7 @@ function splitHint(partnerShare: number | undefined, partner: string): string {
 }
 
 const NOTE_MAX = 200;
+const DESCRIPTION_MAX = 200;
 /** Penghitung catatan muncul dari sini (S7-C1). */
 const NOTE_COUNT_FROM = 160;
 
@@ -233,6 +234,7 @@ function CatatSession({
   const titleRef = useRef<HTMLButtonElement>(null);
   const formId = useId();
   const noteId = useId();
+  const amountMaxId = useId();
   const hintId = useId();
   const typeHintId = useId();
   const [page, setPage] = useState<'form' | 'kategori' | 'ruang' | 'bagi' | 'trip'>('form');
@@ -1252,6 +1254,11 @@ function CatatSession({
             {fieldError === null ? null : (
               <FieldErrorText id={fieldErrorId}>{fieldError}</FieldErrorText>
             )}
+            {c.amountTooBig ? (
+              <FieldErrorText id={amountMaxId}>
+                Nominal terlalu besar. Maksimal Rp 10.000.000.000.000.
+              </FieldErrorText>
+            ) : null}
             {saldoText === null ? null : <SaldoKurangRow id={saldoId}>{saldoText}</SaldoKurangRow>}
             {compact ? null : tripPicker}
             <div className={`flex-col gap-1.5 ${noteOpen ? 'flex' : 'hidden tablet:flex'}`}>
@@ -1263,6 +1270,7 @@ function CatatSession({
                 ref={noteRef}
                 type="text"
                 autoComplete="off"
+                maxLength={DESCRIPTION_MAX}
                 placeholder="Contoh: kopi sore"
                 value={draft.description ?? ''}
                 readOnly={saving || undefined}

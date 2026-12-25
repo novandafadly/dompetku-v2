@@ -66,8 +66,15 @@ export function MoneyInput({
   const pendingDigits = useRef<number | null>(null);
   // Ketikan bersatuan ("35rb", "1,5jt") ditampung sebagai teks, dikonversi saat blur atau Enter.
   // `forValue`: nilai prop saat buffer dibuat; bila nilai berubah dari luar, buffer basi diabaikan.
-  const [buf, setBuffer] = useState<{ text: string; forValue: Rupiah | null } | null>(null);
+  // `invalid`: teks tampungan tidak terbaca saat dilepas; nilai dikosongkan dan teks tetap terlihat.
+  const [buf, setBuffer] = useState<{
+    text: string;
+    forValue: Rupiah | null;
+    invalid?: boolean;
+  } | null>(null);
   const buffer = buf !== null && buf.forValue === value ? buf.text : null;
+  const invalid = buffer !== null && buf?.invalid === true;
+  const errorId = `${id}-galat`;
 
   useLayoutEffect(() => {
     const input = inputRef.current;
@@ -94,8 +101,8 @@ export function MoneyInput({
     }
     // Titik di ujung ("1.") juga ditampung: "1.5jt" tidak boleh jadi 15jt.
     if (/^[\d\s.,rbkjtiua]+$/i.test(raw) && (buffer !== null || /[^\d.]|\.$/.test(raw))) {
-      // Tanpa satuan, nilai sah (mis. "1.250") tetap dikirim langsung.
-      const live = /^[\d.]+$/.test(raw) ? parseNominal(raw) : null;
+      // Tanpa satuan, nilai sah (mis. "1.250", "25,000") tetap dikirim langsung.
+      const live = /^[\d.,]+$/.test(raw) ? parseNominal(raw) : null;
       if (live !== null) onChange(live);
       setBuffer({ text: raw, forValue: live ?? value });
       return;
@@ -109,8 +116,14 @@ export function MoneyInput({
   function flushBuffer() {
     if (buffer === null) return;
     const n = parseNominal(buffer);
-    setBuffer(null);
-    if (n !== null) onChange(n);
+    if (n !== null) {
+      setBuffer(null);
+      onChange(n);
+      return;
+    }
+    // Tidak terbaca: jangan simpan nilai lama diam-diam; kosongkan dan tunjukkan alasannya.
+    setBuffer({ text: buffer, forValue: null, invalid: true });
+    onChange(null);
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -156,7 +169,8 @@ export function MoneyInput({
       onPaste={handlePaste}
       onBlur={flushBuffer}
       onKeyDown={handleKeyDown}
-      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid ? [describedBy, errorId].filter(Boolean).join(' ') : describedBy}
       className={`num min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:text-text-muted aria-disabled:text-text-muted ${
         size === 'base'
           ? 'min-h-11 text-body font-medium'
@@ -166,6 +180,12 @@ export function MoneyInput({
       }`}
     />
   );
+
+  const error = invalid ? (
+    <p id={errorId} role="alert" className="text-caption text-danger">
+      Nominal tidak terbaca. Tulis 25000, 25.000, 35rb, atau 1,5jt.
+    </p>
+  ) : null;
 
   if (size === 'base') {
     return (
@@ -185,24 +205,28 @@ export function MoneyInput({
           </span>
           {input}
         </div>
+        {error}
       </div>
     );
   }
 
   // Nominal Catat: garis bawah 2 px warna ruang, abu (border) selama masih kosong.
   return (
-    <div
-      className={`flex items-baseline gap-2 border-b-2 px-0.5 pb-1 ${
-        value !== null && value > 0 ? 'border-ruang' : 'border-border focus-within:border-focus'
-      }`}
-    >
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <span aria-hidden="true" className="text-headline/none font-bold text-text-muted">
-        Rp
-      </span>
-      {input}
-    </div>
+    <>
+      <div
+        className={`flex items-baseline gap-2 border-b-2 px-0.5 pb-1 ${
+          value !== null && value > 0 ? 'border-ruang' : 'border-border focus-within:border-focus'
+        }`}
+      >
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        <span aria-hidden="true" className="text-headline/none font-bold text-text-muted">
+          Rp
+        </span>
+        {input}
+      </div>
+      {error}
+    </>
   );
 }
