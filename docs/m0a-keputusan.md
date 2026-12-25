@@ -363,3 +363,12 @@ Awal periode gajian anggaran lama belum disalin dan pemasukan belum masuk, jadi 
 ## Undangan dikirim ulang sesudah akun dibuat (JB-01, 2026-12-25)
 
 `signUpInvitee` menyimpan hash tautan pertama di `auth.verification` (`undangan:<user>`). Bila pengundang mengirim ulang undangan sebelum akun selesai diamankan, hash itu hangus dan `finishSecuring` gagal `invite_invalid`, sementara tautan baru hanya menawarkan Buat akun (ditolak: akun sudah ada). Perbaikan tanpa migrasi: halaman Terima undangan, bila pengunjung sudah masuk, email sesinya sama dengan undangan, dan belum punya ruang (`!provisioned`), menampilkan tombol "Lanjutkan mengamankan akun" yang memanggil `resumeInvitationAction` → `AuthService.resumeInvitation`: periksa undangan hidup (`peekInvitation`) dan identitas sesi, lalu satu transaksi menghapus baris lama dan mengisi hash baru (`identifier` tidak unik). Tidak ada tulis DB saat render. Pengunjung tanpa sesi tetap diarahkan masuk (pesan "Masuk, lalu buka tautan undangan ini lagi"). Kata sandi, faktor, dan sesi tidak disentuh.
+
+## Pesan masuk di HP baru (JS-04, CY-02, 2026-12-25)
+
+Orang yang memakai passkey atau autentikator lalu pindah HP hanya melihat "Email atau kata sandi salah." dan tidak tahu jalan keluarnya.
+
+- Satu kalimat yang sama (`LOGIN_FAILED`, `features/auth/login-copy.ts`) untuk kegagalan kata sandi, kode pemulihan, dan passkey tak dikenali: menyebut passkey dan kode pemulihan, tidak bercabang menurut jenis akun (tidak membocorkan apakah email terdaftar atau memakai faktor apa). Pesan kode TOTP salah dan jeda percobaan tidak diubah.
+- Lupa kata sandi: catatan bahwa kata sandi baru saja belum cukup bila akun memakai passkey atau autentikator.
+- CY-02: memilih aplikasi autentikator di /amankan padahal akun sudah punya satu (mis. masuk dengan kode pemulihan di HP baru) dulu redirect diam-diam; kini pesan jelas (`TOTP_ALREADY`) dan autentikator lama tidak dihapus atau diganti (int test menjaga tabel `twoFactor` tak berubah).
+- Tes e2e-auth memakai teks baru. Tanpa migrasi.

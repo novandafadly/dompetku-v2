@@ -123,8 +123,11 @@ function TotpSetup({ onBack }: { onBack: () => void }) {
             autoComplete="current-password"
             value={password}
             onChange={setPassword}
-            error={setup.kind === 'error' ? setup.message : undefined}
+            error={setup.kind === 'error' && setup.field === 'password' ? setup.message : undefined}
           />
+          {setup.kind === 'error' && setup.field !== 'password' ? (
+            <Notice tone="error">{setup.message}</Notice>
+          ) : null}
           <Button type="submit" size="lg" loading={beginPending}>
             Lanjut
           </Button>

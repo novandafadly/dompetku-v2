@@ -835,7 +835,7 @@ test('pemilik: keluar lalu masuk dengan passkey', async () => {
   await page.getByLabel('Kata sandi', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
   // Respons sama dengan kata sandi salah: tidak mengonfirmasi kata sandi akun berpasskey.
-  await expect(page.getByText('Email atau kata sandi salah.')).toBeVisible();
+  await expect(page.getByText('Masuk belum berhasil.')).toBeVisible();
   await page.getByRole('button', { name: 'Masuk dengan passkey' }).click();
   await expect(page).toHaveURL(/\/pribadi\/beranda$/);
 });
@@ -876,7 +876,7 @@ test('kode pemulihan: masuk, hanya boleh mendaftar cara masuk baru', async ({ br
   await page.getByLabel('Email').fill(OWNER);
   await page.getByLabel('Kode pemulihan').fill('AAAAA-AAAAA');
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page.getByText('Email atau kode pemulihan salah.')).toBeVisible();
+  await expect(page.getByText('Masuk belum berhasil.')).toBeVisible();
   await page.getByLabel('Kode pemulihan').fill(ownerCodes[0] ?? '');
   await page.getByRole('button', { name: 'Masuk' }).click();
   await expect(page.getByRole('heading', { name: 'Daftarkan cara masuk baru' })).toBeVisible();
@@ -923,7 +923,7 @@ test('5 kata sandi salah dengan X-Forwarded-For palsu: tetap dijeda', async ({ b
     await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': `203.0.113.${String(i + 1)}` });
     await page.getByLabel('Kata sandi', { exact: true }).fill(`salah-sekali-${String(i)}-xx`);
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-    if (i < 4) await expect(page.getByText('Email atau kata sandi salah.')).toBeVisible();
+    if (i < 4) await expect(page.getByText('Masuk belum berhasil.')).toBeVisible();
   }
   await expect(page.getByText('Terlalu banyak percobaan. Coba lagi dalam 1 menit.')).toBeVisible();
   await checkScreen(page);
