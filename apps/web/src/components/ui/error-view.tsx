@@ -51,12 +51,3 @@ export function ErrorView({
     </section>
   );
 }
-
-export const ERROR_COPY = {
-  title: 'Ada yang tidak beres',
-  description:
-    'Halaman ini belum bisa dibuka. Catatanmu aman. Coba muat ulang; kalau masih begitu, coba lagi beberapa saat lagi.',
-  notFoundTitle: 'Halaman tidak ditemukan',
-  notFoundDescription:
-    'Alamat ini tidak ada, atau datanya sudah dihapus. Kembali ke beranda untuk melanjutkan.',
-} as const;

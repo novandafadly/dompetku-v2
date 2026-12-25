@@ -1,7 +1,8 @@
 'use client';
 
 import '../styles/globals.css';
-import { ERROR_COPY, ErrorView } from '@/components/ui/error-view';
+import { ErrorView } from '@/components/ui/error-view';
+import { ERROR_COPY } from '@/lib/error-copy';
 
 /**
  * Galat di layout akar (menggantikan root layout, jadi memuat <html> sendiri). Tanpa skrip tema:

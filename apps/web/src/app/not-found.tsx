@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { ERROR_COPY, ErrorView } from '@/components/ui/error-view';
+import { ErrorView } from '@/components/ui/error-view';
+import { ERROR_COPY } from '@/lib/error-copy';
 
 export const metadata: Metadata = { title: 'Halaman tidak ditemukan | DompetKu' };
 

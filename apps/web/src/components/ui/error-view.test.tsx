@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundaryView } from '@/app/_errors/boundary';
 import NotFound from '@/app/not-found';
-import { ERROR_COPY, ErrorView } from './error-view';
+import { ERROR_COPY } from '@/lib/error-copy';
+import { ErrorView } from './error-view';
 
 afterEach(cleanup);
 
@@ -32,13 +33,7 @@ describe('layar galat berbahasa Indonesia', () => {
     const reset = vi.fn();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const error = Object.assign(new Error('nominal Rp 25.000 rahasia'), { digest: 'd1' });
-    render(
-      <ErrorBoundaryView
-        error={error}
-        reset={reset}
-        home={{ href: '/masuk', label: 'Ke masuk' }}
-      />,
-    );
+    render(<ErrorBoundaryView error={error} reset={reset} home="auth" />);
     expect(screen.getByText(ERROR_COPY.title)).toBeTruthy();
     expect(screen.queryByText(/rahasia/)).toBeNull();
     expect(screen.getByText('Kode: d1')).toBeTruthy();
@@ -48,7 +43,7 @@ describe('layar galat berbahasa Indonesia', () => {
 
   it('halaman tidak ditemukan: Indonesia, tautan ke beranda, tanpa Muat ulang', () => {
     render(<NotFound />);
-    expect(screen.getByText('Halaman tidak ditemukan')).toBeTruthy();
+    expect(screen.getByText('Halaman tidak ditemukan (404)')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ke beranda' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Muat ulang' })).toBeNull();
   });
