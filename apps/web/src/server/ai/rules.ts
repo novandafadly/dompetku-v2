@@ -1,7 +1,7 @@
 import 'server-only';
 import type { IsoDate } from '@dompetku/domain';
 import { resolveDate } from '@/server/wa/date';
-import { parseMessage, type DateSpec } from '@/server/wa/parse';
+import { parseMessage, PURCHASE_WORDS, type DateSpec } from '@/server/wa/parse';
 import { matchWallet, type WalletOption } from '@/server/wa/wallet';
 import { MAX_FREE_TEXT_LENGTH, MAX_LLM_AMOUNT } from './provider';
 
@@ -45,7 +45,9 @@ export type RuleRejectReason =
   | 'too_large'
   | 'future_date'
   | 'too_old_date'
-  | 'bad_date';
+  | 'bad_date'
+  | 'ambiguous_amount'
+  | 'transfer';
 
 export type RuleParseResult =
   | {
@@ -58,6 +60,8 @@ export type RuleParseResult =
       reason: RuleRejectReason;
       /** True jika pasti ditolak ledger (mis. masa depan / terlalu besar) — jangan panggil LLM. */
       hardReject: boolean;
+      /** Nominal polos untuk `ambiguous_amount` (kalimat penolakan menyebut dua kemungkinannya). */
+      amount?: number;
     };
 
 const BERSAMA_TOKEN = '__dkbersama__';
@@ -574,6 +578,21 @@ function extractNaturalWallet(
     }
   }
 
+  // 4. Sebagian nama dompet berkata banyak ("bca" untuk "BCA Utama"): hanya dipakai bila tidak ada
+  // kecocokan lain dan tepat satu dompet yang cocok (dua dompet "BCA ..." = ambigu, tidak ditebak).
+  if (candidates.length === 0) {
+    for (const w of wallets) {
+      const wWords = tokenizeWords(w.name);
+      if (wWords.length < 2) continue;
+      for (let i = 0; i < normTokens.length; i++) {
+        const tok = normTokens[i];
+        if (tok !== undefined && tok.length >= 3 && wWords.includes(tok)) {
+          candidates.push({ wallet: w, start: i, end: i + 1, exactName: false, len: 1 });
+        }
+      }
+    }
+  }
+
   if (candidates.length === 0) {
     return { wallet: null, ambiguous: false, description };
   }
@@ -720,6 +739,11 @@ export function parseByRules(input: RuleParseInput): RuleParseResult {
     return { ok: false, reason: 'future_date', hardReject: true };
   }
 
+  // "tarik tunai" memindahkan uang antar dompet; dicek sebelum nama dompet "Tunai" dibuang dari teks.
+  if (/(?<!\p{L})tarik\s+tunai(?!\p{L})/iu.test(trimmed)) {
+    return { ok: false, reason: 'transfer', hardReject: true };
+  }
+
   // Ekstrak penanda tanggal alami web ("2 hari lalu", "hari ini") sebelum parseMessage.
   const webDateState: { spec: DateSpec | undefined; count: number; bad: boolean } = {
     spec: undefined,
@@ -789,6 +813,16 @@ export function parseByRules(input: RuleParseInput): RuleParseResult {
         return { ok: false, reason: 'many_amounts', hardReject: false };
       case 'bad_amount':
         return { ok: false, reason: 'bad_amount', hardReject: false };
+      // Ditolak tanpa memanggil AI dan tanpa memakan kuota: kalimat sama dengan WhatsApp.
+      case 'ambiguous_amount':
+        return {
+          ok: false,
+          reason: 'ambiguous_amount',
+          hardReject: true,
+          ...(wa.amount === undefined ? {} : { amount: wa.amount }),
+        };
+      case 'transfer':
+        return { ok: false, reason: 'transfer', hardReject: true };
       default:
         return { ok: false, reason: 'no_amount', hardReject: false };
     }
@@ -826,7 +860,9 @@ export function parseByRules(input: RuleParseInput): RuleParseResult {
     const hasExtraIncome = descTokens.some((t) => EXTRA_INCOME_WORDS.has(t));
     const hasStrongExpense = descTokens.some((t) => STRONG_EXPENSE_WORDS.has(t));
     const hasStrongIncome = descTokens.some((t) => STRONG_INCOME_WORDS.has(t));
-    if (hasStrongIncome || (hasExtraIncome && !hasStrongExpense)) {
+    // Kata belanja (beli, bayar, tiket, tol, parkir) menang atas semua kata pemasukan.
+    const hasPurchase = descTokens.some((t) => PURCHASE_WORDS.has(t));
+    if (!hasPurchase && (hasStrongIncome || (hasExtraIncome && !hasStrongExpense))) {
       type = 'income';
     }
   }
@@ -848,6 +884,11 @@ export function parseByRules(input: RuleParseInput): RuleParseResult {
     } else if (nat.ambiguous) {
       walletAmbiguous = true;
     }
+  }
+
+  // "transfer 100rb ke gopay": kata transfer + dompet yang dikenal = pindah uang, bukan pengeluaran.
+  if (wa.transferWord === true && (accountId !== null || walletAmbiguous)) {
+    return { ok: false, reason: 'transfer', hardReject: true };
   }
 
   const finalDesc = cleanDescription(desc);

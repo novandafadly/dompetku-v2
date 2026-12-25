@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchWallet, walletHandle, type WalletOption } from './wallet';
+import { matchWallet, mentionsWallet, walletHandle, type WalletOption } from './wallet';
 
 const w = (id: string, name: string, pocket: WalletOption['pocket'] = 'operasional') => ({
   id,
@@ -93,5 +93,25 @@ describe('walletHandle', () => {
       const h = walletHandle(a.name)?.slice(1) ?? '';
       expect(matchWallet(h, ALL)).toEqual({ kind: 'found', wallet: a });
     }
+  });
+});
+
+describe('mentionsWallet', () => {
+  const accounts: WalletOption[] = [
+    { id: '1', name: 'GoPay', pocket: 'operasional' },
+    { id: '2', name: 'BCA Utama', pocket: 'operasional' },
+  ];
+  it('menyebut kata nama dompet', () => {
+    expect(mentionsWallet('transfer ke gopay', accounts)).toBe(true);
+    expect(mentionsWallet('pindah ke bca', accounts)).toBe(true);
+    expect(mentionsWallet('Pindah ke BCA, utama', accounts)).toBe(true);
+  });
+  it('tanpa dompet sendiri = false', () => {
+    expect(mentionsWallet('tf mama', accounts)).toBe(false);
+    expect(mentionsWallet('topup game', accounts)).toBe(false);
+    expect(mentionsWallet('transfer kos', accounts)).toBe(false);
+  });
+  it('kata satu huruf tidak dihitung', () => {
+    expect(mentionsWallet('b', [{ id: '3', name: 'B', pocket: 'operasional' }])).toBe(false);
   });
 });

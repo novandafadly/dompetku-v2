@@ -24,7 +24,7 @@ export const FREE_TEXT_COPY = {
   },
   quotaExhaustedNote:
     'Kuota AI hari ini habis. Format langsung seperti "makan siang 35rb bca" tetap bisa dipakai.',
-  errorMessage(code: FreeTextErrorCode): string {
+  errorMessage(code: FreeTextErrorCode, amount?: number): string {
     switch (code) {
       case 'empty':
       case 'no_amount':
@@ -37,6 +37,14 @@ export const FREE_TEXT_COPY = {
         return 'Tanggal terlalu jauh ke belakang. Pilih tanggal langsung di kolom Tanggal.';
       case 'bad_date':
         return 'Format tanggal belum dikenali. Coba tulis "kemarin" atau "tgl 5 nov".';
+      case 'ambiguous_amount': {
+        // Kalimat yang sama dengan balasan WhatsApp.
+        const n = amount ?? 0;
+        const dots = (v: number) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return `Rp${dots(n)} atau Rp${dots(n * 1000)}? Tulis ${String(n)}rb atau rp${String(n)}.`;
+      }
+      case 'transfer':
+        return 'Perpindahan uang antar dompet dicatat lewat jenis Transfer, bukan Ketik cepat.';
       case 'quota_exceeded':
         return 'Kuota AI hari ini habis. Format langsung seperti "makan siang 35rb bca" tetap bisa dipakai.';
       case 'network':

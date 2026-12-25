@@ -16,7 +16,7 @@ import { toE164 } from './phone';
 import { createLinkLimiter, createRateLimiter, type RateLimiter } from './ratelimit';
 import type { InboundMessage, WaTransport } from './transport';
 import { uuidV5 } from './uuid';
-import { matchWallet, walletHandle, type WalletOption } from './wallet';
+import { matchWallet, mentionsWallet, walletHandle, type WalletOption } from './wallet';
 
 /**
  * Orkestrasi satu pesan WhatsApp masuk (spec 2026-11-09 §4, §5.2, §5.3). Urutan:
@@ -68,6 +68,11 @@ export const REPLY = {
   cancelled: (category: string, amount: Rupiah) =>
     `↩️ Dibatalkan: ${category} ${formatRupiah(amount)}`,
   unreadable: '❌ Tidak terbaca. Contoh: 25rb makan siang',
+  /** Angka polos di bawah 1.000: dua kemungkinan disebut, tidak ditebak. */
+  ambiguousAmount: (n: number) =>
+    `❌ Rp${formatPlain(n)} atau Rp${formatPlain(n * 1000)}? Tulis ${String(n)}rb atau rp${String(n)}.`,
+  transfer:
+    '❌ Perpindahan uang antar dompet (transfer, tarik tunai) dicatat dari app: Catat, lalu pilih Transfer.',
   failed: '⚠️ Gagal menyimpan, coba lagi sebentar lagi',
   tooLarge: '❌ Nominal terlalu besar untuk WhatsApp. Gunakan app.',
   cancelUnavailable: '❌ Tidak bisa dibatalkan dari WhatsApp. Buka app.',
@@ -395,6 +400,7 @@ async function record(
     description: string;
     wallet?: string;
     date?: DateSpec;
+    transferWord?: true;
   },
 ): Promise<void> {
   const { pools } = r.deps;
@@ -435,6 +441,21 @@ async function record(
     // `createEntry` menggeser entri ke tanggal baru.
     occurredOn = res.iso;
     if (res.iso !== today) dateLabel = dayLabel(res.iso, today);
+  }
+
+  // "transfer 500rb ke gopay": kata transfer + dompet milik pengirim = pindah uang, bukan pengeluaran.
+  // "tf mama 500rb" atau "topup game 50rb" (tanpa dompet sendiri) tetap pengeluaran sah.
+  if (p.transferWord === true) {
+    const own = await withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+      const { rows } = await c.query<WalletOption>(ACCOUNTS_SQL, [ctx.spaceId]);
+      return p.wallet !== undefined || mentionsWallet(p.description, rows);
+    });
+    if (own) {
+      await finish(r, userId, 'rejected');
+      r.log('rejected', 'transfer');
+      await reply(r, REPLY.transfer);
+      return;
+    }
   }
 
   const chosen = await pick(ctx, p.type, p.amount, p.description, p.wallet);
@@ -655,8 +676,16 @@ async function stop(r: Run, userId: string): Promise<void> {
   await reply(r, REPLY.stopped);
 }
 
-function rejectReply(reason: Extract<ParseResult, { kind: 'reject' }>['reason']): string {
-  switch (reason) {
+function formatPlain(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function rejectReply(parsed: Extract<ParseResult, { kind: 'reject' }>): string {
+  switch (parsed.reason) {
+    case 'ambiguous_amount':
+      return REPLY.ambiguousAmount(parsed.amount ?? 0);
+    case 'transfer':
+      return REPLY.transfer;
     case 'too_large':
       return REPLY.tooLarge;
     case 'many_wallets':
@@ -689,7 +718,7 @@ async function dispatch(r: Run, userId: string, parsed: ParseResult): Promise<vo
     case 'reject':
       await finish(r, userId, 'rejected');
       r.log('rejected', parsed.reason);
-      await reply(r, rejectReply(parsed.reason));
+      await reply(r, rejectReply(parsed));
       break;
     case 'entry':
       await record(r, userId, parsed);

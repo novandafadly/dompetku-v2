@@ -245,6 +245,7 @@ function CatatSession({
   const [freeTextBusy, setFreeTextBusy] = useState(false);
   const [freeTextPreview, setFreeTextPreview] = useState<FreeTextPreview | null>(null);
   const [freeTextError, setFreeTextError] = useState<FreeTextErrorCode | null>(null);
+  const [freeTextAmount, setFreeTextAmount] = useState<number | undefined>(undefined);
   const parseSeq = useRef(0);
   // Setelah halaman kategori/trip ditutup: fokus kembali ke pemicu yang membukanya.
   const refocus = useRef<'chosen' | 'more' | 'note' | 'cross' | 'bagi' | 'trip' | null>(null);
@@ -329,6 +330,7 @@ function CatatSession({
         if (!out.ok) {
           setFreeTextPreview(null);
           setFreeTextError(out.code);
+          setFreeTextAmount(out.amount);
           return;
         }
         c.applyParsed(out.preview);
@@ -962,7 +964,7 @@ function CatatSession({
                 >
                   <WarningCircleIcon size={16} weight="fill" className="mt-0.5 shrink-0" />
                   <span className="min-w-0 text-pretty">
-                    {FREE_TEXT_COPY.errorMessage(freeTextError)}
+                    {FREE_TEXT_COPY.errorMessage(freeTextError, freeTextAmount)}
                   </span>
                 </p>
               ) : null}

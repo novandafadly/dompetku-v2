@@ -21,6 +21,11 @@ export type ParseResult =
       wallet?: string;
       /** Penanda tanggal (kemarin, tgl ...); kunci tidak ada bila pesan tanpa tanggal. */
       date?: DateSpec;
+      /**
+       * Keterangan memuat kata transfer (`transfer`, `tf`, `pindah`, `topup`). Parser tidak tahu dompet
+       * pengirim: pemanggil menolak pesan ini bila keterangan menyebut dompet miliknya.
+       */
+      transferWord?: true;
     }
   | { kind: 'cancel' }
   /** `stop`: seluruh pesan persis "stop" (huruf besar diabaikan); mematikan semua pengingat. */
@@ -39,11 +44,39 @@ export type ParseResult =
         | 'many_wallets'
         | 'bad_wallet'
         | 'many_dates'
-        | 'bad_date';
+        | 'bad_date'
+        /** Angka polos di bawah 1.000 tanpa satuan dan tanpa `rp` (`50 kopi`): Rp50 atau Rp50.000? */
+        | 'ambiguous_amount'
+        /** `tarik tunai`: perpindahan uang antar dompet, bukan pengeluaran. */
+        | 'transfer';
+      /** Nominal polos untuk `ambiguous_amount`, supaya balasan menyebut dua kemungkinannya. */
+      amount?: number;
     };
 
 const MAX_DESCRIPTION = 200;
-const INCOME_WORDS = new Set(['gaji', 'masuk', 'terima', 'pemasukan']);
+const INCOME_WORDS = new Set([
+  'gaji',
+  'gajian',
+  'masuk',
+  'terima',
+  'pemasukan',
+  'bonus',
+  'thr',
+  'refund',
+  'cashback',
+]);
+/**
+ * Kata belanja: menang atas kata pemasukan ("bayar gaji mbak 1,5jt", "tiket masuk ancol 50rb" =
+ * pengeluaran). Tanda `+` eksplisit tetap menang atas keduanya. Dipakai juga oleh `ai/rules.ts`.
+ */
+export const PURCHASE_WORDS: ReadonlySet<string> = new Set([
+  'beli',
+  'bayar',
+  'tiket',
+  'tol',
+  'parkir',
+]);
+const TRANSFER_WORDS = new Set(['transfer', 'tf', 'pindah', 'topup']);
 const LINK_RE = /^hubung\s+([a-z0-9]{6})$/;
 // Perintah baca: `saldo`/`aman` (Pribadi), `saldo bersama`/`b saldo`/`aman bersama`/`b aman`
 // (Bersama), `?` di akhir diabaikan. Pesan lain yang memuat kata itu (`25rb saldo gopay`) tetap
@@ -323,9 +356,14 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
   }
 
   const shared = tokens[0] === 'b';
-  let income = false;
+  // `+` mandiri berarti pemasukan hanya di awal pesan; di tengah ("25.000 kopi + roti") hanya
+  // pemisah biasa. `+` yang menempel di depan angka ("+25rb") berlaku di mana saja.
+  let plusIncome = false;
+  let wordIncome = false;
+  let purchase = false;
   let sharedWord = false;
   let amountRaw = '';
+  let amountHadRp = false;
   let amountCount = 0;
   const rest: string[] = [];
 
@@ -336,11 +374,13 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
       continue;
     }
     if (tok === '+') {
-      income = true;
+      if (i === (shared ? 1 : 0)) plusIncome = true;
+      else rest.push(tok);
       continue;
     }
+    if (INCOME_WORDS.has(tok)) wordIncome = true;
+    if (PURCHASE_WORDS.has(tok)) purchase = true;
     if (INCOME_WORDS.has(tok)) {
-      income = true;
       rest.push(tok);
       continue;
     }
@@ -348,9 +388,10 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
       amountCount += 1;
       let body = tok;
       if (body.startsWith('+')) {
-        income = true;
+        plusIncome = true;
         body = body.slice(1);
       }
+      amountHadRp = /^rp\.?/.test(body);
       amountRaw = body.replace(/^rp\.?/, '');
       continue;
     }
@@ -365,8 +406,16 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
     return { kind: 'reject', reason: 'bad_amount' };
   }
   if (amount > opts.maxAmount) return { kind: 'reject', reason: 'too_large' };
+  // Angka polos kecil tanpa satuan dan tanpa `rp` bisa berarti Rp50 atau 50rb: gagal tertutup.
+  if (!amountHadRp && amount < 1000 && PLAIN_RE.test(amountRaw)) {
+    return { kind: 'reject', reason: 'ambiguous_amount', amount };
+  }
   if (walletCount > 1) return { kind: 'reject', reason: 'many_wallets' };
   if (walletBad) return { kind: 'reject', reason: 'bad_wallet' };
+
+  const income = plusIncome || (wordIncome && !purchase);
+  const descWords = rest.join(' ');
+  if (/(^| )tarik tunai( |$)/.test(descWords)) return { kind: 'reject', reason: 'transfer' };
 
   return {
     kind: 'entry',
@@ -376,5 +425,6 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
     description: rest.join(' ').slice(0, MAX_DESCRIPTION).trimEnd(),
     ...(wallet === undefined ? {} : { wallet }),
     ...(ex.date === undefined ? {} : { date: ex.date }),
+    ...(rest.some((w) => TRANSFER_WORDS.has(w)) ? { transferWord: true as const } : {}),
   };
 }
