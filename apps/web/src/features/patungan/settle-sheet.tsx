@@ -26,7 +26,7 @@ export interface SettleSubmit {
   clientId: string;
   accountId: string;
   amount: Rupiah;
-  occurredOn: IsoDate;
+  occurredOn?: IsoDate;
   allowNegative: boolean;
 }
 export type SettleResult =
@@ -142,7 +142,7 @@ function SettleSession({
         clientId,
         accountId: account.id,
         amount,
-        occurredOn: date,
+        ...(date === today ? {} : { occurredOn: date }),
         allowNegative: negative || forced,
       });
     } catch {

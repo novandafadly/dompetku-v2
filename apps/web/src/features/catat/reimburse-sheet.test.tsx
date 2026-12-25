@@ -125,8 +125,9 @@ describe('ReimburseSheet (S7-D3)', () => {
       entryId: 't1',
       accountId: 'a-mandiri',
       amount: 120_000,
-      occurredOn: TODAY,
     });
+    // Tanggal bawaan tidak dikirim: `today` bisa basi sesudah tengah malam, server memakai app.today().
+    expect(kit.create.mock.calls[0]?.[0]).not.toHaveProperty('occurredOn');
     await waitFor(() => {
       expect(onSaved).toHaveBeenCalled();
     });

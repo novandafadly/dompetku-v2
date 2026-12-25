@@ -347,3 +347,7 @@ Audit: `bensin 50` jadi Rp50, `bonus 2jt` dan `transfer 500rb ke gopay` jadi pen
 - Ketik cepat: sebagian nama dompet berkata banyak (`bca` untuk "BCA Utama") dipakai hanya bila tepat satu dompet cocok dan tidak ada kecocokan lain; dua cocok = ambigu, tidak ditebak. Penebakan ini hanya di web.
 - Tidak diubah (menunggu pemilik): arti kata `bersama`; tanggal pesan yang telat tiba (BE-04).
 - Sisa: BE-04 (tanggal "hari ini" pesan WA dari `sentAt`) tidak dikerjakan di PR ini karena memerlukan perubahan alur tanggal; dicatat untuk PR berikutnya.
+
+## Lewat tengah malam: tanggal bawaan dan data basi (BE-01, QB-05, 2026-12-25)
+
+Sheet Bayar tagihan, Bayar utang/cicilan, Lunasi patungan, dan reimburse mengirim `occurredOn` dari prop `today` yang dirender saat halaman dimuat; sesudah tengah malam WIB tanggal itu basi. Sekarang tanggal hanya dikirim bila pengguna mengubahnya; kosong berarti server memakai `app.today()`. Sheet saham dan aset sudah begitu. Shell ruang (mode nyata) memanggil `router.refresh()` saat app kembali terlihat bila hari WIB sudah berganti atau datanya lebih tua dari 60 detik, kecuali ada dialog terbuka atau perangkat luring. Tanpa migrasi.

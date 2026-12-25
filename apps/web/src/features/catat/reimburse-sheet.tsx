@@ -35,7 +35,7 @@ export interface ReimburseSource {
     entryId: string;
     accountId: string;
     amount: number;
-    occurredOn: IsoDate;
+    occurredOn?: IsoDate;
     /** Kas Terpisah sumber pelunasan (opsional): kas berkurang, dompet tujuan bertambah. */
     fromKasAccountId?: string;
   }): Promise<ActionResult<{ entryId: string }>>;
@@ -177,7 +177,7 @@ function ReimburseSession({
         entryId: entry.id,
         accountId,
         amount,
-        occurredOn: date,
+        ...(date === today ? {} : { occurredOn: date }),
         ...(kasId === '' ? {} : { fromKasAccountId: kasId }),
       });
     } catch {

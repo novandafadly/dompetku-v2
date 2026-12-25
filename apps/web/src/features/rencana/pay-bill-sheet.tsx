@@ -39,7 +39,7 @@ export interface PaySubmit {
   clientId: string;
   occurrenceId: string;
   accountId: string;
-  occurredOn: IsoDate;
+  occurredOn?: IsoDate;
   amount: Rupiah;
   allowNegative: boolean;
 }
@@ -120,7 +120,8 @@ function Form(p: FormProps) {
         clientId,
         occurrenceId: occ.occurrenceId,
         accountId: account.id,
-        occurredOn: date,
+        // Hanya bila pengguna mengubahnya: `today` bisa basi sesudah tengah malam; server memakai app.today().
+        ...(date === p.today ? {} : { occurredOn: date }),
         amount,
         allowNegative: saldo,
       });

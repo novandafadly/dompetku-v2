@@ -6,6 +6,7 @@ import type { CatatOptions } from '@/features/catat/source';
 import type { Ruang } from '@/features/ledger/types';
 import { AppShell } from '@/features/shell/app-shell';
 import { CatatSlot } from './catat-slot';
+import { useRefreshOnReturn } from './use-refresh-on-return';
 
 /**
  * Shell ruang untuk kedua mode: satu komponen klien di layout (satu entri klien, JS muat awal
@@ -46,6 +47,8 @@ export function RuangShell({
   real?: RealCatat | undefined;
   children: ReactNode;
 }) {
+  // Mode nyata: segarkan data saat app kembali terlihat sesudah tengah malam atau data basi.
+  useRefreshOnReturn(real?.today);
   const extra = useMemo(
     () => (real === undefined ? undefined : { home: ruang, ...real }),
     [ruang, real],
