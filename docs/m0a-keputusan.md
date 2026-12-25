@@ -314,3 +314,9 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah
 - **Sakelar "Ajakan mencatat"** di Menu > WhatsApp (bawaan mati, terkunci tanpa nomor). `stop` sudah mematikannya sejak PR 4; kill switch `wa_reminders` sudah menutup pengisian dan klaim untuk kedua jenis.
 - **Privasi dan Syarat** menyebut ajakan mencatat. Bagian `[ISI PEMILIK]` tidak disentuh.
 - `kind_unsupported` dihapus; pengirim memakai satu fungsi `deliver` untuk kedua jenis.
+
+## Tata letak 320 px: judul trip dan judul Pembagian (UI-06, UI-10, 2026-12-25)
+
+- **S15-C2 diperbaiki:** di bawah 360 px, judul Detail trip memakai satu baris penuh dan tag ruang naik ke atasnya (`max-narrow:basis-full` + `order-first`). `Bali, Desember 2026` di 320 px dari tiga baris menjadi satu baris (diverifikasi dari tangkapan baru, audit overflow 90 baris = 0; 1280 px tidak berubah).
+- **S12S13-C17 diperbaiki:** judul sheet `Pembagian · Bersama` boleh membungkus (`text-pretty`, tanpa `truncate`) sehingga tidak terpotong di 320 px.
+- **Dilewati, perlu keputusan desain atau memang perilaku gulir sheet:** (a) S12S13-C13 isian tanggal sheet Ubah tujuan "tertutup footer": footer sheet menempel dan isi menggulir di bawahnya, tidak ada isi yang hilang, dan format tanggal mengikuti locale perangkat; usulan bila dianggap cacat: beri `scroll-padding-bottom` setinggi footer pada area gulir sheet (berlaku untuk semua sheet). (b) S12S13-C10 daftar Tujuan di 320 px (status, persen, `Lihat dompet` turun baris): sudah diterima bingkai TJ3; mengubahnya = mendesain ulang kartu. (c) S20-C2/C3 kolom `Ulangi` dan petunjuk tiap N bulan di bawah lipatan sheet tagihan: usulan memindahkan `Ulangi` tepat di bawah `Jatuh tempo`, itu perubahan urutan isian (keputusan UX), jadi tidak dilakukan di sini.
