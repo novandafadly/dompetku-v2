@@ -314,3 +314,7 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah
 - **Sakelar "Ajakan mencatat"** di Menu > WhatsApp (bawaan mati, terkunci tanpa nomor). `stop` sudah mematikannya sejak PR 4; kill switch `wa_reminders` sudah menutup pengisian dan klaim untuk kedua jenis.
 - **Privasi dan Syarat** menyebut ajakan mencatat. Bagian `[ISI PEMILIK]` tidak disentuh.
 - `kind_unsupported` dihapus; pengirim memakai satu fungsi `deliver` untuk kedua jenis.
+
+## Catat Bersama tanpa dompet Pribadi (UI-05, 2026-12-25)
+
+Temuan S12S13-C14. Bila patungan menyala tetapi Pribadi belum punya dompet, baris "Dibagi rata dengan ..." dan tombol "Ubah pembagian" disembunyikan (tidak ada yang bisa membayar), dan pesan "Belum ada dompet di Pribadi" diberi tombol "Tambah dompet Pribadi" yang menutup sheet dan membuka alur tambah dompet Pribadi. Simpan tetap nonaktif. Tanpa migrasi.
