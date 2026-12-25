@@ -4,6 +4,7 @@ import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simp
 import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 import { encode } from 'uqr';
+import { LOGIN_FAILED, TOTP_ALREADY } from '@/features/auth/login-copy';
 import { applySetCookie, authService, requestHeaders, requireUser } from './next';
 import { waitText } from './wait-text';
 
@@ -59,7 +60,7 @@ export async function signInPasswordAction(_: SignInState, form: FormData): Prom
     case 'throttled':
       return throttled(result.seconds);
     case 'invalid':
-      return { kind: 'error', message: 'Email atau kata sandi salah.' };
+      return { kind: 'error', message: LOGIN_FAILED };
   }
 }
 
@@ -99,7 +100,7 @@ export async function recoverySignInAction(_: FormState, form: FormData): Promis
   await applySetCookie(setCookie);
   if (result.kind === 'ok') redirect('/amankan');
   if (result.kind === 'throttled') return throttled(result.seconds);
-  return { kind: 'error', message: 'Email atau kode pemulihan salah.' };
+  return { kind: 'error', message: LOGIN_FAILED };
 }
 
 export async function passkeySignInOptionsAction(): Promise<
@@ -296,7 +297,8 @@ export async function totpBeginAction(_: TotpSetupState, form: FormData): Promis
   if (r.kind === 'wrong_password')
     return { kind: 'error', field: 'password', message: 'Kata sandi salah.' };
   if (r.kind === 'throttled') return throttled(r.seconds);
-  if (r.kind !== 'ok') redirect('/amankan');
+  // Sisa selain 'ok' hanya 'already': akun sudah punya autentikator dan yang lama tidak diganti.
+  if (r.kind !== 'ok') return { kind: 'error', message: TOTP_ALREADY };
   const qr = qrPath(r.uri);
   return { kind: 'scan', secret: r.secret, qrPath: qr.path, qrSize: qr.size };
 }

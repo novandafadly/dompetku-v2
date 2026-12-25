@@ -5,6 +5,7 @@ import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
+import { RESET_FACTOR_NOTE } from '@/features/auth/login-copy';
 import { PasswordField } from '@/features/auth/password-field';
 import { requestResetAction, resetPasswordAction, type FormState } from '@/server/auth/actions';
 import { Notice } from './notice';
@@ -22,6 +23,7 @@ export function LupaSandiReal() {
         Kami mengirim tautan untuk membuat kata sandi baru. Passkey dan aplikasi autentikator tetap
         aktif; semua perangkat akan dikeluarkan.
       </AuthText>
+      <AuthText>{RESET_FACTOR_NOTE}</AuthText>
       {state.kind === 'done' ? (
         <Notice tone="ok">{state.message}</Notice>
       ) : (

@@ -22,6 +22,7 @@ import {
 } from '@/server/auth/actions';
 import { CodeField } from './code-field';
 import { Notice } from './notice';
+import { LOGIN_FAILED } from '@/features/auth/login-copy';
 import { getAssertion } from './passkey';
 
 const IDLE: FormState = { kind: 'idle' };
@@ -31,7 +32,7 @@ const PASSKEY_ERROR = {
     'Peramban ini belum mendukung passkey. Masuk dengan email dan kata sandi, atau pakai kode pemulihan.',
   cancelled:
     'Passkey dibatalkan atau tidak ditemukan di perangkat ini. Coba lagi, atau masuk dengan email dan kata sandi.',
-  failed: 'Passkey ini tidak dikenali. Coba passkey lain, atau masuk dengan email dan kata sandi.',
+  failed: LOGIN_FAILED,
   limited: 'Terlalu banyak percobaan passkey dari jaringan ini. Coba lagi dalam beberapa menit.',
 } as const;
 

@@ -530,6 +530,19 @@ describe('kode pemulihan', () => {
     expect((await h.service.finishSecuring(lost.headers())).result.kind).toBe('no_factor');
   });
 
+  it('masuk kode pemulihan di HP baru lalu pilih autentikator: ditolak jelas, yang lama tidak diganti (CY-02)', async () => {
+    const { codes } = await bootstrapOwner(h);
+    const lost = new Browser('192.0.2.2');
+    const r = await h.service.recoverySignIn(lost.headers(), OWNER, (codes[0] ?? '').toLowerCase());
+    expect(r.result.kind).toBe('ok');
+    lost.absorb(r.setCookie);
+    const before = await h.admin.query('select id, secret from auth."twoFactor"');
+    expect(before.rows).toHaveLength(1);
+    expect((await h.service.totpBegin(lost.headers(), PASSWORD)).kind).toBe('already');
+    const after = await h.admin.query('select id, secret from auth."twoFactor"');
+    expect(after.rows).toEqual(before.rows);
+  });
+
   it('kode salah dan email tak dikenal: respons sama', async () => {
     await bootstrapOwner(h);
     const a = await h.service.recoverySignIn(new Browser().headers(), OWNER, 'AAAAA-AAAAA');
