@@ -325,6 +325,14 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
   const crossAccount = isCross
     ? cross.accounts.find((a) => a.id === draft.counterAccountId)
     : undefined;
+  // Tujuan transfer: dompet ruang ini atau dompet di ruang lain. Server menolak tanggal sebelum
+  // salah satu dari kedua dompet dibuka, jadi pemilih tanggal ikut tanggal buka yang lebih akhir.
+  const counterAccount =
+    draft.type !== 'transfer'
+      ? undefined
+      : isCross
+        ? crossAccount
+        : accounts.find((a) => a.id === draft.counterAccountId);
   const sharedNoteVisible = draft.type === 'transfer' && isCross;
   // Talangan (S7-C2): hanya pengeluaran Pribadi dari dompet bukan Kantor (Kantor sudah x_kantor).
   const canReimburse =
@@ -903,6 +911,7 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
     splitPeople: opts?.split,
     personal: { ...personal, accounts: personalAccounts },
     payerAccount,
+    counterAccount,
     loadPersonal,
     setSplit,
     setSplitAccount,
