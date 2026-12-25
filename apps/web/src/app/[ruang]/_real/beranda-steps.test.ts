@@ -27,7 +27,7 @@ describe('berandaSteps (checklist Beranda nyata)', () => {
     expect(dompet(true)).toEqual({ key: 'dompet', done: true });
   });
 
-  it('Undang Farida hanya di Pribadi, bila pemilik dan Bersama belum lengkap (invite)', () => {
+  it('Undang pasangan hanya di Pribadi, bila pemilik dan Bersama belum lengkap (invite)', () => {
     expect(berandaSteps({ ruang: 'pribadi', ...base, invite: true }).at(-1)).toEqual({
       key: 'undang',
       done: false,

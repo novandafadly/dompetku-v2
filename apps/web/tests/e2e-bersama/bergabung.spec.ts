@@ -11,7 +11,7 @@ import { PARTNER } from './global-setup';
 
 test.describe.configure({ mode: 'serial' });
 
-test('Pribadi F baru: checklist 3 langkah tanpa Undang Farida (S8-O1)', async ({
+test('Pribadi F baru: checklist 3 langkah tanpa Undang pasangan (S8-O1)', async ({
   partnerPage: page,
 }) => {
   // Kontrol: Pribadi F memang kosong (tanpa dompet dan entri).

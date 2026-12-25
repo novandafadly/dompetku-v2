@@ -232,7 +232,8 @@ export const TAGIHAN_COPY = {
   payButton: (rp: string | null) => (rp === null ? 'Bayar' : `Bayar ${rp}`),
   payAnyway: 'Tetap bayar',
   skip: 'Lewati tagihan ini',
-  skipHint: 'Pilih ini bila tagihan sudah dibayar di luar aplikasi.',
+  skipHint:
+    'Pilih ini bila periode ini tidak perlu dicatat. DompetKu hanya mencatat; tagihan tidak dibayar dari sini.',
   paid: (nama: string, ruang: Ruang, rp: string, dompet: string) =>
     `Tagihan ${nama} dibayar di ${RUANG_NAME[ruang]} · ${rp} dari ${dompet}`,
   skipped: (nama: string, ruang: Ruang) => `${nama} dilewati · ${RUANG_NAME[ruang]}`,

@@ -43,9 +43,9 @@ export function OnboardingChecklist({
     steps.push({
       key: 'undang',
       done: false,
-      label: 'Undang Farida',
+      label: 'Undang pasangan',
       action: { kind: 'link', href: undangHref },
     });
   }
-  return <OnboardingChecklistView ruang={ruang} steps={steps} partnerName="Farida" />;
+  return <OnboardingChecklistView ruang={ruang} steps={steps} partnerName="pasanganmu" />;
 }

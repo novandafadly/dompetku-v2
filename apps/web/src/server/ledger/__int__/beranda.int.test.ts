@@ -62,7 +62,7 @@ async function wallet(
 }
 
 describe('loadBeranda (persona N)', () => {
-  it('N baru, Farida belum bergabung: VM kosong, Undang Farida hanya di Pribadi', async () => {
+  it('N baru, Farida belum bergabung: VM kosong, Undang pasangan hanya di Pribadi', async () => {
     await resetLedger(h);
     const { n } = await seedPersonas(h, { farida: 'diundang' });
     for (const ruang of ['pribadi', 'bersama'] as const) {
@@ -134,7 +134,7 @@ describe('loadBeranda (persona N)', () => {
       f = ps.f;
     });
 
-    it('Pribadi: VM terisi; Bersama: tanpa kanari Pribadi; Undang Farida hilang', async () => {
+    it('Pribadi: VM terisi; Bersama: tanpa kanari Pribadi; Undang pasangan hilang', async () => {
       const pribadi = await ctxOf(n, 'pribadi');
       const kAcc = await wallet(pribadi, KANARI_DOMPET, 20_000_000);
       const { entryId } = await createEntry(pribadi, {
@@ -194,7 +194,7 @@ describe('loadBeranda (persona N)', () => {
         expect(blob).not.toContain(kanari);
       }
 
-      // Farida (anggota, bukan pemilik) tidak pernah melihat Undang Farida.
+      // Farida (anggota, bukan pemilik) tidak pernah melihat Undang pasangan.
       expect((await loadBeranda(await ctxOf(f, 'bersama'))).invite).toBe(false);
 
       // Bila keanggotaan ruang dicabut di tengah request (sesudah resolveSpace), loadBeranda

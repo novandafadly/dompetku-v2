@@ -91,7 +91,7 @@ export function BerandaReal({
         return {
           key: s.key,
           done: s.done,
-          label: 'Undang Farida',
+          label: 'Undang pasangan',
           action: { kind: 'link', href: buildAuthHref('undang', query) },
         };
     }

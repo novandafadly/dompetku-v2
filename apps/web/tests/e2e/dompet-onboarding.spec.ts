@@ -195,13 +195,13 @@ test.describe('Tambah dompet', () => {
     );
   });
 
-  test('dari checklist Beranda; Undang Farida menuju /undang', async ({ page }) => {
+  test('dari checklist Beranda; Undang pasangan menuju /undang', async ({ page }) => {
     await page.goto(`/pribadi/beranda?seed=empty&${q}`);
     const main = page.getByRole('main');
     await main.getByRole('button', { name: 'Tambah dompet sehari-hari' }).click();
     await expect(page.getByRole('dialog', { name: /Tambah dompet/ })).toBeVisible();
     await page.keyboard.press('Escape');
-    await main.getByRole('link', { name: 'Undang Farida' }).click();
+    await main.getByRole('link', { name: 'Undang pasangan' }).click();
     await expect(page).toHaveURL(new RegExp(`/undang\\?seed=empty&${q}$`));
   });
 

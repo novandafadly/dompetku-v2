@@ -218,8 +218,8 @@ describe('PatunganReal (S12-PT2)', () => {
   it('solo: butuh dua anggota, ajakan undang', () => {
     view({ balance: null });
     expect(screen.getByText('Patungan butuh dua anggota.')).toBeTruthy();
-    expect(screen.getByText('Ajak Farida ke Bersama dulu.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Undang Farida' }).getAttribute('href')).toBe(
+    expect(screen.getByText('Ajak pasanganmu ke Bersama dulu.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Undang pasangan' }).getAttribute('href')).toBe(
       '/undang',
     );
   });

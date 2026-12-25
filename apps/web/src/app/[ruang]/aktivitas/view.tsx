@@ -37,7 +37,7 @@ export function AktivitasPage() {
           <EmptyState
             art="fitur-aktivitas"
             title="Belum ada aktivitas."
-            description="Yang kamu dan Farida catat di Bersama akan muncul di sini, terbaru di atas."
+            description="Yang kamu dan pasanganmu catat di Bersama akan muncul di sini, terbaru di atas."
           />
         ) : (
           <>

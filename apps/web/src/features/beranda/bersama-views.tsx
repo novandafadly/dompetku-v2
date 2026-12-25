@@ -46,14 +46,14 @@ export function BersamaInviteCard({
       >
         {pending
           ? `Undangan untuk ${pending.email} menunggu, berlaku sampai ${weekdayDateLabel(pending.expiresOn)}.`
-          : 'Farida belum bergabung di Bersama.'}
+          : 'Pasanganmu belum bergabung di Bersama.'}
       </p>
       <Link
         href={href}
-        aria-label={pending ? undefined : 'Undang Farida ke Bersama'}
+        aria-label={pending ? undefined : 'Undang pasangan ke Bersama'}
         className={buttonClass('secondary', 'md', 'shrink-0')}
       >
-        {pending ? 'Kelola undangan' : 'Undang Farida'}
+        {pending ? 'Kelola undangan' : 'Undang pasangan'}
       </Link>
     </section>
   );

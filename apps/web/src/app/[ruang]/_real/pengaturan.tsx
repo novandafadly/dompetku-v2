@@ -43,7 +43,7 @@ export function PengaturanReal({
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Data kamu</h2>
         <p className="text-body text-text-soft">
-          Unduh semua transaksimu sebagai CSV atau PDF dari halaman Laporan.
+          Unduh transaksi yang tercatat sebagai CSV atau PDF dari halaman Laporan.
         </p>
         <Link
           href={buildSectionHref(ruang, 'laporan', '')}
