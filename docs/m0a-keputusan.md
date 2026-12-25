@@ -314,3 +314,7 @@ Tanpa migrasi, tanpa variabel baru, tanpa langkah VM: semua fungsi SQL-nya sudah
 - **Sakelar "Ajakan mencatat"** di Menu > WhatsApp (bawaan mati, terkunci tanpa nomor). `stop` sudah mematikannya sejak PR 4; kill switch `wa_reminders` sudah menutup pengisian dan klaim untuk kedua jenis.
 - **Privasi dan Syarat** menyebut ajakan mencatat. Bagian `[ISI PEMILIK]` tidak disentuh.
 - `kind_unsupported` dihapus; pengirim memakai satu fungsi `deliver` untuk kedua jenis.
+
+## Catat: tanggal transfer mengikuti dompet tujuan (2026-12-25)
+
+Lanjutan PR #93. Server menolak tanggal sebelum salah satu dompet dibuka (`before_opening` di `api.create_transfer`: `greatest(from.opened_on, to.opened_on)`), tetapi pemilih tanggal di sheet Catat hanya memakai dompet asal. Kini transfer memakai tanggal buka yang lebih akhir dari asal dan tujuan (dompet ruang ini atau dompet di ruang lain), dan pesan `before_opening` menyebut dompet yang membatasi. Sheet Ubah tidak mengedit transfer, jadi tidak berubah. Tanpa migrasi.
