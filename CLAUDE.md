@@ -1,5 +1,7 @@
 # DompetKu v2: panduan sesi
 
+Mulai dari [alur kerja lintas agen](docs/koordinasi/README.md) dan [status tugas](docs/koordinasi/status.md). Gunakan cabang dan revisi yang sama saat berpindah alat.
+
 Aplikasi keuangan pribadi + bersama untuk Novanda dan Farida. Repo private, juga bahan portofolio (screenshot saja).
 
 ## Aturan kerja
@@ -7,7 +9,7 @@ Aplikasi keuangan pribadi + bersama untuk Novanda dan Farida. Repo private, juga
 - Kerja di branch fitur baru dari `main` terbaru (`claude/<milestone>-<topik>`). Jangan push langsung ke `main`. Pemilik mengizinkan agen membuat dan merge PR sendiri (2026-11-01) dengan syarat: CI hijau di head PR dan review (task + keamanan untuk uang/auth/DB) bersih. Merge = rilis + deploy otomatis ke VM (migrasi jalan di DB produksi).
 - v1 (`novandafadly/dompetku`, Supabase `yvapmbjtuhqvsunkmkxw`) read-only: hanya SELECT dan metadata.
 - Tidak ada secret di repo; pakai `.env.example`.
-- Commit kecil, pesan jelas (Conventional Commits, bahasa Indonesia), trailer:
+- Commit kecil, pesan jelas (Conventional Commits, bahasa Indonesia). Cantumkan hanya kontributor yang benar-benar ikut menulis. Untuk kontribusi Claude Opus 5.5 gunakan trailer berikut.
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - Gerbang sebelum push: `pnpm lint && pnpm typecheck && pnpm test && pnpm format:check`, `pnpm build`, e2e (`PW_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e`, pastikan tidak ada proses Playwright lain).
 - Eksekusi plan: superpowers subagent-driven-development (implementer per task, task review, fix loop, review akhir). Logika uang/RLS/DB pakai model terkuat.
