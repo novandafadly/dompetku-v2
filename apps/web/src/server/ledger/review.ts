@@ -8,6 +8,7 @@ import type {
 import type { BudgetOverviewVM, BudgetTotalsVM } from '@/features/rencana/types';
 import {
   categoriesTx,
+  LAPORAN_EARLIEST,
   type LaporanParams,
   parseLaporanParams,
   periodOf,
@@ -42,13 +43,34 @@ export interface ReviewData {
   copy: { toMonth: string; count: number } | null;
 }
 
+/**
+ * `preferPrevious`: tanpa `label` yang sah, tampilkan periode yang baru selesai (bingkai S10-RV1,
+ * JS-13), kecuali periode itu tidak punya transaksi maupun anggaran (pengguna baru): periode
+ * berjalan. Tanpa opsi ini, bawaan tetap periode berjalan (dipakai tes kesamaan dengan Laporan).
+ */
 export async function loadReview(
   ctx: LedgerCtx,
-  params: Pick<LaporanParams, 'label'> = {},
+  params: Pick<LaporanParams, 'label'> & { preferPrevious?: boolean } = {},
 ): Promise<ReviewData> {
   const { label } = parseLaporanParams({ label: params.label });
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
-    const { current, viewed } = await resolveViewed(c, ctx, label, 'gajian');
+    const resolved = await resolveViewed(c, ctx, label, 'gajian');
+    const { current } = resolved;
+    let { viewed } = resolved;
+    if (params.preferPrevious === true && viewed === current && label !== current) {
+      const prev = addMonths(current, -1);
+      if (prev >= LAPORAN_EARLIEST) {
+        const prevMonth: IsoDate = `${prev}-01`;
+        const [prevRow] = await trendTx(c, ctx, prevMonth, 1, 'gajian');
+        const prevBudget = await budgetTotalsTx(c, ctx, prevMonth);
+        if (
+          prevRow &&
+          (prevRow.pemasukan > 0 || prevRow.pengeluaran > 0 || prevBudget.budget > 0)
+        ) {
+          viewed = prev;
+        }
+      }
+    }
     const viewedMonth: IsoDate = `${viewed}-01`;
     const [prevRow, row] = await trendTx(c, ctx, viewedMonth, 2, 'gajian');
     if (!row || !prevRow) throw new Error('period_trend kosong');

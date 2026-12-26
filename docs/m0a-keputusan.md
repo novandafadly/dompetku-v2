@@ -405,3 +405,10 @@ Sebelumnya tidak ada `error.tsx`, `global-error.tsx`, atau `not-found.tsx`: gala
 - Galat memilih Sendiri tampil tepat di bawah pilihan mode; galat lain (Kas Terpisah) di bawah daftar.
 - Radio dan saklar di Pengaturan dan pengingat WhatsApp memakai `accent-accent`, ukuran 20 px, dan cincin fokus.
 - Tanpa migrasi, env, atau langkah VM.
+
+## Review bulanan: bawaan periode yang baru selesai, tautan juga bila ada pengeluaran tanpa anggaran (JS-13, 2026-12-26)
+
+- Bingkai S10-RV1 sudah menetapkan bawaan = periode yang baru selesai, tetapi loader memakai periode berjalan. Halaman Review kini memanggil `loadReview` dengan `preferPrevious`: tanpa `?periode=` yang sah, tampil periode sebelumnya bila periode itu punya transaksi atau anggaran, selain itu periode berjalan (pengguna baru). `?periode=` sah, termasuk periode berjalan lewat tombol ›, tetap menang. Loader tanpa opsi tetap berperilaku lama (dipakai tes kesamaan dengan Laporan).
+- Tautan "Review bulanan" di Rencana tampil juga bila ada pengeluaran tanpa anggaran di periode itu (sebelumnya hanya bila ada anggaran atau periode baru kosong).
+- Tanpa kartu Beranda untuk Review; kata "Defisit" di Bersama tidak diubah.
+- Tanpa migrasi, env, atau langkah VM.

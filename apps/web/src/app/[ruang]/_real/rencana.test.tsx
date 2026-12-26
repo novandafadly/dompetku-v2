@@ -366,6 +366,16 @@ describe('RencanaReal: kosong = ajakan (S9-RC0)', () => {
     ).toHaveLength(1);
   });
 
+  it('tautan Review bulanan: ada bila ada pengeluaran tanpa anggaran, tidak ada bila kosong sama sekali (JS-13)', () => {
+    const { unmount } = view(
+      data({ budgets: [row({ categoryId: 'k1', name: 'Makan', spent: 25_000 })], bills: [bill()] }),
+    );
+    expect(screen.getByRole('link', { name: 'Review bulanan' })).toBeTruthy();
+    unmount();
+    view(data({ budgets: [row({ categoryId: 'k1', name: 'Makan', spent: 0 })], bills: [bill()] }));
+    expect(screen.queryByRole('link', { name: 'Review bulanan' })).toBeNull();
+  });
+
   it('periode baru kosong dengan anggaran periode lalu: kartu catatan + Salin + Atur anggaran', () => {
     view(
       data({

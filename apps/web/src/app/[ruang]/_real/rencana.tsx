@@ -162,7 +162,7 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
         </section>
       ) : null}
       <CopyConflictIsland />
-      {budgeted.length > 0 || newPeriod ? (
+      {budgeted.length > 0 || newPeriod || unbudgeted.some((r) => r.spent > 0) ? (
         <Link
           href={reviewLink(ruang, query)}
           className={`flex min-h-11 items-center gap-2 self-start text-meta font-bold text-accent-text hover-pointer:underline ${focusRing}`}

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { addMonths } from '@dompetku/domain';
 import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadBeranda } from '../beranda';
@@ -441,6 +442,27 @@ describe('Review bulanan (S10 Task 6): angka sama dengan Laporan dan Rencana [T1
     // Parameter rusak atau di masa depan = periode berjalan.
     expect((await loadReview(ctx, { label: 'x' })).period.isCurrent).toBe(true);
     expect((await loadReview(ctx, { label: '2027-05' })).period.isCurrent).toBe(true);
+  });
+
+  it('bawaan halaman (preferPrevious): periode yang baru selesai bila berisi; label eksplisit menang (JS-13)', async () => {
+    const ctx = await ctxAt(clock.at(TODAY), fx.n, 'pribadi');
+    const current = (await loadReview(ctx, {})).period.labelMonth;
+    const previous = `${addMonths(current.slice(0, 7), -1)}-01`;
+    await setBudget(ctx, {
+      categoryId: fx.ids.makan,
+      month: previous.slice(0, 7),
+      amount: 500_000,
+      wajib: false,
+    });
+    expect((await loadReview(ctx, { preferPrevious: true })).period.labelMonth).toBe(previous);
+    expect((await loadReview(ctx, { preferPrevious: true, label: 'x' })).period.labelMonth).toBe(
+      previous,
+    );
+    expect(
+      (await loadReview(ctx, { preferPrevious: true, label: current.slice(0, 7) })).period
+        .labelMonth,
+    ).toBe(current);
+    expect((await loadReview(ctx, {})).period.labelMonth).toBe(current);
   });
 
   it('Bersama tanpa data Pribadi [B13]; Luar = not_found', async () => {
