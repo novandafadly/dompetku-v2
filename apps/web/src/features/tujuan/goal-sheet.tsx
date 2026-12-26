@@ -1,11 +1,12 @@
 'use client';
 
-import type { IsoDate, Rupiah } from '@dompetku/domain';
-import { useId, useRef, useState } from 'react';
+import { dayLabel, formatRupiah, type IsoDate, type Rupiah } from '@dompetku/domain';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Alert, SelectField } from '@/components/ui/form-parts';
 import { DateInput } from '@/components/ui/date-input';
 import { FieldError } from '@/components/ui/field-messages';
 import { InfoIcon } from '@/components/ui/icons/info';
+import { WarningIcon } from '@/components/ui/icons/warning';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SaveButton } from '@/components/ui/save-button';
 import { Sheet } from '@/components/ui/sheet';
@@ -17,7 +18,7 @@ import { newClientId } from '@/features/ledger/client-id';
 import type { LedgerErrorCode, Ruang } from '@/features/ledger/types';
 import { TUJUAN_COPY as C } from './copy';
 import { FIELD_DATE, FIELD_NAME, FIELD_TARGET, goalFailedText } from './galat';
-import type { GoalVM } from './types';
+import type { GoalLatest, GoalVM } from './types';
 
 const FORM_ID = 'tujuan';
 const NAME_MAX = 60;
@@ -44,8 +45,18 @@ export interface UpdateGoalSubmit {
   name: string;
   target: Rupiah;
   targetOn: IsoDate | null;
+  /** Versi yang dilihat saat lembar dibuka (atau yang sengaja dipakai sesudah konflik). */
+  goalVersion: number;
 }
-export type GoalSaveResult = { ok: true } | { ok: false; code: LedgerErrorCode; field?: string };
+export type GoalSaveResult =
+  | { ok: true }
+  | {
+      ok: false;
+      code: LedgerErrorCode;
+      field?: string;
+      /** Hanya `goal_changed`: keadaan terbaru tujuan (kosong bila gagal dimuat). */
+      latest?: GoalLatest;
+    };
 
 export interface GoalSheetProps {
   open: boolean;
@@ -96,14 +107,24 @@ function GoalSession({
   onOpenChange,
   ruang,
   today,
-  goal,
+  goal: initialGoal,
   wallets,
   lockedWalletId,
   onCreate,
   onUpdate,
   onSaved,
 }: GoalSheetProps) {
-  const editing = goal !== null;
+  // Tujuan dibekukan saat lembar dibuka: muat ulang halaman selagi lembar terbuka tidak boleh
+  // memasangkan versi baru dengan isian lama (itu menimpa perubahan pasangan diam-diam).
+  const [opened] = useState(initialGoal);
+  // Dasar perbandingan dan versi yang dikirim: awalnya yang dilihat saat dibuka; sesudah konflik,
+  // keadaan terbaru yang sengaja dipilih pengguna.
+  const [base, setBase] = useState(opened);
+  const [conflict, setConflict] = useState<GoalLatest | null>(null);
+  const useLatestRef = useRef<HTMLButtonElement>(null);
+  const goneCloseRef = useRef<HTMLButtonElement>(null);
+  const goal = base;
+  const editing = opened !== null;
   const [clientId] = useState(newClientId);
   const [name, setName] = useState(goal?.name ?? '');
   const [target, setTarget] = useState<Rupiah | null>(goal?.target ?? null);
@@ -121,6 +142,11 @@ function GoalSession({
   const dateRef = useRef<HTMLInputElement>(null);
   const targetErrId = useId();
   const noteId = useId();
+  const gone = conflict !== null && conflict.goal.status !== 'active';
+  useEffect(() => {
+    if (conflict === null) return;
+    (gone ? goneCloseRef : useLatestRef).current?.focus();
+  }, [conflict, gone]);
 
   const wallet = wallets.find((w) => w.id === walletId);
   const walletName = goal?.accountName ?? wallet?.name ?? 'Dompet ini';
@@ -134,8 +160,10 @@ function GoalSession({
     setGalat(null);
   }
 
-  async function save() {
-    if (busy.current || noWallet) return;
+  /** `against` = keadaan terbaru yang sengaja dipilih sesudah konflik (versi dan dasar perbandingan). */
+  async function save(against?: GoalVM) {
+    if (busy.current || noWallet || (conflict !== null && against === undefined)) return;
+    const ref = against ?? goal;
     const trimmed = name.trim();
     const next: Errors = {};
     if (trimmed.length < 1 || trimmed.length > NAME_MAX) next.name = FIELD_NAME;
@@ -152,10 +180,10 @@ function GoalSession({
     if (next.date !== undefined) return dateRef.current?.focus();
 
     if (
-      goal !== null &&
-      trimmed === goal.name &&
-      target === goal.target &&
-      (date === '' ? null : date) === goal.targetOn
+      ref !== null &&
+      trimmed === ref.name &&
+      target === ref.target &&
+      (date === '' ? null : date) === ref.targetOn
     ) {
       onOpenChange(false); // tanpa perubahan: tutup tanpa toast, tanpa memanggil server
       return;
@@ -166,7 +194,7 @@ function GoalSession({
     let res: GoalSaveResult;
     try {
       res =
-        goal === null
+        ref === null
           ? await onCreate({
               clientId,
               accountId: walletId,
@@ -175,10 +203,11 @@ function GoalSession({
               ...(date === '' ? {} : { targetOn: date }),
             })
           : await onUpdate({
-              goalId: goal.goalId,
+              goalId: ref.goalId,
               name: trimmed,
               target,
               targetOn: date === '' ? null : date,
+              goalVersion: ref.version,
             });
     } catch {
       res = { ok: false, code: 'network' };
@@ -187,10 +216,17 @@ function GoalSession({
       setSaving(false);
     }
     if (res.ok) {
-      onSaved({ name: trimmed, created: goal === null });
+      onSaved({ name: trimmed, created: ref === null });
       return;
     }
     switch (res.code) {
+      case 'goal_changed':
+        if (res.latest === undefined) {
+          setGalat({ text: goalFailedText('goal_changed'), retry: false });
+        } else {
+          setConflict(res.latest);
+        }
+        break;
       case 'goal_exists':
       case 'goal_pocket_invalid':
       case 'account_archived':
@@ -257,7 +293,7 @@ function GoalSession({
         <SaveButton
           formId={FORM_ID}
           saving={saving}
-          disabled={noWallet}
+          disabled={noWallet || conflict !== null}
           label={editing ? C.saveChanges : C.save}
         />
       }
@@ -379,6 +415,34 @@ function GoalSession({
           <p className="text-caption font-medium text-text-muted">{C.dateHint}</p>
         </div>
       </form>
+      {conflict === null ? null : (
+        <ConflictBox
+          latest={conflict}
+          today={today}
+          gone={gone}
+          useLatestRef={useLatestRef}
+          closeRef={goneCloseRef}
+          onUseLatest={() => {
+            const l = conflict.goal;
+            setBase(l);
+            setName(l.name);
+            setTarget(l.target);
+            setDate(l.targetOn ?? '');
+            setErrors({});
+            setConflict(null);
+          }}
+          onKeepMine={() => {
+            const l = conflict.goal;
+            setBase(l);
+            setConflict(null);
+            // Pengguna memilih menimpa dengan sadar: simpan lagi di atas versi terbaru yang baru dilihat.
+            void save(l);
+          }}
+          onClose={() => {
+            onOpenChange(false);
+          }}
+        />
+      )}
       {galat === null ? null : (
         <Alert
           action={
@@ -413,5 +477,86 @@ function WalletNote({ wallet, id }: { wallet: GoalWallet; id: string }) {
           ? C.walletNegative(wallet.name)
           : C.walletEmpty(wallet.name)}
     </p>
+  );
+}
+
+/**
+ * Tujuan baru diubah (atau diselesaikan/diarsipkan) pihak lain sejak lembar dibuka. Kotak
+ * `warning-tint` seperti layar konflik Ubah transaksi: pesan tenang, angka terbaru, dan dua pilihan
+ * sadar. Tanpa merah, tanpa menyalahkan.
+ */
+function ConflictBox({
+  latest,
+  today,
+  gone,
+  useLatestRef,
+  closeRef,
+  onUseLatest,
+  onKeepMine,
+  onClose,
+}: {
+  latest: GoalLatest;
+  today: IsoDate;
+  gone: boolean;
+  useLatestRef: React.RefObject<HTMLButtonElement | null>;
+  closeRef: React.RefObject<HTMLButtonElement | null>;
+  onUseLatest: () => void;
+  onKeepMine: () => void;
+  onClose: () => void;
+}) {
+  const g = latest.goal;
+  const title = gone
+    ? C.goneTitle(
+        latest.changedBy,
+        latest.byYou,
+        g.status === 'completed' ? 'completed' : 'archived',
+      )
+    : C.conflictTitle(latest.changedBy, latest.byYou);
+  return (
+    <div className="mt-3 flex flex-col gap-2 rounded-lg bg-warning-tint p-3">
+      <div role="alert" className="flex flex-col gap-1">
+        <p className="flex items-start gap-2 text-label font-semibold text-text">
+          <WarningIcon size={18} weight="fill" className="mt-px shrink-0 text-warning" />
+          <span className="min-w-0 text-pretty">{title}</span>
+        </p>
+        <p className="text-meta font-medium text-text-soft">{gone ? C.goneBody : C.conflictBody}</p>
+      </div>
+      {gone ? (
+        <Button ref={closeRef} variant="secondary" className="w-full" onClick={onClose}>
+          {C.goneClose}
+        </Button>
+      ) : (
+        <>
+          <div role="group" aria-label={C.conflictLatest}>
+            <dl className="flex flex-col">
+              <ConflictRow term={C.conflictName}>{g.name}</ConflictRow>
+              <ConflictRow term={C.conflictTarget}>
+                <span className="num whitespace-nowrap">{formatRupiah(g.target)}</span>
+              </ConflictRow>
+              <ConflictRow term={C.conflictDate}>
+                {g.targetOn === null ? C.conflictNoDate : dayLabel(g.targetOn, today)}
+              </ConflictRow>
+            </dl>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Button ref={useLatestRef} variant="secondary" className="w-full" onClick={onUseLatest}>
+              {C.conflictUseLatest}
+            </Button>
+            <Button variant="text" className="w-full" onClick={onKeepMine}>
+              {C.conflictKeepMine}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ConflictRow({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 border-t border-hairline first:border-t-0">
+      <dt className="text-meta font-medium text-text-muted">{term}</dt>
+      <dd className="min-w-0 text-right text-label font-bold break-words text-text">{children}</dd>
+    </div>
   );
 }

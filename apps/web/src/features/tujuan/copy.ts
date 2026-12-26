@@ -117,6 +117,33 @@ export const TUJUAN_COPY = {
   save: 'Simpan tujuan',
   saveChanges: 'Simpan perubahan',
   retry: 'Coba lagi',
+  // Lembar Ubah: tujuan baru diubah pihak lain sejak lembar dibuka (B2/B4). Tenang: tanpa merah dan
+  // tanpa menyalahkan; angka terbaru tampil, isian tidak hilang tanpa dipilih.
+  conflictTitle: (by: string | null, byYou: boolean) =>
+    byYou
+      ? 'Tujuan ini baru kamu ubah dari layar lain.'
+      : by === null
+        ? 'Tujuan ini baru diubah.'
+        : `${by} baru mengubah tujuan ini.`,
+  conflictBody: 'Perubahanmu belum tersimpan. Isianmu masih ada di bawah.',
+  conflictLatest: 'Angka terbaru',
+  conflictName: 'Nama',
+  conflictTarget: 'Target',
+  conflictDate: 'Tanggal target',
+  conflictNoDate: 'Tanpa tanggal',
+  conflictUseLatest: 'Pakai angka terbaru',
+  conflictKeepMine: 'Simpan punyaku',
+  goneTitle: (by: string | null, byYou: boolean, status: 'completed' | 'archived') => {
+    const verb = status === 'completed' ? 'selesaikan' : 'arsipkan';
+    const meVerb = status === 'completed' ? 'menyelesaikan' : 'mengarsipkan';
+    return byYou
+      ? `Tujuan ini baru kamu ${verb} dari layar lain.`
+      : by === null
+        ? `Tujuan ini baru di${verb}.`
+        : `${by} baru ${meVerb} tujuan ini.`;
+  },
+  goneBody: 'Perubahanmu tidak disimpan.',
+  goneClose: 'Tutup',
   createdToast: (name: string, ruang: Ruang) => `Tujuan ${name} dibuat di ${RUANG_LABEL[ruang]}`,
   updatedToast: (name: string, ruang: Ruang) =>
     `Tujuan ${name} diperbarui di ${RUANG_LABEL[ruang]}`,

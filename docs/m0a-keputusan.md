@@ -458,3 +458,25 @@ Memakai migrasi 0164 dan kartu PR #114. Peringatan ubah bersamaan (PR 4) belum. 
 - Budget JS nyata: Rencana Tujuan 151,2 kB, Detail dompet 153,8 kB (tidak berubah; lembar Setor dimuat malas di chunk terpisah).
 - Delivery Gate: tangkapan layar di `screens-tujuan-porsi.spec.ts` (kartu 320/390/1280 gelap/terang, lembar Setor kosong, nominal Rp 12.345.678.900, teks 200%). Pada teks 200% kartu Bersama lama sudah melebar di 320 px karena nominal panjang di baris porsi (bukan dari tombol Setor); tombol sendiri tetap di dalam kartu.
 - Belum diuji: dompet Pribadi hanya Kantor/Tabungan (daftar sumber kosong, perilaku Transfer lama); pasangan mengarsipkan tujuan saat lembar Setor terbuka (hanya tes integrasi `account_archived`, bukan e2e).
+
+## Tujuan Bersama: Ubah tujuan tidak menimpa pasangan, PR 4 dari 4, dan dua perbaikan #115 (hanya web, tanpa migrasi, tanpa env, tanpa langkah VM, 2026-12-26)
+
+Memakai `app.goals.version` dan `api.update_goal(..., p_goal_version)` dari 0164. `api.list_goals` tidak disentuh. **PR ini tidak di-merge oleh agen; pemilik yang merge.**
+
+Perbaikan #115 (A):
+
+- A1: `setor-sheet.tsx` tidak lagi menyerahkan `options` kosong untuk Bersama ke `realCatatSource` (Map `loaded` menganggap Bersama sudah dimuat dan kosong). `options` kini opsional; tanpa itu kedua ruang dimuat lewat `catatOptions` saat diminta. Nama dompet Pribadi tetap tidak lewat props halaman Bersama.
+- A2: transfer antar ruang tanpa dompet biasa di ruang sumber (mis. Pribadi hanya punya dompet Kantor) kini menampilkan "Belum ada dompet biasa di Pribadi. Dompet Kantor tidak ikut antar ruang, jadi tambah dompet dulu." dengan tombol Tambah dompet (jalur yang sudah ada). Berlaku di semua transfer antar ruang, bukan hanya Setor.
+- Tes yang gagal di `main` dan lulus sesudah perbaikan: `setor-sheet.test.tsx` A1 dan A2.
+
+PR 4 (B):
+
+- `GoalVM.version` dibaca langsung dari `app.goals` (satu kueri tambahan per muat, bukan dari `list_goals`). Lembar Ubah membekukan tujuan saat dibuka dan mengirim `goalVersion` itu; muat ulang halaman selagi lembar terbuka tidak memasangkan versi baru dengan isian lama (tes B1 dengan `rerender`).
+- `goal_changed` (DK409): tidak ada yang tersimpan; host menyegarkan halaman dan memanggil aksi baca-saja `loadGoalLatestAction` (keadaan terbaru + siapa yang terakhir mengubah: nama pasangan, "kamu" untuk layar lain, atau tidak diketahui). Lembar menampilkan kotak `warning-tint` seperti layar konflik Ubah transaksi: pesan tenang, angka terbaru (nama, target, tanggal), dan dua pilihan sadar: "Pakai angka terbaru" (isian diganti, versi diganti) atau "Simpan punyaku" (simpan lagi di atas versi terbaru yang baru dilihat). Tombol Simpan di kaki mati selama pilihan belum diambil; isian tidak hilang tanpa dipilih.
+- B3: berlaku untuk tujuan dengan dan tanpa porsi serta satu orang di dua layar ("Tujuan ini baru kamu ubah dari layar lain."). Tanpa bentrok, alur tetap satu langkah.
+- B4: karena cek versi mendahului cek status di SQL, tujuan yang baru diselesaikan/diarsipkan pasangan juga menghasilkan `goal_changed`; klien membaca status terbaru dan menampilkan "{Nama} baru menyelesaikan/mengarsipkan tujuan ini. Perubahanmu tidak disimpan." dengan hanya tombol Tutup, bukan "kendala di server".
+- B5: `goalVersion` opsional di skema; klien rilis lama tanpa versi dikirim dengan `null` (tanpa cek). Tes integrasi.
+- Ruling agen: (1) hanya versi tujuan yang dikirim, bukan `p_share_version`: mengubah porsi tidak mengubah nama/target/tanggal, jadi tidak membuat Ubah tujuan ditolak; porsi tetap persen dan rupiahnya mengikuti target baru (tes integrasi: 50:50 dari 40 juta = 20 juta masing-masing). (2) "Simpan punyaku" disediakan selain "Pakai angka terbaru" karena kedua pihak bisa sengaja ingin menimpa; pola yang sama dengan "Timpa" di Ubah transaksi, tetapi hanya sesudah melihat angka terbaru. (3) Kegagalan memuat keadaan terbaru = galat jaringan biasa dengan Coba lagi, bukan layar konflik kosong. (4) Tagihan dan anggaran (QB-04) butuh migrasi, tidak termasuk.
+- Tidak ada benturan antara kutipan desain dan kode.
+- Budget JS nyata: Rencana Tujuan 151,2 kB, Detail dompet 153,8 kB (tidak berubah; kotak konflik ada di chunk lembar yang dimuat malas).
+- Belum diuji: konflik di Detail dompet (komponen host sama dengan Rencana, diuji lewat Rencana); teks 200% di 320 px pada header lembar (tag ruang menutupi tombol Tutup pada judul dua baris, sudah begitu di lembar lain).

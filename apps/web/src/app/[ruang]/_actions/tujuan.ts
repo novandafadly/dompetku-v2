@@ -2,13 +2,14 @@
 
 import type { z } from 'zod';
 import type { ActionResult } from '@/features/ledger/types';
-import type { GoalSharePreview, GoalStatus } from '@/features/tujuan/types';
+import type { GoalLatest, GoalSharePreview, GoalStatus } from '@/features/tujuan/types';
 import {
   archiveGoal,
   completeGoal,
   createGoal,
   createGoalSchema,
   goalIdSchema,
+  loadGoalLatest,
   previewGoalShares,
   previewSharesSchema,
   restoreGoal,
@@ -45,6 +46,16 @@ export async function updateGoalAction(
 ): Promise<ActionResult<{ goalId: string }>> {
   return mutate('updateGoalAction', actionContext(ruang), async (ctx) =>
     updateGoal(ledger(ctx), parseInput(updateGoalSchema, input)),
+  );
+}
+
+/** Keadaan terbaru satu tujuan (baca-saja): layar konflik lembar Ubah sesudah `goal_changed`. */
+export async function loadGoalLatestAction(
+  ruang: unknown,
+  input: z.input<typeof goalIdSchema>,
+): Promise<ActionResult<GoalLatest | null>> {
+  return query('loadGoalLatestAction', actionContext(ruang), async (ctx) =>
+    loadGoalLatest(ledger(ctx), parseInput(goalIdSchema, input)),
   );
 }
 

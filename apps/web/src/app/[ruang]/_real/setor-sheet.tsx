@@ -36,7 +36,6 @@ export function SetorSheet({
   const source = useSessionValue(open, () => ({
     ...realCatatSource({
       ruang: 'bersama',
-      options: { accounts: [], categories: [] },
       ruangLabel: RUANG_LABEL,
     }),
     track: () => undefined,

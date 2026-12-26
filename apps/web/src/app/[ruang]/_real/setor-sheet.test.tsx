@@ -165,4 +165,39 @@ describe('Setor di kartu Tujuan Bersama (PR 3)', () => {
     open();
     expect((await screen.findAllByText(/Tambah dompet/)).length).toBeGreaterThan(0);
   });
+
+  it('A1: ganti ke Pengeluaran lalu Pindah ke Bersama memuat dompet Bersama (bukan "Belum ada dompet")', async () => {
+    const user = userEvent.setup();
+    m.catatOptions.mockImplementation((r: string) =>
+      Promise.resolve({
+        ok: true,
+        value:
+          r === 'bersama' ? { accounts: [acc('b-kas', 'Kas Rumah')], categories: [] } : PRIBADI,
+      }),
+    );
+    open();
+    await screen.findByText(`${GOAL_WALLET} · Bersama`);
+    await user.click(screen.getByRole('button', { name: 'Transfer · Pribadi → Bersama' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Pengeluaran' }));
+    await user.click(await screen.findByRole('button', { name: /Pindah ke Bersama/ }));
+    await waitFor(() => {
+      expect(m.catatOptions).toHaveBeenCalledWith('bersama');
+    });
+    expect(await screen.findByRole('dialog', { name: 'Pengeluaran · Bersama' })).toBeTruthy();
+    expect(screen.queryByText(/Belum ada dompet di Bersama/)).toBeNull();
+    expect(await screen.findByLabelText('Dari dompet')).toBeTruthy();
+  });
+
+  it('A2: Pribadi hanya punya dompet Kantor: ada penjelasan dan jalan keluar Tambah dompet', async () => {
+    const user = userEvent.setup();
+    m.catatOptions.mockResolvedValue({
+      ok: true,
+      value: { accounts: [acc('p-kantor', 'Kas Kantor', 'kantor')], categories: [] },
+    });
+    const onOpenChange = open();
+    expect(await screen.findByText(/Belum ada dompet biasa di Pribadi/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Tambah dompet' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(m.push).toHaveBeenCalledTimes(1);
+  });
 });
