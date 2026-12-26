@@ -40,7 +40,7 @@
 -- entri, sehingga void generik paralel void_stock_trade tidak deadlock; archive_account paralel buy_stock (kedua urutan).
 -- ID: B8, C2, C3, C4, C6, C9, T11, T15
 begin;
-select plan(241);
+select plan(244);
 
 select tests.peer_open('adm', 'postgres');
 select tests.peer_val('adm', 'select tests.wipe()');
@@ -859,6 +859,19 @@ select tests.peer_exec('b', 'rollback');
 select is(pg_temp.porsi_aktif(:'gtb') || ' ' || tests.owner_val(null, format($$select count(*) from app.goal_share_plans where goal_id = %L$$, :'gtb')),
   '2 50,50 2', 'satu porsi aktif 50:50; riwayat dua versi');
 select is(tests.worker_val(null, $$select violations from jobs.dq_reconcile() where check_id = 'DQ22'$$), '0', 'DQ22 nol sesudah porsi paralel');
+
+-- Versi tujuan (0164): dua update_goal paralel dari versi yang sama; yang kedua menunggu kunci lalu goal_changed, tanpa efek.
+select tests.owner_val(null, format($$select version from app.goals where id = %L$$, :'gtb')) as vtb \gset
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', format($$select api.update_goal(%L, 'Nama A', 2000000, null, null, %s)::text$$, :'gtb', :'vtb'));
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', format($$select api.update_goal(%L, 'Nama B', 3000000, null, null, %s)::text$$, :'gtb', :'vtb'));
+select ok(tests.peer_blocked('b'), 'update_goal paralel dari versi yang sama: yang kedua menunggu');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*goal_changed', 'yang kedua goal_changed sesudah yang pertama commit');
+select tests.peer_exec('b', 'rollback');
+select is(tests.owner_val(null, format($$select name || '|' || target_amount || '|' || version from app.goals where id = %L$$, :'gtb')),
+  'Nama A|2000000|' || (:'vtb'::int + 1), 'hanya perubahan pertama berlaku; versi naik satu');
 
 -- ===== Trip (0147): kunci baris trip, nama aktif unik, idempotensi client_id di bawah paralel =====
 create function pg_temp.trip_sql(p_name text, p_client uuid default null) returns text

@@ -16,7 +16,7 @@
 -- versi basi (dua orang menyimpan), riwayat versi tidak ditimpa, update_goal cara lama, berhenti, DQ22, purge akun.
 -- Konkurensi: 99_konkurensi.sql. ID: T11, B1, B22, I6
 begin;
-select plan(112);
+select plan(151);
 select tests.fixture();
 select tests.clock_at('2027-01-10 10:00+07');
 select tests.owner_exec(null, 'update app.households set payday_rule = 25');
@@ -33,7 +33,13 @@ select tests.account(tests.n(), :'np', 'BCA', 'operasional', 30000000, '2026-12-
        tests.account(tests.n(), :'sh', 'Kecil', 'tabungan', 0, '2026-12-01') as kec,
        tests.account(tests.n(), :'sh', 'Tarik', 'tabungan', 500000, '2026-12-01') as tar,
        tests.account(tests.n(), :'sh', 'Seratus', 'tabungan', 0, '2026-12-01') as ser,
-       tests.account(tests.n(), :'sh', 'Tanpa Porsi', 'tabungan', 0, '2026-12-01') as tp \gset
+       tests.account(tests.n(), :'sh', 'Tanpa Porsi', 'tabungan', 0, '2026-12-01') as tp,
+       tests.account(tests.f(), :'fp', 'BCA Farida 2', 'operasional', 20000000, '2026-12-01') as fbca2,
+       tests.account(tests.n(), :'sh', 'Baru', 'tabungan', 4000000, '2027-01-05') as bar,
+       tests.account(tests.n(), :'sh', 'Hampir', 'tabungan', 0, '2026-12-01') as hmp,
+       tests.account(tests.n(), :'sh', 'Setor Sendiri', 'tabungan', 0, '2026-12-01') as sst,
+       tests.account(tests.n(), :'sh', 'Tengah', 'tabungan', 0, '2026-12-01') as tgh,
+       tests.account(tests.n(), :'sh', 'Tanpa Porsi Dua', 'tabungan', 0, '2026-12-01') as tp2 \gset
 select tests.owner_val(null, $q$select '11111111-1111-1111-1111-111111111111'$q$) as nid,
        tests.owner_val(null, $q$select '22222222-2222-2222-2222-222222222222'$q$) as fid,
        tests.owner_val(null, $q$select '33333333-3333-3333-3333-333333333333'$q$) as xid \gset
@@ -134,6 +140,12 @@ language sql as $$
       (select space_id from app.accounts where id = %1$L), %1$L, %2$L, %3$s, 0, %4$L::date)$q$,
     p_from, p_to, p_amount, p_on)) ->> 'entry_id')::uuid
 $$;
+-- Ekspresi atas baris pemanggil sendiri di api.goal_shares (mis. need_this_month).
+create function pg_temp.mine(p_uid uuid, p_goal uuid, p_expr text) returns text
+language sql as $$
+  select tests.web_val(p_uid, format($q$select coalesce((%s)::text, '-') from api.goal_shares((select space_id from app.goals where id = %L))
+    where goal_id = %L and user_id = %L$q$, p_expr, p_goal, p_goal, p_uid))
+$$;
 create function pg_temp.dq22() returns text
 language sql as $$
   select tests.worker_val(null, $q$select violations from jobs.dq_reconcile() where check_id = 'DQ22'$q$)
@@ -147,9 +159,9 @@ select is(tests.owner_val(null, $$select string_agg(c.relname || ':' || c.relrow
 select is(tests.owner_val(null, $$select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'api' and p.proname = 'update_goal'$$), '1',
   'hanya ada SATU api.update_goal (tanpa overload ambigu)');
-select is(tests.owner_val(null, $$select has_function_privilege('dompetku_web', 'api.update_goal(uuid, text, bigint, date, uuid)', 'execute')
-    and has_function_privilege('dompetku_api', 'api.update_goal(uuid, text, bigint, date, uuid)', 'execute')
-    and (select pg_get_userbyid(p.proowner) = 'dompetku_api' from pg_proc p where p.oid = 'api.update_goal(uuid, text, bigint, date, uuid)'::regprocedure)$$),
+select is(tests.owner_val(null, $$select has_function_privilege('dompetku_web', 'api.update_goal(uuid, text, bigint, date, uuid, int)', 'execute')
+    and has_function_privilege('dompetku_api', 'api.update_goal(uuid, text, bigint, date, uuid, int)', 'execute')
+    and (select pg_get_userbyid(p.proowner) = 'dompetku_api' from pg_proc p where p.oid = 'api.update_goal(uuid, text, bigint, date, uuid, int)'::regprocedure)$$),
   'true', 'update_goal: EXECUTE web dan api, milik dompetku_api seperti sebelumnya');
 select is(pg_temp.err_role('web', tests.n(), $$insert into app.goal_share_plans (space_id, goal_id, starts_on, set_by) values (gen_random_uuid(), gen_random_uuid(), '2027-01-01', gen_random_uuid())$$),
   '42501', 'web tidak bisa menulis porsi (hanya baca)');
@@ -303,6 +315,104 @@ select is(pg_temp.sh(tests.n(), :'g3'), '380000|0|N 380000/5000000|F 0/5000000',
 select ok(pg_temp.inv(tests.n(), :'g3'), 'mulai sejak tujuan dibuat: dua jumlah cocok');
 select tests.clock_at('2027-01-10 10:00+07');
 
+
+-- ===== Kebutuhan bulan ini (rumus: sisa porsi SEKARANG - setoran bersih sebelum awal periode, / periode, naik; tutup sisa tujuan) =====
+-- Kasus 1: dompet diisi 4 juta di periode berjalan (5 Jan): porsi 12 juta dan 8 juta, bukan porsi dengan uang bersama awal periode.
+select pg_temp.cg(:'bar', 'Baru Diisi', 24000000, '2027-08-20') as g8 \gset
+select pg_temp.setp(tests.n(), :'g8', pg_temp.parts(60, 40), null);
+select is(pg_temp.need(tests.n(), :'g8'), '1500000,-', 'kasus 1: dompet baru diisi bulan ini: Raka 1.500.000 (bukan 1.800.000)');
+select is(pg_temp.need(tests.f(), :'g8'), '-,1000000', 'kasus 1: Nadia 1.000.000 (bukan 1.200.000)');
+-- Kasus 2: sisa tujuan membatasi kebutuhan; tujuan tercapai = 0.
+select pg_temp.cg(:'hmp', 'Hampir Tercapai', 10000000, '2027-08-20') as g9 \gset
+select pg_temp.setp(tests.n(), :'g9', pg_temp.parts(50, 50), null);
+select is(pg_temp.need(tests.n(), :'g9'), '625000,-', 'kasus 2: belum ada setoran: Raka 5.000.000 / 8 = 625.000');
+select pg_temp.xf(tests.f(), :'fbca2', :'hmp', 9900000);
+select is(pg_temp.need(tests.n(), :'g9'), '100000,-', 'kasus 2: Nadia setor 9,9 juta, sisa tujuan 100.000: Raka paling banyak 100.000 (bukan 625.000)');
+select pg_temp.xf(tests.f(), :'fbca2', :'hmp', 100000);
+select is(pg_temp.need(tests.n(), :'g9'), '0,-', 'kasus 2: tujuan tercapai: Raka 0');
+select ok(pg_temp.inv(tests.n(), :'g9'), 'kasus 2: dua jumlah cocok');
+-- Setoran sendiri tidak mengecilkan kebutuhan bulan yang sama.
+select pg_temp.cg(:'sst', 'Setor Sendiri', 24000000, '2027-08-20') as g10 \gset
+select pg_temp.setp(tests.n(), :'g10', pg_temp.parts(50, 50), null);
+select is(pg_temp.mine(tests.n(), :'g10', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '1500000|0|1500000',
+  'Raka: perlu 1.500.000, setoran periode ini 0, sisa 1.500.000');
+select pg_temp.xf(tests.n(), :'bca', :'sst', 700000);
+select is(pg_temp.mine(tests.n(), :'g10', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '1500000|700000|800000',
+  'setor 700.000: kebutuhan tetap 1.500.000, sisa bulan ini 800.000');
+select pg_temp.xf(tests.n(), :'bca', :'sst', 1000000);
+select is(pg_temp.mine(tests.n(), :'g10', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '1500000|1700000|0',
+  'setor lebih dari kebutuhan: kebutuhan tetap, sisa bulan ini 0');
+select is(pg_temp.mine(tests.f(), :'g10', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '1500000|0|1500000',
+  'Nadia (porsi sama) tidak terpengaruh setoran Raka');
+-- Contoh 2 lengkap (sudah ada di g1 sebelum ada tambahan lain di periode ini; dihitung ulang dari data g1).
+select is(pg_temp.mine(tests.f(), :'g1', 'period_net || ''|'' || net_deposit'), '400000|400000', 'g1: Nadia sudah setor bersih 400.000 di periode ini (setelah ambil 200.000)');
+-- Angka bulanan hanya untuk pemanggil: baris pasangan NULL untuk semua angka bulanan, di goal_shares dan di preview.
+select is(tests.web_val(tests.n(), format($$select count(*) from api.goal_shares(%L) where goal_id = %L and user_id = %L
+    and (need_this_month is not null or period_net is not null or period_remaining is not null)$$, :'sh', :'g10', :'fid')), '0',
+  'goal_shares: baris pasangan NULL untuk need, setoran periode, dan sisa bulan ini');
+select is(tests.web_val(tests.f(), format($$select count(*) from api.goal_shares(%L) where goal_id = %L and user_id = %L
+    and (need_this_month is not null or period_net is not null or period_remaining is not null)$$, :'sh', :'g10', :'nid')), '0',
+  'goal_shares dilihat Farida: baris Novanda NULL');
+select is(tests.web_val(tests.n(), format($$select count(*) from api.preview_goal_shares(%L, %L::jsonb) where user_id = %L
+    and (need_this_month is not null or period_net is not null or period_remaining is not null)$$, :'g10', pg_temp.parts(50, 50), :'fid')), '0',
+  'preview: baris pasangan NULL untuk semua angka bulanan');
+select is(tests.web_val(tests.n(), format($$select need_this_month || '|' || period_net || '|' || period_remaining from api.preview_goal_shares(%L, %L::jsonb) where user_id = %L$$,
+    :'g10', pg_temp.parts(50, 50), :'nid')), '1500000|1700000|0', 'preview: angka bulanan pemanggil sama dengan goal_shares');
+select is(tests.web_val(tests.n(), format($$select period_starts_on || '|' || period_ends_on from api.goal_shares(%L) where goal_id = %L limit 1$$, :'sh', :'g10')),
+  '2026-12-23|2027-01-24', 'awal dan akhir periode gajian berjalan ikut di goal_shares');
+select is(tests.web_val(tests.n(), format($$select period_starts_on || '|' || period_ends_on from api.preview_goal_shares(%L, %L::jsonb) limit 1$$, :'g10', pg_temp.parts(50, 50))),
+  '2026-12-23|2027-01-24', 'dan di preview');
+-- Setor dan diambil terpisah: setor - diambil = setoran bersih.
+select is(pg_temp.mine(tests.f(), :'g1', 'total_in || ''/'' || total_out'), '600000/200000', 'g1 Nadia: setor 600.000, diambil 200.000');
+select is(pg_temp.mine(tests.n(), :'g6', 'total_in || ''/'' || total_out || ''/'' || net_deposit'), '100000/300000/-200000', 'g6 Raka: setor 100.000, diambil 300.000, bersih -200.000');
+select is(tests.web_val(tests.n(), format($$select count(*) from api.goal_shares(%L) where total_in - total_out <> net_deposit$$, :'sh')), '0',
+  'setor - diambil = setoran bersih untuk semua baris');
+select is(tests.web_val(tests.n(), format($$select count(*) from api.preview_goal_shares(%L, %L::jsonb) where total_in - total_out <> net_deposit$$, :'g1', pg_temp.parts(50, 50))), '0',
+  'preview: setor - diambil = setoran bersih');
+-- Tanpa tanggal target: kebutuhan dan sisa NULL, setoran periode ini tetap ada untuk pemanggil.
+select is(pg_temp.mine(tests.n(), :'g2', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '-', 'tanpa tanggal target: kebutuhan NULL (seluruh ekspresi NULL)');
+select is(pg_temp.mine(tests.n(), :'g2', 'period_net'), '0', 'tanpa tanggal target: setoran periode ini tetap terisi untuk pemanggil');
+-- Periode berikutnya (10 Feb: 7 periode lagi): sesudah setor lebih dan sesudah setor kurang.
+select tests.clock_at('2027-02-10 10:00+07');
+select is(pg_temp.mine(tests.n(), :'g10', 'need_this_month || ''|'' || period_net'), '1471429|0',
+  'periode berikutnya sesudah setor lebih: (12.000.000 - 1.700.000) / 7 dibulatkan ke atas = 1.471.429');
+select is(pg_temp.mine(tests.f(), :'g10', 'need_this_month || ''|'' || period_net'), '1714286|0',
+  'periode berikutnya sesudah setor kurang (0): 12.000.000 / 7 = 1.714.286');
+select pg_temp.xf(tests.n(), :'sst', :'bca', 300000, '2027-02-10');
+select is(pg_temp.mine(tests.n(), :'g10', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '1471429|-300000|1771429',
+  'pengambilan di periode ini: setoran periode -300.000, kebutuhan tetap, sisa = kebutuhan + 300.000');
+-- Mulai "today" di tengah periode: setoran sebelum tanggal mulai tidak dihitung.
+select pg_temp.cg(:'tgh', 'Tengah Periode', 12000000, '2027-08-20') as g11 \gset
+select pg_temp.xf(tests.n(), :'bca', :'tgh', 100000, '2027-02-10');
+select tests.clock_at('2027-02-15 10:00+07');
+select pg_temp.setp(tests.n(), :'g11', pg_temp.parts(50, 50), null, 'today');
+select is(pg_temp.mine(tests.n(), :'g11', 'need_this_month || ''|'' || period_net || ''|'' || net_deposit'), '850000|0|0',
+  'mulai today di tengah periode: setoran sebelum mulai tidak dihitung; 50% x (12.000.000 - 100.000) / 7 = 850.000');
+select pg_temp.xf(tests.n(), :'bca', :'tgh', 200000, '2027-02-15');
+select is(pg_temp.mine(tests.n(), :'g11', 'need_this_month || ''|'' || period_net || ''|'' || period_remaining'), '850000|200000|650000',
+  'setor sesudah mulai: kebutuhan tetap 850.000, sisa bulan ini 650.000');
+select ok(pg_temp.inv(tests.n(), :'g11'), 'mulai today di tengah periode: dua jumlah cocok');
+select tests.clock_at('2027-01-10 10:00+07');
+
+-- ===== Penanda versi tujuan (app.goals.version): berlaku juga tanpa porsi, dua orang mengubah bersamaan =====
+select is(tests.web_val(tests.n(), format($$select version from app.goals where id = %L$$, :'g9')), tests.web_val(tests.f(), format($$select version from app.goals where id = %L$$, :'g9')),
+  'web membaca versi tujuan langsung dari app.goals, sama untuk kedua anggota');
+select tests.web_val(tests.n(), format($$select version from app.goals where id = %L$$, :'g9')) as v0 \gset
+select is(pg_temp.call(tests.n(), format($$select api.update_goal(%L, 'Hampir Tercapai', 10000000, '2027-08-20', null, %s)$$, :'g9', :'v0')) ->> 'status', 'active',
+  'Raka mengubah dengan versi yang dilihat (tujuan sudah punya porsi)');
+select is(tests.web_val(tests.n(), format($$select version from app.goals where id = %L$$, :'g9')), (:'v0'::int + 1)::text, 'versi tujuan naik 1 setiap perubahan');
+select is(pg_temp.err(tests.f(), format($$select api.update_goal(%L, 'Nama Farida', 12000000, '2027-08-20', null, %s)$$, :'g9', :'v0')), 'DK409:goal_changed:',
+  'Farida (membuka versi yang sama) menyimpan sesudahnya: DK409 goal_changed');
+select is(tests.owner_val(null, format($$select name || '|' || target_amount from app.goals where id = %L$$, :'g9')), 'Hampir Tercapai|10000000', 'penolakan tanpa efek (nama dan target tidak berubah)');
+select pg_temp.cg(:'tp2', 'Belum Ada Porsi', 5000000) as g12 \gset
+select tests.web_val(tests.n(), format($$select version from app.goals where id = %L$$, :'g12')) as v1 \gset
+select is(pg_temp.call(tests.n(), format($$select api.update_goal(%L, 'Belum Ada Porsi', 5000000, null, null, %s)$$, :'g12', :'v1')) ->> 'status', 'active', 'tujuan tanpa porsi: versi cocok = berhasil');
+select is(pg_temp.err(tests.f(), format($$select api.update_goal(%L, 'X', 5000000, null, null, %s)$$, :'g12', :'v1')), 'DK409:goal_changed:', 'tujuan tanpa porsi: versi basi = DK409');
+select pg_temp.call(tests.n(), format($$select api.archive_goal(%L)$$, :'g12'));
+select is(tests.web_val(tests.n(), format($$select version from app.goals where id = %L$$, :'g12')), (:'v1'::int + 2)::text, 'arsip juga menaikkan versi');
+select is(pg_temp.call(tests.n(), format($$select api.update_goal(%L, 'Hampir Tercapai', 10000000, '2027-08-20')$$, :'g9')) ->> 'status', 'active', 'web lama (4 argumen) tetap jalan');
+select is(pg_temp.err(tests.n(), format($$select api.update_goal(%L, 'Hampir Tercapai', 10000000, '2027-08-20', null, 1)$$, :'g9')), 'DK409:goal_changed:', 'versi 1 sudah basi');
+
 -- ===== Validasi bagian =====
 select is(pg_temp.err(tests.n(), pg_temp.set_sql(:'g1', pg_temp.parts(60, 30), :'p2')), 'DK400:invalid_argument:parts', 'total bukan 100 ditolak');
 select is(pg_temp.err(tests.n(), pg_temp.set_sql(:'g1', pg_temp.parts(101, -1), :'p2')), 'DK400:invalid_argument:parts', 'persen di luar 0..100 ditolak');
@@ -357,7 +467,7 @@ select is(pg_temp.dq22(), '0', 'DQ22 kembali 0 sesudah diperbaiki');
 
 -- ===== Hapus akun: masa tenggang tidak mengubah apa pun; sesudah purge porsi berakhir =====
 select is(pg_temp.call(tests.f(), $$select api.request_account_deletion()$$) ->> 'status', 'pending', 'Farida meminta hapus akun');
-select is(tests.owner_val(null, format($$select count(*) from app.goal_share_plans where ended_at is null and space_id = %L$$, :'sh')), '6',
+select is(tests.owner_val(null, format($$select count(*) from app.goal_share_plans where ended_at is null and space_id = %L$$, :'sh')), '10',
   'masa tenggang: semua porsi aktif tidak berubah');
 select is(tests.worker_val(null, $$select jobs.purge_closed_accounts()$$), '0', 'sebelum tenggang: purge tidak memproses apa pun');
 select tests.clock_at('2027-02-12 10:00+07');

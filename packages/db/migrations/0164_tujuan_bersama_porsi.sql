@@ -19,11 +19,13 @@
 --   Uang bersama = saldo - Σ setoran bersih. Dibagi = maks(target - uang bersama, 0); porsi rupiah = persen x
 --   dibagi / 100 (dibulatkan ke bawah), sisa pembulatan masuk ke anggota ber-role 'owner' ruang. Setoran lebih =
 --   maks(setoran bersih - porsi, 0); sisa porsi = maks(porsi - setoran bersih, 0); porsi pasangan tidak berubah.
--- - app.goal_share_view = calc + kolom tampilan. Kebutuhan bulan ini = sisa porsi di AWAL periode gajian berjalan
---   (calc dengan p_before = awal periode, persen sekarang) dibagi jumlah periode sampai tanggal target
---   (app.goal_progress.periods_left, sama dengan Rencana), dibulatkan ke atas, tidak melebihi sisa porsi sekarang.
---   Tanpa tanggal target atau tanggal target lewat = NULL. Hanya terisi untuk p_viewer (pemanggil); baris pasangan
---   NULL dari server.
+-- - app.goal_share_view = calc + kolom tampilan. Kebutuhan bulan ini = min(ceil(maks(porsi SEKARANG - setoran bersih
+--   orang itu sebelum awal periode gajian berjalan, 0) / periods_left), maks(target - saldo, 0) + maks(setoran bersih
+--   periode ini, 0)); periods_left = app.goal_progress.periods_left (sama dengan Rencana). Setoran periode ini dan
+--   sisa bulan ini (maks(kebutuhan - setoran periode ini, 0)) ikut. Semua angka bulanan hanya terisi untuk p_viewer
+--   (pemanggil); baris pasangan NULL dari server. Tanpa tanggal target atau tanggal lewat = kebutuhan dan sisa NULL.
+--   total_in / total_out = setor / diambil terpisah (total_in - total_out = net_deposit). Awal dan akhir periode
+--   gajian berjalan ikut sebagai kolom.
 -- - api.goal_shares(ruang), api.preview_goal_shares(tujuan, bagian, mulai) = tampilan di atas (preview memakai
 --   fungsi yang sama dan tidak menulis), api.set_goal_shares(tujuan, bagian, versi_dilihat, mulai) menyimpan
 --   versi baru, api.stop_goal_shares(tujuan, versi_dilihat) menghentikan. Bagian = jsonb
@@ -32,7 +34,13 @@
 --   tanggal mulai sebelumnya (setoran tidak dihitung ulang dari nol saat porsi diubah).
 -- - Versi dilihat (p_expected_plan) harus sama dengan versi aktif sekarang (NULL = belum ada porsi); beda =
 --   DK409 goal_shares_changed, tanpa efek (dua orang menyimpan bersamaan: yang kedua ditolak).
--- - api.update_goal: parameter ke-5 p_share_version uuid default null (null = tanpa cek). Fungsi 4-argumen DIHAPUS
+-- - app.goals.version int not null default 1 (kolom baru di tabel yang sudah ada: ADD COLUMN dengan nilai bawaan
+--   konstan = tanpa tulis ulang tabel di PG 11+, kunci ACCESS EXCLUSIVE sesaat; baris lama terbaca 1) + trigger BEFORE
+--   UPDATE private.tg_goal_version yang menaikkan versi di setiap UPDATE (update/complete/archive/restore_goal),
+--   tanpa mengganti fungsi tersebut. Web membaca langsung `select version from app.goals` (grant SELECT tabel sudah
+--   mencakup kolom baru), api.list_goals TIDAK diubah, tanpa migrasi lagi.
+-- - api.update_goal: parameter ke-5 p_share_version uuid dan ke-6 p_goal_version int, keduanya default null
+--   (null = tanpa cek; p_goal_version beda = DK409 goal_changed). Fungsi 4-argumen DIHAPUS
 --   dulu lalu fungsi 5-argumen dibuat, jadi hanya ada SATU api.update_goal (tanpa overload ambigu); panggilan lama
 --   dengan empat argumen tetap jalan lewat nilai bawaan. EXECUTE web oleh private.own_api_functions seperti sebelumnya.
 -- - api.list_goals TIDAK diubah (web lama membaca kolomnya menurut urutan).
@@ -40,8 +48,18 @@
 --   ('account_closed'); masa tenggang 30 hari tidak mengubah apa pun (job hanya jalan sesudah tenggang).
 -- - private.dq_run: salinan 0158 + DQ22 (error): porsi aktif harus tepat dua bagian, total 100, orangnya anggota ruang.
 -- Kode galat baru: DK404 goal_not_found (tidak terlihat); DK422 goal_not_shared, goal_not_active,
--- share_members_invalid, goal_share_immutable; DK409 goal_shares_changed; DK400 invalid_argument (parts, start).
+-- share_members_invalid, goal_share_immutable; DK409 goal_shares_changed, goal_changed; DK400 invalid_argument (parts, start).
 -- Pesan/detail tanpa nominal dan nama.
+
+alter table app.goals add column version int not null default 1;
+create function private.tg_goal_version() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.version := old.version + 1;
+  return new;
+end $$;
+create trigger goal_version before update on app.goals
+  for each row execute function private.tg_goal_version();
 
 create table app.goal_share_plans (
   id           uuid primary key default gen_random_uuid(),
@@ -110,8 +128,8 @@ grant update (ended_at, ended_by, ended_reason) on app.goal_share_plans to dompe
 
 -- ===== Rumus tunggal =====
 create function app.goal_share_calc(p_goal_id uuid, p_starts_on date, p_parts jsonb, p_before date default null)
-returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, share_amount bigint,
-               shared_money bigint, balance bigint, target_amount bigint)
+returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, total_in bigint,
+               total_out bigint, share_amount bigint, shared_money bigint, balance bigint, target_amount bigint)
 language sql stable set search_path = '' as $$
   with g as (
     select g.space_id, g.account_id, g.target_amount from app.goals g where g.id = p_goal_id
@@ -125,14 +143,17 @@ language sql stable set search_path = '' as $$
       join app.entries e on e.id = l.entry_id
      where e.voided_at is null and (p_before is null or e.occurred_on < p_before)
   ), net as (
-    select pr.uid, pr.pct,
-           (select coalesce(sum(l.amount), 0)
-              from g
-              join app.entry_lines l on l.account_id = g.account_id and l.role = 'main'
-              join app.entries e on e.id = l.entry_id
-             where e.kind = 'space_transfer' and e.voided_at is null and e.created_by = pr.uid
-               and e.occurred_on >= p_starts_on and (p_before is null or e.occurred_on < p_before))::bigint as n
+    select pr.uid, pr.pct, t.n, t.n_in, t.n_out
       from pr
+     cross join lateral (
+       select coalesce(sum(l.amount), 0)::bigint as n,
+              coalesce(sum(l.amount) filter (where l.amount > 0), 0)::bigint as n_in,
+              coalesce(-sum(l.amount) filter (where l.amount < 0), 0)::bigint as n_out
+         from g
+         join app.entry_lines l on l.account_id = g.account_id and l.role = 'main'
+         join app.entries e on e.id = l.entry_id
+        where e.kind = 'space_transfer' and e.voided_at is null and e.created_by = pr.uid
+          and e.occurred_on >= p_starts_on and (p_before is null or e.occurred_on < p_before)) t
   ), tot as (
     select bal.v as balance, bal.v - coalesce((select sum(net.n) from net), 0)::bigint as shared,
            g.target_amount
@@ -146,37 +167,54 @@ language sql stable set search_path = '' as $$
   ), r as (
     select greatest(tot.target_amount - tot.shared, 0)::bigint as v from tot
   )
-  select net.uid, net.pct, net.uid = own.uid, net.n,
+  select net.uid, net.pct, net.uid = own.uid, net.n, net.n_in, net.n_out,
          net.pct * r.v / 100
            + case when net.uid = own.uid then r.v - (select sum(n2.pct * r.v / 100) from net n2) else 0 end,
          tot.shared, tot.balance, tot.target_amount
     from net, tot, own, r
 $$;
 
--- Tampilan: calc + sisa, lebih, kebutuhan bulan ini (hanya untuk p_viewer).
+-- Tampilan: calc + sisa, lebih, dan angka bulan ini (hanya untuk p_viewer; baris pasangan NULL dari server).
+-- Kebutuhan bulan ini = min(ceil(maks(porsi SEKARANG - setoran bersih orang itu sebelum awal periode gajian, 0)
+-- / periods_left), maks(target - saldo, 0) + maks(setoran bersih orang itu di periode ini, 0)): setoran sendiri
+-- tidak mengecilkan kebutuhan bulan itu, permintaan tidak pernah melebihi sisa tujuan. Sisa bulan ini =
+-- maks(kebutuhan - setoran bersih periode ini, 0). Tanpa tanggal target (atau tanggal lewat): kebutuhan dan sisa NULL.
 create function app.goal_share_view(p_goal_id uuid, p_starts_on date, p_parts jsonb, p_viewer uuid)
-returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, share_amount bigint,
-               remaining_share bigint, over_amount bigint, need_this_month bigint,
-               shared_money bigint, balance bigint, target_amount bigint)
+returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, total_in bigint, total_out bigint,
+               share_amount bigint, remaining_share bigint, over_amount bigint,
+               need_this_month bigint, period_net bigint, period_remaining bigint,
+               shared_money bigint, balance bigint, target_amount bigint,
+               period_starts_on date, period_ends_on date)
 language sql stable set search_path = '' as $$
   with per as (
-    select pp.starts_on as period_start,
+    select pp.starts_on as ps, pp.ends_on as pe,
            (select gp.periods_left from app.goal_progress gp where gp.goal_id = p_goal_id) as n_periods
       from app.goals g, lateral app.pay_period(g.space_id, app.today()) pp
      where g.id = p_goal_id
+  ), calc as (
+    select c.*, s.net_deposit as net_before, per.ps, per.pe, per.n_periods
+      from per
+     cross join lateral app.goal_share_calc(p_goal_id, p_starts_on, p_parts, null) c
+      join lateral app.goal_share_calc(p_goal_id, p_starts_on, p_parts, per.ps) s on s.user_id = c.user_id
+  ), need as (
+    select calc.*,
+           (calc.net_deposit - calc.net_before) as pnet,
+           case when calc.n_periods > 0 then
+             least((greatest(calc.share_amount - calc.net_before, 0) + calc.n_periods - 1) / calc.n_periods,
+                   greatest(calc.target_amount - calc.balance, 0)
+                   + greatest(calc.net_deposit - calc.net_before, 0))
+           end as need
+      from calc
   )
-  select c.user_id, c.percent, c.is_owner, c.net_deposit, c.share_amount,
-         greatest(c.share_amount - c.net_deposit, 0)::bigint,
-         greatest(c.net_deposit - c.share_amount, 0)::bigint,
-         case when c.user_id = p_viewer and per.n_periods > 0 then
-           least((greatest(s.share_amount - s.net_deposit, 0) + per.n_periods - 1) / per.n_periods,
-                 greatest(c.share_amount - c.net_deposit, 0))::bigint
-         end,
-         c.shared_money, c.balance, c.target_amount
-    from per
-   cross join lateral app.goal_share_calc(p_goal_id, p_starts_on, p_parts, null) c
-    join lateral app.goal_share_calc(p_goal_id, p_starts_on, p_parts, per.period_start) s on s.user_id = c.user_id
-   order by c.user_id
+  select n.user_id, n.percent, n.is_owner, n.net_deposit, n.total_in, n.total_out, n.share_amount,
+         greatest(n.share_amount - n.net_deposit, 0)::bigint,
+         greatest(n.net_deposit - n.share_amount, 0)::bigint,
+         case when n.user_id = p_viewer then n.need end::bigint,
+         case when n.user_id = p_viewer then n.pnet end::bigint,
+         case when n.user_id = p_viewer and n.need is not null then greatest(n.need - n.pnet, 0) end::bigint,
+         n.shared_money, n.balance, n.target_amount, n.ps, n.pe
+    from need n
+   order by n.user_id
 $$;
 
 -- Tanggal mulai: 'goal' = hari tujuan dibuat (WIB), 'today' = hari ini.
@@ -240,8 +278,10 @@ grant execute on function app.goal_share_calc(uuid, date, jsonb, date),
 create function api.goal_shares(p_space_id uuid)
 returns table (goal_id uuid, plan_id uuid, version_no int, set_by uuid, set_at timestamptz, starts_on date,
                user_id uuid, display_name text, initial text, percent int, is_owner boolean,
-               net_deposit bigint, share_amount bigint, remaining_share bigint, over_amount bigint,
-               need_this_month bigint, shared_money bigint, balance bigint, target_amount bigint)
+               net_deposit bigint, total_in bigint, total_out bigint, share_amount bigint,
+               remaining_share bigint, over_amount bigint, need_this_month bigint, period_net bigint,
+               period_remaining bigint, shared_money bigint, balance bigint, target_amount bigint,
+               period_starts_on date, period_ends_on date)
 language plpgsql stable set search_path = '' as $$
 #variable_conflict use_column
 begin
@@ -251,8 +291,9 @@ begin
          (select count(*) from app.goal_share_plans p2 where p2.goal_id = pl.goal_id)::int,
          pl.set_by, pl.set_at, pl.starts_on,
          v.user_id, r.display_name, r.initial, v.percent, v.is_owner,
-         v.net_deposit, v.share_amount, v.remaining_share, v.over_amount,
-         v.need_this_month, v.shared_money, v.balance, v.target_amount
+         v.net_deposit, v.total_in, v.total_out, v.share_amount, v.remaining_share, v.over_amount,
+         v.need_this_month, v.period_net, v.period_remaining, v.shared_money, v.balance, v.target_amount,
+         v.period_starts_on, v.period_ends_on
     from app.goal_share_plans pl
     join app.goals g on g.id = pl.goal_id and g.status = 'active'
    cross join lateral app.goal_share_view(
@@ -266,9 +307,11 @@ begin
 end $$;
 
 create function api.preview_goal_shares(p_goal_id uuid, p_parts jsonb, p_start text default 'goal')
-returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, share_amount bigint,
-               remaining_share bigint, over_amount bigint, need_this_month bigint,
-               shared_money bigint, balance bigint, target_amount bigint, starts_on date)
+returns table (user_id uuid, percent int, is_owner boolean, net_deposit bigint, total_in bigint,
+               total_out bigint, share_amount bigint, remaining_share bigint, over_amount bigint,
+               need_this_month bigint, period_net bigint, period_remaining bigint,
+               shared_money bigint, balance bigint, target_amount bigint,
+               period_starts_on date, period_ends_on date, starts_on date)
 language plpgsql stable set search_path = '' as $$
 #variable_conflict use_column
 declare
@@ -292,8 +335,9 @@ begin
   select * into v_cur from app.goal_share_plans pl where pl.goal_id = v_g.id and pl.ended_at is null;
   v_start := coalesce(v_cur.starts_on, app.goal_share_start(v_g.created_at, p_start));
   return query
-  select v.user_id, v.percent, v.is_owner, v.net_deposit, v.share_amount, v.remaining_share, v.over_amount,
-         v.need_this_month, v.shared_money, v.balance, v.target_amount, v_start
+  select v.user_id, v.percent, v.is_owner, v.net_deposit, v.total_in, v.total_out, v.share_amount,
+         v.remaining_share, v.over_amount, v.need_this_month, v.period_net, v.period_remaining,
+         v.shared_money, v.balance, v.target_amount, v.period_starts_on, v.period_ends_on, v_start
     from app.goal_share_view(v_g.id, v_start, v_parts, app.current_user_id()) v;
 end $$;
 
@@ -366,7 +410,7 @@ end $$;
 drop function api.update_goal(uuid, text, bigint, date);
 
 create function api.update_goal(p_goal_id uuid, p_name text, p_target_amount bigint, p_target_on date,
-                                p_share_version uuid default null)
+                                p_share_version uuid default null, p_goal_version int default null)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -380,6 +424,12 @@ begin
   v_g := private.lock_goal(p_goal_id);
   -- 0164: penanda versi porsi opsional (null = tanpa cek, jalur web lama). Dikirim klien yang baru saja
   -- menampilkan porsi; berbeda dari porsi aktif sekarang = DK409 goal_shares_changed, tanpa efek.
+  -- Penanda versi TUJUAN (kolom app.goals.version, naik tiap UPDATE baris tujuan lewat trigger): berbeda dari
+  -- versi yang dilihat klien = DK409 goal_changed, tanpa efek (pasangan mengubah nama/target/tanggal lebih dulu).
+  -- Berlaku juga untuk tujuan tanpa porsi. NULL = tanpa cek.
+  if p_goal_version is not null and p_goal_version is distinct from v_g.version then
+    raise exception using errcode = 'DK409', message = 'goal_changed';
+  end if;
   if p_share_version is not null and p_share_version is distinct from
      (select pl.id from app.goal_share_plans pl where pl.goal_id = v_g.id and pl.ended_at is null) then
     raise exception using errcode = 'DK409', message = 'goal_shares_changed';
@@ -1271,7 +1321,7 @@ begin
   return v_n;
 end $$;
 
-drop function api.update_goal(uuid, text, bigint, date, uuid);
+drop function api.update_goal(uuid, text, bigint, date, uuid, int);
 create function api.update_goal(p_goal_id uuid, p_name text, p_target_amount bigint, p_target_on date)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -1306,6 +1356,9 @@ drop function app.goal_share_view(uuid, date, jsonb, uuid);
 drop function app.goal_share_calc(uuid, date, jsonb, date);
 drop table app.goal_share_parts;
 drop table app.goal_share_plans;
+drop trigger goal_version on app.goals;
+drop function private.tg_goal_version();
+alter table app.goals drop column version;
 drop function private.tg_goal_share_guard();
 
 select private.own_api_functions();
