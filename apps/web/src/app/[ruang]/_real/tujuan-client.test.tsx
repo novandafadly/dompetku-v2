@@ -1,13 +1,14 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { goal } from '@/features/tujuan/__fixtures__/goal';
+import { goal, ME, PARTNER, person, shared } from '@/features/tujuan/__fixtures__/goal';
 import {
   AddGoalButton,
   ArchiveGoalButton,
   CompleteGoalButton,
   EditGoalButton,
   RestoreGoalButton,
+  ShareGoalButton,
   TujuanHost,
 } from './tujuan-client';
 
@@ -18,6 +19,10 @@ const m = vi.hoisted(() => ({
   archive: vi.fn(),
   restore: vi.fn(),
   toast: vi.fn(),
+  preview: vi.fn(),
+  setShares: vi.fn(),
+  stopShares: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock('../_actions/tujuan', () => ({
@@ -26,7 +31,11 @@ vi.mock('../_actions/tujuan', () => ({
   completeGoalAction: m.complete,
   archiveGoalAction: m.archive,
   restoreGoalAction: m.restore,
+  previewGoalSharesAction: m.preview,
+  setGoalSharesAction: m.setShares,
+  stopGoalSharesAction: m.stopShares,
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh }) }));
 vi.mock('@/components/ui/toast', () => ({ toast: m.toast }));
 
 beforeEach(() => {
@@ -198,5 +207,248 @@ describe('TujuanHost (S13)', () => {
     host();
     await user.click(screen.getByRole('button', { name: 'Pulihkan tujuan Liburan' }));
     expect(await screen.findByText('Dompet sudah diarsipkan')).toBeTruthy();
+  });
+});
+
+describe('TujuanHost: Atur porsi (0164, PR 2)', () => {
+  const previewOf = (youPct: number) => ({
+    ok: true as const,
+    value: {
+      startsOn: '2026-12-01',
+      sharedMoney: 180_000,
+      target: 10_000_000,
+      toShare: 9_820_000,
+      periodStartsOn: '2026-12-23',
+      periodEndsOn: '2027-01-24',
+      people: [
+        person({ percent: youPct, shareAmount: youPct * 200_000, needThisMonth: youPct * 25_000 }),
+        person({
+          userId: PARTNER,
+          name: 'Nadia',
+          isYou: false,
+          percent: 100 - youPct,
+          shareAmount: (100 - youPct) * 200_000,
+          needThisMonth: null,
+          periodNet: null,
+          periodRemaining: null,
+        }),
+      ],
+    },
+  });
+
+  function hostShare(ctx = shared({ shares: {}, stoppedShares: [] })) {
+    render(
+      <TujuanHost
+        ruang="bersama"
+        today="2027-01-10"
+        wallets={[]}
+        goals={[goal()]}
+        partnerName="Nadia"
+        shares={ctx.shares}
+        members={ctx.members}
+      >
+        <ShareGoalButton goalId="g1" name="Dana darurat" />
+      </TujuanHost>,
+    );
+  }
+
+  it('belum ada porsi: bagi rata 50:50, pratinjau dari server, simpan membawa versi null dan mulai goal', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    m.setShares.mockResolvedValue({
+      ok: true,
+      value: { goalId: 'g1', planId: 'p9', changed: true },
+    });
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByRole('radio', { name: 'Bagi rata 50:50' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' })).toBeTruthy();
+    await waitFor(() => {
+      expect(m.preview).toHaveBeenCalledWith('bersama', {
+        goalId: 'g1',
+        parts: [
+          { userId: ME, percent: 50 },
+          { userId: PARTNER, percent: 50 },
+        ],
+        start: 'goal',
+      });
+    });
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Simpan porsi' }));
+    await waitFor(() => {
+      expect(m.setShares).toHaveBeenCalledWith('bersama', {
+        goalId: 'g1',
+        parts: [
+          { userId: ME, percent: 50 },
+          { userId: PARTNER, percent: 50 },
+        ],
+        expectedPlan: null,
+        start: 'goal',
+      });
+    });
+    await waitFor(() => {
+      expect(m.toast).toHaveBeenCalledWith({ message: 'Porsi Dana darurat disimpan' });
+    });
+  });
+
+  it('Atur sendiri: isian lain menyesuaikan agar total 100; Mulai hari ini dikirim', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(70));
+    m.setShares.mockResolvedValue({
+      ok: true,
+      value: { goalId: 'g1', planId: 'p9', changed: true },
+    });
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    const you = await screen.findByRole('textbox', { name: 'Porsi Kamu (%)' });
+    await user.clear(you);
+    await user.type(you, '70');
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Porsi Nadia (%)' }).value).toBe(
+      '30',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Mulai hari ini' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan porsi' }));
+    await waitFor(() => {
+      expect(m.setShares).toHaveBeenCalledWith('bersama', {
+        goalId: 'g1',
+        parts: [
+          { userId: ME, percent: 70 },
+          { userId: PARTNER, percent: 30 },
+        ],
+        expectedPlan: null,
+        start: 'today',
+      });
+    });
+  });
+
+  it('pratinjau lama yang datang belakangan tidak menimpa yang baru', async () => {
+    const user = userEvent.setup();
+    let resolveOld: (v: unknown) => void = () => undefined;
+    m.preview.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          resolveOld = r;
+        }),
+    );
+    m.preview.mockResolvedValue(previewOf(70));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    const you = await screen.findByRole('textbox', { name: 'Porsi Kamu (%)' });
+    await waitFor(() => {
+      expect(m.preview).toHaveBeenCalledTimes(1);
+    });
+    await user.clear(you);
+    await user.type(you, '70');
+    expect((await screen.findAllByText('Rp 14.000.000')).length).toBeGreaterThan(0);
+    resolveOld(previewOf(50));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryAllByText('Rp 10.000.000')).toHaveLength(0);
+    expect(screen.getAllByText('Rp 14.000.000').length).toBeGreaterThan(0);
+  });
+
+  it('sudah ada porsi: tanpa pilihan mulai; simpan membawa versi yang dilihat; hentikan dengan konfirmasi', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(40));
+    m.stopShares.mockResolvedValue({ ok: true, value: { goalId: 'g1', stopped: true } });
+    hostShare(shared());
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByRole('textbox', { name: 'Porsi Kamu (%)' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Mulai hari ini' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Hentikan porsi' }));
+    expect(screen.getByText('Hentikan porsi?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Hentikan' }));
+    await waitFor(() => {
+      expect(m.stopShares).toHaveBeenCalledWith('bersama', { goalId: 'g1', expectedPlan: 'p1' });
+    });
+    await waitFor(() => {
+      expect(m.toast).toHaveBeenCalledWith({ message: 'Porsi Dana darurat dihentikan' });
+    });
+  });
+
+  it('versi basi (goal_shares_changed): muat ulang angka terbaru dan beri tahu, tanpa menutup', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(40));
+    m.setShares.mockResolvedValue({ ok: false, error: { code: 'goal_shares_changed' } });
+    hostShare(shared());
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    const you = await screen.findByRole('textbox', { name: 'Porsi Kamu (%)' });
+    await user.clear(you);
+    await user.type(you, '55');
+    await user.click(screen.getByRole('button', { name: 'Simpan porsi' }));
+    await waitFor(() => {
+      expect(m.refresh).toHaveBeenCalled();
+    });
+    expect(await screen.findByText(/Porsi baru saja diubah/)).toBeTruthy();
+    expect(m.toast).not.toHaveBeenCalled();
+  });
+
+  it('mengetuk ulang "Bagi rata 50:50" yang sudah terpilih tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Bagi rata 50:50' }));
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+    expect(screen.getAllByText('Rp 10.000.000').length).toBeGreaterThan(0);
+  });
+
+  it('mengetik "050" (nilai sama) tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    const you = screen.getByRole('textbox', { name: 'Porsi Kamu (%)' });
+    await user.clear(you);
+    await user.type(you, '050');
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+  });
+
+  it('mengetuk ulang pilihan mulai yang sama tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' }));
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+  });
+
+  it('pratinjau: Yang dibagi dari SQL dengan rumus; melewati target = kalimat tanpa nominal minus', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValueOnce(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByText('Yang dibagi')).toBeTruthy();
+    expect(
+      screen.getByText(/Target Rp\s10\.000\.000 dikurangi uang bersama Rp\s180\.000/),
+    ).toBeTruthy();
+    cleanup();
+    vi.clearAllMocks();
+    const over = previewOf(50);
+    over.value.sharedMoney = 12_000_000;
+    over.value.toShare = 0;
+    m.preview.mockResolvedValue(over);
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByText(/sudah mencapai target/)).toBeTruthy();
+    expect(screen.queryByText(/dikurangi/)).toBeNull();
+  });
+
+  it('lembar: tanggal sebenarnya pada "Sejak tujuan dibuat" dan kalimat pasangan melihat porsi', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(
+      await screen.findByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Nadia melihat porsi ini di kartu. Uang yang sudah masuk tidak berubah.'),
+    ).toBeTruthy();
   });
 });

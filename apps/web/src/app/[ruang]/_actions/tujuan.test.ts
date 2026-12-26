@@ -22,6 +22,9 @@ const m = vi.hoisted(() => ({
   completeGoal: vi.fn(),
   archiveGoal: vi.fn(),
   restoreGoal: vi.fn(),
+  previewGoalShares: vi.fn(),
+  setGoalShares: vi.fn(),
+  stopGoalShares: vi.fn(),
 }));
 
 vi.mock('@/server/auth/next', () => ({
@@ -40,6 +43,9 @@ vi.mock('@/server/ledger/tujuan', async (orig) => ({
   completeGoal: m.completeGoal,
   archiveGoal: m.archiveGoal,
   restoreGoal: m.restoreGoal,
+  previewGoalShares: m.previewGoalShares,
+  setGoalShares: m.setGoalShares,
+  stopGoalShares: m.stopGoalShares,
 }));
 
 const tujuan = await import('./tujuan');
@@ -59,7 +65,31 @@ const CASES: Record<string, { input: unknown; wrapper: keyof typeof m }> = {
   completeGoalAction: { input: { goalId: A }, wrapper: 'completeGoal' },
   archiveGoalAction: { input: { goalId: A }, wrapper: 'archiveGoal' },
   restoreGoalAction: { input: { goalId: A }, wrapper: 'restoreGoal' },
+  previewGoalSharesAction: {
+    input: {
+      goalId: A,
+      parts: [
+        { userId: A, percent: 50 },
+        { userId: B, percent: 50 },
+      ],
+    },
+    wrapper: 'previewGoalShares',
+  },
+  setGoalSharesAction: {
+    input: {
+      goalId: A,
+      parts: [
+        { userId: A, percent: 60 },
+        { userId: B, percent: 40 },
+      ],
+      expectedPlan: null,
+    },
+    wrapper: 'setGoalShares',
+  },
+  stopGoalSharesAction: { input: { goalId: A, expectedPlan: B }, wrapper: 'stopGoalShares' },
 };
+/** Baca-saja (`query`): tanpa `refresh()`. */
+const READ_ONLY = ['previewGoalSharesAction'];
 const NAMES = Object.keys(CASES);
 const WRAPPERS = [
   'createGoal',
@@ -67,6 +97,9 @@ const WRAPPERS = [
   'completeGoal',
   'archiveGoal',
   'restoreGoal',
+  'previewGoalShares',
+  'setGoalShares',
+  'stopGoalShares',
 ] as const;
 
 function call(name: string, ruang: unknown = 'pribadi', input?: unknown): Promise<unknown> {
@@ -122,11 +155,11 @@ describe('gerbang', () => {
   });
 
   it.each(NAMES)(
-    'kedua ruang diterima (Bersama juga), refresh sesudah sukses: %s',
+    'kedua ruang diterima (Bersama juga), refresh sesudah sukses (tanpa refresh bila baca-saja): %s',
     async (name) => {
       m.resolveSpace.mockResolvedValue({ spaceId: SPACE_ID, kind: 'shared' });
       await expect(call(name, 'bersama')).resolves.toEqual({ ok: true, value: { ok: 1 } });
-      expect(m.refresh).toHaveBeenCalledTimes(1);
+      expect(m.refresh).toHaveBeenCalledTimes(READ_ONLY.includes(name) ? 0 : 1);
     },
   );
 });
@@ -160,6 +193,42 @@ describe('input', () => {
       }),
     ).resolves.toEqual({ ok: false, error: { code: 'invalid', field: 'targetOn' } });
     expect(m.updateGoal).not.toHaveBeenCalled();
+  });
+
+  it('porsi: bentuk salah ditolak sebelum DB (tiga bagian, persen 101, versi bukan uuid)', async () => {
+    const two = [
+      { userId: A, percent: 50 },
+      { userId: B, percent: 50 },
+    ];
+    await expect(
+      call('setGoalSharesAction', 'bersama', {
+        goalId: A,
+        parts: [...two, { userId: A, percent: 0 }],
+        expectedPlan: null,
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: 'invalid' } });
+    await expect(
+      call('previewGoalSharesAction', 'bersama', {
+        goalId: A,
+        parts: [{ userId: A, percent: 101 }, two[1]],
+      }),
+    ).resolves.toMatchObject({ ok: false, error: { code: 'invalid' } });
+    await expect(
+      call('stopGoalSharesAction', 'bersama', { goalId: A, expectedPlan: 'x' }),
+    ).resolves.toMatchObject({ ok: false, error: { code: 'invalid' } });
+    expect(m.setGoalShares).not.toHaveBeenCalled();
+    expect(m.previewGoalShares).not.toHaveBeenCalled();
+    expect(m.stopGoalShares).not.toHaveBeenCalled();
+  });
+
+  it('versi basi: DK409 goal_shares_changed dipetakan ke kodenya sendiri', async () => {
+    m.setGoalShares.mockRejectedValue(
+      Object.assign(new Error('goal_shares_changed'), { code: 'DK409' }),
+    );
+    await expect(call('setGoalSharesAction', 'bersama')).resolves.toEqual({
+      ok: false,
+      error: { code: 'goal_shares_changed' },
+    });
   });
 
   it('galat DB dipetakan ke kode tanpa nominal atau nama', async () => {

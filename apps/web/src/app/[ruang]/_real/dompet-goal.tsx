@@ -6,7 +6,8 @@ import type { Ruang } from '@/features/ledger/types';
 import { TUJUAN_COPY as C } from '@/features/tujuan/copy';
 import { GoalCardView } from '@/features/tujuan/goal-card-view';
 import { buildGoalListHref } from '@/features/tujuan/hrefs';
-import type { GoalVM } from '@/features/tujuan/types';
+import { shareStateOf } from './tujuan';
+import type { GoalShareContext, GoalVM } from '@/features/tujuan/types';
 import { AddGoalIsland, TujuanHostIsland } from './tujuan-islands';
 import { SLOTS } from './tujuan-section';
 
@@ -23,6 +24,7 @@ export function DompetGoalCard({
   account,
   goal,
   partnerName,
+  shareCtx,
 }: {
   ruang: Ruang;
   query: string;
@@ -30,6 +32,7 @@ export function DompetGoalCard({
   account: { id: string; name: string; balance: number };
   goal: GoalVM | null;
   partnerName: string | null;
+  shareCtx: GoalShareContext;
 }) {
   return (
     <TujuanHostIsland
@@ -39,6 +42,8 @@ export function DompetGoalCard({
       goals={goal === null ? [] : [goal]}
       partnerName={partnerName}
       lockedWalletId={account.id}
+      shares={shareCtx.shares}
+      members={shareCtx.members}
     >
       {goal === null ? (
         <section aria-label="Tujuan" className={`flex flex-col gap-2 p-4 ${card}`}>
@@ -53,7 +58,13 @@ export function DompetGoalCard({
         </section>
       ) : (
         <div className="flex flex-col gap-0.5">
-          <GoalCardView goal={goal} ruang={ruang} slots={SLOTS} walletHref={null} />
+          <GoalCardView
+            goal={goal}
+            ruang={ruang}
+            slots={SLOTS}
+            walletHref={null}
+            shareState={shareStateOf(shareCtx, goal.goalId)}
+          />
           <Link
             href={buildGoalListHref(ruang, query)}
             className={`inline-flex min-h-11 items-center self-start rounded-md px-1 text-label font-bold text-accent-text hover-pointer:underline ${focusRing}`}

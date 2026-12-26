@@ -78,6 +78,9 @@ const RULES = new Set<LedgerErrorCode>([
   'goal_not_reached',
   'account_has_goal',
   'goal_pocket_invalid',
+  // 0164: porsi setoran Tujuan Bersama (DK409 goal_shares_changed dipetakan di toLedgerError).
+  'goal_not_shared',
+  'share_members_invalid',
   // S14: aset non-saham dan dompet saham (0140–0143); DK400 asset_kind_invalid = invalid (field asset_kind).
   'asset_negative',
   'asset_account_invalid',
@@ -149,6 +152,7 @@ export function toLedgerError(e: unknown): LedgerError | null {
     switch (d.code) {
       case 'DK409':
         // S13: tujuan aktif kedua pada dompet yang sama punya teks sendiri; DK409 lain = bentrok versi.
+        if (d.message === 'goal_shares_changed') return { code: 'goal_shares_changed' };
         return { code: d.message === 'goal_exists' ? 'goal_exists' : 'conflict' };
       case 'DK410':
         return { code: 'idem_mismatch' };

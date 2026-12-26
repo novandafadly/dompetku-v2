@@ -2,19 +2,25 @@
 
 import type { z } from 'zod';
 import type { ActionResult } from '@/features/ledger/types';
-import type { GoalStatus } from '@/features/tujuan/types';
+import type { GoalSharePreview, GoalStatus } from '@/features/tujuan/types';
 import {
   archiveGoal,
   completeGoal,
   createGoal,
   createGoalSchema,
   goalIdSchema,
+  previewGoalShares,
+  previewSharesSchema,
   restoreGoal,
+  setGoalShares,
+  setSharesSchema,
+  stopGoalShares,
+  stopSharesSchema,
   updateGoal,
   updateGoalSchema,
   type CreateGoalValue,
 } from '@/server/ledger/tujuan';
-import { actionContext, ledger, mutate, parseInput } from './context';
+import { actionContext, ledger, mutate, parseInput, query } from './context';
 
 /**
  * Server Action Tujuan tabungan (S13; endpoint publik, pola di `context.ts`). Kedua ruang; di Bersama
@@ -69,5 +75,35 @@ export async function restoreGoalAction(
 ): Promise<ActionResult<{ goalId: string; status: GoalStatus }>> {
   return mutate('restoreGoalAction', actionContext(ruang), async (ctx) =>
     restoreGoal(ledger(ctx), parseInput(goalIdSchema, input)),
+  );
+}
+
+/** Pratinjau porsi Tujuan Bersama (baca-saja, rumus yang sama dengan simpan). */
+export async function previewGoalSharesAction(
+  ruang: unknown,
+  input: z.input<typeof previewSharesSchema>,
+): Promise<ActionResult<GoalSharePreview>> {
+  return query('previewGoalSharesAction', actionContext(ruang), async (ctx) =>
+    previewGoalShares(ledger(ctx), parseInput(previewSharesSchema, input)),
+  );
+}
+
+/** Simpan porsi setoran (versi yang dilihat dikirim balik; bentrok = `goal_shares_changed`). */
+export async function setGoalSharesAction(
+  ruang: unknown,
+  input: z.input<typeof setSharesSchema>,
+): Promise<ActionResult<{ goalId: string; planId: string; changed: boolean }>> {
+  return mutate('setGoalSharesAction', actionContext(ruang), async (ctx) =>
+    setGoalShares(ledger(ctx), parseInput(setSharesSchema, input)),
+  );
+}
+
+/** Hentikan porsi setoran yang dilihat. */
+export async function stopGoalSharesAction(
+  ruang: unknown,
+  input: z.input<typeof stopSharesSchema>,
+): Promise<ActionResult<{ goalId: string; stopped: boolean }>> {
+  return mutate('stopGoalSharesAction', actionContext(ruang), async (ctx) =>
+    stopGoalShares(ledger(ctx), parseInput(stopSharesSchema, input)),
   );
 }

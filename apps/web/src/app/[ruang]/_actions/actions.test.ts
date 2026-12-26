@@ -361,6 +361,9 @@ const TUJUAN_ACTIONS = [
   'completeGoalAction',
   'archiveGoalAction',
   'restoreGoalAction',
+  'previewGoalSharesAction',
+  'setGoalSharesAction',
+  'stopGoalSharesAction',
 ];
 // Trip (S15): kedua ruang; gerbang dan pemetaan diuji di `trip.test.ts`.
 const TRIP_ACTIONS = [

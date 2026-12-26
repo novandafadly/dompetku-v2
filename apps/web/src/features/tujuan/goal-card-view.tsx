@@ -13,7 +13,8 @@ import type { Ruang } from '@/features/ledger/types';
 import { TUJUAN_COPY as C } from './copy';
 import { goalFailedText } from './galat';
 import { goalState, isNegative, restoreState, savedBand } from './present';
-import type { GoalVM } from './types';
+import { GoalShareBlock } from './goal-share-block';
+import type { GoalShareVM, GoalVM } from './types';
 
 /**
  * Kartu progres tujuan (bingkai S13-TJ3) dan baris tujuan tertutup (TJ2/TJ8). Server Component,
@@ -27,6 +28,17 @@ export interface GoalCardSlots {
   complete: (goal: GoalVM) => ReactNode;
   edit: (goal: GoalVM) => ReactNode;
   archive: (goal: GoalVM) => ReactNode;
+  /** `Atur porsi` (hanya kartu aktif Bersama dua anggota; pemanggil memasang pulau klien). */
+  share?: (goal: GoalVM) => ReactNode;
+}
+
+/** Keadaan porsi setoran kartu (0164): `null` = Pribadi/solo, tanpa fitur porsi. */
+export interface GoalShareState {
+  share: GoalShareVM | null;
+  /** Porsi terakhir berakhir (dihentikan atau akun pasangan ditutup), tanpa porsi aktif. */
+  stopped: boolean;
+  /** Tombol `Atur porsi` tampil (Bersama dua anggota); `false` saat hanya memberi tahu `Porsi dihentikan`. */
+  canEdit?: boolean;
 }
 
 const BAR_FILL: Record<Ruang, string> = { pribadi: 'bg-pribadi', bersama: 'bg-bersama' };
@@ -99,7 +111,7 @@ function Numbers({ goal }: { goal: GoalVM }) {
 }
 
 /** Kalimat bawah bilah, dipilih dari nilai SQL menurut tabel keadaan TJ3. */
-function SubLines({ goal }: { goal: GoalVM }) {
+function SubLines({ goal, hasShare }: { goal: GoalVM; hasShare: boolean }) {
   const state = goalState(goal);
   const band = savedBand(goal);
   if (state === 'reached') return <p className={SUB}>{C.finishHint(goal.accountName)}</p>;
@@ -107,7 +119,11 @@ function SubLines({ goal }: { goal: GoalVM }) {
     <>
       {band === 'none' ? (
         <>
-          <p className={`${SUB} font-semibold`}>{C.targetLine(goal.target)}</p>
+          <p className={`${SUB} font-semibold`}>
+            {hasShare && goal.targetOn !== null
+              ? C.targetUntil(goal.target, goal.targetOn)
+              : C.targetLine(goal.target)}
+          </p>
           {isNegative(goal) ? (
             <p className={SUB}>
               <InfoIcon size={14} className="mt-0.5 shrink-0" />
@@ -118,12 +134,16 @@ function SubLines({ goal }: { goal: GoalVM }) {
           )}
         </>
       ) : (
-        <p className={SUB}>{C.remaining(goal.remaining)}</p>
+        <p className={SUB}>
+          {hasShare && goal.targetOn !== null
+            ? C.remainingUntil(goal.remaining, goal.targetOn)
+            : C.remaining(goal.remaining)}
+        </p>
       )}
       {state === 'overdue' && goal.targetOn !== null ? (
         <p className={SUB}>{C.overdueHint(goal.targetOn)}</p>
       ) : null}
-      {goal.perPeriod !== null && goal.targetOn !== null ? (
+      {!hasShare && goal.perPeriod !== null && goal.targetOn !== null ? (
         <>
           <p className={`${SUB} font-semibold text-text`}>
             {goal.periodsLeft === 1
@@ -142,10 +162,12 @@ export function GoalCardView({
   ruang,
   slots,
   walletHref,
+  shareState = null,
 }: {
   goal: GoalVM;
   ruang: Ruang;
   slots: GoalCardSlots;
+  shareState?: GoalShareState | null;
   /** `Lihat dompet` (Rencana); `null` di Detail dompet. */
   walletHref: Route | null;
 }) {
@@ -182,10 +204,17 @@ export function GoalCardView({
       <Numbers goal={goal} />
       <Bar goal={goal} ruang={ruang} labelledBy={nameId} />
       <div className="flex flex-col gap-0.5">
-        <SubLines goal={goal} />
+        <SubLines goal={goal} hasShare={shareState?.share != null} />
+        {shareState?.stopped === true && shareState.share === null ? (
+          <p className={SUB}>{C.shareStopped}</p>
+        ) : null}
       </div>
+      {shareState?.share == null ? null : <GoalShareBlock goal={goal} share={shareState.share} />}
       <div className="-mx-1 flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {state === 'reached' ? slots.complete(goal) : null}
+        {shareState?.canEdit !== false && shareState !== null && slots.share !== undefined
+          ? slots.share(goal)
+          : null}
         {slots.edit(goal)}
         {slots.archive(goal)}
         {walletHref === null ? null : (
