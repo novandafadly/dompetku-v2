@@ -53,6 +53,11 @@ const GoalSheet = lazy(() => loadSheet().then((m) => ({ default: m.GoalSheet }))
 const loadDialogs = () => import('@/features/tujuan/goal-dialogs');
 const CompleteDialog = lazy(() => loadDialogs().then((m) => ({ default: m.CompleteGoalDialog })));
 const ArchiveDialog = lazy(() => loadDialogs().then((m) => ({ default: m.ArchiveGoalDialog })));
+const loadSetorSheet = () => import('./setor-sheet');
+const SetorSheet = lazy(() => loadSetorSheet().then((m) => ({ default: m.SetorSheet })));
+const preloadSetor = () => {
+  void loadSetorSheet();
+};
 const loadShareSheet = () => import('@/features/tujuan/share-sheet');
 const ShareSheet = lazy(() => loadShareSheet().then((m) => ({ default: m.ShareSheet })));
 const preloadShare = () => {
@@ -91,6 +96,7 @@ interface HostApi {
   openComplete: (goalId: string) => void;
   openArchive: (goalId: string) => void;
   openShare: (goalId: string) => void;
+  openSetor: (goalId: string, accountId: string, opener: HTMLElement) => void;
 }
 const Host = createContext<HostApi | null>(null);
 
@@ -133,6 +139,14 @@ export function TujuanHost({
   const [shareId, setShareId] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const shareMounted = useOpenedOnce(shareOpen);
+  // Setor: dompet tujuan diingat saat dibuka (bukan dicari lagi dari `goals`), jadi sheet tidak
+  // lenyap bila pasangan mengarsipkan tujuan dan halaman memuat ulang saat sheet terbuka.
+  const [setorOpen, setSetorOpen] = useState(false);
+  const [setorTarget, setSetorTarget] = useState<{ goalId: string; accountId: string } | null>(
+    null,
+  );
+  const [setorOpener, setSetorOpener] = useState<HTMLElement | null>(null);
+  const setorMounted = useOpenedOnce(setorOpen);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
@@ -169,6 +183,11 @@ export function TujuanHost({
       setShareNotice(null);
       setShareId(goalId);
       setShareOpen(true);
+    },
+    openSetor: (goalId, accountId, opener) => {
+      setSetorTarget({ goalId, accountId });
+      setSetorOpener(opener);
+      setSetorOpen(true);
     },
   };
 
@@ -302,6 +321,24 @@ export function TujuanHost({
           />
         </Suspense>
       ) : null}
+      {setorMounted && setorTarget !== null ? (
+        <Suspense fallback={null}>
+          <SetorSheet
+            open={setorOpen}
+            onOpenChange={(next) => {
+              setSetorOpen(next);
+              if (!next) {
+                // Angka kartu dimuat ulang sesudah simpan; tombol bisa tercipta ulang: fokus kembali ke
+                // tombol Setor tujuan yang sama (atau judul bagian).
+                restoreFocus(`[data-goal-setor="${setorTarget.goalId}"]`, `#${TUJUAN_TITLE_ID}`);
+              }
+            }}
+            today={today}
+            accountId={setorTarget.accountId}
+            returnFocus={setorOpener}
+          />
+        </Suspense>
+      ) : null}
       {shareMounted ? (
         <Suspense fallback={null}>
           <ShareSheet
@@ -413,6 +450,39 @@ export function EditGoalButton({ goalId, name }: { goalId: string; name: string 
     >
       <PencilSimpleIcon size={16} />
       {C.edit}
+    </button>
+  );
+}
+
+/**
+ * `Setor` (Tujuan Bersama, PR 3): membuka Transfer antar ruang dengan dompet tujuan terisi dan
+ * dompet Pribadi pemencet sebagai sumber. Tombol bergaris aksen; di bawah 360 px memenuhi lebar
+ * kartu sehingga tombol lain turun ke baris berikutnya.
+ */
+export function SetorGoalButton({
+  goalId,
+  name,
+  accountId,
+}: {
+  goalId: string;
+  name: string;
+  accountId: string;
+}) {
+  const { openSetor } = useHost();
+  return (
+    <button
+      type="button"
+      data-goal-setor={goalId}
+      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent-edge px-4 text-label font-bold text-accent-text hover-pointer:bg-hover active:bg-surface-2 max-narrow:w-full ${focusRing}`}
+      aria-label={C.setorButtonLabel(name)}
+      onPointerEnter={preloadSetor}
+      onFocus={preloadSetor}
+      onClick={(e) => {
+        openSetor(goalId, accountId, e.currentTarget);
+      }}
+    >
+      <PlusIcon size={16} weight="bold" />
+      {C.setorButton}
     </button>
   );
 }

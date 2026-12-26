@@ -12,6 +12,7 @@ import {
   CompleteGoalIsland,
   EditGoalIsland,
   RestoreGoalIsland,
+  SetorGoalIsland,
   ShareGoalIsland,
   TujuanHostIsland,
 } from './tujuan-islands';
@@ -22,6 +23,7 @@ export const SLOTS: TujuanSlots = {
   edit: (g) => <EditGoalIsland goalId={g.goalId} name={g.name} />,
   archive: (g) => <ArchiveGoalIsland goalId={g.goalId} name={g.name} />,
   share: (g) => <ShareGoalIsland goalId={g.goalId} name={g.name} />,
+  setor: (g) => <SetorGoalIsland goalId={g.goalId} name={g.name} accountId={g.accountId} />,
   restore: (g) => <RestoreGoalIsland goalId={g.goalId} name={g.name} accountName={g.accountName} />,
 };
 

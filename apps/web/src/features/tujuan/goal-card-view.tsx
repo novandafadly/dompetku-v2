@@ -30,6 +30,8 @@ export interface GoalCardSlots {
   archive: (goal: GoalVM) => ReactNode;
   /** `Atur porsi` (hanya kartu aktif Bersama dua anggota; pemanggil memasang pulau klien). */
   share?: (goal: GoalVM) => ReactNode;
+  /** `Setor` (hanya kartu aktif Bersama, dengan atau tanpa porsi; tampil paling awal di barisnya). */
+  setor?: (goal: GoalVM) => ReactNode;
 }
 
 /** Keadaan porsi setoran kartu (0164): `null` = Pribadi/solo, tanpa fitur porsi. */
@@ -211,6 +213,7 @@ export function GoalCardView({
       </div>
       {shareState?.share == null ? null : <GoalShareBlock goal={goal} share={shareState.share} />}
       <div className="-mx-1 flex flex-wrap items-center gap-x-1 gap-y-0.5">
+        {ruang === 'bersama' && slots.setor !== undefined ? slots.setor(goal) : null}
         {state === 'reached' ? slots.complete(goal) : null}
         {shareState?.canEdit !== false && shareState !== null && slots.share !== undefined
           ? slots.share(goal)

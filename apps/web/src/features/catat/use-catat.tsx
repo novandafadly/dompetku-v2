@@ -32,6 +32,12 @@ export interface UseCatatArgs {
   initialAmount?: Rupiah | null | undefined;
   /** Setor/tarik modal trading: transfer dengan arah dan dompet trading terkunci (S12-TR4). */
   preset?: CatatPreset | undefined;
+  /**
+   * Buka sebagai transfer antar ruang dengan tujuan sudah terisi (`Setor` di kartu Tujuan Bersama,
+   * ruang sumber = `ruang`). Berbeda dari `preset`: tidak ada yang terkunci, jenis dan tujuan
+   * tetap bisa diganti, dan dompet sumber awal = dompet biasa pertama (operasional lebih dulu).
+   */
+  initialTransfer?: { toRuang: Ruang; counterAccountId: string } | undefined;
 }
 
 /** Galat yang terikat ke satu kolom (S6-C5, S15-TR15): kode → nama kolom server. */
@@ -138,6 +144,12 @@ function presetDraft(
   };
 }
 
+/** Sumber awal transfer antar ruang: dompet biasa pertama (operasional lebih dulu); tidak ada = kosong. */
+function transferSourceId(o: CatatOptions): string {
+  const own = usable(o, new Set()).filter(ordinary);
+  return (own.find((a) => a.pocket === 'operasional') ?? own[0])?.id ?? '';
+}
+
 function clear(
   d: CatatDraft,
   fields: {
@@ -177,16 +189,27 @@ function enough(d: CatatDraft, account: AccountVM | undefined): boolean {
 /** Layout effect di klien; `useEffect` di server (tanpa peringatan SSR). */
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset }: UseCatatArgs) {
+export function useCatat({
+  source,
+  today,
+  ruang,
+  hourWIB,
+  initialAmount,
+  preset,
+  initialTransfer,
+}: UseCatatArgs) {
   const [hour] = useState(() => hourWIB ?? Number(nowTimeWIB().slice(0, 2)));
   // Opsi ruang awal dimuat di efek (bukan di initializer state): sumber nyata memicu Server Action,
   // dan initializer StrictMode berjalan dua kali. Sumber sinkron (prototipe) terisi di layout effect,
   // sebelum cat pertama, sehingga tidak ada kedipan keadaan memuat.
   const [opts, setOpts] = useState<CatatOptions | null>(null);
   const [draft, setDraft] = useState<CatatDraft>(() => ({
-    type: preset === undefined ? 'expense' : 'transfer',
+    type: preset === undefined && initialTransfer === undefined ? 'expense' : 'transfer',
     amount: initialAmount ?? null,
     accountId: '',
+    ...(initialTransfer === undefined
+      ? {}
+      : { toRuang: initialTransfer.toRuang, counterAccountId: initialTransfer.counterAccountId }),
     date: today,
     dateChosen: false,
     ruang,
@@ -220,7 +243,9 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
   const optsSeq = useRef(0);
   const chipsSeq = useRef(0);
   // Jenis & tanggal terbaru untuk jawaban opsi yang tiba terlambat (state di closure bisa basi).
-  const typeRef = useRef<CatatType>(preset === undefined ? 'expense' : 'transfer');
+  const typeRef = useRef<CatatType>(
+    preset === undefined && initialTransfer === undefined ? 'expense' : 'transfer',
+  );
   const dateRef = useRef<IsoDate>(today);
   // Saran awal K9 berhenti setelah pengguna menyentuh pemilih Trip (memilih, mengganti, atau Lepas).
   const tripTouched = useRef(false);
@@ -250,7 +275,12 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
   /** Opsi ruang tiba (Promise atau sinkron): dompet bawaan, saran trip K9, lalu chip. */
   const receive = (r: Ruang, o: CatatOptions) => {
     setOpts(o);
-    const picked = preset === undefined ? defaultAccountId(o) : presetDraft(o, preset).accountId;
+    const picked =
+      preset !== undefined
+        ? presetDraft(o, preset).accountId
+        : initialTransfer !== undefined
+          ? transferSourceId(o)
+          : defaultAccountId(o);
     const pickedAccount = o.accounts.find((a) => a.id === picked);
     const eligibleTrip =
       typeRef.current === 'expense' && preset === undefined && pickedAccount?.pocket !== 'kantor';
@@ -479,6 +509,14 @@ export function useCatat({ source, today, ruang, hourWIB, initialAmount, preset 
       },
     );
   };
+  // Setor ke tujuan: nama dompet tujuan di ruang lain perlu terisi sebelum sheet digambar penuh.
+  const crossPreloaded = useRef(false);
+  useIsoLayoutEffect(() => {
+    if (initialTransfer === undefined || crossPreloaded.current) return;
+    crossPreloaded.current = true;
+    loadCrossTargets();
+    // Sekali per pemasangan (guard menahan efek ganda StrictMode).
+  }, []);
   /** Pilih dompet tujuan di ruang lain: `toRuang` = ruang tujuan, catatan Bersama dipertahankan. */
   const setCrossTarget = (counterAccountId: string) => {
     if (busy.current) return;
