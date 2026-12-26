@@ -11,7 +11,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
  * Review bulanan (S10-RV1): hanya mode nyata (prototipe 404). Gerbang di page (`ruangContext`),
- * lalu `loadReview` ruang ini saja. `?periode=YYYY-MM` rusak/di luar jangkauan = periode berjalan.
+ * lalu `loadReview` ruang ini saja. `?periode=YYYY-MM` tanpa nilai sah = periode yang baru selesai (bila berisi), selain itu periode berjalan.
  * Galat loader = layar gagal muat; redirect/404 dari gerbang tetap dilempar.
  */
 export default async function Page({
@@ -29,7 +29,7 @@ export default async function Page({
   const query = keptQuery(sp, REAL_KEPT_PARAMS);
   let data;
   try {
-    data = await loadReview(ctx, { label: raw.periode });
+    data = await loadReview(ctx, { label: raw.periode, preferPrevious: true });
   } catch (e) {
     rethrowOrNotFound(e);
     console.error('[review] gagal memuat', errorTag(e));
