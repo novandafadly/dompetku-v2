@@ -130,8 +130,8 @@ select is(pg_temp.fn('create_goal', true),
   'p_client_id uuid, p_space_id uuid, p_account_id uuid, p_name text, p_target_amount bigint, p_target_on date',
   'tanda tangan api.create_goal');
 select is(pg_temp.fn('update_goal', true),
-  'p_goal_id uuid, p_name text, p_target_amount bigint, p_target_on date',
-  'tanda tangan api.update_goal: tanpa dompet (dompet tidak bisa diganti, K7)');
+  'p_goal_id uuid, p_name text, p_target_amount bigint, p_target_on date, p_share_version uuid',
+  'tanda tangan api.update_goal: tanpa dompet (dompet tidak bisa diganti, K7), penanda versi porsi opsional (0164)');
 select is(pg_temp.fn('list_goals', false),
   'TABLE(goal_id uuid, name text, account_id uuid, account_name text, account_archived boolean, status text, '
   || 'target_amount bigint, target_on date, completed_at timestamp with time zone, archived_at timestamp with time zone, '
