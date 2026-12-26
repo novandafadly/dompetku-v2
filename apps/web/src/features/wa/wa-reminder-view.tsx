@@ -166,7 +166,7 @@ function Switch({
         onChange={(e) => {
           onChange(e.target.checked);
         }}
-        className="mt-1"
+        className="mt-1 size-5 shrink-0 accent-accent"
       />
       <span className="flex flex-col">
         <span className="text-body font-bold text-text">{label}</span>

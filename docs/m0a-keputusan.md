@@ -398,3 +398,10 @@ Sebelumnya tidak ada `error.tsx`, `global-error.tsx`, atau `not-found.tsx`: gala
 - Bayar tagihan: petunjuk "Lewati" tidak lagi menyebut "sudah dibayar di luar aplikasi"; kini menyatakan DompetKu hanya mencatat dan tagihan tidak dibayar dari sini.
 - Pengaturan > Data: "Unduh transaksi yang tercatat" (bukan "semua transaksimu"; Laporan mengekspor per periode).
 - Tanpa migrasi, env, atau langkah VM.
+
+## Pengaturan: pilihan Sendiri/Berdua dan aksen kontrol (UX-A05, UI-A04, 2026-12-26)
+
+- Baris Sendiri/Berdua dan saklar Kas Terpisah kini `<label>` (seluruh baris bisa diklik, nama aksesibel dari teksnya; `aria-label` ganda dibuang).
+- Galat memilih Sendiri tampil tepat di bawah pilihan mode; galat lain (Kas Terpisah) di bawah daftar.
+- Radio dan saklar di Pengaturan dan pengingat WhatsApp memakai `accent-accent`, ukuran 20 px, dan cincin fokus.
+- Tanpa migrasi, env, atau langkah VM.
