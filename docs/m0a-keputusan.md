@@ -424,7 +424,7 @@ Desain disetujui pemilik 2026-12-25. PR ini hanya database; kartu, lembar Atur p
 
 ## Tujuan Bersama: kartu dengan porsi dan lembar Atur porsi, PR 2 dari 4 (hanya web, tanpa migrasi, 2026-12-26)
 
-Memakai migrasi 0164 (PR #113, sudah di `main`). Setor (PR 3) dan peringatan ubah bersamaan (PR 4) belum. **PR ini draf dan tidak di-merge.** Tanpa migrasi, env, atau langkah VM.
+Memakai migrasi 0164 (PR #113, sudah di `main`). Setor (PR 3) dan peringatan ubah bersamaan (PR 4) belum. **PR ini tidak di-merge oleh agen; pemilik yang merge.** Tanpa migrasi, env, atau langkah VM.
 
 - Kartu (Rencana dan Detail dompet) hanya untuk tujuan aktif di Bersama dua anggota (`canShare`). Tanpa porsi: kartu tetap, ditambah tombol "Atur porsi". Dengan porsi: baris "Perlu/bulan" diganti blok per orang ("Kamu · porsi 40%", "Rp x dari Rp y", kalimat periode, "Sisa ini belum dikurangi dari Aman dipakai.", "Uang bersama", keterangan versi). Pasangan: porsi dan setoran saja. Tanpa merah, peringkat, bilah per orang, atau kata "belum setor/telat/kurang" (diuji di `goal-share-card.test.tsx`, audit warna `_audit.jsonl` 0 temuan).
 - Semua rupiah dari SQL (`api.goal_shares`, `api.preview_goal_shares`); UI tidak menghitung. Angka bulanan pasangan memang `null` dari SQL; tes integrasi `tujuan-porsi.int.test.ts` dan e2e memastikan tidak ada di data ke HP.
@@ -434,3 +434,13 @@ Memakai migrasi 0164 (PR #113, sudah di `main`). Setor (PR 3) dan peringatan uba
 - Budget JS nyata: Rencana Tujuan 151,2 kB, Detail dompet 153,8 kB (batas 162). Lembar dimuat malas (satu chunk `tujuan-client`).
 - Delivery Gate: tangkapan layar `screens-tujuan-porsi.spec.ts` (dijalankan lokal dengan `SCREENS=1 SHOTS_DIR=...`, 60 PNG 320/390/1280 gelap/terang, tanpa gulir mendatar, 0 kata terlarang); nominal Rp 24.691.357.800 tidak terpotong. Catatan temuan: `docs/design/tujuan-porsi-critique.md`.
 - Belum diuji: Detail dompet dengan porsi di tangkapan layar (dicakup e2e fungsional saja); teks 200% diuji hanya di dalam kartu dan lembar (header halaman Rencana meluber 48 px di 200%, bukan dari PR ini); tombol dan lembar belum dicoba di perangkat sungguhan; tanpa tes keadaan "di atas porsi/diambil/tercapai" di e2e (dicakup unit dan integrasi).
+
+### Perbaikan sesudah pengujian pemilik (#114, 2026-12-26)
+
+- Pratinjau tidak lagi macet: jawaban pratinjau membawa kunci isian yang dijawabnya dan "Menghitung…" berarti belum ada jawaban untuk kunci sekarang (bukan status yang disetel tangan). Mengetuk ulang Bagi rata, mengetik "050", atau mengetuk ulang pilihan mulai tidak mengubah kunci, jadi tidak macet (3 tes).
+- "Sebelumnya" = versi tepat sebelum yang aktif dan hanya bila versi itu diganti (`replaced`); sesudah berhenti lalu diatur lagi, tanpa "Sebelumnya" (tes integrasi urutan 50:50, 60:40, hentikan, 70:30, lalu ganti lagi).
+- Setoran bersih minus: hanya "Setor Rp 0, diambil Rp X" (tanpa "dari Rp Y"). Porsi 0%: "Tanpa porsi", setoran ditulis ("Setor Rp X"), tanpa "di atas porsi" dan tanpa kalimat bulan.
+- Kartu menampilkan lagi tanggal target ("Sisa Rp X sampai 20 Agu 2027"; tanpa tanggal cukup "Sisa Rp X") dan asal uang bersama ("Saldo awal, Kas Rumah, dan lainnya": hanya nama dari SQL web, dompet asal transfer di ruang yang sama; setoran anggota sejak porsi mulai tidak dihitung; sumber bersaldo bersih positif saja; paling banyak dua nama).
+- Lembar pratinjau: "Yang dibagi" (jumlah dua porsi, `sum(share_amount) over ()` di kueri pratinjau, bukan di UI) dan "Target X dikurangi uang bersama Y"; bila uang bersama sudah mencapai target: kalimat "sudah mencapai target, jadi tidak ada yang perlu dibagi". "Sejak tujuan dibuat, {tanggal}" memakai tanggal WIB pembuatan (`GoalVM.createdOn`), dan di atas Simpan: "{pasangan} melihat porsi ini di kartu. Uang yang sudah masuk tidak berubah."
+- "Porsi dihentikan" juga untuk `account_closed` dan tetap terbaca saat ruang bukan lagi dua anggota; tombol Atur porsi tidak tampil di keadaan itu (`canEdit: false`).
+- Tetap sengaja: angka bulanan pasangan `null`, cek ruang di tiga aksi, versi basi tidak menimpa.

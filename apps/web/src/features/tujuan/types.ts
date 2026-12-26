@@ -22,6 +22,8 @@ export interface GoalVM {
   /** ISO WIB `YYYY-MM-DD` hari selesai/diarsip, `null` untuk tujuan aktif. */
   completedOn: IsoDate | null;
   archivedOn: IsoDate | null;
+  /** Tanggal WIB tujuan dibuat (awal hitungan porsi `Sejak tujuan dibuat`). */
+  createdOn: IsoDate;
   /** Nama pembuat (hanya Bersama dua anggota); `null` = tidak ditampilkan. */
   createdByName: string | null;
   /** Saldo dompet saat ini (bisa minus). */
@@ -75,9 +77,15 @@ export interface GoalShareVM {
   setOn: IsoDate;
   startsOn: IsoDate;
   sharedMoney: Rupiah;
+  /** Asal uang bersama (dari SQL, hanya nama): `Saldo awal`, nama dompet asal transfer, dan `other` = ada lainnya. */
+  sharedSources: { names: string[]; other: boolean };
   periodStartsOn: IsoDate;
   periodEndsOn: IsoDate;
   people: [GoalSharePerson, GoalSharePerson];
+  /**
+   * Persen versi tepat sebelum versi aktif; `null` bila porsi pertama atau versi aktif diatur
+   * sesudah porsi dihentikan.
+   */
   /** Persen versi sebelumnya (urutan sama dengan `people`), `null` bila porsi pertama. */
   previous: { name: string; percent: number }[] | null;
 }
@@ -88,7 +96,7 @@ export interface GoalShareContext {
   canShare: boolean;
   /** Porsi aktif per id tujuan (hanya tujuan aktif yang punya). */
   shares: Record<string, GoalShareVM>;
-  /** Tujuan aktif yang porsinya terakhir dihentikan. */
+  /** Tujuan aktif yang porsinya terakhir berakhir (dihentikan atau akun pasangan ditutup). */
   stoppedShares: string[];
   /** Dua anggota (pemanggil lebih dulu), untuk lembar Atur porsi; kosong bila bukan Bersama dua anggota. */
   members: { userId: string; name: string }[];
@@ -105,6 +113,9 @@ export interface GoalData extends GoalShareContext {
 export interface GoalSharePreview {
   startsOn: IsoDate;
   sharedMoney: Rupiah;
+  /** Target tujuan dan yang dibagi (= jumlah dua porsi), keduanya dari SQL. */
+  target: Rupiah;
+  toShare: Rupiah;
   periodStartsOn: IsoDate;
   periodEndsOn: IsoDate;
   people: [GoalSharePerson, GoalSharePerson];

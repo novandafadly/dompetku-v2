@@ -216,6 +216,8 @@ describe('TujuanHost: Atur porsi (0164, PR 2)', () => {
     value: {
       startsOn: '2026-12-01',
       sharedMoney: 180_000,
+      target: 10_000_000,
+      toShare: 9_820_000,
       periodStartsOn: '2026-12-23',
       periodEndsOn: '2027-01-24',
       people: [
@@ -260,7 +262,7 @@ describe('TujuanHost: Atur porsi (0164, PR 2)', () => {
     hostShare();
     await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
     expect(await screen.findByRole('radio', { name: 'Bagi rata 50:50' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Sejak tujuan dibuat' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' })).toBeTruthy();
     await waitFor(() => {
       expect(m.preview).toHaveBeenCalledWith('bersama', {
         goalId: 'g1',
@@ -378,5 +380,75 @@ describe('TujuanHost: Atur porsi (0164, PR 2)', () => {
     });
     expect(await screen.findByText(/Porsi baru saja diubah/)).toBeTruthy();
     expect(m.toast).not.toHaveBeenCalled();
+  });
+
+  it('mengetuk ulang "Bagi rata 50:50" yang sudah terpilih tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Bagi rata 50:50' }));
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+    expect(screen.getAllByText('Rp 10.000.000').length).toBeGreaterThan(0);
+  });
+
+  it('mengetik "050" (nilai sama) tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    const you = screen.getByRole('textbox', { name: 'Porsi Kamu (%)' });
+    await user.clear(you);
+    await user.type(you, '050');
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+  });
+
+  it('mengetuk ulang pilihan mulai yang sama tidak membuat pratinjau macet', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect((await screen.findAllByText('Rp 10.000.000')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' }));
+    await new Promise((r) => setTimeout(r, 350));
+    expect(screen.queryByText('Menghitung…')).toBeNull();
+  });
+
+  it('pratinjau: Yang dibagi dari SQL dengan rumus; melewati target = kalimat tanpa nominal minus', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValueOnce(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByText('Yang dibagi')).toBeTruthy();
+    expect(
+      screen.getByText(/Target Rp\s10\.000\.000 dikurangi uang bersama Rp\s180\.000/),
+    ).toBeTruthy();
+    cleanup();
+    vi.clearAllMocks();
+    const over = previewOf(50);
+    over.value.sharedMoney = 12_000_000;
+    over.value.toShare = 0;
+    m.preview.mockResolvedValue(over);
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(await screen.findByText(/sudah mencapai target/)).toBeTruthy();
+    expect(screen.queryByText(/dikurangi/)).toBeNull();
+  });
+
+  it('lembar: tanggal sebenarnya pada "Sejak tujuan dibuat" dan kalimat pasangan melihat porsi', async () => {
+    const user = userEvent.setup();
+    m.preview.mockResolvedValue(previewOf(50));
+    hostShare();
+    await user.click(screen.getByRole('button', { name: 'Atur porsi tujuan Dana darurat' }));
+    expect(
+      await screen.findByRole('radio', { name: 'Sejak tujuan dibuat, 1 Des 2026' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Nadia melihat porsi ini di kartu. Uang yang sudah masuk tidak berubah.'),
+    ).toBeTruthy();
   });
 });

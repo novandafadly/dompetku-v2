@@ -63,26 +63,35 @@ function PersonBlock({
   share: GoalShareVM;
 }) {
   const who = person.isYou ? C.shareYou : person.name;
+  const none = person.percent === 0;
+  const took = person.totalOut > 0;
+  // Setoran bersih minus (diambil lebih banyak dari setor): hanya setor dan diambil, tanpa nominal minus.
+  const negative = person.netDeposit < 0;
   return (
     <div className="flex flex-col gap-0.5">
       <p className="text-label font-bold break-words text-text">
         {C.sharePerson(who, person.percent)}
       </p>
-      {person.percent === 0 ? null : (
+      {none || negative ? null : (
         <p className="num text-body font-semibold break-words text-text">
           {C.shareProgress(person.netDeposit, person.shareAmount)}
         </p>
       )}
-      {person.totalOut > 0 ? (
+      {took ? (
         <p className={LINE}>{C.shareInOut(person.totalIn, person.totalOut)}</p>
+      ) : none && person.totalIn > 0 ? (
+        <p className={LINE}>{C.shareInOnly(person.totalIn)}</p>
       ) : null}
-      {person.overAmount > 0 ? <p className={LINE}>{C.shareOver(person.overAmount)}</p> : null}
-      {person.isYou ? <MonthLine person={person} goal={goal} share={share} /> : null}
+      {none || person.overAmount === 0 ? null : (
+        <p className={LINE}>{C.shareOver(person.overAmount)}</p>
+      )}
+      {person.isYou && !none ? <MonthLine person={person} goal={goal} share={share} /> : null}
     </div>
   );
 }
 
 export function GoalShareBlock({ goal, share }: { goal: GoalVM; share: GoalShareVM }) {
+  const sources = C.sharedSources(share.sharedSources.names, share.sharedSources.other);
   return (
     <div
       className="flex flex-col gap-2 border-t border-hairline pt-2.5"
@@ -97,6 +106,9 @@ export function GoalShareBlock({ goal, share }: { goal: GoalVM; share: GoalShare
         <span>{C.sharedMoney}</span>
         <MoneyText value={share.sharedMoney} size="inherit" className="font-bold text-text" />
       </p>
+      {share.sharedMoney > 0 && sources !== '' ? (
+        <p className="text-caption font-medium break-words text-text-muted">{sources}</p>
+      ) : null}
       <p className="flex items-start gap-1.5 text-caption font-medium text-text-muted">
         <InfoIcon size={14} className="mt-px shrink-0" />
         <span className="text-pretty break-words">

@@ -35,8 +35,10 @@ export interface GoalCardSlots {
 /** Keadaan porsi setoran kartu (0164): `null` = Pribadi/solo, tanpa fitur porsi. */
 export interface GoalShareState {
   share: GoalShareVM | null;
-  /** Porsi terakhir dihentikan (tanpa porsi aktif). */
+  /** Porsi terakhir berakhir (dihentikan atau akun pasangan ditutup), tanpa porsi aktif. */
   stopped: boolean;
+  /** Tombol `Atur porsi` tampil (Bersama dua anggota); `false` saat hanya memberi tahu `Porsi dihentikan`. */
+  canEdit?: boolean;
 }
 
 const BAR_FILL: Record<Ruang, string> = { pribadi: 'bg-pribadi', bersama: 'bg-bersama' };
@@ -117,7 +119,11 @@ function SubLines({ goal, hasShare }: { goal: GoalVM; hasShare: boolean }) {
     <>
       {band === 'none' ? (
         <>
-          <p className={`${SUB} font-semibold`}>{C.targetLine(goal.target)}</p>
+          <p className={`${SUB} font-semibold`}>
+            {hasShare && goal.targetOn !== null
+              ? C.targetUntil(goal.target, goal.targetOn)
+              : C.targetLine(goal.target)}
+          </p>
           {isNegative(goal) ? (
             <p className={SUB}>
               <InfoIcon size={14} className="mt-0.5 shrink-0" />
@@ -128,7 +134,11 @@ function SubLines({ goal, hasShare }: { goal: GoalVM; hasShare: boolean }) {
           )}
         </>
       ) : (
-        <p className={SUB}>{C.remaining(goal.remaining)}</p>
+        <p className={SUB}>
+          {hasShare && goal.targetOn !== null
+            ? C.remainingUntil(goal.remaining, goal.targetOn)
+            : C.remaining(goal.remaining)}
+        </p>
       )}
       {state === 'overdue' && goal.targetOn !== null ? (
         <p className={SUB}>{C.overdueHint(goal.targetOn)}</p>
@@ -202,7 +212,9 @@ export function GoalCardView({
       {shareState?.share == null ? null : <GoalShareBlock goal={goal} share={shareState.share} />}
       <div className="-mx-1 flex flex-wrap items-center gap-x-1 gap-y-0.5">
         {state === 'reached' ? slots.complete(goal) : null}
-        {shareState !== null && slots.share !== undefined ? slots.share(goal) : null}
+        {shareState?.canEdit !== false && shareState !== null && slots.share !== undefined
+          ? slots.share(goal)
+          : null}
         {slots.edit(goal)}
         {slots.archive(goal)}
         {walletHref === null ? null : (

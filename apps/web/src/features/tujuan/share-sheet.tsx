@@ -96,9 +96,12 @@ function ShareSession({
   const [confirmStop, setConfirmStop] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<
-    { state: 'loading' } | { state: 'failed' } | { state: 'ok'; value: GoalSharePreview }
-  >({ state: 'loading' });
+  // Jawaban pratinjau membawa kunci isian yang dijawabnya; "Menghitung…" = belum ada jawaban untuk
+  // kunci sekarang. Mengetuk ulang pilihan yang sama tidak mengubah kunci, jadi tidak pernah macet.
+  const [answer, setAnswer] = useState<{
+    key: string;
+    result: { state: 'failed' } | { state: 'ok'; value: GoalSharePreview };
+  } | null>(null);
   const busy = useRef(false);
   const seq = useRef(0);
   const youRef = useRef<HTMLInputElement>(null);
@@ -124,10 +127,13 @@ function ShareSession({
         .then((r) => {
           // Jawaban lama tidak menimpa yang baru.
           if (mine !== seq.current) return;
-          setPreview(r.ok ? { state: 'ok', value: r.value } : { state: 'failed' });
+          setAnswer({
+            key: partsKey,
+            result: r.ok ? { state: 'ok', value: r.value } : { state: 'failed' },
+          });
         })
         .catch(() => {
-          if (mine === seq.current) setPreview({ state: 'failed' });
+          if (mine === seq.current) setAnswer({ key: partsKey, result: { state: 'failed' } });
         });
     }, PREVIEW_DELAY_MS);
     return () => {
@@ -145,7 +151,6 @@ function ShareSession({
     if (m === 'even') {
       setYouText('50');
       setPartnerText('50');
-      setPreview({ state: 'loading' });
     }
   }
 
@@ -153,7 +158,6 @@ function ShareSession({
     const v = digitsOf(raw);
     setGalat(null);
     setFieldError(null);
-    setPreview({ state: 'loading' });
     const n = pctOf(v);
     const other = n === null ? '' : String(100 - n);
     if (who === 'you') {
@@ -303,19 +307,29 @@ function ShareSession({
             <SegmentedControl
               label={C.shareStartLegend}
               items={[
-                { value: 'goal', label: C.shareStartGoal },
+                {
+                  value: 'goal',
+                  label: goal === null ? C.shareStartGoal : C.shareStartGoalOn(goal.createdOn),
+                },
                 { value: 'today', label: C.shareStartToday },
               ]}
               value={start}
               onChange={(v) => {
                 setStart(v === 'today' ? 'today' : 'goal');
-                setPreview({ state: 'loading' });
               }}
             />
             <p className="text-caption font-medium text-text-muted">{C.shareStartNote}</p>
           </fieldset>
         ) : null}
-        <Preview state={preview} valid={valid} />
+        <Preview
+          state={answer?.key === partsKey && valid ? answer.result : { state: 'loading' }}
+          valid={valid}
+        />
+        {partnerName === '' ? null : (
+          <p className="text-caption font-medium break-words text-text-muted">
+            {C.shareVisible(partnerName)}
+          </p>
+        )}
       </form>
       {galat === null ? null : <Alert>{galat}</Alert>}
       {share === null ? null : confirmStop ? (
@@ -409,6 +423,21 @@ function Preview({
               className="font-bold text-text"
             />
           </p>
+          <div className="flex flex-col gap-0.5 border-t border-hairline pt-1.5">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-meta font-semibold text-text">
+              <span>{C.shareToShare}</span>
+              <MoneyText
+                value={state.value.toShare}
+                size="inherit"
+                className="font-bold text-text"
+              />
+            </p>
+            <p className="text-caption font-medium break-words text-text-muted">
+              {state.value.toShare === 0 && state.value.sharedMoney >= state.value.target
+                ? C.shareToShareReached(state.value.target, state.value.sharedMoney)
+                : C.shareToShareFormula(state.value.target, state.value.sharedMoney)}
+            </p>
+          </div>
         </>
       )}
     </section>

@@ -197,4 +197,93 @@ describe('Kartu Tujuan Bersama dengan porsi (0164, PR 2)', () => {
     expect(t.indexOf('Kamu')).toBeLessThan(t.indexOf('Nadia'));
     expect(PARTNER).toBeTruthy();
   });
+
+  it('setoran bersih minus: hanya "Setor Rp 0, diambil Rp ...", tanpa nominal minus', () => {
+    const s = share();
+    const [you, other] = people(s);
+    const el = card(
+      goal(),
+      withShare({
+        ...s,
+        people: [
+          person({
+            ...you,
+            netDeposit: -200_000,
+            totalIn: 0,
+            totalOut: 200_000,
+            remainingShare: 8_000_000,
+          }),
+          other,
+        ],
+      }),
+    );
+    expect(el).toHaveTextContent(/Setor Rp\s0, diambil Rp\s200\.000/);
+    expect(el.textContent).not.toMatch(/[−-]\s?Rp/);
+    expect(el).not.toHaveTextContent(/Rp\s200\.000 dari Rp\s8\.000\.000/);
+  });
+
+  it('porsi 0% dengan setoran: Tanpa porsi, setoran tetap ditulis, tanpa "di atas porsi" dan tanpa kalimat bulan', () => {
+    const s = share();
+    const [you, other] = people(s);
+    const el = card(
+      goal(),
+      withShare({
+        ...s,
+        people: [
+          person({
+            ...you,
+            percent: 0,
+            shareAmount: 0,
+            netDeposit: 500_000,
+            totalIn: 500_000,
+            overAmount: 500_000,
+            remainingShare: 0,
+            needThisMonth: 0,
+            periodRemaining: 0,
+          }),
+          other,
+        ],
+      }),
+    );
+    expect(el).toHaveTextContent('Kamu · Tanpa porsi');
+    expect(el).toHaveTextContent(/Setor Rp\s500\.000/);
+    expect(el).not.toHaveTextContent('di atas porsi');
+    expect(el).not.toHaveTextContent('sudah terpenuhi');
+    expect(el).not.toHaveTextContent(/Januari \(/);
+  });
+
+  it('tanggal target tetap tampil di kartu berporsi; tanpa tanggal cukup "Sisa Rp X"', () => {
+    const el = card(goal(), withShare());
+    expect(el).toHaveTextContent(/Sisa Rp\s5\.500\.000 sampai 25 Mar 2027/);
+    cleanup();
+    const b = card(goal({ targetOn: null, periodsLeft: null, perPeriod: null }), withShare());
+    expect(b).toHaveTextContent(/Sisa Rp\s5\.500\.000/);
+    expect(b.textContent).not.toMatch(/Sisa Rp\s5\.500\.000 sampai/);
+  });
+
+  it('asal uang bersama: "Saldo awal, Kas Rumah, dan lainnya"; tanpa uang bersama tidak tampil', () => {
+    const a = card(
+      goal(),
+      withShare(share({ sharedSources: { names: ['Saldo awal', 'Kas Rumah'], other: true } })),
+    );
+    expect(a).toHaveTextContent('Saldo awal, Kas Rumah, dan lainnya');
+    cleanup();
+    const b = card(
+      goal(),
+      withShare(share({ sharedSources: { names: ['Saldo awal', 'Kas Rumah'], other: false } })),
+    );
+    expect(b).toHaveTextContent('Saldo awal dan Kas Rumah');
+    cleanup();
+    const c = card(
+      goal(),
+      withShare(share({ sharedMoney: 0, sharedSources: { names: ['Saldo awal'], other: false } })),
+    );
+    expect(c).not.toHaveTextContent('Saldo awal');
+  });
+
+  it('porsi berakhir tanpa Bersama dua anggota: "Porsi dihentikan" tanpa tombol Atur porsi', () => {
+    const el = card(goal(), { share: null, stopped: true, canEdit: false });
+    expect(el).toHaveTextContent('Porsi dihentikan');
+    expect(screen.queryByRole('button', { name: /Atur porsi/ })).toBeNull();
+  });
 });

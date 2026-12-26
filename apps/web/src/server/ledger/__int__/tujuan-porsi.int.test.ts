@@ -10,7 +10,7 @@ import {
   setGoalShares,
   stopGoalShares,
 } from '../tujuan';
-import { createAccount, createSpaceTransfer, type LedgerCtx } from '../write';
+import { createAccount, createSpaceTransfer, createTransfer, type LedgerCtx } from '../write';
 import { createLedgerHarness, resetLedger, seedPersonas, type Persona } from './harness';
 
 /**
@@ -277,5 +277,104 @@ describe('Porsi setoran Tujuan Bersama (0164, PR 2)', () => {
     expect(s?.sharedMoney).toBe(0);
     const v = (await loadTujuan(fBersama)).shares[goalId];
     expect(v?.people[1]).toMatchObject({ userId: n.id, netDeposit: 1_000_000 });
+  });
+
+  it('riwayat: sesudah berhenti lalu diatur lagi tidak ada "Sebelumnya"; ganti langsung memakai versi tepat sebelumnya', async () => {
+    const p1 = await setGoalShares(nBersama, { goalId, parts: parts(50, 50), expectedPlan: null });
+    const p2 = await setGoalShares(nBersama, {
+      goalId,
+      parts: parts(60, 40),
+      expectedPlan: p1.planId,
+    });
+    expect((await loadTujuan(nBersama)).shares[goalId]?.previous?.map((x) => x.percent)).toEqual([
+      50, 50,
+    ]);
+    await stopGoalShares(nBersama, { goalId, expectedPlan: p2.planId });
+    await setGoalShares(nBersama, { goalId, parts: parts(70, 30), expectedPlan: null });
+    const after = (await loadTujuan(nBersama)).shares[goalId];
+    expect(after?.people[0].percent).toBe(70);
+    expect(after?.previous).toBeNull();
+    // Ganti lagi: yang sebelumnya = 70:30, bukan versi yang lebih lama.
+    const cur = after?.planId ?? '';
+    await setGoalShares(nBersama, { goalId, parts: parts(20, 80), expectedPlan: cur });
+    expect((await loadTujuan(nBersama)).shares[goalId]?.previous?.map((x) => x.percent)).toEqual([
+      70, 30,
+    ]);
+  });
+
+  it('pratinjau: target dan "yang dibagi" (jumlah dua porsi) dari SQL; melewati target = 0', async () => {
+    const p = await previewGoalShares(nBersama, { goalId, parts: parts(30, 70) });
+    expect(p.target).toBe(20_000_000);
+    expect(p.toShare).toBe(p.people[0].shareAmount + p.people[1].shareAmount);
+    expect(p.toShare).toBe(20_000_000 - p.sharedMoney);
+    const big = await wallet(nBersama, 'Dompet Besar', 'tabungan', 30_000_000);
+    const g2 = (
+      await createGoal(nBersama, {
+        clientId: randomUUID(),
+        accountId: big,
+        name: 'Sudah lewat',
+        target: 24_000_000,
+      })
+    ).goalId;
+    const q = await previewGoalShares(nBersama, { goalId: g2, parts: parts(50, 50) });
+    expect(q.sharedMoney).toBe(30_000_000);
+    expect(q.toShare).toBe(0);
+  });
+
+  it('asal uang bersama: Saldo awal, dompet asal transfer, dan lainnya; setoran anggota tidak dihitung', async () => {
+    const t2 = await wallet(nBersama, 'Tab Asal Sumber', 'tabungan', 1_000_000);
+    const g2 = (
+      await createGoal(nBersama, {
+        clientId: randomUUID(),
+        accountId: t2,
+        name: 'Sumber',
+        target: 9_000_000,
+      })
+    ).goalId;
+    const kasRumah = await wallet(nBersama, 'Kas Rumah', 'operasional', 5_000_000);
+    await createTransfer(nBersama, {
+      clientId: randomUUID(),
+      fromAccountId: kasRumah,
+      toAccountId: t2,
+      amount: 400_000,
+      fee: 0,
+      allowNegative: false,
+    });
+    const kas = await wallet(nPribadi, 'Kas N Sumber', 'operasional', 5_000_000);
+    await createSpaceTransfer(nPribadi, {
+      clientId: randomUUID(),
+      fromAccountId: kas,
+      toSpaceId: nBersama.spaceId,
+      toAccountId: t2,
+      amount: 700_000,
+      fee: 0,
+      allowNegative: false,
+    });
+    await setGoalShares(nBersama, { goalId: g2, parts: parts(50, 50), expectedPlan: null });
+    const s = (await loadTujuan(nBersama)).shares[g2];
+    expect(s?.sharedMoney).toBe(1_400_000);
+    expect(s?.sharedSources).toEqual({ names: ['Saldo awal', 'Kas Rumah'], other: false });
+    expect(s?.people[0].netDeposit).toBe(700_000);
+  });
+
+  it('akun pasangan ditutup (account_closed): "dihentikan" tetap terbaca walau ruang bukan dua anggota; tanpa canShare', async () => {
+    await setGoalShares(nBersama, { goalId, parts: parts(50, 50), expectedPlan: null });
+    await h.admin.query('begin');
+    await h.admin.query("select set_config('dompetku.purge', 'on', true)");
+    await h.admin.query(
+      `update app.goal_share_plans set ended_at = now(), ended_reason = 'account_closed' where goal_id = $1`,
+      [goalId],
+    );
+    await h.admin.query('delete from app.space_members where space_id = $1 and user_id = $2', [
+      nBersama.spaceId,
+      f.id,
+    ]);
+    await h.admin.query('commit');
+    const d = await loadTujuan(nBersama);
+    expect(d.canShare).toBe(false);
+    expect(d.members).toEqual([]);
+    expect(d.shares).toEqual({});
+    expect(d.stoppedShares).toEqual([goalId]);
+    expect((await loadGoalForAccount(nBersama, tab)).stoppedShares).toEqual([goalId]);
   });
 });

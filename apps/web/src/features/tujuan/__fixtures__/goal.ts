@@ -13,6 +13,7 @@ export function goal(over: Partial<GoalVM> = {}): GoalVM {
     targetOn: '2027-03-25',
     completedOn: null,
     archivedOn: null,
+    createdOn: '2026-12-01',
     createdByName: null,
     balance: 4_500_000,
     saved: 4_500_000,
@@ -67,6 +68,7 @@ export function share(over: Partial<GoalShareVM> = {}): GoalShareVM {
     setOn: '2027-01-10',
     startsOn: '2026-12-01',
     sharedMoney: 180_000,
+    sharedSources: { names: [], other: false },
     periodStartsOn: '2026-12-23',
     periodEndsOn: '2027-01-24',
     people: [

@@ -106,6 +106,7 @@ const goalRow = z.object({
   target_on: z.iso.date().nullable(),
   completed_on: z.iso.date().nullable(),
   archived_on: z.iso.date().nullable(),
+  created_on: z.iso.date(),
   created_by: z.guid(),
   balance: money,
   saved: money.min(0),
@@ -129,6 +130,7 @@ const GOAL_COLS = `g.goal_id, g.name, g.account_id, g.account_name, g.account_ar
             g.target_amount, g.target_on,
             (g.completed_at at time zone 'Asia/Jakarta')::date::text as completed_on,
             (g.archived_at at time zone 'Asia/Jakarta')::date::text as archived_on,
+            (g.created_at at time zone 'Asia/Jakarta')::date::text as created_on,
             g.created_by, g.balance, g.saved, g.remaining, g.pct, g.reached, g.periods_left,
             g.per_period, g.account_has_other_active`;
 
@@ -166,13 +168,19 @@ const shareRow = z.object({
   period_starts_on: z.iso.date(),
   period_ends_on: z.iso.date(),
 });
-const previewRow = shareRow.omit({
+const personRow = shareRow.omit({
   goal_id: true,
   plan_id: true,
   version_no: true,
   set_by: true,
   set_on: true,
   display_name: true,
+});
+const previewRow = personRow.extend({ target_amount: money.positive(), to_share: money.min(0) });
+const sourceRow = z.object({
+  goal_id: z.guid(),
+  grp: z.coerce.number().int(),
+  label: z.string().nullable(),
 });
 const prevPartRow = z.object({
   goal_id: z.guid(),
@@ -195,7 +203,7 @@ interface Roster {
 }
 
 function toPerson(
-  r: z.output<typeof previewRow>,
+  r: z.output<typeof personRow>,
   name: string,
   userId: string,
   me: string,
@@ -235,7 +243,10 @@ async function loadShares(
   roster: Roster,
   goalIds: readonly string[],
 ): Promise<GoalShareContext> {
-  if (!roster.two) return EMPTY_SHARES;
+  // Porsi yang berakhir (dihentikan atau akun pasangan ditutup) tetap diberi tahu, juga bila ruang
+  // kini bukan dua anggota; hanya `canShare` yang mati.
+  const stoppedShares = await loadStopped(c, goalIds);
+  if (!roster.two) return { ...EMPTY_SHARES, stoppedShares };
   const members = [...roster.byId].map(([userId, name]) => ({ userId, name }));
   const ordered = [
     ...members.filter((m) => m.userId === ctx.userId),
@@ -256,16 +267,20 @@ async function loadShares(
     const r = shareRow.parse(raw);
     byGoal.set(r.goal_id, [...(byGoal.get(r.goal_id) ?? []), r]);
   }
-  // Versi sebelumnya: plan `replaced` terakhir tiap tujuan (tabel dibaca web lewat RLS ruang).
+  // Versi sebelumnya = versi tepat sebelum yang aktif, hanya bila versi itu DIGANTI oleh yang aktif
+  // (bukan dihentikan): sesudah berhenti lalu diatur lagi, tidak ada "Sebelumnya".
   const prev = new Map<string, { userId: string; percent: number }[]>();
+  const sources = new Map<string, { names: string[]; other: boolean }>();
   if (byGoal.size > 0) {
     const { rows: pr } = await c.query<Record<string, unknown>>(
-      `select pl.goal_id, pp.user_id, pp.percent
-         from (select distinct on (goal_id) id, goal_id
-                 from app.goal_share_plans
-                where goal_id = any($1::uuid[]) and ended_reason = 'replaced'
-                order by goal_id, ended_at desc, set_at desc) pl
-         join app.goal_share_parts pp on pp.plan_id = pl.id`,
+      `select act.goal_id, pp.user_id, pp.percent
+         from app.goal_share_plans act
+         join lateral (select p2.id, p2.ended_reason
+                         from app.goal_share_plans p2
+                        where p2.goal_id = act.goal_id and p2.set_at < act.set_at
+                        order by p2.set_at desc limit 1) pl on pl.ended_reason = 'replaced'
+         join app.goal_share_parts pp on pp.plan_id = pl.id
+        where act.goal_id = any($1::uuid[]) and act.ended_at is null`,
       [[...byGoal.keys()]],
     );
     for (const raw of pr) {
@@ -274,6 +289,42 @@ async function loadShares(
         ...(prev.get(r.goal_id) ?? []),
         { userId: r.user_id, percent: r.percent },
       ]);
+    }
+    // Asal uang bersama: isi dompet tujuan yang bukan setoran anggota sejak porsi mulai. Hanya
+    // label (nama), tanpa nominal; sumber bersaldo bersih positif saja.
+    const { rows: sr } = await c.query<Record<string, unknown>>(
+      `select x.goal_id, x.grp, x.label
+         from (
+           select act.goal_id,
+                  case e.kind when 'opening_balance' then 0 when 'transfer' then 1 else 2 end as grp,
+                  case when e.kind = 'transfer' then
+                    (select a2.name from app.entry_lines l2
+                       join app.accounts a2 on a2.id = l2.account_id
+                      where l2.entry_id = e.id and l2.account_id <> g.account_id and l2.role <> 'fee'
+                      order by l2.role limit 1)
+                  end as label,
+                  sum(l.amount) as amt
+             from app.goal_share_plans act
+             join app.goals g on g.id = act.goal_id
+             join app.entry_lines l on l.account_id = g.account_id
+             join app.entries e on e.id = l.entry_id
+            where act.goal_id = any($1::uuid[]) and act.ended_at is null and e.voided_at is null
+              and not (e.kind = 'space_transfer' and l.role = 'main' and e.occurred_on >= act.starts_on
+                       and exists (select 1 from app.goal_share_parts pp
+                                    where pp.plan_id = act.id and pp.user_id = e.created_by))
+            group by act.goal_id, grp, label
+         ) x
+        where x.amt > 0
+        order by x.goal_id, x.grp, x.label`,
+      [[...byGoal.keys()]],
+    );
+    for (const raw of sr) {
+      const r = sourceRow.parse(raw);
+      const cur = sources.get(r.goal_id) ?? { names: [], other: false };
+      if (r.grp === 0) cur.names.push('Saldo awal');
+      else if (r.grp === 1 && r.label !== null) cur.names.push(r.label);
+      else cur.other = true;
+      sources.set(r.goal_id, cur);
     }
   }
   const shares: Record<string, GoalShareVM> = {};
@@ -296,6 +347,7 @@ async function loadShares(
       setOn: first.set_on,
       startsOn: first.starts_on,
       sharedMoney: first.shared_money,
+      sharedSources: sources.get(goalId) ?? { names: [], other: false },
       periodStartsOn: first.period_starts_on,
       periodEndsOn: first.period_ends_on,
       people,
@@ -308,20 +360,22 @@ async function loadShares(
             })),
     };
   }
-  let stoppedShares: string[] = [];
-  if (goalIds.length > 0) {
-    const { rows: st } = await c.query<Record<string, unknown>>(
-      `select goal_id from (
-         select distinct on (goal_id) goal_id, ended_reason
-           from app.goal_share_plans
-          where goal_id = any($1::uuid[])
-          order by goal_id, set_at desc) x
-        where x.ended_reason = 'stopped'`,
-      [[...goalIds]],
-    );
-    stoppedShares = st.map((r) => stoppedRow.parse(r).goal_id);
-  }
   return { canShare: true, shares, stoppedShares, members: ordered };
+}
+
+/** Tujuan yang porsi terakhirnya berakhir (`stopped` atau `account_closed`), tanpa porsi aktif. */
+async function loadStopped(c: pg.PoolClient, goalIds: readonly string[]): Promise<string[]> {
+  if (goalIds.length === 0) return [];
+  const { rows } = await c.query<Record<string, unknown>>(
+    `select goal_id from (
+       select distinct on (goal_id) goal_id, ended_reason
+         from app.goal_share_plans
+        where goal_id = any($1::uuid[])
+        order by goal_id, set_at desc) x
+      where x.ended_reason in ('stopped', 'account_closed')`,
+    [[...goalIds]],
+  );
+  return rows.map((r) => stoppedRow.parse(r).goal_id);
 }
 
 function toGoalVM(
@@ -340,6 +394,7 @@ function toGoalVM(
     targetOn: r.target_on,
     completedOn: r.completed_on,
     archivedOn: r.archived_on,
+    createdOn: r.created_on,
     createdByName: two ? (byId.get(r.created_by) ?? null) : null,
     balance: r.balance,
     saved: r.saved,
@@ -537,7 +592,8 @@ export async function previewGoalShares(
       `select p.user_id, p.percent, p.net_deposit, p.total_in, p.total_out, p.share_amount,
               p.remaining_share, p.over_amount, p.need_this_month, p.period_net, p.period_remaining,
               p.shared_money, p.period_starts_on::text as period_starts_on,
-              p.period_ends_on::text as period_ends_on, p.starts_on::text as starts_on
+              p.period_ends_on::text as period_ends_on, p.starts_on::text as starts_on,
+              p.target_amount, (sum(p.share_amount) over ())::bigint as to_share
          from api.preview_goal_shares(p_goal_id => $1, p_parts => $2::jsonb, p_start => $3) p`,
       [v.goalId, partsJson(v.parts), v.start ?? 'goal'],
     );
@@ -550,6 +606,8 @@ export async function previewGoalShares(
     return {
       startsOn: first.starts_on,
       sharedMoney: first.shared_money,
+      target: first.target_amount,
+      toShare: first.to_share,
       periodStartsOn: first.period_starts_on,
       periodEndsOn: first.period_ends_on,
       people,

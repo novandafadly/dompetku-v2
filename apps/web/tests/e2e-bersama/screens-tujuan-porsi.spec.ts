@@ -38,12 +38,12 @@ async function who(email: string): Promise<Who> {
   return { uid: p.uid, psid: p.sid, sid: s.sid };
 }
 
-async function savings(name: string) {
+async function savings(name: string, opening = 0) {
   await asUser(
     n.uid,
     `select api.create_account(p_client_id => $1, p_space_id => $2, p_name => $3,
-       p_pocket => 'tabungan', p_wallet_type => 'bank', p_opening_balance => 0::bigint)`,
-    [randomUUID(), n.sid, name],
+       p_pocket => 'tabungan', p_wallet_type => 'bank', p_opening_balance => $4::bigint)`,
+    [randomUUID(), n.sid, name, opening],
   );
   const [a] = await adminQuery<{ id: string }>(
     'select id::text from app.accounts where space_id = $1 and name = $2',
@@ -51,6 +51,31 @@ async function savings(name: string) {
   );
   if (!a) throw new Error(name);
   return a.id;
+}
+
+async function wallet(who: Who, space: string, name: string, pocket: string, opening: number) {
+  await asUser(
+    who.uid,
+    `select api.create_account(p_client_id => $1, p_space_id => $2, p_name => $3,
+       p_pocket => $4::app.pocket, p_wallet_type => 'bank', p_opening_balance => $5::bigint)`,
+    [randomUUID(), space, name, pocket, opening],
+  );
+  const [a] = await adminQuery<{ id: string }>(
+    'select id::text from app.accounts where space_id = $1 and name = $2',
+    [space, name],
+  );
+  if (!a) throw new Error(name);
+  return a.id;
+}
+
+async function transfer(who: Who, space: string, from: string, to: string, amount: number) {
+  await asUser(
+    who.uid,
+    `select api.create_transfer(p_client_id => $1, p_space_id => $2, p_from_account => $3,
+       p_to_account => $4, p_amount => $5::bigint, p_fee => 0::bigint, p_occurred_on => null,
+       p_description => null, p_shared_note => null, p_allow_negative => false)`,
+    [randomUUID(), space, from, to, amount],
+  );
 }
 
 async function goal(account: string, name: string, target: number, targetOn: string | null) {
@@ -233,6 +258,8 @@ const rencana = '/bersama/rencana?bagian=tujuan';
 const GOAL_A = 'Rumah impian';
 const GOAL_B = 'Liburan keluarga besar';
 const GOAL_C = 'Dana darurat besar';
+const GOAL_D = 'Renovasi dapur';
+const GOAL_E = 'Hadiah anniversary';
 
 test(
   'tanpa porsi, porsi 40:60, versi kedua, dihentikan',
@@ -244,6 +271,25 @@ test(
     const a = await goal(await savings('Tabungan Rumah'), GOAL_A, 800_000_000, inDays(900));
     const b = await goal(await savings('Tabungan Liburan'), GOAL_B, 20_000_000, inDays(300));
     const c = await goal(await savings('Tabungan Darurat'), GOAL_C, BIG * 2, null);
+    // Keadaan khusus: asal uang bersama (saldo awal + transfer dari Kas Rumah), pengambilan melebihi
+    // setoran, dan porsi 0% dengan setoran.
+    const tabD = await savings('Tabungan Dapur', 4_000_000);
+    const d = await goal(tabD, GOAL_D, 24_000_000, inDays(400));
+    const kasRumah = await wallet(n, n.sid, 'Kas Rumah', 'operasional', 5_000_000);
+    await transfer(n, n.sid, kasRumah, tabD, 1_000_000);
+    const nWallet = await wallet(n, n.psid, 'Dompet N Layar', 'operasional', 3_000_000);
+    await transfer(n, n.sid, tabD, nWallet, 200_000);
+    const tabE = await savings('Tabungan Hadiah');
+    const e = await goal(tabE, GOAL_E, 6_000_000, inDays(200));
+    const fWallet = await wallet(f, f.psid, 'Dompet F Layar', 'operasional', 4_000_000);
+    await transfer(f, f.psid, fWallet, tabE, 500_000);
+    ids.tabA =
+      (
+        await adminQuery<{ id: string }>(
+          'select id::text from app.accounts where space_id = $1 and name = $2',
+          [n.sid, 'Tabungan Rumah'],
+        )
+      )[0]?.id ?? '';
     for (const user of ['N', 'F'] as const) {
       await shoot(
         browser,
@@ -256,6 +302,8 @@ test(
     const planA = await setShares(n, a, 40, 60, null);
     const planB = await setShares(n, b, 50, 50, null);
     await setShares(n, c, 60, 40, null);
+    await setShares(n, d, 50, 50, null);
+    await setShares(n, e, 100, 0, null);
     for (const user of ['N', 'F'] as const) {
       await shoot(
         browser,
@@ -278,6 +326,22 @@ test(
         user,
         'tp-versi-dua-dihentikan',
         rencana,
+      );
+    }
+  },
+);
+
+test(
+  'Detail dompet dengan porsi',
+  { tag: '@screens' },
+  async ({ browser, ownerState, partnerState }) => {
+    for (const user of ['N', 'F'] as const) {
+      await shoot(
+        browser,
+        user === 'N' ? ownerState : partnerState,
+        user,
+        'tp-detail-dompet',
+        `/bersama/dompet/${ids.tabA ?? ''}`,
       );
     }
   },

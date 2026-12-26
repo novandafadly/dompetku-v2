@@ -64,6 +64,9 @@ export const TUJUAN_COPY = {
   nothingSaved: 'Belum ada yang terkumpul',
   targetLine: (target: Rupiah) => `Target ${formatRupiah(target)}`,
   remaining: (n: Rupiah) => `Sisa ${formatRupiah(n)}`,
+  remainingUntil: (n: Rupiah, on: IsoDate) => `Sisa ${formatRupiah(n)} sampai ${dateWithYear(on)}`,
+  targetUntil: (target: Rupiah, on: IsoDate) =>
+    `Target ${formatRupiah(target)} sampai ${dateWithYear(on)}`,
   needPerMonth: (n: Rupiah, on: IsoDate) =>
     `Perlu ${formatRupiah(n)}/bulan sampai ${dateWithYear(on)}`,
   needOnce: (n: Rupiah, on: IsoDate) => `Perlu ${formatRupiah(n)} sampai ${dateWithYear(on)}`,
@@ -144,6 +147,15 @@ export const TUJUAN_COPY = {
   shareOver: (n: Rupiah) => `${formatRupiah(n)} di atas porsi`,
   shareInOut: (inn: Rupiah, out: Rupiah) =>
     `Setor ${formatRupiah(inn)}, diambil ${formatRupiah(out)}`,
+  shareInOnly: (inn: Rupiah) => `Setor ${formatRupiah(inn)}`,
+  /** `Saldo awal, Kas Rumah, dan lainnya` (nama dari SQL; paling banyak dua nama). */
+  sharedSources: (names: readonly string[], other: boolean) => {
+    const shown = names.slice(0, 2);
+    const more = other || names.length > 2;
+    if (shown.length === 0) return '';
+    if (more) return `${shown.join(', ')}, dan lainnya`;
+    return shown.join(' dan ');
+  },
   sharedMoney: 'Uang bersama',
   shareSetBy: (name: string, on: IsoDate) => `Porsi diatur ${name}, ${dateWithYear(on)}.`,
   shareChangedBy: (name: string, on: IsoDate) => `Porsi diubah ${name}, ${dateWithYear(on)}.`,
@@ -165,6 +177,14 @@ export const TUJUAN_COPY = {
   sharePreviewHeading: 'Pratinjau',
   sharePreviewLoading: 'Menghitung…',
   sharePreviewFailed: 'Pratinjau belum bisa dimuat. Simpan tetap aman dicoba.',
+  shareToShare: 'Yang dibagi',
+  shareToShareFormula: (target: Rupiah, shared: Rupiah) =>
+    `Target ${formatRupiah(target)} dikurangi uang bersama ${formatRupiah(shared)}`,
+  shareToShareReached: (target: Rupiah, shared: Rupiah) =>
+    `Uang bersama ${formatRupiah(shared)} sudah mencapai target ${formatRupiah(target)}, jadi tidak ada yang perlu dibagi`,
+  shareStartGoalOn: (on: IsoDate) => `Sejak tujuan dibuat, ${dateWithYear(on)}`,
+  shareVisible: (partner: string) =>
+    `${partner} melihat porsi ini di kartu. Uang yang sudah masuk tidak berubah.`,
   shareNeedThisMonth: (n: Rupiah) => `Perlu ${formatRupiah(n)} bulan ini`,
   shareSave: 'Simpan porsi',
   shareSavedToast: (name: string) => `Porsi ${name} disimpan`,

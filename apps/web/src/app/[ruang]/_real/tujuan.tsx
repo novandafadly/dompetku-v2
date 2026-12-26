@@ -39,8 +39,9 @@ export interface TujuanSlots extends GoalCardSlots {
 
 /** Keadaan porsi satu kartu aktif: `null` di Pribadi dan Bersama solo (tanpa fitur porsi). */
 export function shareStateOf(ctx: GoalShareContext, goalId: string): GoalShareState | null {
-  if (!ctx.canShare) return null;
-  return { share: ctx.shares[goalId] ?? null, stopped: ctx.stoppedShares.includes(goalId) };
+  const stopped = ctx.stoppedShares.includes(goalId);
+  if (!ctx.canShare) return stopped ? { share: null, stopped, canEdit: false } : null;
+  return { share: ctx.shares[goalId] ?? null, stopped, canEdit: true };
 }
 
 /** Dompet tabungan aktif, dan yang di antaranya belum punya tujuan aktif (pemilih sheet Tambah). */
