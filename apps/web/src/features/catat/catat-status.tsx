@@ -76,6 +76,11 @@ export function noAccountText(ruang: string): string {
   return `Belum ada dompet di ${ruang}. Tambah dompet dulu untuk mencatat.`;
 }
 
+/** Transfer antar ruang tanpa dompet biasa di ruang sumber (hanya Kantor/Trading/saham). */
+export function noCrossSourceText(ruang: string): string {
+  return `Belum ada dompet biasa di ${ruang}. Dompet Kantor tidak ikut antar ruang, jadi tambah dompet dulu.`;
+}
+
 /**
  * Kotak pesan sebaris di atas baris kaki (S6-C2 galat, S6-C4 kunci bentrok): `role="alert"`.
  * Mode keyboard: teks utuh (tidak dipotong ellipsis), boleh dua baris; kotak dirapatkan agar tinggi

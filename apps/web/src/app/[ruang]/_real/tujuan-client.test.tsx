@@ -16,6 +16,7 @@ import {
 const m = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
+  latest: vi.fn(),
   complete: vi.fn(),
   archive: vi.fn(),
   restore: vi.fn(),
@@ -31,6 +32,7 @@ const m = vi.hoisted(() => ({
 vi.mock('../_actions/tujuan', () => ({
   createGoalAction: m.create,
   updateGoalAction: m.update,
+  loadGoalLatestAction: m.latest,
   completeGoalAction: m.complete,
   archiveGoalAction: m.archive,
   restoreGoalAction: m.restore,
@@ -124,6 +126,27 @@ describe('TujuanHost (S13)', () => {
     await waitFor(() => {
       expect(m.toast).toHaveBeenCalledWith({ message: 'Tujuan Dana baru diperbarui di Bersama' });
     });
+  });
+
+  it('Ubah: versi goal dikirim; goal_changed menyegarkan halaman, memuat keadaan terbaru, dan menampilkannya tanpa menutup', async () => {
+    const user = userEvent.setup();
+    m.update.mockResolvedValue({ ok: false, error: { code: 'goal_changed' } });
+    m.latest.mockResolvedValue({
+      ok: true,
+      value: { goal: goal({ version: 5, target: 40_000_000 }), changedBy: 'Raka', byYou: false },
+    });
+    host();
+    await user.click(screen.getByRole('button', { name: 'Ubah tujuan Dana darurat' }));
+    const name = await screen.findByRole('textbox', { name: /Nama tujuan/ });
+    await user.clear(name);
+    await user.type(name, 'Dana baru');
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Raka baru mengubah');
+    expect(m.update.mock.calls[0]?.[1]).toMatchObject({ goalId: 'g1', goalVersion: 1 });
+    expect(m.latest).toHaveBeenCalledWith('bersama', { goalId: 'g1' });
+    expect(m.refresh).toHaveBeenCalled();
+    expect(m.toast).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: /Nama tujuan/ })).toHaveValue('Dana baru');
   });
 
   it('Selesaikan: dialog, konfirmasi, toast + Urungkan = restoreGoalAction', async () => {

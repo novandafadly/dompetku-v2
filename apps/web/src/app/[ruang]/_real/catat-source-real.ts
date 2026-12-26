@@ -30,7 +30,8 @@ const SUGGESTIONS = 6;
 export interface RealCatatSourceArgs {
   /** Ruang halaman; opsinya sudah dimuat server untuk layout. */
   ruang: Ruang;
-  options: CatatOptions;
+  /** Tanpa `options`, tidak ada ruang yang dianggap sudah dimuat: semuanya diminta lewat `catatOptions`. */
+  options?: CatatOptions;
   ruangLabel: Record<Ruang, string>;
   /** Kunci akun untuk cadangan isian (FE-01); tanpa itu tidak ada cadangan. */
   accountKey?: string;
@@ -64,7 +65,7 @@ export function realCatatSource({
   ruangLabel,
   accountKey,
 }: RealCatatSourceArgs): CatatSource {
-  const loaded = new Map<Ruang, CatatOptions>([[ruang, options]]);
+  const loaded = new Map<Ruang, CatatOptions>(options === undefined ? [] : [[ruang, options]]);
   const frozen = new Map<string, Promise<CategoryVM[]>>();
   // Dompet tujuan antar ruang (S7-C1), per ruang tujuan, hanya selama sesi sheet ini. Dimuat saat
   // halaman "Ruang lain…" dibuka (R27): data Pribadi untuk pemanggil di rute Bersama tidak lewat

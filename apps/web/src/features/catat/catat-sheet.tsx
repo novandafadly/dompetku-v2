@@ -43,6 +43,7 @@ import {
   CatatAlert,
   FieldErrorText,
   NoAccountState,
+  noCrossSourceText,
   SaldoKurangRow,
   SavingLabel,
   saldoKurangText,
@@ -800,6 +801,14 @@ function CatatSession({
             label: c.personal.status === 'error' ? 'Gagal dimuat' : PATUNGAN_COPY.loadingWallet,
           },
         ];
+  // Transfer antar ruang butuh dompet biasa di ruang sumber; hanya dompet Kantor/Trading/saham
+  // membuat "Dari dompet" kosong dan Simpan mati tanpa sebab yang terlihat.
+  const noCrossSource =
+    !c.loading &&
+    draft.type === 'transfer' &&
+    draft.toRuang !== undefined &&
+    c.sourceAccounts.length === 0 &&
+    c.accounts.length > 0;
   const accountOptions = [
     ...c.sourceAccounts,
     ...(c.selectedAccount !== undefined && !c.sourceAccounts.includes(c.selectedAccount)
@@ -1162,6 +1171,27 @@ function CatatSession({
                 </button>
               </div>
             )}
+            {noCrossSource ? (
+              <div className="flex items-center gap-2">
+                <p
+                  role="status"
+                  className="flex min-w-0 flex-1 items-start gap-1.5 text-meta font-semibold text-text-soft"
+                >
+                  <InfoIcon size={14} className="mt-0.5 shrink-0" />
+                  <span className="min-w-0 text-pretty">{noCrossSourceText(label)}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onAddAccount?.(draft.ruang);
+                  }}
+                  className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-meta font-bold text-accent-text hover-pointer:underline ${focusRing}`}
+                >
+                  {CATAT_COPY.tambahDompet}
+                </button>
+              </div>
+            ) : null}
             {noPersonalWallet ? (
               <div className="flex items-center gap-2">
                 <p
