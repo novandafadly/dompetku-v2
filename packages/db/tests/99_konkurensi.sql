@@ -40,7 +40,7 @@
 -- entri, sehingga void generik paralel void_stock_trade tidak deadlock; archive_account paralel buy_stock (kedua urutan).
 -- ID: B8, C2, C3, C4, C6, C9, T11, T15
 begin;
-select plan(234);
+select plan(244);
 
 select tests.peer_open('adm', 'postgres');
 select tests.peer_val('adm', 'select tests.wipe()');
@@ -820,6 +820,58 @@ select is(tests.owner_val(null, $$select count(*) from app.goals g join app.acco
     where g.status = 'active' and a.archived_at is not null$$) || ' '
     || tests.worker_val(null, $$select violations from jobs.dq_reconcile() where check_id = 'DQ17'$$), '0 0',
   'tanpa tujuan aktif di dompet terarsip; DQ17 nol');
+
+-- Porsi setoran Tujuan Bersama (0164): dua set_goal_shares paralel menunggu kunci tujuan; yang kedua (versi dilihat sudah
+-- basi) = goal_shares_changed, tidak pernah dua porsi aktif atau total bukan 100 (DQ22 nol).
+select tests.peer_val('adm', format($$select tests.account(tests.n(), %L, 'Tabungan Bersama', 'tabungan', 0)$$, :'sh')) as acc_tb \gset
+select pg_temp.adm_api(format($$select api.create_goal(gen_random_uuid(), %L, %L, 'Bersama', 1000000)$$, :'sh', :'acc_tb'))
+  ->> 'goal_id' as gtb \gset
+create function pg_temp.parts_sql(p_goal uuid, p_n int, p_f int, p_expected text) returns text
+language sql as $$
+  select format($q$select api.set_goal_shares(%L, %L::jsonb, %s) ->> 'plan_id'$q$, p_goal,
+    format('[{"user_id": "11111111-1111-1111-1111-111111111111", "percent": %s}, {"user_id": "22222222-2222-2222-2222-222222222222", "percent": %s}]', p_n, p_f),
+    p_expected)
+$$;
+create function pg_temp.porsi_aktif(p_goal uuid) returns text
+language sql as $$
+  select tests.owner_val(null, format($q$select count(*) || ' ' || coalesce(string_agg(x.percent::text, ',' order by x.user_id), '')
+    from app.goal_share_plans pl join app.goal_share_parts x on x.plan_id = pl.id
+   where pl.goal_id = %L and pl.ended_at is null$q$, p_goal))
+$$;
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', pg_temp.parts_sql(:'gtb', 60, 40, 'null'));
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', pg_temp.parts_sql(:'gtb', 70, 30, 'null'));
+select ok(tests.peer_blocked('b'), 'porsi kedua menunggu kunci tujuan');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*goal_shares_changed', 'dua set_goal_shares paralel dari versi sama: yang kedua goal_shares_changed');
+select tests.peer_exec('b', 'rollback');
+select is(pg_temp.porsi_aktif(:'gtb'), '2 60,40', 'tepat satu porsi aktif (dua bagian), milik yang pertama');
+select tests.owner_val(null, format($$select id from app.goal_share_plans where goal_id = %L and ended_at is null$$, :'gtb')) as ptb \gset
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', pg_temp.parts_sql(:'gtb', 50, 50, quote_literal(:'ptb') || '::uuid'));
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', pg_temp.parts_sql(:'gtb', 30, 70, quote_literal(:'ptb') || '::uuid'));
+select ok(tests.peer_blocked('b'), 'ubah porsi paralel dari versi yang sama: yang kedua menunggu');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*goal_shares_changed', 'yang kedua goal_shares_changed sesudah yang pertama commit');
+select tests.peer_exec('b', 'rollback');
+select is(pg_temp.porsi_aktif(:'gtb') || ' ' || tests.owner_val(null, format($$select count(*) from app.goal_share_plans where goal_id = %L$$, :'gtb')),
+  '2 50,50 2', 'satu porsi aktif 50:50; riwayat dua versi');
+select is(tests.worker_val(null, $$select violations from jobs.dq_reconcile() where check_id = 'DQ22'$$), '0', 'DQ22 nol sesudah porsi paralel');
+
+-- Versi tujuan (0164): dua update_goal paralel dari versi yang sama; yang kedua menunggu kunci lalu goal_changed, tanpa efek.
+select tests.owner_val(null, format($$select version from app.goals where id = %L$$, :'gtb')) as vtb \gset
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', format($$select api.update_goal(%L, 'Nama A', 2000000, null, null, %s)::text$$, :'gtb', :'vtb'));
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', format($$select api.update_goal(%L, 'Nama B', 3000000, null, null, %s)::text$$, :'gtb', :'vtb'));
+select ok(tests.peer_blocked('b'), 'update_goal paralel dari versi yang sama: yang kedua menunggu');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*goal_changed', 'yang kedua goal_changed sesudah yang pertama commit');
+select tests.peer_exec('b', 'rollback');
+select is(tests.owner_val(null, format($$select name || '|' || target_amount || '|' || version from app.goals where id = %L$$, :'gtb')),
+  'Nama A|2000000|' || (:'vtb'::int + 1), 'hanya perubahan pertama berlaku; versi naik satu');
 
 -- ===== Trip (0147): kunci baris trip, nama aktif unik, idempotensi client_id di bawah paralel =====
 create function pg_temp.trip_sql(p_name text, p_client uuid default null) returns text
