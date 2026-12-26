@@ -37,7 +37,7 @@ import type {
 import { shortDateLabel } from '@dompetku/domain';
 import { buildAccountHref, buildEntryHref } from '@/features/shell/hrefs';
 import { buildGoalListHref } from '@/features/tujuan/hrefs';
-import type { GoalVM } from '@/features/tujuan/types';
+import type { GoalShareContext, GoalVM } from '@/features/tujuan/types';
 import type { DompetRiwayat } from '@/server/ledger/dompet';
 import { AssetTransferIsland, RevalueIsland } from './aset-islands';
 import {
@@ -160,7 +160,7 @@ export function DompetDetailReal({
    * Hanya dompet tabungan aktif (S13-TJ9): tujuan aktifnya (`goal: null` = belum ada) dan nama
    * anggota lain, atau `error` bila gagal dimuat. `undefined` = dompet lain (tidak ditampilkan apa pun).
    */
-  goal?: { goal: GoalVM | null; partnerName: string | null } | 'error';
+  goal?: ({ goal: GoalVM | null; partnerName: string | null } & GoalShareContext) | 'error';
   /** Hanya dompet aset (S14): ringkasannya dari `api.asset_overview`, atau `error` bila gagal dimuat. */
   asset?: AssetOverviewVM | 'error' | null;
   /** Hanya dompet saham aktif (S14-SH1): posisi per kode dari `api.stock_overview`, atau `error`. */
@@ -355,6 +355,7 @@ export function DompetDetailReal({
               account={{ id: account.id, name: account.name, balance: account.balance }}
               goal={goal.goal}
               partnerName={goal.partnerName}
+              shareCtx={goal}
             />
           )
         ) : !isTrading || trading === undefined || trading === null ? null : trading === 'error' ? (

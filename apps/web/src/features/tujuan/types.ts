@@ -41,11 +41,73 @@ export interface GoalVM {
   accountHasOtherActive: boolean;
 }
 
+/**
+ * Satu orang pada porsi setoran Tujuan Bersama (0164). Semua rupiah dari `api.goal_shares`/`api.preview_goal_shares`.
+ * `needThisMonth`/`periodNet`/`periodRemaining` hanya terisi untuk pemanggil: baris pasangan `null` dari server.
+ */
+export interface GoalSharePerson {
+  userId: string;
+  name: string;
+  /** Orang ini adalah pemanggil (kartu menulis `Kamu`). */
+  isYou: boolean;
+  percent: number;
+  /** Setoran bersih sejak tanggal mulai (setor - diambil). */
+  netDeposit: Rupiah;
+  totalIn: Rupiah;
+  totalOut: Rupiah;
+  shareAmount: Rupiah;
+  remainingShare: Rupiah;
+  overAmount: Rupiah;
+  needThisMonth: Rupiah | null;
+  periodNet: Rupiah | null;
+  periodRemaining: Rupiah | null;
+}
+
+/** Porsi aktif satu tujuan (dua orang, pemanggil lebih dulu) dengan keterangan versinya. */
+export interface GoalShareVM {
+  goalId: string;
+  /** Versi yang dilihat; dikirim balik saat simpan/hentikan (DK409 bila sudah berubah). */
+  planId: string;
+  versionNo: number;
+  setByName: string;
+  setByYou: boolean;
+  /** Tanggal WIB porsi diatur. */
+  setOn: IsoDate;
+  startsOn: IsoDate;
+  sharedMoney: Rupiah;
+  periodStartsOn: IsoDate;
+  periodEndsOn: IsoDate;
+  people: [GoalSharePerson, GoalSharePerson];
+  /** Persen versi sebelumnya (urutan sama dengan `people`), `null` bila porsi pertama. */
+  previous: { name: string; percent: number }[] | null;
+}
+
+/** Porsi setoran untuk kartu dan lembar (kosong/false di Pribadi dan Bersama solo). */
+export interface GoalShareContext {
+  /** Bersama dua anggota: kartu aktif menawarkan `Atur porsi`. */
+  canShare: boolean;
+  /** Porsi aktif per id tujuan (hanya tujuan aktif yang punya). */
+  shares: Record<string, GoalShareVM>;
+  /** Tujuan aktif yang porsinya terakhir dihentikan. */
+  stoppedShares: string[];
+  /** Dua anggota (pemanggil lebih dulu), untuk lembar Atur porsi; kosong bila bukan Bersama dua anggota. */
+  members: { userId: string; name: string }[];
+}
+
 /** Anggota lain di Bersama dua anggota (kalimat `Tujuan ini juga hilang dari Rencana {nama}`). */
-export interface GoalData {
+export interface GoalData extends GoalShareContext {
   goals: GoalVM[];
   /** Nama anggota lain; `null` = Pribadi atau Bersama solo. */
   partnerName: string | null;
+}
+
+/** Jawaban pratinjau porsi (`api.preview_goal_shares`). */
+export interface GoalSharePreview {
+  startsOn: IsoDate;
+  sharedMoney: Rupiah;
+  periodStartsOn: IsoDate;
+  periodEndsOn: IsoDate;
+  people: [GoalSharePerson, GoalSharePerson];
 }
 
 /** Teks tujuan di baris daftar Dompet (S13-TJ10): tujuan aktif satu dompet tabungan. */

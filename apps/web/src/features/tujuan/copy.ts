@@ -15,6 +15,26 @@ export function dateWithYear(d: IsoDate): string {
   return `${shortDateLabel(d)} ${d.slice(0, 4)}`;
 }
 
+const BULAN = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const;
+
+/** Nama bulan penuh dari tanggal ISO (`2027-01-24` = `Januari`): label periode gajian dari tanggal akhirnya. */
+export function monthName(d: IsoDate): string {
+  return BULAN[Number(d.slice(5, 7)) - 1] ?? '';
+}
+
 export const TUJUAN_COPY = {
   // Segmen dan daftar (TJ1, TJ2)
   segment: 'Tujuan',
@@ -106,6 +126,57 @@ export const TUJUAN_COPY = {
   back: 'Kembali',
   completedToast: (name: string) => `Tujuan ${name} selesai`,
   undo: 'Urungkan',
+  // Porsi setoran Tujuan Bersama (0164): kartu dan lembar Atur porsi. Tanpa merah, peringkat, atau
+  // kata penagih; nama dan nominal hanya sebagai data.
+  shareButton: 'Atur porsi',
+  shareButtonLabel: (name: string) => `Atur porsi tujuan ${name}`,
+  shareHeading: 'Porsi setoran',
+  shareYou: 'Kamu',
+  sharePerson: (who: string, pct: number) =>
+    pct === 0 ? `${who} · Tanpa porsi` : `${who} · porsi ${String(pct)}%`,
+  shareProgress: (net: Rupiah, share: Rupiah) => `${formatRupiah(net)} dari ${formatRupiah(share)}`,
+  shareMonth: (label: string, period: string, done: Rupiah | null, left: Rupiah) =>
+    done === null
+      ? `${label} (${period}): sisa ${formatRupiah(left)}`
+      : `${label} (${period}): sudah ${formatRupiah(done)}, sisa ${formatRupiah(left)}`,
+  shareMonthDone: (label: string, period: string) => `${label} (${period}): sudah terpenuhi`,
+  shareNotInSafe: 'Sisa ini belum dikurangi dari Aman dipakai.',
+  shareOver: (n: Rupiah) => `${formatRupiah(n)} di atas porsi`,
+  shareInOut: (inn: Rupiah, out: Rupiah) =>
+    `Setor ${formatRupiah(inn)}, diambil ${formatRupiah(out)}`,
+  sharedMoney: 'Uang bersama',
+  shareSetBy: (name: string, on: IsoDate) => `Porsi diatur ${name}, ${dateWithYear(on)}.`,
+  shareChangedBy: (name: string, on: IsoDate) => `Porsi diubah ${name}, ${dateWithYear(on)}.`,
+  sharePrevious: (parts: readonly { name: string; percent: number }[]) =>
+    `Sebelumnya ${parts.map((p) => `${p.name} ${String(p.percent)}%`).join(', ')}.`,
+  shareStopped: 'Porsi dihentikan',
+  // Lembar Atur porsi
+  shareSheetTitle: 'Atur porsi',
+  shareSheetIntro: (goal: string) =>
+    `Porsi setoran untuk ${goal}. Total dua orang selalu 100%. Uang di dompet tujuan yang bukan atas nama siapa pun tetap uang bersama.`,
+  shareSplitEven: 'Bagi rata 50:50',
+  shareSplitCustom: 'Atur sendiri',
+  sharePercentField: (who: string) => `Porsi ${who} (%)`,
+  sharePercentHint: 'Isian lain menyesuaikan, total tetap 100.',
+  shareStartLegend: 'Dihitung sejak',
+  shareStartGoal: 'Sejak tujuan dibuat',
+  shareStartToday: 'Mulai hari ini',
+  shareStartNote: 'Tanggal mulai tidak berubah lagi sesudah porsi pertama diatur.',
+  sharePreviewHeading: 'Pratinjau',
+  sharePreviewLoading: 'Menghitung…',
+  sharePreviewFailed: 'Pratinjau belum bisa dimuat. Simpan tetap aman dicoba.',
+  shareNeedThisMonth: (n: Rupiah) => `Perlu ${formatRupiah(n)} bulan ini`,
+  shareSave: 'Simpan porsi',
+  shareSavedToast: (name: string) => `Porsi ${name} disimpan`,
+  shareStop: 'Hentikan porsi',
+  shareStopTitle: 'Hentikan porsi?',
+  shareStopBody:
+    'Kartu kembali ke angka perlu per bulan dari tujuan. Setoran yang sudah tercatat tidak berubah, dan porsi bisa diatur lagi kapan saja.',
+  shareStopConfirm: 'Hentikan',
+  shareStoppedToast: (name: string) => `Porsi ${name} dihentikan`,
+  shareChangedNotice:
+    'Porsi baru saja diubah di perangkat lain. Angka terbaru sudah ditampilkan, periksa lalu simpan lagi bila perlu.',
+  shareUnchanged: 'Porsi sudah sama, tidak ada yang berubah.',
   archiveTitle: (name: string) => `Arsipkan ${name}?`,
   archiveBody: (wallet: string) =>
     `Tujuan berhenti dilacak. Saldo ${wallet} tidak berubah. Kamu bisa memulihkannya dari Selesai dan diarsipkan.`,

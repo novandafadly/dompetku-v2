@@ -554,6 +554,8 @@ async function wipeLedger(): Promise<void> {
     delete from app.entry_history;
     delete from app.entries;
     delete from app.entry_tombstones;
+    delete from app.goal_share_parts;
+    delete from app.goal_share_plans;
     delete from app.goals;
     delete from app.accounts;
     delete from app.no_spend_days;

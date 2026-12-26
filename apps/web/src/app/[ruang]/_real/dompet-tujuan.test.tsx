@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountVM, NetWorthVM } from '@/features/ledger/types';
-import { goal } from '@/features/tujuan/__fixtures__/goal';
+import { goal, NO_SHARE } from '@/features/tujuan/__fixtures__/goal';
 import type { DompetRiwayat } from '@/server/ledger/dompet';
 import { DompetReal } from './dompet';
 import { DompetDetailReal } from './dompet-detail';
@@ -150,7 +150,7 @@ describe('Detail dompet: kartu tujuan (S13-TJ9) dan arsip ditolak (S13-TJ11)', (
       <DompetDetailReal
         {...base}
         data={data(tabungan)}
-        goal={{ goal: goal(), partnerName: null }}
+        goal={{ goal: goal(), partnerName: null, ...NO_SHARE }}
       />,
     );
     const card = screen.getByRole('region', { name: 'Dana darurat' });
@@ -168,7 +168,11 @@ describe('Detail dompet: kartu tujuan (S13-TJ9) dan arsip ditolak (S13-TJ11)', (
 
   it('belum ada tujuan: ajakan Buat tujuan dengan dompet ini terkunci', () => {
     render(
-      <DompetDetailReal {...base} data={data(tabungan)} goal={{ goal: null, partnerName: null }} />,
+      <DompetDetailReal
+        {...base}
+        data={data(tabungan)}
+        goal={{ goal: null, partnerName: null, ...NO_SHARE }}
+      />,
     );
     expect(screen.getByText('Belum ada tujuan untuk Tabungan BCA.')).toBeTruthy();
     expect(
@@ -206,7 +210,7 @@ describe('Detail dompet: kartu tujuan (S13-TJ9) dan arsip ditolak (S13-TJ11)', (
       <DompetDetailReal
         {...base}
         data={data({ ...tabungan, balance: 0 })}
-        goal={{ goal: goal({ saved: 0, pct: 0, balance: 0 }), partnerName: null }}
+        goal={{ goal: goal({ saved: 0, pct: 0, balance: 0 }), partnerName: null, ...NO_SHARE }}
       />,
     );
     expect(screen.queryByRole('button', { name: /Arsipkan dompet/ })).toBeNull();
@@ -226,7 +230,7 @@ describe('Detail dompet: kartu tujuan (S13-TJ9) dan arsip ditolak (S13-TJ11)', (
       <DompetDetailReal
         {...base}
         data={data({ ...tabungan, balance: 0 })}
-        goal={{ goal: null, partnerName: null }}
+        goal={{ goal: null, partnerName: null, ...NO_SHARE }}
       />,
     );
     expect(screen.getByRole('button', { name: /Arsipkan dompet/ })).toBeTruthy();
@@ -235,7 +239,7 @@ describe('Detail dompet: kartu tujuan (S13-TJ9) dan arsip ditolak (S13-TJ11)', (
       <DompetDetailReal
         {...base}
         data={data(tabungan)}
-        goal={{ goal: goal(), partnerName: null }}
+        goal={{ goal: goal(), partnerName: null, ...NO_SHARE }}
       />,
     );
     expect(screen.getByText(/masih berisi saldo/)).toBeTruthy();

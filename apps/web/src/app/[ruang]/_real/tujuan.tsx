@@ -9,8 +9,13 @@ import type { AccountVM, Ruang } from '@/features/ledger/types';
 import { buildAccountHref, buildAddWalletHref } from '@/features/shell/hrefs';
 import { PageHeader } from '@/features/shell/page-header';
 import { TUJUAN_COPY as C } from '@/features/tujuan/copy';
-import { ClosedGoalRow, GoalCardView, type GoalCardSlots } from '@/features/tujuan/goal-card-view';
-import type { GoalData, GoalVM } from '@/features/tujuan/types';
+import {
+  ClosedGoalRow,
+  GoalCardView,
+  type GoalCardSlots,
+  type GoalShareState,
+} from '@/features/tujuan/goal-card-view';
+import type { GoalData, GoalShareContext, GoalVM } from '@/features/tujuan/types';
 import { Segmen } from './rencana';
 import { RetryIsland } from './transaksi-islands';
 import { TUJUAN_TITLE_ID } from './tujuan-ids';
@@ -30,6 +35,12 @@ export interface TujuanSlots extends GoalCardSlots {
     className?: string;
   }) => ReactNode;
   restore: (goal: GoalVM) => ReactNode;
+}
+
+/** Keadaan porsi satu kartu aktif: `null` di Pribadi dan Bersama solo (tanpa fitur porsi). */
+export function shareStateOf(ctx: GoalShareContext, goalId: string): GoalShareState | null {
+  if (!ctx.canShare) return null;
+  return { share: ctx.shares[goalId] ?? null, stopped: ctx.stoppedShares.includes(goalId) };
 }
 
 /** Dompet tabungan aktif, dan yang di antaranya belum punya tujuan aktif (pemilih sheet Tambah). */
@@ -147,6 +158,7 @@ export function TujuanList({
                 ruang={ruang}
                 slots={slots}
                 walletHref={buildAccountHref(ruang, g.accountId, query)}
+                shareState={shareStateOf(data, g.goalId)}
               />
             </li>
           ))}

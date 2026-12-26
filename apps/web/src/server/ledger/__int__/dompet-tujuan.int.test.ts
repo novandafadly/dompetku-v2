@@ -95,7 +95,10 @@ describe('Dompet dan tujuan (S13 Task 5)', () => {
   });
 
   it('goal_for_account: tujuan aktif dompet tabungan dengan progres SQL; tanpa tujuan = null', async () => {
-    expect(await loadGoalForAccount(nPribadi, tab)).toEqual({ goal: null, partnerName: null });
+    expect(await loadGoalForAccount(nPribadi, tab)).toMatchObject({
+      goal: null,
+      partnerName: null,
+    });
     const { goalId } = await goalOf(nPribadi, tab);
     const { goal, partnerName } = await loadGoalForAccount(nPribadi, tab);
     expect(partnerName).toBeNull();

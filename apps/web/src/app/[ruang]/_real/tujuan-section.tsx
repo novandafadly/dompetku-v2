@@ -12,6 +12,7 @@ import {
   CompleteGoalIsland,
   EditGoalIsland,
   RestoreGoalIsland,
+  ShareGoalIsland,
   TujuanHostIsland,
 } from './tujuan-islands';
 
@@ -20,6 +21,7 @@ export const SLOTS: TujuanSlots = {
   complete: (g) => <CompleteGoalIsland goalId={g.goalId} name={g.name} />,
   edit: (g) => <EditGoalIsland goalId={g.goalId} name={g.name} />,
   archive: (g) => <ArchiveGoalIsland goalId={g.goalId} name={g.name} />,
+  share: (g) => <ShareGoalIsland goalId={g.goalId} name={g.name} />,
   restore: (g) => <RestoreGoalIsland goalId={g.goalId} name={g.name} accountName={g.accountName} />,
 };
 
@@ -53,6 +55,8 @@ export async function TujuanSection({
       wallets={free.map((a) => ({ id: a.id, name: a.name, balance: a.balance }))}
       goals={data.goals.filter((g) => g.status === 'active')}
       partnerName={data.partnerName}
+      shares={data.shares}
+      members={data.members}
     >
       <TujuanPageView
         ruang={ctx.ruang}

@@ -12,6 +12,7 @@ const load = () => import('./tujuan-client');
 const HostLazy = lazy(() => load().then((m) => ({ default: m.TujuanHost })));
 const AddLazy = lazy(() => load().then((m) => ({ default: m.AddGoalButton })));
 const EditLazy = lazy(() => load().then((m) => ({ default: m.EditGoalButton })));
+const ShareLazy = lazy(() => load().then((m) => ({ default: m.ShareGoalButton })));
 const ArchiveLazy = lazy(() => load().then((m) => ({ default: m.ArchiveGoalButton })));
 const CompleteLazy = lazy(() => load().then((m) => ({ default: m.CompleteGoalButton })));
 const RestoreLazy = lazy(() => load().then((m) => ({ default: m.RestoreGoalButton })));
@@ -36,6 +37,14 @@ export function EditGoalIsland(props: ComponentProps<typeof EditLazy>) {
   return (
     <Suspense fallback={null}>
       <EditLazy {...props} />
+    </Suspense>
+  );
+}
+
+export function ShareGoalIsland(props: ComponentProps<typeof ShareLazy>) {
+  return (
+    <Suspense fallback={null}>
+      <ShareLazy {...props} />
     </Suspense>
   );
 }

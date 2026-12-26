@@ -1,10 +1,12 @@
 'use client';
 
 import type { IsoDate } from '@dompetku/domain';
+import { useRouter } from 'next/navigation';
 import { createContext, lazy, Suspense, useContext, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { ArchiveIcon } from '@/components/ui/icons/archive';
 import { PencilSimpleIcon } from '@/components/ui/icons/pencil-simple';
+import { UsersThreeIcon } from '@/components/ui/icons/users-three';
 import { PlusIcon } from '@/components/ui/icons/plus';
 import { toast } from '@/components/ui/toast';
 import { useOpenedOnce } from '@/components/ui/use-opened-once';
@@ -18,12 +20,20 @@ import type {
   GoalWallet,
   UpdateGoalSubmit,
 } from '@/features/tujuan/goal-sheet';
-import type { GoalVM } from '@/features/tujuan/types';
+import type {
+  ShareParts,
+  SharePreviewResult,
+  ShareSaveResult,
+} from '@/features/tujuan/share-sheet';
+import type { GoalShareVM, GoalVM } from '@/features/tujuan/types';
 import {
   archiveGoalAction,
   completeGoalAction,
   createGoalAction,
+  previewGoalSharesAction,
   restoreGoalAction,
+  setGoalSharesAction,
+  stopGoalSharesAction,
   updateGoalAction,
 } from '../_actions/tujuan';
 import { restoreFocus } from './focus-title';
@@ -43,6 +53,11 @@ const GoalSheet = lazy(() => loadSheet().then((m) => ({ default: m.GoalSheet }))
 const loadDialogs = () => import('@/features/tujuan/goal-dialogs');
 const CompleteDialog = lazy(() => loadDialogs().then((m) => ({ default: m.CompleteGoalDialog })));
 const ArchiveDialog = lazy(() => loadDialogs().then((m) => ({ default: m.ArchiveGoalDialog })));
+const loadShareSheet = () => import('@/features/tujuan/share-sheet');
+const ShareSheet = lazy(() => loadShareSheet().then((m) => ({ default: m.ShareSheet })));
+const preloadShare = () => {
+  void loadShareSheet();
+};
 const preloadSheet = () => {
   void loadSheet();
 };
@@ -75,6 +90,7 @@ interface HostApi {
   openEdit: (goalId: string) => void;
   openComplete: (goalId: string) => void;
   openArchive: (goalId: string) => void;
+  openShare: (goalId: string) => void;
 }
 const Host = createContext<HostApi | null>(null);
 
@@ -95,6 +111,9 @@ export interface TujuanHostProps {
   partnerName: string | null;
   /** Tambah dari Detail dompet: dompet terkunci. */
   lockedWalletId?: string | undefined;
+  /** Porsi setoran (0164): porsi aktif per tujuan dan dua anggota (pemanggil lebih dulu). */
+  shares?: Record<string, GoalShareVM> | undefined;
+  members?: { userId: string; name: string }[] | undefined;
   children: ReactNode;
 }
 
@@ -105,8 +124,15 @@ export function TujuanHost({
   goals,
   partnerName,
   lockedWalletId,
+  shares = {},
+  members = [],
   children,
 }: TujuanHostProps) {
+  const router = useRouter();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareId, setShareId] = useState<string | null>(null);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+  const shareMounted = useOpenedOnce(shareOpen);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
@@ -139,7 +165,54 @@ export function TujuanHost({
       setDialogId(goalId);
       setArchiveOpen(true);
     },
+    openShare: (goalId) => {
+      setShareNotice(null);
+      setShareId(goalId);
+      setShareOpen(true);
+    },
   };
+
+  const shareGoal = goals.find((g) => g.goalId === shareId) ?? null;
+
+  async function previewShare(goalId: string, input: ShareParts): Promise<SharePreviewResult> {
+    const res = await call(() =>
+      previewGoalSharesAction(ruang, { goalId, parts: input.parts, start: input.start }),
+    );
+    return res.ok ? { ok: true, value: res.value } : { ok: false, code: res.error.code };
+  }
+
+  /** Versi basi: tampilkan angka terbaru (muat ulang) dan beri tahu, tanpa menimpa. */
+  function afterShareFailure(code: LedgerErrorCode) {
+    if (code === 'goal_shares_changed') {
+      setShareNotice(C.shareChangedNotice);
+      router.refresh();
+    }
+  }
+
+  async function saveShare(
+    goalId: string,
+    expectedPlan: string | null,
+    input: ShareParts,
+  ): Promise<ShareSaveResult> {
+    const res = await call(() =>
+      setGoalSharesAction(ruang, {
+        goalId,
+        parts: input.parts,
+        expectedPlan,
+        start: input.start,
+      }),
+    );
+    if (res.ok) return { ok: true, changed: res.value.changed };
+    afterShareFailure(res.error.code);
+    return failOf(res);
+  }
+
+  async function stopShare(goalId: string, expectedPlan: string): Promise<ShareSaveResult> {
+    const res = await call(() => stopGoalSharesAction(ruang, { goalId, expectedPlan }));
+    if (res.ok) return { ok: true, changed: true };
+    afterShareFailure(res.error.code);
+    return failOf(res);
+  }
 
   const editing = goals.find((g) => g.goalId === editId) ?? null;
   const dialogGoal = goals.find((g) => g.goalId === dialogId) ?? null;
@@ -229,6 +302,33 @@ export function TujuanHost({
           />
         </Suspense>
       ) : null}
+      {shareMounted ? (
+        <Suspense fallback={null}>
+          <ShareSheet
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            ruang={ruang}
+            goal={shareGoal}
+            share={shareId === null ? null : (shares[shareId] ?? null)}
+            members={members}
+            notice={shareNotice}
+            onPreview={previewShare}
+            onSave={saveShare}
+            onStop={stopShare}
+            onDone={({ name, kind }) => {
+              setShareOpen(false);
+              if (kind !== 'same') {
+                toast({
+                  message: kind === 'stopped' ? C.shareStoppedToast(name) : C.shareSavedToast(name),
+                });
+              } else {
+                toast({ message: C.shareUnchanged, tone: 'info' });
+              }
+              restoreFocus('[data-goal-share]', `#${TUJUAN_TITLE_ID}`);
+            }}
+          />
+        </Suspense>
+      ) : null}
       {completeMounted ? (
         <Suspense fallback={null}>
           <CompleteDialog
@@ -313,6 +413,27 @@ export function EditGoalButton({ goalId, name }: { goalId: string; name: string 
     >
       <PencilSimpleIcon size={16} />
       {C.edit}
+    </button>
+  );
+}
+
+/** `Atur porsi` (Tujuan Bersama): membuka lembar porsi setoran. */
+export function ShareGoalButton({ goalId, name }: { goalId: string; name: string }) {
+  const { openShare } = useHost();
+  return (
+    <button
+      type="button"
+      className={TEXT_ACTION}
+      data-goal-share
+      aria-label={C.shareButtonLabel(name)}
+      onPointerEnter={preloadShare}
+      onFocus={preloadShare}
+      onClick={() => {
+        openShare(goalId);
+      }}
+    >
+      <UsersThreeIcon size={16} />
+      {C.shareButton}
     </button>
   );
 }

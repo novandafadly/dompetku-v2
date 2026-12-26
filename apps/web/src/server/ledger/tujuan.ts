@@ -1,7 +1,16 @@
 import 'server-only';
 import type pg from 'pg';
 import { z } from 'zod';
-import type { GoalData, GoalLineVM, GoalStatus, GoalVM } from '@/features/tujuan/types';
+import type {
+  GoalData,
+  GoalLineVM,
+  GoalSharePerson,
+  GoalSharePreview,
+  GoalShareContext,
+  GoalShareVM,
+  GoalStatus,
+  GoalVM,
+} from '@/features/tujuan/types';
 import { rosterTx } from './bersama';
 import { withLedger } from './retry';
 import { assertInSpace, callApi, NotInSpaceError, type LedgerCtx } from './write';
@@ -47,6 +56,30 @@ export const updateGoalSchema = z.object({
   target,
   targetOn: isoDate.nullable(),
 });
+
+/** Dua bagian porsi: total 100 dan dua orang berbeda dicek DB (`goal_share_parts_check`); di sini hanya bentuk. */
+const partsSchema = z
+  .array(z.object({ userId: id, percent: z.number().int().min(0).max(100) }))
+  .length(2);
+const startChoice = z.enum(['goal', 'today']);
+
+/** Pratinjau porsi (read-only, `api.preview_goal_shares`). */
+export const previewSharesSchema = z.object({
+  goalId: id,
+  parts: partsSchema,
+  start: startChoice.optional(),
+});
+
+/** Simpan porsi; `expectedPlan` = versi porsi yang dilihat (`null` = belum ada porsi aktif). */
+export const setSharesSchema = z.object({
+  goalId: id,
+  parts: partsSchema,
+  expectedPlan: id.nullable(),
+  start: startChoice.optional(),
+});
+
+/** Hentikan porsi yang dilihat. */
+export const stopSharesSchema = z.object({ goalId: id, expectedPlan: id });
 
 /** Selesaikan, arsipkan, pulihkan: idempoten alami di DB (tanpa `clientId`). */
 export const goalIdSchema = z.object({ goalId: id });
@@ -110,6 +143,187 @@ async function rosterNames(c: pg.PoolClient, ctx: LedgerCtx) {
   };
 }
 
+const shareRow = z.object({
+  goal_id: z.guid(),
+  plan_id: z.guid(),
+  version_no: z.number().int().min(1),
+  set_by: z.guid(),
+  set_on: z.iso.date(),
+  starts_on: z.iso.date(),
+  user_id: z.guid(),
+  display_name: z.string().nullable(),
+  percent: z.number().int().min(0).max(100),
+  net_deposit: z.coerce.number().int(),
+  total_in: money.min(0),
+  total_out: money.min(0),
+  share_amount: money.min(0),
+  remaining_share: money.min(0),
+  over_amount: money.min(0),
+  need_this_month: money.min(0).nullable(),
+  period_net: z.coerce.number().int().nullable(),
+  period_remaining: money.min(0).nullable(),
+  shared_money: z.coerce.number().int(),
+  period_starts_on: z.iso.date(),
+  period_ends_on: z.iso.date(),
+});
+const previewRow = shareRow.omit({
+  goal_id: true,
+  plan_id: true,
+  version_no: true,
+  set_by: true,
+  set_on: true,
+  display_name: true,
+});
+const prevPartRow = z.object({
+  goal_id: z.guid(),
+  user_id: z.guid(),
+  percent: z.number().int().min(0).max(100),
+});
+const stoppedRow = z.object({ goal_id: z.guid() });
+
+const EMPTY_SHARES: GoalShareContext = {
+  canShare: false,
+  shares: {},
+  stoppedShares: [],
+  members: [],
+};
+
+interface Roster {
+  two: boolean;
+  byId: ReadonlyMap<string, string>;
+  partnerName: string | null;
+}
+
+function toPerson(
+  r: z.output<typeof previewRow>,
+  name: string,
+  userId: string,
+  me: string,
+): GoalSharePerson {
+  return {
+    userId,
+    name,
+    isYou: userId === me,
+    percent: r.percent,
+    netDeposit: r.net_deposit,
+    totalIn: r.total_in,
+    totalOut: r.total_out,
+    shareAmount: r.share_amount,
+    remainingShare: r.remaining_share,
+    overAmount: r.over_amount,
+    needThisMonth: r.need_this_month,
+    periodNet: r.period_net,
+    periodRemaining: r.period_remaining,
+  };
+}
+
+/** Pemanggil lebih dulu, lalu pasangan. */
+function youFirst<T extends { isYou: boolean }>(a: T[]): [T, T] | null {
+  const you = a.find((p) => p.isYou);
+  const other = a.find((p) => !p.isYou);
+  return you === undefined || other === undefined ? null : [you, other];
+}
+
+/**
+ * Porsi setoran aktif (`api.goal_shares`, satu panggilan per ruang) + versi sebelumnya dan tujuan yang
+ * porsinya dihentikan. Hanya Bersama dua anggota; selain itu kosong. Rupiah dari SQL (tidak dihitung
+ * di sini); angka bulanan pasangan `null` dari server.
+ */
+async function loadShares(
+  c: pg.PoolClient,
+  ctx: LedgerCtx,
+  roster: Roster,
+  goalIds: readonly string[],
+): Promise<GoalShareContext> {
+  if (!roster.two) return EMPTY_SHARES;
+  const members = [...roster.byId].map(([userId, name]) => ({ userId, name }));
+  const ordered = [
+    ...members.filter((m) => m.userId === ctx.userId),
+    ...members.filter((m) => m.userId !== ctx.userId),
+  ];
+  const { rows } = await c.query<Record<string, unknown>>(
+    `select s.goal_id, s.plan_id, s.version_no, s.set_by,
+            (s.set_at at time zone 'Asia/Jakarta')::date::text as set_on,
+            s.starts_on::text as starts_on, s.user_id, s.display_name, s.percent, s.net_deposit,
+            s.total_in, s.total_out, s.share_amount, s.remaining_share, s.over_amount,
+            s.need_this_month, s.period_net, s.period_remaining, s.shared_money,
+            s.period_starts_on::text as period_starts_on, s.period_ends_on::text as period_ends_on
+       from api.goal_shares(p_space_id => $1) s`,
+    [ctx.spaceId],
+  );
+  const byGoal = new Map<string, z.output<typeof shareRow>[]>();
+  for (const raw of rows) {
+    const r = shareRow.parse(raw);
+    byGoal.set(r.goal_id, [...(byGoal.get(r.goal_id) ?? []), r]);
+  }
+  // Versi sebelumnya: plan `replaced` terakhir tiap tujuan (tabel dibaca web lewat RLS ruang).
+  const prev = new Map<string, { userId: string; percent: number }[]>();
+  if (byGoal.size > 0) {
+    const { rows: pr } = await c.query<Record<string, unknown>>(
+      `select pl.goal_id, pp.user_id, pp.percent
+         from (select distinct on (goal_id) id, goal_id
+                 from app.goal_share_plans
+                where goal_id = any($1::uuid[]) and ended_reason = 'replaced'
+                order by goal_id, ended_at desc, set_at desc) pl
+         join app.goal_share_parts pp on pp.plan_id = pl.id`,
+      [[...byGoal.keys()]],
+    );
+    for (const raw of pr) {
+      const r = prevPartRow.parse(raw);
+      prev.set(r.goal_id, [
+        ...(prev.get(r.goal_id) ?? []),
+        { userId: r.user_id, percent: r.percent },
+      ]);
+    }
+  }
+  const shares: Record<string, GoalShareVM> = {};
+  for (const [goalId, list] of byGoal) {
+    const first = list[0];
+    if (first === undefined || list.length !== 2) continue;
+    const people = youFirst(
+      list.map((r) =>
+        toPerson(r, roster.byId.get(r.user_id) ?? r.display_name ?? '', r.user_id, ctx.userId),
+      ),
+    );
+    if (people === null) continue;
+    const before = prev.get(goalId);
+    shares[goalId] = {
+      goalId,
+      planId: first.plan_id,
+      versionNo: first.version_no,
+      setByName: roster.byId.get(first.set_by) ?? '',
+      setByYou: first.set_by === ctx.userId,
+      setOn: first.set_on,
+      startsOn: first.starts_on,
+      sharedMoney: first.shared_money,
+      periodStartsOn: first.period_starts_on,
+      periodEndsOn: first.period_ends_on,
+      people,
+      previous:
+        before === undefined
+          ? null
+          : people.map((p) => ({
+              name: p.name,
+              percent: before.find((b) => b.userId === p.userId)?.percent ?? 0,
+            })),
+    };
+  }
+  let stoppedShares: string[] = [];
+  if (goalIds.length > 0) {
+    const { rows: st } = await c.query<Record<string, unknown>>(
+      `select goal_id from (
+         select distinct on (goal_id) goal_id, ended_reason
+           from app.goal_share_plans
+          where goal_id = any($1::uuid[])
+          order by goal_id, set_at desc) x
+        where x.ended_reason = 'stopped'`,
+      [[...goalIds]],
+    );
+    stoppedShares = st.map((r) => stoppedRow.parse(r).goal_id);
+  }
+  return { canShare: true, shares, stoppedShares, members: ordered };
+}
+
 function toGoalVM(
   raw: Record<string, unknown>,
   { two, byId }: { two: boolean; byId: ReadonlyMap<string, string> },
@@ -153,7 +367,10 @@ export async function listGoalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<Goa
     [ctx.spaceId],
   );
   const names = await rosterNames(c, ctx);
-  return { goals: rows.map((r) => toGoalVM(r, names)), partnerName: names.partnerName };
+  const goals = rows.map((r) => toGoalVM(r, names));
+  const activeIds = goals.filter((g) => g.status === 'active').map((g) => g.goalId);
+  const share = await loadShares(c, ctx, names, activeIds);
+  return { goals, partnerName: names.partnerName, ...share };
 }
 
 /** Segmen Tujuan di Rencana (S13-TJ1/TJ2): satu transaksi, terpisah dari `loadRencana`. */
@@ -168,7 +385,7 @@ export async function loadTujuan(ctx: LedgerCtx): Promise<GoalData> {
 export async function loadGoalForAccount(
   ctx: LedgerCtx,
   accountId: string,
-): Promise<{ goal: GoalVM | null; partnerName: string | null }> {
+): Promise<{ goal: GoalVM | null; partnerName: string | null } & GoalShareContext> {
   const id = z.uuid().parse(accountId);
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
     // Dompet ruang lain (mis. Bersama dari rute Pribadi) = tidak ada: DB sendiri hanya menilai keanggotaan.
@@ -179,10 +396,9 @@ export async function loadGoalForAccount(
     );
     const names = await rosterNames(c, ctx);
     const row = rows[0];
-    return {
-      goal: row === undefined ? null : toGoalVM(row, names),
-      partnerName: names.partnerName,
-    };
+    const goal = row === undefined ? null : toGoalVM(row, names);
+    const share = await loadShares(c, ctx, names, goal === null ? [] : [goal.goalId]);
+    return { goal, partnerName: names.partnerName, ...share };
   });
 }
 
@@ -291,3 +507,85 @@ export const archiveGoal = (ctx: LedgerCtx, i: z.input<typeof goalIdSchema>) =>
 /** `api.restore_goal`: selesai/arsip kembali aktif (`goal_exists`/`account_archived` bila tidak bisa). */
 export const restoreGoal = (ctx: LedgerCtx, i: z.input<typeof goalIdSchema>) =>
   setStatus(ctx, i, 'restore');
+
+// ===== Porsi setoran Tujuan Bersama (0164) =====
+const setSharesResult = z.object({
+  goal_id: z.uuid(),
+  plan_id: z.uuid(),
+  changed: z.boolean(),
+});
+const stopSharesResult = z.object({ goal_id: z.uuid(), stopped: z.boolean() });
+
+/** Parameter jsonb porsi untuk DB: `[{user_id, percent}, ...]` (pengecekan total/anggota di DB). */
+function partsJson(parts: readonly { userId: string; percent: number }[]): string {
+  return JSON.stringify(parts.map((p) => ({ user_id: p.userId, percent: p.percent })));
+}
+
+/**
+ * Pratinjau porsi (`api.preview_goal_shares`, rumus yang sama dengan simpan; read-only). Tujuan wajib
+ * di ruang konteks. Angka bulanan pasangan `null` dari server.
+ */
+export async function previewGoalShares(
+  ctx: LedgerCtx,
+  i: z.input<typeof previewSharesSchema>,
+): Promise<GoalSharePreview> {
+  const v = previewSharesSchema.parse(i);
+  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    await assertGoalInSpace(c, v.goalId, ctx.spaceId);
+    const names = await rosterNames(c, ctx);
+    const { rows } = await c.query<Record<string, unknown>>(
+      `select p.user_id, p.percent, p.net_deposit, p.total_in, p.total_out, p.share_amount,
+              p.remaining_share, p.over_amount, p.need_this_month, p.period_net, p.period_remaining,
+              p.shared_money, p.period_starts_on::text as period_starts_on,
+              p.period_ends_on::text as period_ends_on, p.starts_on::text as starts_on
+         from api.preview_goal_shares(p_goal_id => $1, p_parts => $2::jsonb, p_start => $3) p`,
+      [v.goalId, partsJson(v.parts), v.start ?? 'goal'],
+    );
+    const parsed = rows.map((r) => previewRow.parse(r));
+    const first = parsed[0];
+    const people = youFirst(
+      parsed.map((r) => toPerson(r, names.byId.get(r.user_id) ?? '', r.user_id, ctx.userId)),
+    );
+    if (first === undefined || people === null) throw new Error('preview porsi tidak lengkap');
+    return {
+      startsOn: first.starts_on,
+      sharedMoney: first.shared_money,
+      periodStartsOn: first.period_starts_on,
+      periodEndsOn: first.period_ends_on,
+      people,
+    };
+  });
+}
+
+/** `api.set_goal_shares`: porsi baru; `expectedPlan` basi = DK409 `goal_shares_changed`. */
+export async function setGoalShares(
+  ctx: LedgerCtx,
+  i: z.input<typeof setSharesSchema>,
+): Promise<{ goalId: string; planId: string; changed: boolean }> {
+  const v = setSharesSchema.parse(i);
+  const r = await callApi(
+    ctx,
+    (c) => assertGoalInSpace(c, v.goalId, ctx.spaceId),
+    `select api.set_goal_shares(
+       p_goal_id => $1, p_parts => $2::jsonb, p_expected_plan => $3::uuid, p_start => $4) as r`,
+    [v.goalId, partsJson(v.parts), v.expectedPlan, v.start ?? 'goal'],
+    setSharesResult,
+  );
+  return { goalId: r.goal_id, planId: r.plan_id, changed: r.changed };
+}
+
+/** `api.stop_goal_shares`: hentikan porsi yang dilihat. */
+export async function stopGoalShares(
+  ctx: LedgerCtx,
+  i: z.input<typeof stopSharesSchema>,
+): Promise<{ goalId: string; stopped: boolean }> {
+  const v = stopSharesSchema.parse(i);
+  const r = await callApi(
+    ctx,
+    (c) => assertGoalInSpace(c, v.goalId, ctx.spaceId),
+    'select api.stop_goal_shares(p_goal_id => $1, p_expected_plan => $2::uuid) as r',
+    [v.goalId, v.expectedPlan],
+    stopSharesResult,
+  );
+  return { goalId: r.goal_id, stopped: r.stopped };
+}

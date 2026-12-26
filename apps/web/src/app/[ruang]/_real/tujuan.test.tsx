@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AccountVM } from '@/features/ledger/types';
-import { goal } from '@/features/tujuan/__fixtures__/goal';
+import { goal, NO_SHARE } from '@/features/tujuan/__fixtures__/goal';
 import type { GoalData, GoalVM } from '@/features/tujuan/types';
 import { savingsOf, TujuanFailed, TujuanLoading, TujuanPageView, type TujuanSlots } from './tujuan';
 
@@ -40,6 +40,7 @@ const wallet = (id: string, over: Partial<AccountVM> = {}): AccountVM => ({
 const data = (goals: GoalVM[], partnerName: string | null = null): GoalData => ({
   goals,
   partnerName,
+  ...NO_SHARE,
 });
 
 const view = (goals: GoalVM[], accounts: AccountVM[], ruang: 'pribadi' | 'bersama' = 'pribadi') =>

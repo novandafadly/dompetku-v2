@@ -244,6 +244,8 @@ describe('materialize_bills (S9, K3)', () => {
       delete from app.bill_occurrences;
       delete from app.bills;
       delete from app.budgets;
+      delete from app.goal_share_parts;
+      delete from app.goal_share_plans;
       delete from app.goals;
       delete from app.categories;
       delete from app.space_members;

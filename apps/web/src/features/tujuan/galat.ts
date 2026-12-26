@@ -19,6 +19,12 @@ export function goalFailedText(code: LedgerErrorCode, wallet = 'Dompet ini'): st
       return 'Tujuan ini sudah tidak aktif. Muat ulang halaman.';
     case 'goal_target_past':
       return 'Tanggal target tidak boleh sebelum hari ini.';
+    case 'goal_shares_changed':
+      return 'Porsi baru saja diubah. Muat ulang halaman, lalu coba lagi.';
+    case 'goal_not_shared':
+      return 'Porsi hanya untuk tujuan di Bersama.';
+    case 'share_members_invalid':
+      return 'Porsi hanya bisa diatur untuk dua anggota Bersama.';
     case 'not_found':
       return 'Tujuan ini tidak ditemukan. Muat ulang halaman.';
     case 'idem_mismatch':

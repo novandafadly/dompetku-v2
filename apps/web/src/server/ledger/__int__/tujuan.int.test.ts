@@ -97,7 +97,14 @@ describe('tujuan tabungan (S13 Task 4)', () => {
   });
 
   it('daftar kosong; sesudah buat: progres dari SQL, tanpa nama pembuat di Pribadi', async () => {
-    expect(await loadTujuan(nPribadi)).toEqual({ goals: [], partnerName: null });
+    expect(await loadTujuan(nPribadi)).toEqual({
+      goals: [],
+      partnerName: null,
+      canShare: false,
+      shares: {},
+      stoppedShares: [],
+      members: [],
+    });
     const { goalId, replayed } = await goalOf(nPribadi, tab, { targetOn: '2099-12-25' });
     expect(replayed).toBe(false);
     const { goals, partnerName } = await loadTujuan(nPribadi);
