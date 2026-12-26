@@ -76,10 +76,10 @@ describe('BerandaReal Bersama solo (S7-B1)', () => {
         bersama: { ...S8_NONE, members: 1, isOwner: true, empty: false, pendingInvite: null },
       }),
     );
-    const ajakan = screen.getByRole('region', { name: 'Farida belum bergabung di Bersama.' });
-    const link = within(ajakan).getByRole('link', { name: 'Undang Farida ke Bersama' });
+    const ajakan = screen.getByRole('region', { name: 'Pasanganmu belum bergabung di Bersama.' });
+    const link = within(ajakan).getByRole('link', { name: 'Undang pasangan ke Bersama' });
     expect(link.getAttribute('href')).toBe('/undang');
-    expect(link.textContent).toBe('Undang Farida');
+    expect(link.textContent).toBe('Undang pasangan');
     expect(screen.getByText(INTRO)).toBeTruthy();
     expect(screen.queryByText(/kamu dan Farida sama-sama/i)).toBeNull();
     expect(screen.getByRole('region', { name: 'Aktivitas' })).toBeTruthy();
@@ -105,14 +105,14 @@ describe('BerandaReal Bersama solo (S7-B1)', () => {
     ).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Kelola undangan' });
     expect(link.getAttribute('href')).toBe('/undang');
-    expect(screen.queryByRole('link', { name: /Undang Farida ke Bersama/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Undang pasangan ke Bersama/ })).toBeNull();
   });
 
   it('bukan pemilik: tanpa kartu ajakan dan tanpa email', () => {
     const { container } = render(
       view({ bersama: { ...S8_NONE, members: 1, isOwner: false, empty: false } }),
     );
-    expect(screen.queryByText('Farida belum bergabung di Bersama.')).toBeNull();
+    expect(screen.queryByText('Pasanganmu belum bergabung di Bersama.')).toBeNull();
     expect(screen.queryByRole('link', { name: /Undang|Kelola undangan/ })).toBeNull();
     expect(screen.getByText(INTRO)).toBeTruthy();
     expect(container.textContent).not.toContain('@');
@@ -139,7 +139,7 @@ describe('BerandaReal Bersama kosong (S7-B2)', () => {
     expect(screen.queryByRole('region', { name: /Terbaru|Terakhir/ })).toBeNull();
     expect(screen.queryByText(/Rp\s?0/)).toBeNull();
     // Dua anggota: tanpa ajakan dan tanpa Aktivitas kosong; checklist tetap.
-    expect(screen.queryByText('Farida belum bergabung di Bersama.')).toBeNull();
+    expect(screen.queryByText('Pasanganmu belum bergabung di Bersama.')).toBeNull();
     expect(screen.getByRole('region', { name: 'Mulai dari sini' })).toBeTruthy();
   });
 
@@ -152,7 +152,7 @@ describe('BerandaReal Bersama kosong (S7-B2)', () => {
     );
     const order = [
       'Bersama belum punya dompet.',
-      'Farida belum bergabung di Bersama.',
+      'Pasanganmu belum bergabung di Bersama.',
       'Mulai dari sini',
       'Aktivitas',
     ].map((t) => container.textContent.indexOf(t));
@@ -185,7 +185,7 @@ describe('BerandaReal Bersama dua anggota dan Pribadi (tidak berubah)', () => {
         },
       }),
     );
-    expect(screen.queryByText('Farida belum bergabung di Bersama.')).toBeNull();
+    expect(screen.queryByText('Pasanganmu belum bergabung di Bersama.')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Aktivitas' })).toBeNull();
     expect(
       screen.getByText(
@@ -203,7 +203,7 @@ describe('BerandaReal Bersama dua anggota dan Pribadi (tidak berubah)', () => {
 
   it('Pribadi: tanpa ajakan/aktivitas Bersama', () => {
     render(view({ invite: true }, 'pribadi'));
-    expect(screen.queryByText('Farida belum bergabung di Bersama.')).toBeNull();
+    expect(screen.queryByText('Pasanganmu belum bergabung di Bersama.')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Aktivitas' })).toBeNull();
   });
 });
@@ -426,7 +426,7 @@ describe('BerandaReal Bersama dua anggota: Kontribusi (S8-K1)', () => {
 });
 
 describe('BerandaReal sisi Farida (anggota, S8-O1/O2)', () => {
-  it('Pribadi baru: 1 dari 3 selesai, Akun aman selesai, tanpa Undang Farida', () => {
+  it('Pribadi baru: 1 dari 3 selesai, Akun aman selesai, tanpa Undang pasangan', () => {
     const { container } = render(
       view({ hasOperasional: false, hasExpense: false, invite: false }, 'pribadi'),
     );

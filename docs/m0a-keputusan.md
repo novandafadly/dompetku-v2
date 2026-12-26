@@ -390,3 +390,11 @@ Sebelumnya tidak ada `error.tsx`, `global-error.tsx`, atau `not-found.tsx`: gala
 - `app/global-error.tsx`, `app/[ruang]/error.tsx`, `app/(auth)/error.tsx`, `app/not-found.tsx` memakai satu `ErrorView` (`components/ui/error-view.tsx`): judul, penjelasan, kode rujukan (digest, hash tanpa isi), tombol "Muat ulang" (`reset`) dan tautan pulang. Isi galat asli tidak pernah ditampilkan atau dicatat (hanya nama dan digest); pesan bisa memuat nominal atau deskripsi.
 - `lib/safe-action.ts` `guardAction` membungkus ke-14 Server Action form `useActionState` (auth dan Pengaturan): jaringan putus menjadi pesan di form ("Belum terkirim… Isianmu tidak hilang"), klien rilis lama menjadi "DompetKu baru diperbarui…". `unstable_rethrow` dipanggil paling dulu, sehingga redirect dan notFound Next tetap lewat.
 - Tanpa migrasi, env, atau langkah VM.
+
+## Salinan netral nama dan teks yang menyesatkan (PR-04, QB-01a, UX-A02, PR-11, 2026-12-25)
+
+- Nama "Farida"/"Novanda" yang tertanam di UI nyata diganti "pasangan"/"pasanganmu": ajakan di Beranda dan checklist, kartu Bersama, Aktivitas kosong, Patungan, dan footer email. Nama anggota yang memang berasal dari roster tidak diubah. Kategori bawaan "Kontribusi Farida", layar prototipe, dan data demo tidak disentuh.
+- Pengaturan: galat memilih Sendiri tidak lagi menyuruh "Keluarkan dulu" (belum ada fitur keluarkan anggota); kini menjelaskan bahwa Sendiri hanya bisa dipilih bila Bersama tidak berisi pasangan.
+- Bayar tagihan: petunjuk "Lewati" tidak lagi menyebut "sudah dibayar di luar aplikasi"; kini menyatakan DompetKu hanya mencatat dan tagihan tidak dibayar dari sini.
+- Pengaturan > Data: "Unduh transaksi yang tercatat" (bukan "semua transaksimu"; Laporan mengekspor per periode).
+- Tanpa migrasi, env, atau langkah VM.

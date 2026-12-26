@@ -14,8 +14,8 @@ export function ActivityFeed({ state, today }: BerandaContext) {
     <ListCard title="Aktivitas" icon={<UsersThreeIcon size={18} />}>
       {feed.length === 0 ? (
         <EmptyLine>
-          Belum ada aktivitas. Yang kamu dan Farida catat di Bersama akan muncul di sini, terbaru di
-          atas.
+          Belum ada aktivitas. Yang kamu dan pasanganmu catat di Bersama akan muncul di sini,
+          terbaru di atas.
         </EmptyLine>
       ) : (
         <ul>

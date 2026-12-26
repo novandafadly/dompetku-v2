@@ -185,7 +185,7 @@ test('pemilik: Beranda nyata tanpa dompet: tanpa data demo, no-store, checklist,
   const steps = page.getByRole('list', { name: 'Mulai dari sini' });
   await expect(steps.getByText('Akun aman')).toBeVisible();
   // Pemilik, Bersama belum berisi dua orang.
-  await expect(steps.getByRole('link', { name: /Undang Farida/ })).toBeVisible();
+  await expect(steps.getByRole('link', { name: /Undang pasangan/ })).toBeVisible();
   // Tanpa dompet operasional: S6-B1 tidak tampil.
   await expect(page.getByRole('button', { name: 'Tidak ada pengeluaran hari ini' })).toHaveCount(0);
   await checkScreen(page);
@@ -263,8 +263,8 @@ test('pemilik: Beranda nyata dengan dompet: kartu, tidak ada pengeluaran hari in
   expect(html + rsc).not.toContain(PRIBADI_WALLET);
   await page.goto('/bersama/beranda');
   // Bersama solo (S7-B1): satu-satunya ajakan adalah kartu ajakan Bersama untuk pemilik.
-  await expect(page.getByRole('link', { name: /Undang Farida/ })).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Undang Farida ke Bersama' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Undang pasangan/ })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Undang pasangan ke Bersama' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tidak ada pengeluaran hari ini' })).toBeVisible();
   await checkScreen(page);
   await berandaShots(page, '/bersama/beranda', 'beranda-bersama');
@@ -799,11 +799,11 @@ test('pemilik: ruang Bersama lengkap, undangan diterima', async () => {
   await ownerPage.goto('/undang');
   await expect(ownerPage.getByText('Ruang Bersama sudah berisi dua orang.')).toBeVisible();
   await expect(ownerPage.getByText('Diterima')).toBeVisible();
-  // S7-B1 "Aturan hilang": anggota ≥ 2, tidak ada ajakan Undang Farida di Bersama.
+  // S7-B1 "Aturan hilang": anggota ≥ 2, tidak ada ajakan Undang pasangan di Bersama.
   for (const page of [ownerPage, partnerPage]) {
     await page.goto('/bersama/beranda');
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Undang Farida/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Undang pasangan/ })).toHaveCount(0);
   }
 });
 

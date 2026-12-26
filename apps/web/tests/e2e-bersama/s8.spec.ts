@@ -211,7 +211,7 @@ test('F bergabung: Pribadi F terisolasi, Bersama berisi dua anggota', async ({
   await partnerPage.goto('/bersama/beranda');
   await expect(partnerPage).toHaveURL(/\/bersama\/beranda$/);
   await expect(partnerPage.getByRole('heading', { name: 'Beranda' })).toBeVisible();
-  await expect(partnerPage.getByRole('link', { name: /Undang Farida/ })).toHaveCount(0);
+  await expect(partnerPage.getByRole('link', { name: /Undang pasangan/ })).toHaveCount(0);
   const { sid } = await spaceOf(PARTNER, 'shared');
   const members = await adminQuery<{ n: string }>(
     'select count(*)::text as n from app.space_members where space_id = $1',

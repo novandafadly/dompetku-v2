@@ -212,7 +212,9 @@ test('lewati dan batalkan lewati (K4); entri tidak dibuat', async ({ page }) => 
     sheet.getByRole('button', { name: 'Lewati tagihan ini' }),
   );
   await expect(
-    sheet.getByText('Pilih ini bila tagihan sudah dibayar di luar aplikasi.'),
+    sheet.getByText(
+      'Pilih ini bila periode ini tidak perlu dicatat. DompetKu hanya mencatat; tagihan tidak dibayar dari sini.',
+    ),
   ).toBeVisible();
   await sheet.getByRole('button', { name: 'Lewati tagihan ini' }).click();
   await expect(toasts(page).getByText(`${B} dilewati · Pribadi`)).toBeVisible();

@@ -179,8 +179,8 @@ test('dompet S7 dan Beranda Bersama solo (B1)', async ({ page }) => {
   );
   expect(members[0]?.n).toBe('1');
   await page.goto('/bersama/beranda');
-  await expect(main(page).getByText('Farida belum bergabung di Bersama.')).toBeVisible();
-  await expect(main(page).getByRole('link', { name: 'Undang Farida ke Bersama' })).toBeVisible();
+  await expect(main(page).getByText('Pasanganmu belum bergabung di Bersama.')).toBeVisible();
+  await expect(main(page).getByRole('link', { name: 'Undang pasangan ke Bersama' })).toBeVisible();
   await expect(main(page).getByText(/^Belum ada aktivitas\./)).toBeVisible();
   // Bersama punya dompet: bukan keadaan kosong (B2).
   await expect(main(page).getByText('Bersama belum punya dompet.')).toHaveCount(0);
@@ -566,7 +566,7 @@ test('axe 0 serious/critical terang + gelap di 320/390/1280 untuk layar S7; tanp
     },
     {
       path: '/bersama/beranda',
-      ready: (p) => main(p).getByText('Farida belum bergabung di Bersama.'),
+      ready: (p) => main(p).getByText('Pasanganmu belum bergabung di Bersama.'),
     },
   ];
   const check = async (width: number) => {

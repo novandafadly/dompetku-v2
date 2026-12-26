@@ -58,7 +58,7 @@ export class FileMailer implements Mailer {
   }
 }
 
-const FOOTER = '\n\nDompetKu, aplikasi keuangan Novanda dan Farida.';
+const FOOTER = '\n\nDompetKu, aplikasi keuangan pribadi dan bersama.';
 
 export const mails = {
   invitation(to: string, inviter: string, url: string): Mail {

@@ -90,7 +90,8 @@ export function PasswordForm() {
 }
 
 const ERROR_COPY: Record<string, string> = {
-  partner_exists: 'Pasanganmu masih tergabung di Bersama. Keluarkan dulu sebelum memilih Sendiri.',
+  partner_exists:
+    'Pasanganmu masih tergabung di Bersama. Sendiri hanya bisa dipilih bila Bersama tidak berisi pasangan.',
   kas_in_use: 'Masih ada Kas Terpisah yang aktif. Arsipkan dulu sebelum mematikannya.',
 };
 

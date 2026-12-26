@@ -27,8 +27,8 @@ export const PATUNGAN_COPY = {
   emptyAction: 'Catat pengeluaran Bersama',
   soloTitle: 'Patungan butuh dua anggota.',
   soloHint: (partner: string | null) =>
-    partner === null ? 'Ajak Farida ke Bersama dulu.' : `Ajak ${partner} ke Bersama dulu.`,
-  inviteAction: 'Undang Farida',
+    partner === null ? 'Ajak pasanganmu ke Bersama dulu.' : `Ajak ${partner} ke Bersama dulu.`,
+  inviteAction: 'Undang pasangan',
   loadFailed: 'Patungan belum bisa dimuat.',
   loadFailedHint: 'Sambungan ke server terputus. Catatan yang sudah tersimpan tidak hilang.',
   cardFailed: 'Saldo patungan belum bisa dimuat.',

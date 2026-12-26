@@ -20,7 +20,7 @@ test.describe('Beranda Pribadi kosong', () => {
     await expect(items.nth(1)).toContainText('Tambah dompet sehari-hari');
     await expect(items.nth(1)).toContainText('Belum');
     await expect(items.nth(2)).toContainText('Catat satu pengeluaran');
-    await expect(items.nth(3)).toContainText('Undang Farida');
+    await expect(items.nth(3)).toContainText('Undang pasangan');
     await expect(
       main.getByText(
         'Tambahkan dompet operasional untuk melihat berapa yang aman dipakai bulan ini.',
@@ -31,10 +31,10 @@ test.describe('Beranda Pribadi kosong', () => {
     expect(await page.locator('body').innerText()).not.toMatch(/Rp\s?0\b/);
   });
 
-  test('Bersama kosong: tanpa Undang Farida, kalimat penjelas', async ({ page }) => {
+  test('Bersama kosong: tanpa Undang pasangan, kalimat penjelas', async ({ page }) => {
     await page.goto(`/bersama/beranda?seed=empty&${q}`);
     const main = page.getByRole('main');
-    await expect(main.getByText('Undang Farida')).toHaveCount(0);
+    await expect(main.getByText('Undang pasangan')).toHaveCount(0);
     await expect(main.getByText('Buat dompet bersama')).toBeVisible();
     await expect(main.getByText(/Pengeluaran yang kalian bagi/)).toBeVisible();
   });

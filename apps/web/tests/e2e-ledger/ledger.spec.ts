@@ -102,7 +102,7 @@ test('Beranda Bersama kosong (B2) dan solo (B1) sebelum ada dompet Bersama', asy
   const add = main.getByRole('link', { name: 'Tambah dompet' });
   await expect(add).toHaveAttribute('href', /^\/bersama\/dompet\?tambah=1/);
   // B1 tetap berlaku: kartu ajakan untuk pemilik, pengantar checklist satu anggota, Aktivitas kosong.
-  await expect(main.getByRole('link', { name: 'Undang Farida ke Bersama' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Undang pasangan ke Bersama' })).toBeVisible();
   await expect(main.getByText('Ruang untuk keuangan bersama.')).toBeVisible();
   await expect(main.getByText(/^Belum ada aktivitas\./)).toBeVisible();
   for (const theme of ['dark', 'light']) {
