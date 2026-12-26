@@ -113,6 +113,8 @@ export interface CatatSheetProps {
   via?: 'pointer' | 'shortcut';
   /** Setor/tarik modal trading (S12-TR4): transfer satu ruang dengan arah terkunci. */
   preset?: CatatPreset;
+  /** `Setor` di kartu Tujuan Bersama: transfer antar ruang dengan dompet tujuan terisi (tidak terkunci). */
+  initialTransfer?: { toRuang: Ruang; counterAccountId: string };
 }
 
 /** Salinan final S12-TR4 (modal trading) dan S14-AS5 (isi/cairkan aset; judul memuat nama aset). */
@@ -168,6 +170,7 @@ function CatatSession({
   hourWIB,
   via = 'pointer',
   preset,
+  initialTransfer,
 }: CatatSheetProps) {
   const c = useCatat({
     source,
@@ -175,6 +178,7 @@ function CatatSession({
     ruang,
     initialAmount,
     preset,
+    initialTransfer,
     ...(hourWIB === undefined ? {} : { hourWIB }),
   });
   const { draft, status } = c;

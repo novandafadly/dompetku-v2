@@ -13,6 +13,7 @@ const HostLazy = lazy(() => load().then((m) => ({ default: m.TujuanHost })));
 const AddLazy = lazy(() => load().then((m) => ({ default: m.AddGoalButton })));
 const EditLazy = lazy(() => load().then((m) => ({ default: m.EditGoalButton })));
 const ShareLazy = lazy(() => load().then((m) => ({ default: m.ShareGoalButton })));
+const SetorLazy = lazy(() => load().then((m) => ({ default: m.SetorGoalButton })));
 const ArchiveLazy = lazy(() => load().then((m) => ({ default: m.ArchiveGoalButton })));
 const CompleteLazy = lazy(() => load().then((m) => ({ default: m.CompleteGoalButton })));
 const RestoreLazy = lazy(() => load().then((m) => ({ default: m.RestoreGoalButton })));
@@ -45,6 +46,14 @@ export function ShareGoalIsland(props: ComponentProps<typeof ShareLazy>) {
   return (
     <Suspense fallback={null}>
       <ShareLazy {...props} />
+    </Suspense>
+  );
+}
+
+export function SetorGoalIsland(props: ComponentProps<typeof SetorLazy>) {
+  return (
+    <Suspense fallback={null}>
+      <SetorLazy {...props} />
     </Suspense>
   );
 }

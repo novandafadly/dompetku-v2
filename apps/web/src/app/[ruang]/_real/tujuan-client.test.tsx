@@ -8,6 +8,7 @@ import {
   CompleteGoalButton,
   EditGoalButton,
   RestoreGoalButton,
+  SetorGoalButton,
   ShareGoalButton,
   TujuanHost,
 } from './tujuan-client';
@@ -23,6 +24,8 @@ const m = vi.hoisted(() => ({
   setShares: vi.fn(),
   stopShares: vi.fn(),
   refresh: vi.fn(),
+  catatOptions: vi.fn(),
+  moveTargets: vi.fn(),
 }));
 
 vi.mock('../_actions/tujuan', () => ({
@@ -35,7 +38,20 @@ vi.mock('../_actions/tujuan', () => ({
   setGoalSharesAction: m.setShares,
   stopGoalSharesAction: m.stopShares,
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh }) }));
+vi.mock('../_actions/catat', () => ({
+  saveCatat: vi.fn(),
+  catatOptions: m.catatOptions,
+  suggestFor: vi.fn().mockResolvedValue({ ok: true, value: [] }),
+  logCatatEvent: vi.fn(),
+}));
+vi.mock('../_actions/catat-ai', () => ({ parseFreeTextAction: vi.fn() }));
+vi.mock('../_actions/entri', () => ({
+  voidEntryAction: vi.fn(),
+  moveTargetsAction: m.moveTargets,
+}));
+vi.mock('../_actions/patungan', () => ({ createSplitAction: vi.fn(), voidSplitAction: vi.fn() }));
+vi.mock('@/features/shell/nav-provider', () => ({ useNav: () => ({ query: '' }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: m.refresh, push: vi.fn() }) }));
 vi.mock('@/components/ui/toast', () => ({ toast: m.toast }));
 
 beforeEach(() => {
@@ -450,5 +466,79 @@ describe('TujuanHost: Atur porsi (0164, PR 2)', () => {
     expect(
       screen.getByText('Nadia melihat porsi ini di kartu. Uang yang sudah masuk tidak berubah.'),
     ).toBeTruthy();
+  });
+});
+
+describe('TujuanHost: Setor (PR 3)', () => {
+  const acc = (id: string, name: string, pocket = 'operasional') => ({
+    id,
+    name,
+    pocket,
+    walletType: 'bank',
+    openedOn: '2026-01-01',
+    archived: false,
+    balance: 5_000_000,
+  });
+
+  beforeEach(() => {
+    m.catatOptions.mockResolvedValue({
+      ok: true,
+      value: { accounts: [acc('p1', 'Dompet Harian')], categories: [] },
+    });
+    m.moveTargets.mockResolvedValue({
+      ok: true,
+      value: {
+        accounts: [acc('a1', 'Tabungan BCA', 'tabungan'), acc('a2', 'Tabungan Jago', 'tabungan')],
+        categories: [],
+      },
+    });
+  });
+
+  function hostSetor() {
+    render(
+      <TujuanHost
+        ruang="bersama"
+        today="2026-12-26"
+        wallets={[]}
+        goals={[G, goal({ goalId: 'g2', name: 'Liburan', accountId: 'a2' })]}
+        partnerName="Nadia"
+      >
+        <SetorGoalButton goalId="g1" name="Dana darurat" accountId="a1" />
+        <SetorGoalButton goalId="g2" name="Liburan" accountId="a2" />
+      </TujuanHost>,
+    );
+  }
+
+  it('sheet belum dimuat sebelum diketuk; diketuk = Transfer Pribadi ke Bersama dengan tujuan dompet tujuan itu', async () => {
+    const user = userEvent.setup();
+    hostSetor();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(m.catatOptions).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Setor ke tujuan Liburan' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Transfer · Pribadi → Bersama' }),
+    ).toBeTruthy();
+    expect(await screen.findByText('Tabungan Jago · Bersama')).toBeTruthy();
+    expect(m.catatOptions).toHaveBeenCalledWith('pribadi');
+  });
+
+  it('tujuan lain di halaman yang sama: dompet tujuannya ikut berganti', async () => {
+    const user = userEvent.setup();
+    hostSetor();
+    await user.click(screen.getByRole('button', { name: 'Setor ke tujuan Dana darurat' }));
+    expect(await screen.findByText('Tabungan BCA · Bersama')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await user.click(screen.getByRole('button', { name: 'Setor ke tujuan Liburan' }));
+    expect(await screen.findByText('Tabungan Jago · Bersama')).toBeTruthy();
+  });
+
+  it('nama aksesibel diawali teks tampak (Label in Name) dan target sentuh >= 44 px', () => {
+    hostSetor();
+    const b = screen.getByRole('button', { name: 'Setor ke tujuan Dana darurat' });
+    expect(b.textContent).toBe('Setor');
+    expect(b.className).toMatch(/min-h-11/);
   });
 });

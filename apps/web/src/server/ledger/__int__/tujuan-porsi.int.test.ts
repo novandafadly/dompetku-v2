@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { toLedgerError } from '../errors';
 import { resolveSpace } from '../space';
 import {
+  archiveGoal,
   createGoal,
   loadGoalForAccount,
   loadTujuan,
@@ -10,7 +11,14 @@ import {
   setGoalShares,
   stopGoalShares,
 } from '../tujuan';
-import { createAccount, createSpaceTransfer, createTransfer, type LedgerCtx } from '../write';
+import {
+  archiveAccount,
+  createAccount,
+  createSpaceTransfer,
+  createTransfer,
+  voidEntry,
+  type LedgerCtx,
+} from '../write';
 import { createLedgerHarness, resetLedger, seedPersonas, type Persona } from './harness';
 
 /**
@@ -376,5 +384,126 @@ describe('Porsi setoran Tujuan Bersama (0164, PR 2)', () => {
     expect(d.shares).toEqual({});
     expect(d.stoppedShares).toEqual([goalId]);
     expect((await loadGoalForAccount(nBersama, tab)).stoppedShares).toEqual([goalId]);
+  });
+
+  describe('Setor lewat Transfer antar ruang (PR 3)', () => {
+    const SECRET = 'Dompet Rahasia Nova';
+    let kas: string;
+
+    const setor = (amount: number, over: { clientId?: string; allowNegative?: boolean } = {}) =>
+      createSpaceTransfer(nPribadi, {
+        clientId: over.clientId ?? randomUUID(),
+        fromAccountId: kas,
+        toSpaceId: nBersama.spaceId,
+        toAccountId: tab,
+        amount,
+        fee: 0,
+        allowNegative: over.allowNegative ?? false,
+      });
+
+    beforeEach(async () => {
+      kas = await wallet(nPribadi, SECRET, 'operasional', 3_000_000);
+      await setGoalShares(nBersama, { goalId, parts: parts(50, 50), expectedPlan: null });
+    });
+
+    it('hasilnya space_transfer (bukan transfer biasa); setoran bersih penyetor naik di api.goal_shares', async () => {
+      await setor(400_000);
+      const { rows } = await h.admin.query<{ kind: string; n: string }>(
+        `select e.kind::text, count(*)::text as n from app.entries e
+           join app.entry_lines l on l.entry_id = e.id and l.space_id = e.space_id
+          where l.account_id = $1 and e.voided_at is null group by e.kind order by e.kind`,
+        [tab],
+      );
+      expect(rows).toEqual([{ kind: 'space_transfer', n: '1' }]);
+      const s = (await loadTujuan(nBersama)).shares[goalId];
+      expect(s?.people[0]).toMatchObject({ userId: n.id, netDeposit: 400_000, totalIn: 400_000 });
+      expect(s?.people[1]).toMatchObject({ userId: f.id, netDeposit: 0 });
+      // Setoran orang bukan "uang bersama".
+      expect(s?.sharedMoney).toBe(0);
+    });
+
+    it('nama dompet Pribadi tidak ikut di data Bersama, juga untuk pasangan', async () => {
+      await setor(400_000);
+      const dumps = [
+        JSON.stringify(await loadTujuan(nBersama)),
+        JSON.stringify(await loadTujuan(fBersama)),
+        JSON.stringify(await loadGoalForAccount(fBersama, tab)),
+      ];
+      for (const d of dumps) {
+        expect(d).not.toContain(SECRET);
+        expect(d).not.toContain(kas);
+      }
+    });
+
+    it('ambil kembali ke Pribadi mengurangi setoran bersih (diambil tercatat terpisah)', async () => {
+      await setor(400_000);
+      const own = await wallet(nPribadi, 'Tujuan Ambil', 'operasional', 0);
+      await createSpaceTransfer(nBersama, {
+        clientId: randomUUID(),
+        fromAccountId: tab,
+        toSpaceId: nPribadi.spaceId,
+        toAccountId: own,
+        amount: 100_000,
+        fee: 0,
+        allowNegative: false,
+      });
+      const s = (await loadTujuan(nBersama)).shares[goalId];
+      expect(s?.people[0]).toMatchObject({
+        netDeposit: 300_000,
+        totalIn: 400_000,
+        totalOut: 100_000,
+      });
+    });
+
+    it('batalkan setoran (Urungkan): setoran bersih kembali ke 0 dan saldo tujuan turun', async () => {
+      const a = await setor(400_000);
+      await voidEntry(nPribadi, {
+        clientId: randomUUID(),
+        entryId: a.entryId,
+        expectedVersion: a.version,
+      });
+      const d = await loadTujuan(nBersama);
+      expect(d.shares[goalId]?.people[0]).toMatchObject({ netDeposit: 0, totalIn: 0, totalOut: 0 });
+      expect(d.goals.find((g) => g.goalId === goalId)?.balance).toBe(0);
+    });
+
+    it('saldo kurang ditolak tanpa efek; ketuk ganda dengan kunci sama = satu entri', async () => {
+      expect(await code(setor(9_000_000))).toBe('saldo_negatif');
+      const key = randomUUID();
+      const [x, y] = await Promise.all([
+        setor(250_000, { clientId: key }),
+        setor(250_000, { clientId: key }),
+      ]);
+      expect(x.entryId).toBe(y.entryId);
+      const s = (await loadTujuan(nBersama)).shares[goalId];
+      expect(s?.people[0]).toMatchObject({ netDeposit: 250_000, totalIn: 250_000 });
+    });
+
+    it('dompet tujuan baru diarsipkan: Setor ditolak dengan account_archived', async () => {
+      const goalWallet = await wallet(nBersama, 'Tab Sementara', 'tabungan', 0);
+      const g = (
+        await createGoal(nBersama, {
+          clientId: randomUUID(),
+          accountId: goalWallet,
+          name: 'Sementara',
+          target: 1_000_000,
+        })
+      ).goalId;
+      await archiveGoal(fBersama, { goalId: g });
+      await archiveAccount(fBersama, goalWallet);
+      expect(
+        await code(
+          createSpaceTransfer(nPribadi, {
+            clientId: randomUUID(),
+            fromAccountId: kas,
+            toSpaceId: nBersama.spaceId,
+            toAccountId: goalWallet,
+            amount: 10_000,
+            fee: 0,
+            allowNegative: false,
+          }),
+        ),
+      ).toBe('account_archived');
+    });
   });
 });

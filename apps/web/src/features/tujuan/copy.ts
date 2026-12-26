@@ -131,6 +131,9 @@ export const TUJUAN_COPY = {
   undo: 'Urungkan',
   // Porsi setoran Tujuan Bersama (0164): kartu dan lembar Atur porsi. Tanpa merah, peringkat, atau
   // kata penagih; nama dan nominal hanya sebagai data.
+  // Setor (PR 3): membuka Transfer antar ruang dengan dompet tujuan terisi; tanpa kata penagih.
+  setorButton: 'Setor',
+  setorButtonLabel: (name: string) => `Setor ke tujuan ${name}`,
   shareButton: 'Atur porsi',
   shareButtonLabel: (name: string) => `Atur porsi tujuan ${name}`,
   shareHeading: 'Porsi setoran',

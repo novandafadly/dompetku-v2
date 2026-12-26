@@ -398,3 +398,53 @@ test(
     );
   },
 );
+
+test(
+  'Setor: baris tombol kartu, sheet kosong, nominal besar, teks 200%',
+  { tag: '@screens' },
+  async ({ browser, ownerState }) => {
+    const sheetOf = (p: Page) => p.getByRole('dialog', { name: 'Transfer · Pribadi → Bersama' });
+    const openSetor = (name: string) => async (p: Page) => {
+      const card = p.getByRole('main').getByRole('region', { name, exact: true });
+      const dlg = sheetOf(p);
+      await openUntil(
+        () => card.getByRole('button', { name: /^Setor/ }),
+        dlg,
+        dlg.getByRole('textbox', { name: 'Nominal' }),
+      );
+      await expect(dlg.getByText(/Bersama$/).first()).toBeVisible();
+    };
+    await shoot(browser, ownerState, 'N', 'tp-setor-sheet', rencana, openSetor(GOAL_D), {
+      viewport: true,
+    });
+    await shoot(
+      browser,
+      ownerState,
+      'N',
+      'tp-setor-nominal-besar',
+      rencana,
+      async (p) => {
+        await openSetor(GOAL_D)(p);
+        await sheetOf(p).getByRole('textbox', { name: 'Nominal' }).fill('12345678900');
+      },
+      { viewport: true },
+    );
+    await shoot(
+      browser,
+      ownerState,
+      'N',
+      'tp-setor-teks-200',
+      rencana,
+      async (p) => {
+        await p.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+        await p
+          .getByRole('main')
+          .getByRole('region', { name: GOAL_D, exact: true })
+          .scrollIntoViewIfNeeded();
+      },
+      { widths: [320, 390], themes: ['dark'] },
+    );
+  },
+);
