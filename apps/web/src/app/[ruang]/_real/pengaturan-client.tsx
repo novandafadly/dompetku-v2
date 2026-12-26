@@ -95,11 +95,19 @@ const ERROR_COPY: Record<string, string> = {
   kas_in_use: 'Masih ada Kas Terpisah yang aktif. Arsipkan dulu sebelum mematikannya.',
 };
 
+function FieldError({ message }: { message: string }) {
+  return (
+    <p role="alert" className="text-body font-medium text-danger">
+      {message}
+    </p>
+  );
+}
+
 /** Mode ruang (Sendiri/Berdua), saklar Kas Terpisah, bulu kucing; simpan langsung, galat dari SQL ditampilkan. */
 export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: 'mode' | 'other'; message: string } | null>(null);
   const [pending, start] = useTransition();
   function save(patch: { spaceMode?: 'sendiri' | 'berdua'; kasAktif?: boolean; fur?: Fur }) {
     setError(null);
@@ -109,7 +117,10 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
         setValue(res.value);
         router.refresh();
       } else {
-        setError(ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.');
+        setError({
+          field: patch.spaceMode === undefined ? 'other' : 'mode',
+          message: ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.',
+        });
       }
     });
   }
@@ -123,27 +134,25 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
             ['berdua', 'Berdua', 'Pribadi dan Bersama dengan pasangan atau keluarga.'],
           ] as const
         ).map(([id, label, hint]) => (
-          <div
+          <label
             key={id}
-            className="flex min-h-11 items-start gap-3 rounded-xl border border-hairline p-3"
+            className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3"
           >
             <input
               type="radio"
               name="space_mode"
               id={`mode-${id}`}
-              aria-label={label}
               checked={value.spaceMode === id}
               onChange={() => {
                 save({ spaceMode: id });
               }}
-              className="mt-1"
+              className={`size-5 shrink-0 accent-accent ${focusRing}`}
             />
-            <span className="flex flex-col">
-              <span className="text-body font-bold text-text">{label}</span>
-              <span className="text-body text-text-soft">{hint}</span>
-            </span>
-          </div>
+            <span className="text-body font-bold text-text">{label}</span>
+            <span className="basis-full pl-8 text-body text-text-soft">{hint}</span>
+          </label>
         ))}
+        {error?.field === 'mode' ? <FieldError message={error.message} /> : null}
       </fieldset>
       <fieldset className="flex flex-col gap-2" disabled={pending}>
         <legend className="text-body font-semibold text-text">Warna profil</legend>
@@ -163,6 +172,7 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
                 onChange={() => {
                   save({ fur: f.id });
                 }}
+                className={`size-5 shrink-0 accent-accent ${focusRing}`}
               />
               <MeongTile tile={f.tile} size={32} />
               <span className="text-body font-bold text-text">{f.label}</span>
@@ -170,31 +180,24 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
           ))}
         </div>
       </fieldset>
-      <div className="flex min-h-11 items-start gap-3 rounded-xl border border-hairline p-3">
+      <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
         <input
           type="checkbox"
-          aria-label="Kas Terpisah"
           role="switch"
           checked={value.kasAktif}
           disabled={pending}
           onChange={(e) => {
             save({ kasAktif: e.target.checked });
           }}
-          className="mt-1"
+          className={`size-5 shrink-0 accent-accent ${focusRing}`}
         />
-        <span className="flex flex-col">
-          <span className="text-body font-bold text-text">Kas Terpisah</span>
-          <span className="text-body text-text-soft">
-            Saldo yang tidak masuk kekayaan bersih dan anggaran pribadi, misalnya kas kantor atau
-            organisasi.
-          </span>
+        <span className="text-body font-bold text-text">Kas Terpisah</span>
+        <span className="basis-full pl-8 text-body text-text-soft">
+          Saldo yang tidak masuk kekayaan bersih dan anggaran pribadi, misalnya kas kantor atau
+          organisasi.
         </span>
-      </div>
-      {error !== null ? (
-        <p role="alert" className="text-body font-medium text-danger">
-          {error}
-        </p>
-      ) : null}
+      </label>
+      {error !== null && error.field !== 'mode' ? <FieldError message={error.message} /> : null}
     </div>
   );
 }
