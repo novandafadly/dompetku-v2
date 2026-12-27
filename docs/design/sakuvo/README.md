@@ -1,39 +1,34 @@
-# Sakuvo • Lima layar interaktif
+# Sakuvo • Arah desain gabungan
 
-**[Unduh demo lima layar](lima-layar.html)** · [Lihat ilustrasi konsep](lima-layar.svg) · [Strategi komersialisasi](../../product/sakuvo.md)
+**[Coba demo revisi](lima-layar.html)** · [Strategi komersialisasi](../../product/sakuvo.md) · [Aturan visual aplikasi](../../../DESIGN.md)
 
-Di GitHub, buka berkas HTML lalu pilih **Download raw file**. Buka berkas yang diunduh di peramban modern dengan JavaScript aktif. Tidak perlu server atau akun. Simulasi ini memakai data fiktif, tanpa pengiriman data dan tanpa penyimpanan permanen.
+Buka berkas HTML di GitHub, pilih **Download raw file** dan buka berkas di peramban modern dengan JavaScript aktif. Semua angka fiktif. Memuat ulang halaman menghapus catatan demo.
 
-![Ilustrasi konsep Beranda, Rencana, Dompet, Catat dan Bersama](lima-layar.svg)
+## Keputusan desain
 
-Gambar ini merupakan ilustrasi tata letak ringkas. Tangkapan layar uji pada bagian versi awal di bawah hanya berlaku untuk versi awal.
+Gunakan aplikasi saat ini sebagai dasar. Pertahankan alur yang sudah cepat dan informasi yang penting untuk keputusan keuangan. Referensi visual memberi alternatif untuk diuji. [Ilustrasi lima layar](lima-layar.svg) adalah arsip eksplorasi pertama. Navigasi, kartu geser dan tiga toples di ilustrasi itu telah digantikan dalam demo revisi.
+
+- **Navigasi.** Pertahankan Beranda, Transaksi, Catat, Dompet dan Rencana. Pribadi dan Bersama adalah pilihan ruang di atas. Saat berpindah ruang dari Dompet atau Transaksi, pengguna tetap di halaman yang sama. Seluruh daftar mengikuti ruang aktif.
+- **Beranda.** Pertahankan Aman Dipakai, tanggal gajian, status, Meong dan perubahan langit pada aplikasi. Prioritaskan tagihan dekat dan anggaran yang harus diperhatikan. Uji rincian perhitungan yang dapat dibuka saat tidak ada peringatan. Jangan sembunyikan kekurangan saldo atau kewajiban terlambat. Ilustrasi senja di demo adalah contoh satu waktu.
+- **Catat.** Pertahankan lembar cepat, input teks seperti “kopi 25rb”, pilihan kategori, fitur pindah ruang eksplisit dan Urungkan. Uji satu baris “Aman setelah dicatat” yang tidak menambah langkah atau menutupi Simpan. Dalam demo, lembar hanya menyimulasikan pengeluaran angka. Batal atau Escape kembali ke layar asal.
+- **Dompet.** Tampilkan daftar saldo agar pengguna dapat membandingkan semua dompet dalam ruang aktif tanpa menggeser kartu. Pilih baris untuk melihat rincian. Pertahankan kelompok, aset, kekayaan bersih dan pencocokan saldo di produk. Kartu dekoratif belum menjadi prioritas.
+- **Rencana.** Pertahankan toples ikan per kategori, struktur kategori dan periode gajian pengguna. Uji penanda waktu pada total anggaran dan tren enam bulan ketika rincian dibuka. Angka 50/30/20 hanya contoh opsional. Hindari menilai sewa yang dibayar sekali di awal bulan dengan asumsi pengeluaran merata setiap hari.
+- **Tagihan.** [Jalur tagihan](../../../apps/web/src/app/%5Bruang%5D/_real/jalur.tsx) sudah memiliki jejak kaki, pilihan 30/60/90 hari dan saldo sesudah tiap tanggal. Pertahankan pengelompokan per tanggal dan peringatan. Demo hanya menampilkan beberapa tagihan dalam satu bulan.
+- **Bersama.** Uji ringkasan satu tujuan di Beranda Bersama. Tampilkan sisa porsi pengguna dan beri akses ke rincian kontribusi. Pertahankan setoran, aktivitas, patungan dan pengaturan porsi di aplikasi.
 
 ## Coba satu alur lengkap
 
-1. Di **Beranda**, lihat Rp3 juta yang bisa dipakai selama 15 hari. Buka “Dari mana angka ini?” dan ketuk cicilan ponsel untuk melihat saldo setelah tagihan itu.
-2. Di **Rencana**, pilih toples Keinginan. Buka riwayat Kopi & camilan. Penggunaan awal Rp180.000 dari batas Rp500.000.
-3. Di **Catat**, pilih Rp25.000, Rekening harian dan Kopi & camilan. Periksa dampaknya sebelum menyimpan di demo. Angka aman sekarang Rp2.975.000 dan pemakaian kopi Rp205.000.
-4. Di **Dompet**, geser kartu atau pakai panah. Saldo Rekening harian menjadi Rp3.225.000. Tunai tetap Rp1.000.000. Pilih Urungkan di riwayat untuk membalik catatan.
-5. Di **Bersama**, lihat porsi tujuan Liburan berdua. Sisa bagianku Rp2 juta dan sisa porsi pasangan Rp1,6 juta. Transaksi pribadi tidak mengubahnya. Coba Catat di ruang ini untuk memilih Kas bersama secara otomatis.
-6. Uji tema gelap, lalu pilih **Atur ulang demo**. Membuka ulang berkas juga menghapus catatan demo.
-
-## Sistem desain yang diusulkan
-
-- **Warna dan identitas** — Ikuti [Panel Malam](../../../DESIGN.md). Pertahankan lime untuk Catat, ungu untuk Bersama dan teks status selain warna. Gunakan langit senja sebagai ilustrasi waktu. Garis atap dekoratif sehingga tidak dibaca sebagai grafik saldo.
-- **Tipografi dan jarak** — Angka utama 29–47 px, judul layar 23–32 px, isi 15 px dengan angka tabular. Panel radius 20 px, jarak antarpanel 13–18 px. Demo memakai font sistem. Aplikasi tetap memakai font dan token proyek.
-- **Tiga toples** — Contoh pembagian 50/30/20 dari Rp10 juta. Dua toples belanja menunjukkan saldo anggaran tersisa. Garis putus-putus menandai acuan waktu. Toples ketiga menunjukkan dana yang sudah ditabung. Satu ikan mewakili satu persepuluh penuh. Angka tetap terlihat.
-- **Laju belanja** — Bandingkan pemakaian Rp3,75 juta dari Rp8 juta dengan 16 hari penuh dari 31 hari. Hari ini masuk 15 hari tersisa. Ini indikator laju, bukan prediksi pendapatan. Cincin per kategori menunjukkan persentase terpakai.
-- **Jejak tagihan** — Urut menurut jatuh tempo. Satu ketukan membuka saldo sesudah setiap tagihan dengan asumsi tidak ada transaksi lain. Pertahankan peringatan yang terlambat di aplikasi.
-- **Kartu dompet** — Gunakan ilustrasi Meong dengan latar berbeda. Geser, pilih kartu atau gunakan tombol panah. Akses cepat Catat hanya satu di navigasi utama. Hindari tombol mengambang menutupi angka.
-- **Tujuan pasangan** — Tampilkan saldo gabungan dan sisa porsi pribadi lebih dulu. Rincian kontribusi pasangan dapat dibuka. Data pribadi anggota tidak muncul di ringkasan Bersama.
-- **Gerak dan akses** — Utamakan kontrol bawaan, tombol dengan nama aksesibel, fokus terlihat dan ukuran sentuh 44 px. Panah dan toples memakai transformasi singkat jika gerakan diizinkan. Uji keyboard dan pembaca layar di perangkat sebelum integrasi.
+1. Di **Pribadi → Beranda**, lihat Rp3 juta aman dipakai. Pilih Lihat semua pada tagihan, buka cicilan ponsel, lalu kembali ke Anggaran di Rencana.
+2. Pilih toples **Kopi & camilan**. Terpakai Rp180.000 dari Rp500.000. Buka riwayat enam bulan.
+3. Buka **Catat** lalu pilih Batal. Rincian yang dibuka tetap tersedia. Coba lagi dengan Rp25.000 dari Rekening harian dan kategori Kopi & camilan. Perkiraan menjadi Rp2.975.000. Setelah Simpan, penggunaan kopi menjadi Rp205.000.
+4. Di **Dompet**, bandingkan Rekening harian Rp3.225.000 dan Tunai Rp1.000.000. Beralih ke **Bersama** di atas. Hanya Kas bersama yang terlihat di daftar dan pilihan Catat.
+5. Di **Transaksi**, pastikan catatan kopi hanya ada di Pribadi. Urungkan di Pribadi. Kembali ke Beranda Bersama untuk mengecek sisa porsi tujuan liburan sebesar Rp2 juta.
 
 ## Serah terima ke Claude Code
 
-- Demo berdiri sendiri dan tidak diimpor aplikasi. Ukuran sumber UTF-8 30.299 byte termasuk 16.735 byte logika simulasi sebelum kompresi. Tanpa pustaka, font jarak jauh, pelacak atau gambar eksternal. Ilustrasi SVG di atas hanya untuk dokumentasi.
-- Nilai dan hitungan demo hanya untuk eksplorasi. Jangan pindahkan hitungan saldo di browser ke produk. Gunakan SQL, akses per ruang dan komponen Meong yang ada. Jangan kirim data kedua ruang ke browser untuk disaring di sisi klien. Alokasi 50/30/20, ilustrasi senja, kartu dan riwayat enam bulan adalah usulan desain.
-- Pemeriksaan baru mencakup eksekusi fungsi JavaScript dengan simulasi elemen halaman, perpindahan layar, matematika contoh, catatan pribadi dan bersama, penolakan nominal tidak valid, pembatalan, pengaturan ulang dan pemeriksaan struktur ilustrasi. Uji peramban belum dijalankan untuk versi ini karena lingkungan lokal tidak tersambung. Hasil tes versi awal tidak boleh dipakai sebagai bukti performa versi ini.
-- Urutan uji integrasi yang disarankan adalah Rencana dan toples, Jejak tagihan, lalu kartu Dompet dan Catat. Uji lebar 320, 390, 768 dan 1280 px, keyboard layar kecil, nominal panjang, perubahan orientasi, geser kartu, anggaran terlampaui dan gerak terbatas. Bandingkan ukuran rute serta kecepatan membuka Catat dan menyimpan sebelum serta sesudah perubahan.
+- Terapkan perubahan kecil secara terpisah. Uji dahulu apakah pengguna bisa mencatat kopi dari halaman mana pun tanpa kehilangan konteks, membandingkan saldo sekali lihat dan membedakan saldo pribadi dari saldo bersama. Bandingkan jumlah ketukan, waktu, kesalahan memilih ruang dan keterbacaan dengan versi saat ini.
+- Gunakan token, komponen dan otorisasi aplikasi yang ada. Pertahankan perhitungan SQL dan batas 162 kB JavaScript per rute. Data kedua ruang tersedia di satu berkas hanya untuk simulasi fiktif. Validasi hak akses harus dilakukan di server. Jangan menyalin logika uang demo ke layanan.
+- Demo mandiri berukuran 29.740 byte sebelum kompresi, tanpa aset atau pustaka eksternal. Fungsi JavaScript diperiksa dengan simulasi elemen halaman untuk navigasi, catatan, pemilihan dompet, validasi, pembatalan, pergantian ruang dan pengaturan ulang. Belum ada verifikasi browser untuk revisi ini. Periksa fokus dan Escape pada dialog, keyboard layar kecil, tema, pembaca layar, serta lebar 320, 390 dan 1280 piksel sebelum integrasi.
 
 ---
 

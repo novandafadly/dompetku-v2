@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-  <title>Sakuvo · Lima layar interaktif</title>
+  <title>Sakuvo · Beranda dan ruang bersama</title>
   <style>
 *{box-sizing:border-box}
 :root{--bg:#f6f6f1;--panel:white;--soft:#f0f2ec;--ink:#192822;--sub:#53615c;--line:#dfe5df;--acc:#14634e;--tint:#e3f3ea;--alert:#a03c21;--violet:#6947b2;--lime:#c4ee6a;--focus:#147753;color-scheme:light}
@@ -66,23 +66,32 @@ details[open]>summary:after{transform:rotate(225deg);margin:4px 5px 0 0}
 .chips button[aria-pressed=true]{background:var(--tint);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .chart{height:120px;display:flex;align-items:flex-end;gap:8px;margin:18px 0 14px}
 .chart>span{flex:1;min-width:0;text-align:center;font-size:12px}.chart i{display:block;margin:4px auto;width:75%;border-radius:7px 7px 1px 1px;background:#af9add}.chart span:last-child i{background:#42a480}
-.slider{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0;padding:5px 5px 12px;scroll-padding:5px}
-.slider::-webkit-scrollbar{display:none}
-.kartu{flex:0 0 90%;scroll-snap-align:start;display:flex;align-items:stretch;flex-direction:column;justify-content:space-between;text-align:left;padding:22px;min-height:215px;position:relative;isolation:isolate;overflow:hidden;color:white;background:linear-gradient(135deg,#15473b,#226b67);border-radius:20px}
-.kartu.ungu{background:linear-gradient(125deg,#342256,#7252a5)}.kartu.biru{background:linear-gradient(140deg,#152e50,#235284)}
-.kartu .balance{font-size:clamp(21px,5.6vw,32px)}.kartu svg.seni{position:absolute;bottom:0;right:0;width:100%;z-index:-1}
-.dot{width:9px;height:9px;border-radius:10px;background:var(--sub)}.dot.on{width:23px;background:var(--acc)}
 input,select{display:block;width:100%;border:1px solid var(--sub);background:var(--panel);margin-top:6px;font-size:16px}
 label{display:block;font-weight:650;font-size:14px}.nominal{font-size:32px;letter-spacing:-.04em;font-weight:800;border:0;border-bottom:2px solid var(--acc);border-radius:0;padding:10px 0}
-form>.panel{display:grid;gap:17px}.toast{background:var(--tint);border-radius:14px;padding:5px 12px;color:var(--acc);font-size:14px}
+.toast{background:var(--tint);border-radius:14px;padding:5px 12px;color:var(--acc);font-size:14px}
 footer{text-align:center;font-size:12px;color:var(--sub);margin:20px auto}footer button{font-size:12px}
 [hidden]{display:none!important}
 @media(max-width:780px){.shell{max-width:520px;width:calc(100% - 24px)}.grid{grid-template-columns:100%;gap:13px}.stack{gap:13px}.top{padding:10px 0}.lead{padding:16px 2px}.panel:not(.nol){padding:16px}.heroText{padding:18px 17px 0}.nav{max-width:520px}.heroText p{font-size:13px}.item{font-size:13px}.brand{font-size:23px}.tag{font-size:11px;padding:5px 8px}}
 @media(max-width:370px){.nav button{font-size:10px}.nav{gap:2px}.jar{font-size:11px}.jar small{font-size:11px}.rute summary{flex-wrap:wrap}.rute summary b{font-size:12px}.rute .badge{width:36px;height:36px}.rute:before{left:18px}.item{flex-wrap:wrap}.lead{flex-wrap:wrap}.brand{font-size:21px}}
-@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.98)}summary:after{transition:transform .16s}.slider{scroll-behavior:smooth}.jar svg{transition:transform .16s}.jar[aria-pressed=true] svg{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:no-preference){button:active{transform:scale(.98)}summary:after{transition:transform .16s}.jar svg{transition:transform .16s}.jar[aria-pressed=true] svg{transform:translateY(-3px)}}
 @media(forced-colors:active){button[aria-pressed=true],button[aria-current]{outline:2px solid Highlight}}
-@media(max-width:430px){.kartu{padding:17px}.kartu .balance{font-size:22px}.rute summary{gap:7px}.rute details:nth-child(even) summary{gap:11px}.rute small{font-size:12px}.rute summary b{font-size:13px}.rute details:nth-child(even) .badge{transform:translateX(3px)}}
+@media(max-width:430px){.rute summary{gap:7px}.rute details:nth-child(even) summary{gap:11px}.rute small{font-size:12px}.rute summary b{font-size:13px}.rute details:nth-child(even) .badge{transform:translateX(3px)}}
 @media(max-width:360px){.rute summary>span:nth-child(2){min-width:112px}.rute summary b{margin-left:49px}.nav{padding:5px}.nav button{font-size:10px}}
+#pengalih{margin:16px 0 0;border-radius:32px;border:1px solid var(--sub);padding:4px;max-width:360px;background:var(--panel)}
+#pengalih button{border-radius:30px;flex:1;background:transparent;box-shadow:none;color:var(--ink)}
+#pengalih button[aria-pressed=true]{background:var(--lime);color:#182410}
+#pengalih.duo button[aria-pressed=true]{background:#cbbcff;color:#281b44}
+.bagian{margin-bottom:16px}
+.barisDompet{width:100%;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:14px 10px;border:1px solid var(--line);background:var(--panel);margin-top:10px}
+.barisDompet[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:var(--tint)}
+#rincian{scroll-margin-bottom:110px}
+#lembar{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:24px;width:min(460px,100%);padding:20px;max-height:92vh;max-height:92dvh;overscroll-behavior:contain}
+#lembar::backdrop{background:rgb(6 15 14 / .58)}
+#catat{display:grid;gap:13px}
+#catat .primary{position:sticky;bottom:0}
+#hasil .item{padding:0}
+@media(max-width:550px){#lembar{margin:auto auto 0;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom))}}
+@media(max-width:440px){.jars{grid-template-columns:repeat(2,minmax(0,1fr))}.jar b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -107,7 +116,9 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin:20px auto}footer
   <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M2 4l9 5q7-3 14 0l9-5v15a16 16 0 0 1-32 0z"/><path d="M9 18q3 4 6 0m6 0q3 4 6 0m-12 6q3 3 6 0" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>sakuvo</div>
   <div class="row"><span class="tag">Data demo</span><button id="tema" class="mode" aria-label="Tema gelap" aria-pressed="false" title="Tema gelap"></button></div>
 </header>
-<main id="isi"><noscript>Aktifkan JavaScript untuk mencoba kelima layar.</noscript></main>
+<div class="chips" id="pengalih" role="group" aria-label="Ruang aktif"></div>
+<dialog id="lembar" aria-labelledby="judulCatat"></dialog>
+<main id="isi"><noscript>Aktifkan JavaScript untuk mencoba demo.</noscript></main>
 <footer>Simulasi lokal · Data hilang saat dimuat ulang<br><button data-aksi="reset" class="flat">Atur ulang demo</button></footer>
 <nav id="nav" class="nav" aria-label="Layar utama"></nav>
 </div>
@@ -115,7 +126,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin:20px auto}footer
 'use strict'
 const ikon={"Beranda":"M3 10 12 3l9 7v11h-6v-7H9v7H3Z","Rencana":"M3 20v-7h4v7zM10 20V5h4v15zM17 20V9h4v11z","Catat":"M12 4v16M4 12h16","Dompet":"M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12q0 2 2 2h15V8m0 4h-5v4h5","Bersama":"M11 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M1 21q0-7 6-7t6 7M15 4a4 4 0 1 1 0 8m1 3q6 0 6 6","tema":"M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z","mata":"M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0","pilih":"M4 12l5 5L20 6","kiri":"M15 5l-7 7 7 7","kanan":"M9 5l7 7-7 7","listrik":"M13 2 4 14h7l-1 8 10-13h-8Z","kopi":"M3 6h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm14 2h2a3 3 0 0 1 0 6h-2M7 2v1m5-1v1","kunci":"M6 10h12v11H6zM8 10V7a4 4 0 1 1 8 0v3","jam":"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2","target":"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0","hapus":"M9 5h12v14H9l-7-7Zm2 4 6 6m0-6-6 6"}
 const $=s=>document.querySelector(s)
-const layar=['Beranda','Rencana','Catat','Dompet','Bersama']
+ikon.Transaksi='M3 7h17l-4-4M21 17H4l4 4'
+const layar=['Beranda','Transaksi','Catat','Dompet','Rencana']
 const gambar=(id)=>`<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${ikon[id]}"/></svg>`
 const aksi=(key,title,css='',isi=title,atribut='')=>`<button type="button" data-aksi="${key}" class="${css}" aria-label="${title}" ${atribut}>${isi}</button>`
 const pilih=(key,title,aktif)=>aksi(key,title,'',title,`aria-pressed="${aktif}"`)
@@ -133,15 +145,14 @@ const rincian=(judul,isi)=>`<details><summary>${judul}</summary>${isi}</details>
 const tanggal='Sabtu, 17 Oktober 2026'
 const namaDompet=['Rekening harian','Tunai','Kas bersama']
 const saldoAwal=[3250000,1000000,3100000]
-const grup=['Kebutuhan','Keinginan','Tabungan']
-const warna=['#4185dc','#9060cf','#259372']
+const warna=['#4185dc','#9060cf']
 const jenis=['Belanja dapur','Transportasi','Makan di luar','Kopi & camilan','Hiburan']
 const awal=[2050000,700000,520000,180000,300000]
 const pagu=[3500000,1500000,1500000,500000,1000000]
 const riwayat=[[2700000,3130000,3200000,3100000,2880000],[940000,920000,995000,1100000,938000],[950000,1230000,1110000,1320000,1170000],[300000,290000,365000,412000,310000],[650000,580000,720000,780000,860000]]
-const awalTujuan=[4000000,2400000]
 const daftar=[]
-let halaman=0,terpilih=0,dompet=0,asal=0,info='',ruang=0
+let halaman=0,dompet=0,info='',duo=false,bagian=0,kategoriAktif=0
+const daftarDompet=()=>duo?[2]:[0,1]
 const jumlah=(cocok)=>daftar.reduce((n,t)=>cocok(t)?n+t.nilai:n,0)
 const saldo=i=>saldoAwal[i]-jumlah(t=>t.d===i)
 const ada=duo=>duo?saldo(2):saldo(0)+saldo(1)
@@ -182,105 +193,94 @@ function laju(){
  ${garis(v,true)}<div class="row wrap"><small>${rp(n)} dari Rp8 jt</small><small>Periode berjalan 52%</small></div>
  <p class="item ${v>52?'alert':'good'}">${v>100?'Anggaran terlewati':v>52?'Pengeluaran lebih cepat dari waktu berjalan.':'Pengeluaran masih sesuai laju bulanan.'}</p>`)
 }
-function beranda(){
- return susun(hero(false)+panel(`<div class="row"><h2>Alokasi Oktober</h2>${aksi('layar1','Lihat rencana','flat','Rencana '+gambar('kanan'))}</div>`+toples(false)),laju()+jalur(false)+aktivitas(-1))
-}
 function gelas(i,sisa){
  const p=batas(sisa),y=113-p*.73
- const c=warna[i]
- return `<svg viewBox="0 0 100 124" aria-hidden="true">
+ const c=warna[i<2?0:1]
+ return `<svg viewBox="0 22 100 102" aria-hidden="true">
  <defs><clipPath id="isi${i}"><rect x="9" y="37" width="82" height="76" rx="13"/></clipPath></defs>
- ${i===2?'<use href="#meong" transform="translate(23 1) scale(.55)" color="#f5a35a"/>':''}
+
  <rect x="21" width="58" y="29" height="8" rx="4" fill="${c}"/>
  <rect x="6" y="34" width="88" height="82" rx="16" stroke="${c}" stroke-width="2" fill="${c}" fill-opacity=".08"/>
  <g clip-path="url(#isi${i})">${p?`<path d="M8 ${y}q10-5 21 0t21 0t21 0t21 0t21 0v90H8Z" fill="${c}"/>`:''}
  ${Array.from({length:Math.floor(p/10)},(_,k)=>`<use href="#ikan" x="${25+28*(k%2)}" y="${102-Math.floor(k/2)*14}" opacity=".78"/>`).join('')}
  <path d="M16 48v42" stroke="#fff" stroke-width="4" opacity=".48" stroke-linecap="round"/>
- ${i===2?'':`<path d="M9 78H91" stroke="#25354e" stroke-width="2" stroke-dasharray="4 4"/>`}</g></svg>`
-}
-function toples(interaktif){
- const angka=[5000000-pakai(0)-pakai(1),3000000-pakai(2)-pakai(3)-pakai(4),2000000]
- return '<div class="jars">'+grup.map((label,i)=>{
- const hasil=angka[i],lulus=hasil>=0
- const isi=gelas(i,persen(hasil,[5000000,3000000,2000000][i]))+label+`<b class="${lulus?'':'alert'}">${juta(Math.abs(hasil))}</b><small>${i===2?'Tercapai':lulus?'Tersisa':'Terlampaui'}</small>`
- return aksi(interaktif?'grup'+i:'alokasi'+i,label+' '+rp(Math.abs(hasil))+(i===2?' tercapai':lulus?' tersisa':' terlampaui'),'jar',isi,interaktif?`aria-pressed="${i===terpilih}"`:'')
- }).join('')+'</div>'
+ </g></svg>`
 }
 function kategori(i){
  const v=persen(pakai(i),pagu[i]),lebih=pakai(i)>pagu[i]
  const tren=riwayat[i].concat(pakai(i)),maks=Math.max(...tren)
- return panel(`<div class="row start"><div class="orbit"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="28" cy="28" r="24" fill="none" stroke="${lebih?'var(--alert)':warna[terpilih]}" stroke-width="5" pathLength="100" stroke-dasharray="${batas(v)} 100" transform="rotate(-90 28 28)"/></svg><span>${v}%</span></div><div><h2>${jenis[i]}</h2><small class="${lebih?'alert':'good'}">${lebih?'Lewat ':'Sisa '}${rp(Math.abs(pagu[i]-pakai(i)))}</small></div></div>
+ return panel(`<div class="row start"><div class="orbit"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--soft)" stroke-width="5"/><circle cx="28" cy="28" r="24" fill="none" stroke="${lebih?'var(--alert)':warna[i<2?0:1]}" stroke-width="5" pathLength="100" stroke-dasharray="${batas(v)} 100" transform="rotate(-90 28 28)"/></svg><span>${v}%</span></div><div><h2>${jenis[i]}</h2><small class="${lebih?'alert':'good'}">${lebih?'Lewat ':'Sisa '}${rp(Math.abs(pagu[i]-pakai(i)))}</small></div></div>
  ${baris('Terpakai',rp(pakai(i)))}${baris('Batas',rp(pagu[i]))}
  ${rincian('Riwayat 6 bulan',`<div class="chart">${tren.map((n,k)=>`<span title="${rp(n)}">${Math.round(n/1000)}<i style="height:${Math.round(74*n/maks)}px"></i>${['Mei','Jun','Jul','Agu','Sep','Okt'][k]}</span>`).join('')}</div><small>Dalam ribu rupiah. Oktober masih berjalan.</small>`)}`)
 }
-function rencana(){
- return susun(panel(`<div class="row"><h2>Anggaran Oktober</h2><span class="tag">50 / 30 / 20</span></div><small>Pemasukan Rp10 jt · 15 hari tersisa</small>${toples(true)}<p class="sub">Garis putus-putus menandai sisa ideal hari ini. Toples tabungan menunjukkan dana terkumpul.</p>${rincian('Pembagian awal',baris('Kebutuhan','Rp5.000.000')+baris('Keinginan','Rp3.000.000')+baris('Tabungan','Rp2.000.000'))}`)+laju(),`<h2>${grup[terpilih]} · Oktober</h2>`+(terpilih===2?panel('<div class="tag">Target tercapai</div><div class="jumbo">Rp2.000.000</div><p>Setoran pribadi bulan ini sudah lengkap.</p>'+garis(100)): (terpilih===0?[0,1]:[2,3,4]).map(kategori).join('')))
-}
-function kartu(i){
- return aksi('pilih'+i,namaDompet[i]+' '+rp(saldo(i)),'kartu '+['','biru','ungu'][i],`
- <svg aria-hidden="true" viewBox="0 0 320 140" class="seni">
- <circle cx="247" cy="67" r="44" fill="#ffcf87" opacity=".92"/>
- <path d="M0 117Q74 108 136 61L198 85L248 55L320 92V140H0Z" fill="#fff" opacity=".2"/>
- <path d="M0 140Q110 139 218 94L320 76V140Z" fill="#18203e" opacity=".45"/>
- <path d="M0 140Q90 140 201 105T320 95" fill="none" stroke="white" stroke-opacity=".35"/>
- <use href="#meong" transform="translate(213 56) scale(.65)" color="#f5a35a"/>
- </svg><span class="row">${namaDompet[i]} <span>sakuvo</span></span>
- <span style="align-self:flex-start">Saldo<br><b class="balance">${rp(saldo(i))}</b></span>
- <span style="align-self:flex-start">${i===2?'Bersama':'Pribadi'}</span>`, `aria-pressed="${dompet===i}"`)
+function anggaran(){
+ const ringkas=panel(`<h2>Anggaran per kategori</h2><small>Ketuk toples untuk melihat pemakaian.</small>
+ <div class="jars">${jenis.map((n,i)=>{
+ const s=pagu[i]-pakai(i)
+ const nama=s<0?'Lewat':'Sisa'
+ return aksi('kategori'+i,`${n} · ${nama} ${rp(Math.abs(s))}`,'jar',`${gelas(i,persen(s,pagu[i]))}${n}<small>${nama}</small><b class="${s<0?'alert':''}">${juta(Math.abs(s))}</b>`,`aria-pressed="${kategoriAktif===i}"`)
+ }).join('')}</div>`)
+ const contoh=rincian('Contoh alokasi 50/30/20',`<p class="sub">Contoh dari pemasukan Rp10 jt. Tidak mengubah batas kategori.</p>${baris('Kebutuhan · 50%','Rp5.000.000')}${baris('Keinginan · 30%','Rp3.000.000')}${baris('Tabungan · 20%','Rp2.000.000')}`)
+ return susun(laju()+panel(contoh),ringkas+`<div id="rincian">${kategori(kategoriAktif)}</div>`)
 }
 function dompetView(){
- return susun(`<div><div class="slider" aria-label="Pilih dompet" role="group">${[0,1,2].map(kartu).join('')}<div style="flex:0 0 7%" aria-hidden="true"></div></div>
- <div class="row">${aksi('mundur','Dompet sebelumnya','mode',gambar('kiri'))}<div class="row" aria-hidden="true">${[0,1,2].map(i=>`<i class="dot ${i===dompet?'on':''}"></i>`).join('')}</div>
- ${aksi('maju','Dompet selanjutnya','mode',gambar('kanan'))}</div></div>
- ${panel(`<h2>${namaDompet[dompet]}</h2>`+baris('Saldo awal demo',rp(saldoAwal[dompet]))+baris('Keluar di demo',rp(saldoAwal[dompet]-saldo(dompet)))+baris('Saldo saat ini',rp(saldo(dompet))))}`,aktivitas(dompet)+jalur(dompet===2))
+ const pilihan=daftarDompet().map(i=>aksi('pilih'+i,namaDompet[i]+' '+rp(saldo(i)),'barisDompet',`<span>${namaDompet[i]}</span><b>${rp(saldo(i))}</b>`,`aria-pressed="${dompet===i}"`)).join('')
+ return susun(panel(`<h2>Saldo ${duo?'bersama':'pribadi'}</h2><div class="balance"><b>${rp(ada(duo))}</b></div>${pilihan}`),
+ panel(`<h2>${namaDompet[dompet]}</h2>${baris('Saldo awal demo',rp(saldoAwal[dompet]))}${baris('Keluar di demo',rp(saldoAwal[dompet]-saldo(dompet)))}${baris('Saldo saat ini',rp(saldo(dompet)))}`)+aktivitas(dompet))
 }
-function bersama(){
- return susun(hero(true)+jalur(true),panel(`<div class="row"><h2>Liburan berdua</h2><span class="tag">64% terkumpul</span></div><div class="balance"><b>Rp6.400.000</b></div><small>Target Rp10.000.000</small>${garis(64)}
- ${baris('Porsiku · 60%','Rp6.000.000')}${baris('Sudah kusetor','Rp4.000.000')}${baris('Sisa bagianku','Rp2.000.000')}
- ${rincian('Lihat porsi pasangan',baris('Porsi · 40%','Rp4.000.000')+baris('Sudah disetor','Rp2.400.000')+baris('Sisa','Rp1.600.000'))}
- <p class="item sub">Dana tujuan terpisah dari Kas bersama. Hanya setoran ke tujuan ini yang terlihat berdua.</p>`)+aktivitas(2))
+function tujuan(){
+ return panel(`<div class="row wrap"><h2>Liburan berdua</h2><span class="tag">64% terkumpul</span></div><div class="balance"><b>Rp6.400.000</b></div><small>Target Rp10.000.000</small>${garis(64)}
+ ${baris('Sisa bagianku','Rp2.000.000')}
+ ${rincian('Rincian kontribusi',baris('Porsiku · 60%','Rp6.000.000')+baris('Sudah kusetor','Rp4.000.000')+baris('Porsi pasangan · 40%','Rp4.000.000')+baris('Setoran pasangan','Rp2.400.000')+baris('Sisa porsi pasangan','Rp1.600.000'))}
+ <p class="item sub">Dana untuk tujuan ini terpisah dari Kas bersama.</p>`)
+}
+function beranda(){
+ const dekat=duo?['Listrik','20 Okt',450000]:['Cicilan ponsel','21 Okt',450000]
+ const tagihan=panel(`<div class="row wrap"><h2>Tagihan terdekat</h2>${aksi('tagihan','Lihat semua tagihan','flat','Lihat semua '+gambar('kanan'))}</div>${baris(dekat[0]+' · '+dekat[1],rp(dekat[2]))}`)
+ if(duo)return susun(hero(true),tagihan+tujuan())
+ const tinggi=jenis.map((n,i)=>i).sort((a,b)=>pakai(b)/pagu[b]-pakai(a)/pagu[a])[0]
+ const sisa=pagu[tinggi]-pakai(tinggi)
+ const fokus=panel(`<h2>Anggaran paling terpakai</h2>${baris(jenis[tinggi],persen(pakai(tinggi),pagu[tinggi])+'%')}${garis(persen(pakai(tinggi),pagu[tinggi]))}<div class="row wrap"><small class="${sisa<0?'alert':''}">${sisa<0?'Lewat':'Sisa'} ${rp(Math.abs(sisa))}</small>${aksi('detail'+tinggi,'Buka anggaran kategori','flat','Lihat anggaran')}</div>`)
+ return susun(hero(false),tagihan+fokus)
+}
+function rencana(){
+ const tabs=duo?['Tujuan','Tagihan']:['Anggaran','Tagihan']
+ return `<div class="chips bagian">${tabs.map((t,i)=>pilih('bagian'+i,t,bagian===i)).join('')}</div>`+(bagian===1?jalur(duo):duo?tujuan():anggaran())
+}
+function transaksi(){
+ return aktivitas(duo?2:-1)
 }
 function catat(){
- return `<form id="catat" class="grid">${panel(`<div class="row"><h2>Pengeluaran</h2><span class="tag" id="ruang">${ruang===2?'Bersama':'Pribadi'}</span></div>
- <label>Nominal (Rp)<input class="nominal" name="nilai" inputmode="numeric" placeholder="0" required maxlength="8" pattern="[0-9]{1,8}" autocomplete="off"></label>
+ const f=$('#lembar')
+ f.innerHTML=`<form id="catat"><div class="row"><h2 id="judulCatat">Catat pengeluaran</h2>${aksi('tutup','Tutup Catat','flat','Batal')}</div>
+ <label>Nominal (Rp)<input class="nominal" name="nilai" inputmode="numeric" placeholder="0" required maxlength="8" pattern="[0-9]{1,8}" autofocus autocomplete="off"></label>
  <div class="chips">${[25000,50000,100000].map(n=>aksi('isi'+n,rp(n))).join('')}</div>
- <label>Dompet<select name="asal">${namaDompet.map((n,i)=>`<option value="${i}" ${ruang===i?'selected':''}>${n}</option>`).join('')}</select></label>
+ <label>Dompet · ${duo?'Bersama':'Pribadi'}<select name="asal">${daftarDompet().map(i=>`<option value="${i}" ${dompet===i?'selected':''}>${namaDompet[i]}</option>`).join('')}</select></label>
  <label>Kategori<select name="jenis">${jenis.map((n,i)=>`<option value="${i}" ${i===3?'selected':''}>${n}</option>`).join('')}</select></label>
- <button type="submit" class="primary">Simpan di demo</button>`)}
- <div class="stack">${panel(`<h2>Dampak ke saldo</h2><div id="hasil" aria-live="polite"></div><p class="sub">Simulasi hari ini, 17 Oktober. Catatan hilang saat halaman dimuat ulang.</p>`)}${aksi('kembali','Batal')}</div></form>`
+ <div id="hasil" aria-live="polite"></div>
+ <button type="submit" class="primary">Simpan di demo</button></form>`
+ f.showModal()
+ dampak()
 }
 function dampak(){
  const f=$('#catat')
  const d=Number(f.elements.asal.value),n=Number(f.elements.nilai.value||0)
- const valid=Number.isSafeInteger(n)&&n>=0&&n<=saldo(d)
+ const valid=daftarDompet().includes(d)&&Number.isSafeInteger(n)&&n>=0&&n<=saldo(d)
  f.elements.nilai.setCustomValidity(valid?'':'Gunakan angka bulat yang tidak melebihi saldo dompet.')
- $('#ruang').textContent=d===2?'Bersama':'Pribadi'
- $('#hasil').innerHTML=baris('Saldo sekarang',rp(saldo(d)))+(valid?baris('Saldo sesudahnya',rp(saldo(d)-n))+baris('Aman dipakai',rp(aman(d===2)-n))+(aman(d===2)<n?'<p class="alert">Dana setelah tagihan akan kurang.</p>':''):'<p class="alert">Periksa nominal dan saldo.</p>')
+ const s=aman(duo)-n
+ $('#hasil').innerHTML=!valid?'<p class="alert">Periksa nominal dan saldo.</p>':s<0?`<p class="alert">Dana untuk tagihan akan kurang ${rp(-s)}.</p>`:baris('Aman setelah dicatat',rp(s))
 }
 function render(fokus=false){
- const judul=['Selamat sore, Rani','Rencana','Catat','Dompet','Bersama'][halaman]
- $('#nav').innerHTML=layar.map((nama,i)=>aksi('layar'+i,nama,i===2?'add':'',gambar(nama)+nama,i===halaman?'aria-current="page"':'')).join('')
- $('#isi').innerHTML=`<div class="row lead"><div><h1 tabindex="-1">${judul}</h1><small>${tanggal}</small></div>${halaman===0?aksi('layar4','Ke ruang Bersama','',gambar('Bersama')+' Bersama'):halaman===4?aksi('layar0','Ke ruang Pribadi','',gambar('Beranda')+' Pribadi'):''}</div>
- ${info?`<div class="toast row" style="margin-bottom:14px">${pesan('pesan',info)}${daftar.length?aksi('batal'+(daftar.length-1),'Urungkan','flat'):''}</div>`:''}
- ${[beranda,rencana,catat,dompetView,bersama][halaman]()}`
- if(halaman===2)dampak()
- if(halaman===3){
- const el=$('.slider')
- el.scrollTo({left:($('.kartu').offsetWidth+14)*dompet,behavior:'instant'})
- let t
- el.addEventListener('scroll',()=>{
- clearTimeout(t)
- t=setTimeout(()=>{
- if(!el.isConnected)return
- const i=Math.min(2,Math.round(el.scrollLeft/($('.kartu').offsetWidth+14)))
- if(dompet!==i){dompet=i;render()}
- },170)
- },{passive:true})
- }
+ const judul=['Selamat sore, Rani','Transaksi','','Dompet','Rencana'][halaman]
+ $('#pengalih').innerHTML=pilih('pribadi','Pribadi',!duo)+pilih('bersama','Bersama',duo)
+ $('#pengalih').classList.toggle('duo',duo)
+ $('#nav').innerHTML=layar.map((nama,i)=>aksi('layar'+i,nama,i===2?'add':'',gambar(nama)+nama,i===halaman?'aria-current="page"':i===2?'aria-haspopup="dialog"':'')).join('')
+ $('#isi').innerHTML=`<div class="row lead"><div><h1 tabindex="-1">${judul}</h1><small>${tanggal}</small></div></div>
+ ${info?`<div class="toast row" style="margin-bottom:14px">${pesan('pesan',info)}${aksi('batal'+(daftar.length-1),'Urungkan','flat')}</div>`:''}
+ ${[beranda,transaksi,catat,dompetView,rencana][halaman]()}`
  if(fokus){window.scrollTo(0,0);$('h1').focus({preventScroll:true})}
 }
 function buka(i){
- if(i===2&&halaman!==2){asal=halaman;ruang=asal===4?2:asal===3?dompet:0}
  halaman=i;render(true)
 }
 function ulangFokus(a){
@@ -288,36 +288,40 @@ function ulangFokus(a){
  const btn=$('[data-aksi="'+a+'"]')
  if(btn)btn.focus({preventScroll:true})
 }
+$('#lembar').addEventListener('close',()=>{$('#lembar').innerHTML=''})
 $('#tema').innerHTML=gambar('tema')
 $('#tema').onclick=()=>$('#tema').setAttribute('aria-pressed',String(document.documentElement.classList.toggle('malam')))
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-aksi]')
  if(!b)return
- const a=b.dataset.aksi, i=Number(a.replace(/\D/g,''))
+ const a=b.dataset.aksi,i=Number(a.replace(/\D/g,''))
+ if(a==='tutup'){$('#lembar').close();return}
+ if(a.startsWith('isi')){const n=$('#catat').elements.nilai;n.value=String(i);dampak();n.focus();return}
+ if(a==='layar2'||a.startsWith('buat')){catat();return}
  info=''
- if(a.startsWith('layar')){if(i!==halaman)buka(i)}
- else if(a.startsWith('grup')){terpilih=i;ulangFokus(a)}
- else if(a.startsWith('alokasi')){terpilih=i;buka(1)}
- else if(a.startsWith('isi')){const n=$('#catat').elements.nilai;n.value=String(i);dampak();n.focus()}
- else if(a.startsWith('pilih')||a==='maju'||a==='mundur'){
- dompet=a==='maju'?(dompet+1)%3:a==='mundur'?(dompet+2)%3:i
- ulangFokus(a)
+ if(a.startsWith('layar'))buka(i)
+ else if(a==='bersama'||a==='pribadi'){
+  duo=a==='bersama';dompet=duo?2:0;bagian=0;ulangFokus(a)
  }
- else if(a.startsWith('buat')){asal=halaman;ruang=i;halaman=2;render(true)}
- else if(a.startsWith('batal')){daftar.splice(i,1);render(true)}
- else if(a==='kembali')buka(asal)
- else if(a==='reset'){daftar.length=0;dompet=terpilih=0;buka(0)}
+ else if(a==='tagihan'){bagian=1;buka(4)}
+ else if(a.startsWith('detail')){kategoriAktif=i;bagian=0;buka(4);$('#rincian').scrollIntoView({block:'nearest'})}
+ else if(a.startsWith('bagian')){bagian=i;ulangFokus(a)}
+ else if(a.startsWith('kategori')){kategoriAktif=i;ulangFokus(a);$('#rincian').scrollIntoView({block:'nearest'})}
+ else if(a.startsWith('pilih')){dompet=i;ulangFokus(a)}
+ else if(a.startsWith('batal')){if(daftar[i]&&daftarDompet().includes(daftar[i].d))daftar.splice(i,1);render(true)}
+ else if(a==='reset'){daftar.length=0;duo=false;dompet=kategoriAktif=bagian=0;buka(0)}
 })
 document.addEventListener('input',e=>{if(e.target.form?.id==='catat')dampak()})
 document.addEventListener('submit',e=>{
  e.preventDefault()
  const f=e.target
  const d=Number(f.elements.asal.value),nilai=Number(f.elements.nilai.value),k=Number(f.elements.jenis.value)
- if(!Number.isSafeInteger(nilai)||nilai<=0||nilai>saldo(d)){f.elements.nilai.setCustomValidity('Isi nominal positif sampai sebesar saldo dompet.');f.elements.nilai.reportValidity();return}
+ if(!daftarDompet().includes(d)||!jenis[k]||!Number.isSafeInteger(nilai)||nilai<=0||nilai>saldo(d)){f.elements.nilai.setCustomValidity('Isi nominal positif sampai sebesar saldo dompet.');f.elements.nilai.reportValidity();return}
  daftar.push({d,nilai,k})
  info=rp(nilai)+' tercatat di '+namaDompet[d]
  dompet=d
- buka(asal===3?3:d===2?4:0)
+ $('#lembar').close()
+ render(true)
 })
 render()
 </script>
