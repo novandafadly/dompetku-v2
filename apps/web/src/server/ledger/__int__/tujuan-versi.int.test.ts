@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type pg from 'pg';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { toLedgerError } from '../errors';
 import { resolveSpace } from '../space';
@@ -6,6 +7,7 @@ import {
   archiveGoal,
   completeGoal,
   createGoal,
+  loadGoalForAccount,
   loadGoalLatest,
   loadTujuan,
   setGoalShares,
@@ -267,6 +269,54 @@ describe('Ubah tujuan Bersama: bentrok versi (PR 4)', () => {
     const g = await goalOf(nBersama);
     expect(g.name).toBe('Rumah impian');
     expect(g.target).toBe(30_000_000);
+  });
+
+  /**
+   * Pasangan menyimpan di tengah muat (READ COMMITTED): versi dibaca SEBELUM datanya, jadi versi
+   * yang dilaporkan tidak pernah lebih baru daripada data yang menyertainya. Pool tiruan
+   * menjalankan perubahan pasangan tepat sebelum kueri versi; pada urutan terbalik (data dulu, lalu
+   * versi) hasilnya versi 2 dengan nama lama, dan simpan berikutnya menimpa tanpa peringatan.
+   */
+  function racingPools(onVersionRead: () => Promise<void>): LedgerCtx['pools'] {
+    let fired = false;
+    const app = {
+      connect: async () => {
+        const client = await h.pools.app.connect();
+        const query = client.query.bind(client) as (...a: unknown[]) => unknown;
+        client.query = (async (...a: unknown[]) => {
+          const text = typeof a[0] === 'string' ? a[0] : '';
+          if (!fired && text.includes('from app.goals where')) {
+            fired = true;
+            await onVersionRead();
+          }
+          return query(...a);
+        }) as typeof client.query;
+        return client;
+      },
+    } as unknown as pg.Pool;
+    return { ...h.pools, app };
+  }
+
+  const partnerRenames = async () => {
+    await h.admin.query("update app.goals set name = 'Rumah baru' where id = $1", [goalId]);
+  };
+
+  it('muat daftar: versi dibaca sebelum data; versi 2 tidak pernah menyertai data lama', async () => {
+    const g = (await loadTujuan({ ...nBersama, pools: racingPools(partnerRenames) })).goals.find(
+      (x) => x.goalId === goalId,
+    );
+    expect(g).toBeDefined();
+    // Invarian: versi tidak lebih baru daripada datanya (lebih lama = paling buruk peringatan palsu).
+    if (g?.version === 2) expect(g.name).toBe('Rumah baru');
+  });
+
+  it('muat satu dompet: versi dibaca sebelum data; versi 2 tidak pernah menyertai data lama', async () => {
+    const { goal } = await loadGoalForAccount(
+      { ...nBersama, pools: racingPools(partnerRenames) },
+      tab,
+    );
+    expect(goal).not.toBeNull();
+    if (goal?.version === 2) expect(goal.name).toBe('Rumah baru');
   });
 
   it('tujuan di ruang lain tidak terbaca lewat loadGoalLatest', async () => {

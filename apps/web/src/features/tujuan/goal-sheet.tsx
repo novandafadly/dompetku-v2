@@ -73,6 +73,13 @@ export interface GoalSheetProps {
   onSaved: (info: { name: string; created: boolean }) => void;
 }
 
+/** Isian lembar yang dikirim ke server. */
+interface Fields {
+  name: string;
+  target: Rupiah | null;
+  date: string;
+}
+
 interface Errors {
   name?: string | undefined;
   target?: string | undefined;
@@ -160,30 +167,35 @@ function GoalSession({
     setGalat(null);
   }
 
-  /** `against` = keadaan terbaru yang sengaja dipilih sesudah konflik (versi dan dasar perbandingan). */
-  async function save(against?: GoalVM) {
+  /**
+   * `against` = keadaan terbaru yang sengaja dipilih sesudah konflik (versi dan dasar perbandingan);
+   * `merged` = isian yang dikirim di atasnya: kolom yang disentuh orangnya tetap, sisanya ikut terbaru.
+   */
+  async function save(against?: GoalVM, merged?: Fields) {
     if (busy.current || noWallet || (conflict !== null && against === undefined)) return;
     const ref = against ?? goal;
-    const trimmed = name.trim();
+    const fields = merged ?? { name, target, date };
+    const trimmed = fields.name.trim();
+    const { target: fTarget, date: fDate } = fields;
     const next: Errors = {};
     if (trimmed.length < 1 || trimmed.length > NAME_MAX) next.name = FIELD_NAME;
-    if (target === null || target <= 0 || target > MAX_TARGET) next.target = FIELD_TARGET;
+    if (fTarget === null || fTarget <= 0 || fTarget > MAX_TARGET) next.target = FIELD_TARGET;
     if (!editing && walletId === '') next.wallet = goalFailedText('goal_pocket_invalid');
-    if (date !== '' && date !== goal?.targetOn && date < today) {
+    if (fDate !== '' && fDate !== ref?.targetOn && fDate < today) {
       next.date = goalFailedText('goal_target_past');
     }
     setErrors(next);
     setGalat(null);
     if (next.name !== undefined) return nameRef.current?.focus();
-    if (next.target !== undefined || target === null) return targetRef.current?.focus();
+    if (next.target !== undefined || fTarget === null) return targetRef.current?.focus();
     if (next.wallet !== undefined) return walletRef.current?.focus();
     if (next.date !== undefined) return dateRef.current?.focus();
 
     if (
       ref !== null &&
       trimmed === ref.name &&
-      target === ref.target &&
-      (date === '' ? null : date) === ref.targetOn
+      fTarget === ref.target &&
+      (fDate === '' ? null : fDate) === ref.targetOn
     ) {
       onOpenChange(false); // tanpa perubahan: tutup tanpa toast, tanpa memanggil server
       return;
@@ -199,14 +211,14 @@ function GoalSession({
               clientId,
               accountId: walletId,
               name: trimmed,
-              target,
-              ...(date === '' ? {} : { targetOn: date }),
+              target: fTarget,
+              ...(fDate === '' ? {} : { targetOn: fDate }),
             })
           : await onUpdate({
               goalId: ref.goalId,
               name: trimmed,
-              target,
-              targetOn: date === '' ? null : date,
+              target: fTarget,
+              targetOn: fDate === '' ? null : fDate,
               goalVersion: ref.version,
             });
     } catch {
@@ -433,10 +445,20 @@ function GoalSession({
           }}
           onKeepMine={() => {
             const l = conflict.goal;
+            // Hanya yang diubah orangnya sejak lembar dibuka yang tetap; kolom yang tidak disentuh
+            // ikut nilai terbaru (QB-04: nama saja yang diganti, target 40 juta tidak kembali ke 30).
+            const merged: Fields = {
+              name: name.trim() === base?.name ? l.name : name,
+              target: target === (base?.target ?? null) ? l.target : target,
+              date: date === (base?.targetOn ?? '') ? (l.targetOn ?? '') : date,
+            };
             setBase(l);
+            setName(merged.name);
+            setTarget(merged.target);
+            setDate(merged.date);
+            setErrors({});
             setConflict(null);
-            // Pengguna memilih menimpa dengan sadar: simpan lagi di atas versi terbaru yang baru dilihat.
-            void save(l);
+            void save(l, merged);
           }}
           onClose={() => {
             onOpenChange(false);

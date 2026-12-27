@@ -480,3 +480,11 @@ PR 4 (B):
 - Tidak ada benturan antara kutipan desain dan kode.
 - Budget JS nyata: Rencana Tujuan 151,2 kB, Detail dompet 153,8 kB (tidak berubah; kotak konflik ada di chunk lembar yang dimuat malas).
 - Belum diuji: konflik di Detail dompet (komponen host sama dengan Rencana, diuji lewat Rencana); teks 200% di 320 px pada header lembar (tag ruang menutupi tombol Tutup pada judul dua baris, sudah begitu di lembar lain).
+
+## Tujuan Bersama: perbaikan PR 4 sesudah review (PR lanjutan dari #116, hanya web, tanpa migrasi, 2026-12-27)
+
+PR #116 sudah ter-merge sebelum review ini sampai, jadi perbaikannya PR terpisah dari `main`. Tiga temuan review, ketiganya benar:
+
+1. **"Simpan punyaku" mengirim semua isian lama.** Skenario QB-04: Raka menaikkan target 30 ke 40 juta, Nadia hanya mengganti nama lalu memilih "Simpan punyaku", dan target kembali 30 juta. Tes unit lama malah mengharapkan 30 juta dan e2e menutupinya dengan mengetik ulang 40 juta. Sekarang tombol itu membandingkan setiap kolom dengan keadaan saat lembar dibuka: kolom yang diubah orangnya tetap (walau pasangan mengubah kolom yang sama, pilihan sadar), kolom yang tidak disentuh ikut nilai terbaru, dan isian lembar disamakan dengan yang dikirim. Berlaku untuk nama, target, dan tanggal. Tes unit gagal di `main` (empat tes) dan lulus; e2e QB-04 dengan porsi tidak lagi mengetik ulang target.
+2. **Teks "Isianmu masih ada di bawah."** keliru: kotak konflik dirender sesudah form, jadi isiannya di atas. Kini "di atas", dengan tes urutan DOM.
+3. **Versi dibaca sesudah data** (`listGoalsTx`, `loadGoalForAccount`, READ COMMITTED). Analisis review benar: bila pasangan menyimpan di antara kedua kueri, data lama berpasangan dengan versi baru dan simpan berikutnya menimpa tanpa peringatan. Sekarang versi dibaca SEBELUM datanya (per ruang atau per dompet); paling buruk muncul peringatan palsu. Tujuan yang baru dibuat di antara keduanya tidak ada di peta versi dan memakai 1 (selalu <= versi sebenarnya, jadi hanya bisa peringatan palsu). Tes integrasi memakai pool tiruan yang menjalankan perubahan pasangan tepat sebelum kueri versi: gagal pada urutan lama (nama lama dengan versi 2), lulus pada urutan baru, untuk muat daftar dan muat satu dompet.

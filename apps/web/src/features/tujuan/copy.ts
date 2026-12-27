@@ -125,7 +125,7 @@ export const TUJUAN_COPY = {
       : by === null
         ? 'Tujuan ini baru diubah.'
         : `${by} baru mengubah tujuan ini.`,
-  conflictBody: 'Perubahanmu belum tersimpan. Isianmu masih ada di bawah.',
+  conflictBody: 'Perubahanmu belum tersimpan. Isianmu masih ada di atas.',
   conflictLatest: 'Angka terbaru',
   conflictName: 'Nama',
   conflictTarget: 'Target',
