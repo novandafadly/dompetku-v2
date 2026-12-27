@@ -162,6 +162,20 @@ describe('MenuSheet: WhatsApp', () => {
   });
 });
 
+describe('MenuSheet: Profil', () => {
+  it('mode nyata: tautan ke /{ruang}/profil, bukan "Segera"', () => {
+    render(<MenuSheet open onOpenChange={vi.fn()} real />);
+    const link = screen.getByRole('link', { name: 'Profil' });
+    expect(link).toHaveAttribute('href', '/bersama/profil');
+    expect(link).not.toHaveTextContent('Segera');
+  });
+
+  it('prototipe (bawaan): tidak ada butir Profil', () => {
+    render(<MenuSheet open onOpenChange={vi.fn()} />);
+    expect(screen.queryByText('Profil')).toBeNull();
+  });
+});
+
 describe('MenuSheet: Analisis AI (S18)', () => {
   it('mode nyata: tautan ke /{ruang}/analisis, bukan "Segera"', () => {
     render(<MenuSheet open onOpenChange={vi.fn()} real />);
@@ -198,6 +212,7 @@ describe('MenuSheet: Panduan dan ubin kucing', () => {
       'kontak',
       'ekspor',
       'laporan',
+      'profil',
       'pengaturan',
       'analisis-ai',
       'whatsapp',

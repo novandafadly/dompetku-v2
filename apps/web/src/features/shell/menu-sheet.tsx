@@ -26,6 +26,7 @@ const MENU_ITEMS: { name: string; art: string }[] = [
   { name: 'Kontak', art: 'fitur-kontak' },
   { name: 'Export', art: 'fitur-ekspor' },
   { name: 'Analisis', art: 'fitur-laporan' },
+  { name: 'Profil', art: 'fitur-profil' },
   { name: 'Pengaturan', art: 'fitur-pengaturan' },
 ];
 
@@ -79,7 +80,7 @@ export function MenuSheet({
   onOpenChange: (open: boolean) => void;
   /**
    * Mode nyata: Trip dan Kategori aktif di kedua ruang, Kontak hanya di Pribadi, Ekspor data ke
-   * Laporan; Pengaturan aktif. Prototipe: semua tetap "Segera".
+   * Laporan; Profil dan Pengaturan aktif. Prototipe: tanpa Profil, sisanya tetap "Segera".
    */
   real?: boolean;
 }) {
@@ -89,7 +90,8 @@ export function MenuSheet({
   // Kontak hanya ada di Pribadi mode nyata (S11-MN1): di Bersama butirnya tidak dirender (bukan
   // nonaktif, ui-ux:20).
   const items = MENU_ITEMS.filter(
-    ({ name }) => !(real && name === 'Kontak' && ruang !== 'pribadi'),
+    ({ name }) =>
+      !(real && name === 'Kontak' && ruang !== 'pribadi') && (real || name !== 'Profil'),
   );
   // Butir yang sudah nyata: [alamat, label bila beda dari nama]. Prototipe: semua "Segera".
   const laporan = buildSectionHref(ruang, 'laporan', query);
@@ -99,6 +101,7 @@ export function MenuSheet({
         Kategori: [kategoriHref(ruang)],
         Kontak: [buildKontakHref(ruang, query)],
         Export: [laporan, 'Ekspor data'],
+        Profil: [buildSectionHref(ruang, 'profil', query)],
         Pengaturan: [buildSectionHref(ruang, 'pengaturan', query)],
         Analisis: [laporan, 'Laporan'],
       }

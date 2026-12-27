@@ -100,7 +100,8 @@ export function buildAuthHref(page: AuthPage, query: string): Route {
   return `/${page}${query}` as Route;
 }
 
-export type Section = 'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'pengaturan' | 'mulai';
+export type Section =
+  'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'profil' | 'pengaturan' | 'mulai';
 
 /** Layar di luar tab (`/{ruang}/sampah`, `/{ruang}/kategori`); `null` untuk tab dan rute lain. */
 export function sectionFromPathname(pathname: string): Section | null {
@@ -122,6 +123,7 @@ export function tabFromPathname(pathname: string): Tab | null {
   if (
     seg === 'laporan' ||
     seg === 'whatsapp' ||
+    seg === 'profil' ||
     seg === 'pengaturan' ||
     seg === 'mulai' ||
     seg === 'kontak' ||
