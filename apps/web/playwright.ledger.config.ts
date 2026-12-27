@@ -40,6 +40,7 @@ const DATA_SPECS = [
   /[\\/]zz-saham\.spec\.ts$/,
   /[\\/]zz-trip\.spec\.ts$/,
   /[\\/]zz-s16\.spec\.ts$/,
+  /[\\/]zz-transaksi-lingkup\.spec\.ts$/,
   /[\\/]zz-s17\.spec\.ts$/,
   /[\\/]zz-s18\.spec\.ts$/,
   /[\\/]zz-foto-struk\.spec\.ts$/,

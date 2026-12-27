@@ -70,4 +70,30 @@ describe('withFilterQuery', () => {
     expect(withFilterQuery('', {})).toBe('');
     expect([...filterParams({ accountId: ID })]).toEqual([['dompet', ID]]);
   });
+
+  describe('kategori induk, langsung, kecuali', () => {
+    const ID2 = '22222222-2222-4222-8222-222222222222';
+    it('kategori=<id>:langsung = induk saja; param kembali utuh', () => {
+      const f = parseTransaksiFilter({ kategori: `${ID}:langsung` });
+      expect(f).toEqual({ categoryId: ID, directOnly: true });
+      expect(filterParams(f).get('kategori')).toBe(`${ID}:langsung`);
+      expect(parseTransaksiFilter({ kategori: ID })).toEqual({ categoryId: ID });
+    });
+    it(':langsung dengan id rusak diabaikan seluruhnya', () => {
+      expect(parseTransaksiFilter({ kategori: 'x:langsung' })).toEqual({});
+    });
+    it('kecuali: UUID sah saja, tanpa duplikat, maks. 20', () => {
+      const many = Array.from(
+        { length: 25 },
+        (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      );
+      expect(parseTransaksiFilter({ kecuali: `${ID},bukan-uuid,${ID},${ID2}` }).exceptIds).toEqual([
+        ID,
+        ID2,
+      ]);
+      expect(parseTransaksiFilter({ kecuali: many.join(',') }).exceptIds).toHaveLength(20);
+      expect(parseTransaksiFilter({ kecuali: 'a,b' })).toEqual({});
+      expect(filterParams({ exceptIds: [ID, ID2] }).get('kecuali')).toBe(`${ID},${ID2}`);
+    });
+  });
 });

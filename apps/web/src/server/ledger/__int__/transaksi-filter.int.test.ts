@@ -3,7 +3,14 @@ import { addMonths } from '@dompetku/domain';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { resolveSpace } from '../space';
 import { loadTransaksi } from '../transaksi';
-import { createAccount, createEntry, type LedgerCtx } from '../write';
+import { loadRencana, setBudget } from '../rencana';
+import {
+  archiveCategory,
+  createAccount,
+  createCategory,
+  createEntry,
+  type LedgerCtx,
+} from '../write';
 import { createLedgerHarness, resetLedger, seedPersonas, type Persona } from './harness';
 
 /**
@@ -123,5 +130,89 @@ describe('Transaksi: cari dan filter', () => {
       categoryId: randomUUID(),
     });
     expect(r.entries).toEqual([]);
+  });
+
+  it('kategori induk = induk + semua rincian (juga yang diarsipkan); langsung dan kecuali; sama dengan toples', async () => {
+    const ctx = await ctxOf(n);
+    const today = await scalar(`select app.today()::text as v`);
+    const month = today.slice(0, 7);
+    const wallet = await createAccount(ctx, {
+      clientId: randomUUID(),
+      name: 'BCA',
+      pocket: 'operasional',
+      walletType: 'bank',
+      openingBalance: 5_000_000,
+    }).then((r) => r.accountId);
+    const roots = await h.admin.query<{ id: string }>(
+      `select id from app.categories
+        where space_id = $1 and type = 'expense' and parent_id is null order by sort_order limit 2`,
+      [ctx.spaceId],
+    );
+    const [parent, other] = roots.rows;
+    if (!parent || !other) throw new Error('kategori awal kurang');
+    const sub = async (name: string) =>
+      (
+        await createCategory(ctx, {
+          clientId: randomUUID(),
+          type: 'expense',
+          name,
+          icon: 'Tag',
+          parentId: parent.id,
+        })
+      ).categoryId;
+    const kopi = await sub('Kopi uji');
+    const jajan = await sub('Jajan uji');
+    const add = (categoryId: string, amount: number, description: string) =>
+      createEntry(ctx, {
+        clientId: randomUUID(),
+        accountId: wallet,
+        kind: 'expense',
+        amount,
+        categoryId,
+        description,
+      });
+    await add(parent.id, 10_000, 'langsung induk');
+    await add(kopi, 20_000, 'rincian kopi');
+    await add(jajan, 30_000, 'rincian jajan');
+    await add(other.id, 5_000, 'kategori lain');
+    // Rincian diarsipkan SESUDAH ada transaksi: transaksinya tetap harus ikut induknya.
+    await archiveCategory(ctx, { categoryId: jajan });
+
+    const names = (r: { entries: { description?: string }[] }) =>
+      r.entries
+        .map((e) => e.description)
+        .filter((d) => d !== undefined)
+        .sort();
+    expect(names(await loadTransaksi(ctx, month, { categoryId: parent.id }))).toEqual([
+      'langsung induk',
+      'rincian jajan',
+      'rincian kopi',
+    ]);
+    expect(
+      names(await loadTransaksi(ctx, month, { categoryId: parent.id, directOnly: true })),
+    ).toEqual(['langsung induk']);
+    expect(names(await loadTransaksi(ctx, month, { categoryId: kopi }))).toEqual(['rincian kopi']);
+    expect(
+      names(await loadTransaksi(ctx, month, { categoryId: parent.id, exceptIds: [kopi] })),
+    ).toEqual(['langsung induk', 'rincian jajan']);
+    // Pilihan filter memuat kategori diarsipkan (dengan tanda), tidak seperti pilihan Catat.
+    const all = await loadTransaksi(ctx, month);
+    expect(all.filterCategories?.find((c) => c.id === jajan)).toMatchObject({ archived: true });
+
+    // Jumlah tersaring = realisasi toples induk anggaran (periode yang sama).
+    const labelMonth = (await loadRencana(ctx)).period.labelMonth.slice(0, 7);
+    await setBudget(ctx, {
+      categoryId: parent.id,
+      month: labelMonth,
+      amount: 1_000_000,
+      wajib: false,
+    });
+    const rencana = await loadRencana(ctx);
+    const toples = rencana.budgets.find((b) => b.categoryId === parent.id);
+    const { from, to } = rencana.period;
+    const filtered = await loadTransaksi(ctx, month, { categoryId: parent.id, from, to });
+    const sum = filtered.entries.reduce((a, e) => a + e.amount, 0);
+    expect(sum).toBe(60_000);
+    expect(toples?.spent).toBe(sum);
   });
 });

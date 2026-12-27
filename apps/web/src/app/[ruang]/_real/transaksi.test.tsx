@@ -177,7 +177,7 @@ describe('TransaksiReal', () => {
     expect(within(form).getByLabelText('Dari tanggal')).toHaveValue('2026-10-01');
     expect(form.querySelector('input[name="bulan"]')).toBeNull();
     expect(form.querySelector('input[name="theme"]')).toHaveValue('gelap');
-    expect(screen.getByText('Tidak ada transaksi yang cocok.')).toBeInTheDocument();
+    expect(screen.getByText('Tidak ada yang cocok dengan “kopi”.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Atur ulang' })).toHaveAttribute(
       'href',
       '/pribadi/transaksi?theme=gelap',
@@ -202,5 +202,129 @@ describe('TransaksiFailed', () => {
       /^Transaksi belum bisa dimuat\.\s*Periksa koneksi lalu coba lagi\.\s*Coba lagi$/,
     );
     expect(within(alert).getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+  });
+
+  describe('cakupan pencarian kata kunci (UX-A04)', () => {
+    const CAT = '11111111-1111-4111-8111-111111111111';
+    const empty = { entries: [], summary: ZERO, hasAny: true, firstMonth: '2025-10' };
+
+    it('kosong tanpa rentang: sebut kata kunci dan bulannya + tombol 12 bulan terakhir', () => {
+      render(
+        <TransaksiReal
+          {...base}
+          query="?theme=gelap"
+          filter={{ q: 'kopi', categoryId: CAT }}
+          data={empty}
+        />,
+      );
+      expect(
+        screen.getByText('Tidak ada yang cocok dengan “kopi” di November 2026.'),
+      ).toBeVisible();
+      const widen = screen.getByRole('link', { name: 'Cari di 12 bulan terakhir' });
+      const url = new URL(widen.getAttribute('href') ?? '', 'http://x');
+      expect(url.pathname).toBe('/pribadi/transaksi');
+      expect(url.searchParams.get('q')).toBe('kopi');
+      expect(url.searchParams.get('kategori')).toBe(CAT);
+      expect(url.searchParams.get('theme')).toBe('gelap');
+      expect(url.searchParams.get('dari')).toBe('2025-12-01');
+      expect(url.searchParams.get('sampai')).toBe('2026-11-02');
+    });
+
+    it('ada hasil tanpa rentang: satu baris kecil + tombol yang sama', () => {
+      render(
+        <TransaksiReal
+          {...base}
+          filter={{ q: 'nasi' }}
+          data={{ ...empty, entries: [entry('e1', { description: 'Nasi padang' })] }}
+        />,
+      );
+      expect(screen.getByTestId('cari-lingkup')).toHaveTextContent(
+        'Pencarian ini hanya melihat November 2026.',
+      );
+      expect(screen.getByRole('link', { name: 'Cari di 12 bulan terakhir' })).toBeVisible();
+    });
+
+    it('dengan rentang: jalan kembali ke bulan semula, filter lain tetap', () => {
+      render(
+        <TransaksiReal
+          {...base}
+          month="2026-10"
+          filter={{ q: 'nasi', categoryId: CAT, from: '2025-12-01', to: '2026-11-02' }}
+          data={{ ...empty, entries: [entry('e1', { description: 'Nasi padang' })] }}
+        />,
+      );
+      const note = screen.getByTestId('cari-lingkup');
+      expect(note).toHaveTextContent('Mencari di 1 Des – 2 Nov.');
+      const back = within(note).getByRole('link', { name: 'Kembali ke Oktober 2026' });
+      const url = new URL(back.getAttribute('href') ?? '', 'http://x');
+      expect(url.searchParams.get('bulan')).toBe('2026-10');
+      expect(url.searchParams.get('q')).toBe('nasi');
+      expect(url.searchParams.get('kategori')).toBe(CAT);
+      expect(url.searchParams.has('dari')).toBe(false);
+      expect(url.searchParams.has('sampai')).toBe(false);
+      expect(screen.queryByRole('link', { name: 'Cari di 12 bulan terakhir' })).toBeNull();
+    });
+
+    it('rentang tanpa hasil tetap punya jalan kembali', () => {
+      render(<TransaksiReal {...base} filter={{ q: 'zzz', from: '2025-12-01' }} data={empty} />);
+      expect(screen.getByText('Tidak ada yang cocok dengan “zzz”.')).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Kembali ke November 2026' })).toBeVisible();
+    });
+
+    it('tanpa kata kunci tidak ada keterangan lingkup', () => {
+      render(
+        <TransaksiReal
+          {...base}
+          filter={{ categoryId: CAT }}
+          data={{ ...empty, entries: [entry('e1')] }}
+        />,
+      );
+      expect(screen.queryByTestId('cari-lingkup')).toBeNull();
+    });
+
+    it('hasil terpotong di batas dikatakan terus terang', () => {
+      render(
+        <TransaksiReal
+          {...base}
+          filter={{ q: 'a' }}
+          data={{ ...empty, entries: [entry('e1')], truncated: true }}
+        />,
+      );
+      expect(screen.getByTestId('cari-terpotong')).toHaveTextContent('1.000 transaksi terbaru');
+    });
+
+    it('pilihan kategori: rincian di bawah induk, "langsung ke induk saja", arsip bertanda', () => {
+      const P = '22222222-2222-4222-8222-222222222222';
+      const S = '33333333-3333-4333-8333-333333333333';
+      const A = '44444444-4444-4444-8444-444444444444';
+      const mk = (id: string, parentId: string | null, name: string, archived = false) => ({
+        id,
+        parentId,
+        name,
+        type: 'expense' as const,
+        icon: 'x',
+        archived,
+      });
+      render(
+        <TransaksiReal
+          {...base}
+          filter={{ categoryId: P, directOnly: true }}
+          categories={[mk(P, null, 'Makan'), mk(S, P, 'Kopi'), mk(A, P, 'Jajan', true)]}
+          data={empty}
+        />,
+      );
+      const select = screen.getByLabelText('Kategori');
+      const options = within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent);
+      expect(options).toEqual([
+        'Semua kategori',
+        'Makan (dengan rincian)',
+        'Makan (langsung ke induk saja)',
+        '– Kopi',
+        '– Jajan (diarsipkan)',
+      ]);
+      expect(select).toHaveValue(`${P}:langsung`);
+    });
   });
 });
