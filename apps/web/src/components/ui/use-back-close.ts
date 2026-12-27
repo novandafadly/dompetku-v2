@@ -9,18 +9,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
  * Cara kerja: tiap lapisan yang terbuka mendorong satu entri riwayat berisi `history.state` milik
  * Next ditambah penanda kedalaman (`__dkLayer`), tanpa mengubah URL. `popstate` yang mendarat di
  * kedalaman lebih rendah menutup lapisan di atasnya, dari yang teratas. Lapisan yang ditutup cara
- * lain (X, Esc, Simpan) membuang entrinya dengan `history.back()` bila entri itu masih yang aktif.
+ * lain (X, Esc, Simpan) meninggalkan entrinya sebagai entri mati: tidak pernah dibuang dengan
+ * `history.back()`, karena itu bisa membatalkan navigasi Next yang tertunda (respons server lambat).
+ * Entri mati dilewati saat orang menekan kembali dan dipakai lagi oleh lapisan berikutnya.
  */
 const KEY = '__dkLayer';
-
-/**
- * Jeda sebelum entri lapisan yang ditutup cara lain dibuang. Navigasi yang dipicu penutupan (tautan
- * di dalam menu, Simpan atau Batalkan yang pindah halaman) mendorong entrinya sendiri sebentar lagi;
- * `history.back()` yang berpapasan dengannya membatalkan navigasi itu. Bila ada entri yang didorong
- * pihak lain sejak penutupan, entri lapisan tidak dibuang: ia tertinggal sebagai entri sisa yang
- * dilewati otomatis oleh `onPopState`.
- */
-const SETTLE_MS = 600;
 
 interface Layer {
   depth: number;
@@ -33,16 +26,12 @@ interface Layer {
 
 const stack: Layer[] = [];
 let installed = false;
-/** Dokumen sedang ditinggalkan (navigasi penuh): `history.back()` hanya akan membatalkannya. */
-let unloading = false;
-/** Jumlah `pushState` dari luar hook ini (Next, navigasi halaman). */
-let foreignPushes = 0;
 let rawPush: History['pushState'] | null = null;
 /**
  * Entri lapisan yang sudah ditutup cara lain tetapi masih entri aktif (menunggu dibuang). Kembali
  * dari entri itu melompati satu entri lagi, jadi satu tekanan kembali tetap meninggalkan halaman.
  */
-let dead: { depth: number; timer: ReturnType<typeof setTimeout> } | null = null;
+let dead: { depth: number } | null = null;
 /** Sedang melompati entri sisa dan entri halaman di bawahnya sesudah kembali dari entri lapisan mati. */
 let skipping = false;
 
@@ -68,7 +57,6 @@ function onPopState() {
   if (dead !== null) {
     const was = dead;
     dead = null;
-    clearTimeout(was.timer);
     if (d < was.depth) {
       skipping = d > 0;
       window.history.back();
@@ -112,20 +100,9 @@ function install() {
   rawPush = window.history.pushState.bind(window.history);
   const push = rawPush;
   window.history.pushState = (data: unknown, unused: string, url?: string | URL | null) => {
-    foreignPushes += 1;
-    if (dead !== null) {
-      clearTimeout(dead.timer);
-      dead = null;
-    }
+    dead = null; // entri mati tertinggal di bawah halaman baru; `onPopState` melewatinya
     push(data, unused, url);
   };
-  window.addEventListener('beforeunload', () => {
-    unloading = true;
-  });
-  // Navigasi penuh yang dibatalkan atau halaman yang dipulihkan dari cache bukan akhir halaman ini.
-  window.addEventListener('pageshow', () => {
-    unloading = false;
-  });
   // Next menyetel ulang `history.state` di entri yang sama (mis. sesudah `router.refresh()`); penanda
   // lapisan ikut dipertahankan selama entri itu masih entri lapisan.
   window.history.replaceState = (data: unknown, unused: string, url?: string | URL | null) => {
@@ -174,7 +151,6 @@ export function useBackClose(open: boolean, onBack: () => void, stays = false) {
     stack.push(layer);
     if (dead !== null && depthOf(window.history.state) === dead.depth) {
       // Entri lapisan yang baru ditutup masih entri aktif: dipakai lagi, tidak menambah entri.
-      clearTimeout(dead.timer);
       dead = null;
       if (depthOf(window.history.state) !== layer.depth) {
         window.history.replaceState(stateWith(layer.depth), '');
@@ -186,19 +162,9 @@ export function useBackClose(open: boolean, onBack: () => void, stays = false) {
       const i = stack.indexOf(layer);
       if (i < 0) return; // sudah dicabut oleh tombol kembali
       stack.splice(i, 1);
-      // Ditutup cara lain: buang entrinya bila masih entri aktif dan tidak ada lapisan baru di
-      // kedalaman yang sama. Navigasi yang sedang berjalan (Simpan pindah halaman) tidak
-      // dibatalkan: bila ia sudah mendorong entri, entri sisa dilewati oleh `onPopState`.
-      if (depthOf(window.history.state) !== layer.depth) return;
-      const pushesAtClose = foreignPushes;
-      const timer = setTimeout(() => {
-        dead = null;
-        if (unloading || foreignPushes !== pushesAtClose) return;
-        if (stack.some((l) => l.depth === layer.depth)) return;
-        if (depthOf(window.history.state) !== layer.depth) return;
-        window.history.back();
-      }, SETTLE_MS);
-      dead = { depth: layer.depth, timer };
+      // Ditutup cara lain: entrinya tinggal sebagai entri mati bila masih yang aktif. Tidak ada
+      // `history.back()` di sini: navigasi Next yang tertunda akan ikut terbuang.
+      if (depthOf(window.history.state) === layer.depth) dead = { depth: layer.depth };
     };
   }, [open]);
 }

@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const WALLET = 'Dompet Kembali QX';
 const path = (page: Page) => new URL(page.url()).pathname;
-// Kembali oleh orang sesudah menutup lapisan: cepat (entri lapisan masih menunggu dibuang) atau lambat.
+// Kembali oleh orang sesudah menutup lapisan: cepat atau lambat (entri lapisan tinggal sebagai entri mati).
 const back = async (page: Page, jeda = 120) => {
   await page.waitForTimeout(jeda);
   await page.goBack();
@@ -186,4 +186,69 @@ test('muat ulang saat sheet terbuka lalu kembali dan maju: tidak ada sheet hantu
   await expect(catatSheet(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(catatSheet(page)).toHaveCount(0);
+});
+
+/** Respons RSC (navigasi klien Next) ditahan 2 detik: jaringan HP lambat. */
+async function slowRsc(page: Page, ms = 2_000) {
+  await page.route('**/*', async (route) => {
+    if (route.request().headers()['rsc'] !== undefined) {
+      await new Promise((r) => setTimeout(r, ms));
+    }
+    await route.continue();
+  });
+}
+
+test('jaringan lambat: tautan di Menu tetap sampai di Profil', async ({ page }) => {
+  await page.goto('/pribadi/beranda');
+  await slowRsc(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+  await page
+    .getByRole('dialog', { name: 'Menu' })
+    .getByRole('link', { name: /Profil/ })
+    .click();
+  await expect(page).toHaveURL(/\/pribadi\/profil/, { timeout: 15_000 });
+});
+
+test('jaringan lambat: Batalkan transaksi tetap pindah ke daftar Transaksi', async ({ page }) => {
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await page.keyboard.type('1900');
+  await sheet.getByLabel('Dari dompet').selectOption({ label: WALLET });
+  await sheet.getByLabel(/Keterangan/).fill('Uji lambat QX');
+  await chipsOf(sheet).first().click();
+  await sheet.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(catatSheet(page)).toHaveCount(0);
+  await page.goto('/pribadi/transaksi');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Uji lambat QX/ })
+    .click();
+  await expect(page).toHaveURL(/\/pribadi\/transaksi\/[0-9a-f-]{36}$/);
+  await slowRsc(page);
+  await page.getByRole('main').getByRole('button', { name: 'Batalkan transaksi' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Batalkan transaksi' }).click();
+  await expect(page).toHaveURL(/\/pribadi\/transaksi$/, { timeout: 15_000 });
+});
+
+test('jaringan lambat: saldo sesudah Simpan menjadi yang baru', async ({ page }) => {
+  await page.goto('/pribadi/dompet');
+  const saldo = async () =>
+    (
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: new RegExp(`^${WALLET} `) })
+        .innerText()
+    ).replace(/\s+/g, ' ');
+  const before = await saldo();
+  await page.goto('/pribadi/beranda');
+  await slowRsc(page);
+  const sheet = await openCatat(page);
+  await page.keyboard.type('3300');
+  await sheet.getByLabel('Dari dompet').selectOption({ label: WALLET });
+  await chipsOf(sheet).first().click();
+  await sheet.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(catatSheet(page)).toHaveCount(0);
+  await page.unroute('**/*');
+  await page.goto('/pribadi/dompet');
+  expect(await saldo()).not.toBe(before);
 });

@@ -79,11 +79,20 @@ describe('useBackClose', () => {
     b.unmount();
   });
 
-  it('ditutup cara lain: entrinya dibuang dengan history.back sekali', async () => {
+  it('ditutup cara lain: tidak pernah memanggil history.back (tidak membatalkan navigasi tertunda)', async () => {
     const view = render(<Layer open onBack={() => undefined} />);
     view.rerender(<Layer open={false} onBack={() => undefined} />);
-    await flush();
-    expect(back).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('dibuka lagi sesudah ditutup cara lain: memakai entri mati, tidak menambah entri', async () => {
+    const push = vi.spyOn(window.history, 'pushState');
+    const view = render(<Layer open onBack={() => undefined} />);
+    const pushed = push.mock.calls.length;
+    view.rerender(<Layer open={false} onBack={() => undefined} />);
+    view.rerender(<Layer open onBack={() => undefined} />);
+    expect(push.mock.calls.length).toBe(pushed);
   });
 
   it('ditutup oleh tombol kembali: tidak ada history.back tambahan', async () => {
@@ -143,7 +152,7 @@ describe('useBackClose', () => {
     });
     expect(back).toHaveBeenCalledTimes(1);
     await flush();
-    // Entri sisa sudah dilewati: tidak ada history.back kedua dari jeda.
+    // Hanya satu history.back: entri mati dilewati, tidak ada pembuangan dari timer.
     expect(back).toHaveBeenCalledTimes(1);
   });
 });
