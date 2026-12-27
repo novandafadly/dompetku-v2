@@ -697,14 +697,21 @@ export function useCatat({
    */
   const fillEmpty = (fill: ReceiptFill) => {
     if (busy.current || preset !== undefined || typeRef.current !== 'expense') return;
-    update((d) => ({
-      ...d,
-      ...(fill.amount !== undefined ? { amount: fill.amount } : {}),
-      ...(fill.categoryId !== undefined ? { categoryId: fill.categoryId } : {}),
-      ...(fill.date !== undefined ? { date: fill.date, dateChosen: true } : {}),
-      ...(fill.description !== undefined ? { description: fill.description } : {}),
-    }));
+    update((d) => {
+      const next: CatatDraft = {
+        ...d,
+        ...(fill.amount !== undefined ? { amount: fill.amount } : {}),
+        ...(fill.categoryId !== undefined ? { categoryId: fill.categoryId } : {}),
+        ...(fill.date !== undefined ? { date: fill.date, dateChosen: true } : {}),
+        ...(fill.description !== undefined ? { description: fill.description } : {}),
+        ...(fill.clear?.includes('date') === true ? { date: today, dateChosen: false } : {}),
+        ...(fill.clear?.includes('description') === true ? { description: '' } : {}),
+      };
+      if (fill.clear?.includes('category') === true) delete next.categoryId;
+      return next;
+    });
     if (fill.date !== undefined) dateRef.current = fill.date;
+    else if (fill.clear?.includes('date') === true) dateRef.current = today;
     if (status !== 'idle' && galatKind !== 'not_found') toIdle();
   };
 

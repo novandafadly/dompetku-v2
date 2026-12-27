@@ -1,0 +1,177 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { addWallet, catatSheet, chipsOf, openCatat, toasts } from './helpers';
+
+/**
+ * Tombol kembali HP (FE-05): sheet, menu, dan dialog konfirmasi menutup lapisan teratas saja;
+ * kembali lagi baru pindah halaman. Tidak ada entri riwayat kosong sesudah ditutup cara lain.
+ */
+test.describe.configure({ mode: 'serial' });
+
+const WALLET = 'Dompet Kembali QX';
+const path = (page: Page) => new URL(page.url()).pathname;
+// Entri lapisan yang ditutup cara lain dibuang sesudah jeda singkat; kembali oleh orang jauh lebih lambat.
+const settle = (page: Page) => page.waitForTimeout(400);
+const back = async (page: Page) => {
+  await settle(page);
+  await page.goBack();
+};
+
+test.beforeAll(() => {
+  // Penanda urutan: spec berjalan serial dengan satu ruang pribadi.
+});
+
+test('Transaksi > Beranda > Catat > kembali: tetap di Beranda, kembali lagi ke Transaksi', async ({
+  page,
+}) => {
+  await addWallet(page, 'pribadi', WALLET, 500_000);
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await expect(sheet).toBeVisible();
+  await back(page);
+  await expect(catatSheet(page)).toHaveCount(0);
+  expect(path(page)).toBe('/pribadi/beranda');
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('Menu: kembali menutup menu, lalu kembali lagi pindah halaman', async ({ page }) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(path(page)).toBe('/pribadi/beranda');
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('ditutup dengan Tutup atau Esc: tidak ada entri riwayat kosong', async ({ page }) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await sheet.getByRole('button', { name: 'Tutup' }).click();
+  await expect(catatSheet(page)).toHaveCount(0);
+  await openCatat(page);
+  await page.keyboard.press('Escape');
+  await expect(catatSheet(page)).toHaveCount(0);
+  // Satu kali kembali sudah meninggalkan Beranda.
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('Simpan: sheet tertutup tanpa entri kosong dan kembali sekali meninggalkan halaman', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await page.keyboard.type('4500');
+  await sheet.getByLabel('Dari dompet').selectOption({ label: WALLET });
+  await chipsOf(sheet).first().click();
+  await sheet.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(
+    toasts(page)
+      .getByText(/Tersimpan di Pribadi/)
+      .last(),
+  ).toBeVisible();
+  await expect(catatSheet(page)).toHaveCount(0);
+  expect(path(page)).toBe('/pribadi/beranda');
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('bertumpuk: halaman dalam Catat kembali ke formulir dulu, lalu menutup sheet', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await sheet.getByRole('button', { name: 'Kategori lain…' }).click();
+  await expect(page.getByRole('button', { name: 'Kembali ke Catat' })).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('button', { name: 'Kembali ke Catat' })).toHaveCount(0);
+  await expect(catatSheet(page)).toBeVisible();
+  await back(page);
+  await expect(catatSheet(page)).toHaveCount(0);
+  expect(path(page)).toBe('/pribadi/beranda');
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('dialog milik halaman detail: kembali menutup dialog, halaman tetap', async ({ page }) => {
+  await page.goto('/pribadi/beranda');
+  const sheet = await openCatat(page);
+  await page.keyboard.type('2100');
+  await sheet.getByLabel('Dari dompet').selectOption({ label: WALLET });
+  await sheet.getByLabel(/Keterangan/).fill('Uji kembali QX');
+  await chipsOf(sheet).first().click();
+  await sheet.getByRole('button', { name: 'Simpan', exact: true }).click();
+  await expect(catatSheet(page)).toHaveCount(0);
+  await page.goto('/pribadi/transaksi');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: /Uji kembali QX/ }).click();
+  await expect(page).toHaveURL(/\/pribadi\/transaksi\/[0-9a-f-]{36}$/);
+  const detail = path(page);
+  await main.getByRole('button', { name: 'Batalkan transaksi' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(path(page)).toBe(detail);
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi$/);
+});
+
+test('navigasi dari dalam menu tidak dibatalkan dan kembali tidak berhenti di entri kosong', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Menu' });
+  await dialog.getByRole('link', { name: /Profil/ }).click();
+  await expect(page).toHaveURL(/\/pribadi\/profil/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/beranda/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('antar ruang: sheet di Bersama ditutup oleh kembali, kembali lagi ke Pribadi', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/beranda');
+  await page.goto('/bersama/beranda');
+  await expect(page).toHaveURL(/\/bersama\/beranda/);
+  await page.getByRole('button', { name: 'Menu', exact: true }).first().click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(path(page)).toBe('/bersama/beranda');
+  await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/beranda/);
+});
+
+test('muat ulang saat sheet terbuka lalu kembali dan maju: tidak ada sheet hantu', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  await openCatat(page);
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Sheet tidak dipulihkan sesudah muat ulang; entri sisanya satu kali kembali di halaman yang sama.
+  await back(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/pribadi\/beranda/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openCatat(page);
+  await expect(catatSheet(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(catatSheet(page)).toHaveCount(0);
+});

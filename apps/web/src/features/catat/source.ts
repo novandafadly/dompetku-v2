@@ -180,6 +180,8 @@ export interface ReceiptFill {
   categoryId?: string;
   date?: IsoDate;
   description?: string;
+  /** Kolom isian struk lama yang belum diubah orang dan tidak ada di bacaan baru: dikosongkan. */
+  clear?: ('category' | 'date' | 'description')[];
 }
 
 /** Kolom formulir yang diisi atau dibiarkan (sudah terisi) oleh hasil baca struk. */

@@ -41,6 +41,7 @@ const DATA_SPECS = [
   /[\\/]zz-trip\.spec\.ts$/,
   /[\\/]zz-s16\.spec\.ts$/,
   /[\\/]zz-transaksi-lingkup\.spec\.ts$/,
+  /[\\/]zz-tombol-kembali\.spec\.ts$/,
   /[\\/]zz-s17\.spec\.ts$/,
   /[\\/]zz-s18\.spec\.ts$/,
   /[\\/]zz-foto-struk\.spec\.ts$/,

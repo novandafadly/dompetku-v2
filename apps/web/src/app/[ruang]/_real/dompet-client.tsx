@@ -6,6 +6,7 @@ import {
   lazy,
   Suspense,
   useContext,
+  useEffect,
   useState,
   type ComponentProps,
   type ReactNode,
@@ -79,6 +80,12 @@ export function AddWalletHost({
     if (wantsAdd) setOpen(true);
   }
   const mounted = useOpenedOnce(open);
+  // Parameter dibuang begitu sheet terbuka karenanya, bukan menunggu sheet ditutup: entri riwayat
+  // lapisan sheet (tombol kembali HP) harus dibuat di alamat yang sama dengan yang akan tertinggal,
+  // kalau tidak tombol kembali mendarat di entri `?tambah=1` dan membuka sheet lagi.
+  useEffect(() => {
+    if (open && wantsAdd) dropAddParam();
+  }, [open, wantsAdd]);
   return (
     <OpenAdd.Provider
       value={() => {

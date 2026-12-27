@@ -61,24 +61,36 @@ function planFill(
     plan.amount = p.amount;
     mem.amount = p.amount;
   } else delete mem.amount;
+  const clear: NonNullable<ReceiptFill['clear']> = [];
   if (p.categoryId !== null) {
     if (take('category', d.categoryId === undefined || d.categoryId === mem.categoryId)) {
       plan.categoryId = p.categoryId;
       mem.categoryId = p.categoryId;
     } else delete mem.categoryId;
+  } else if (mem.categoryId !== undefined) {
+    // Bacaan baru tidak punya kategori: isian struk lama yang belum diubah orang dikosongkan.
+    if (d.categoryId === mem.categoryId) clear.push('category');
+    delete mem.categoryId;
   }
   if (p.occurredOn !== null) {
     if (take('date', !d.dateChosen || d.date === mem.date)) {
       plan.date = p.occurredOn;
       mem.date = p.occurredOn;
     } else delete mem.date;
+  } else if (mem.date !== undefined) {
+    if (d.dateChosen && d.date === mem.date) clear.push('date');
+    delete mem.date;
   }
   if (p.description !== '') {
     if (take('description', !d.description || d.description === mem.description)) {
       plan.description = p.description;
       mem.description = p.description;
     } else delete mem.description;
+  } else if (mem.description !== undefined) {
+    if (d.description === mem.description) clear.push('description');
+    delete mem.description;
   }
+  if (clear.length > 0) plan.clear = clear;
   fill(plan);
   return { filled, kept };
 }

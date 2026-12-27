@@ -568,3 +568,14 @@ Atas permintaan pemilik (via kanal dompetku-v2); temuan UX-A04 dan dua temuan la
 
 - Foto yang tidak terlihat tidak boleh terunggah: `CatatFoto` memberi tahu `onPhoto(null)` saat dilepas dari layar (mis. jenis diganti ke Transfer lalu kembali), jadi `photoRef` selalu sama dengan yang terlihat.
 - Baca struk berulang: kolom yang diisi bacaan struk diingat; bila belum diubah orang, bacaan berikutnya boleh menggantinya. Yang diketik atau diubah orang tidak pernah ditimpa dan tetap dilaporkan "sudah kamu isi".
+
+## Tombol kembali HP menutup lapisan teratas (FE-05; hanya web, tanpa migrasi/env/VM, 2026-12-28)
+
+Satu hook bersama `useBackClose` (`components/ui/use-back-close.ts`) dipakai `Sheet` (termasuk Menu dan Catat) dan `ConfirmDialog`. Keputusan agen:
+
+- **Mekanisme:** tiap lapisan yang terbuka mendorong satu entri riwayat berisi `history.state` milik Next ditambah penanda `__dkLayer` (kedalaman), tanpa mengubah URL. `popstate` ke kedalaman lebih rendah menutup lapisan teratas saja; kembali lagi baru pindah halaman. `history.replaceState` dibungkus supaya penanda tidak hilang bila Next menyetel ulang state di entri yang sama (mis. sesudah `router.refresh()` dari Simpan).
+- **Ditutup cara lain (X, Esc, Simpan):** entrinya dibuang dengan `history.back()` sesudah jeda 150 ms, hanya bila entri itu masih entri aktif. Jeda dipilih karena navigasi yang dipicu penutupan (tautan di Menu, Simpan yang pindah halaman) mendorong entrinya sebentar lagi; `history.back()` yang berpapasan dengannya membatalkan navigasi itu (terbukti di e2e: tautan Profil di Menu). Bila navigasi sudah mendorong entri sebelum jeda habis, tertinggal satu entri sisa yang dilewati otomatis saat orang kembali (`onPopState`).
+- **Halaman dalam Catat** (kategori, ruang tujuan, bagi tagihan, trip): kembali ke formulir dulu (`onBackButton` pada `Sheet`), baru menutup sheet. Penutupan yang ditahan (sedang menyimpan) memasang entri lagi, jadi tombol kembali tidak keluar halaman di tengah simpan.
+- **Muat ulang saat sheet terbuka:** sheet tidak dipulihkan; entri sisa kehilangan penandanya saat lapisan pertama dipasang, jadi maju atau kembali tidak memunculkan sheet hantu. Batas yang diketahui: satu kali kembali tambahan di halaman yang sama setelah muat ulang, karena membersihkannya tanpa lapisan terbuka berarti memuat modul ini di JS awal (anggaran Beranda hanya punya sisa 0,3 kB).
+- **Konfirmasi buang isian:** tidak ada konfirmasi buang isian di Catat saat ini; yang ada, penahan saat menyimpan, tetap berlaku lewat jalur yang sama. Fokus kembali ke pembuka lewat `onCloseAutoFocus` yang sudah ada.
+- **Bacaan struk berikutnya** (sisa kecil dari review #123): kolom yang diisi baca struk dan belum diubah orang dikosongkan bila bacaan baru tidak punya nilainya (tanggal kembali ke bawaan hari ini), supaya tidak ada nilai struk lama di transaksi struk baru.

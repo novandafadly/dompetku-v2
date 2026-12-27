@@ -276,4 +276,47 @@ describe('CatatSheet: foto struk', () => {
     );
     expect(amount.value.replace(/\D/g, '')).toBe('9000');
   });
+
+  it('bacaan kedua tanpa tanggal, kategori, dan keterangan: isian struk lama yang belum diubah dikosongkan', async () => {
+    const user = userEvent.setup();
+    const kosong = {
+      ...PREVIEW,
+      amount: 12_300,
+      description: '',
+      categoryId: null,
+      occurredOn: null,
+    };
+    const readReceipt = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, preview: PREVIEW })
+      .mockResolvedValueOnce({ ok: true, preview: kosong });
+    const src = makeSource({ readReceipt });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('87500');
+    });
+    expect(screen.getByDisplayValue('Alfamart')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Hapus foto' }));
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('12300');
+    });
+    expect(screen.queryByDisplayValue('Alfamart')).toBeNull();
+    // Kategori struk lama tidak tersisa: Simpan baru bisa setelah kategori dipilih orang.
+    expect(screen.getByRole('radio', { name: /Belanja/ }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
+    await user.click(screen.getByText('Belanja'));
+    await user.click(screen.getByRole('button', { name: /Simpan|Catat/ }));
+    await waitFor(() => {
+      expect(src.save).toHaveBeenCalledTimes(1);
+    });
+    expect(src.save).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-12-27', description: '' }),
+    );
+  });
 });
