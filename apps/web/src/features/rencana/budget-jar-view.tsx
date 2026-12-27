@@ -2,6 +2,7 @@ import { Toples, type TingkatToples } from '@/components/meong/toples';
 import { WarningIcon } from '@/components/ui/icons/warning';
 import { WarningOctagonIcon } from '@/components/ui/icons/warning-octagon';
 import { MoneyText } from '@/components/ui/money-text';
+import { formatRupiah } from '@dompetku/domain';
 import { budgetLevel } from './copy';
 import type { BudgetOverviewVM } from './types';
 
@@ -73,6 +74,11 @@ export function BudgetJarView({
       {level === 'over' || level === 'full' ? null : (
         <span className="num text-caption font-medium text-text-muted">{`${String(row.pct ?? 0)}% terpakai`}</span>
       )}
+      {/* Angka lengkap untuk pembaca layar (dan Rencana = Laporan): terpakai dari anggaran, sisa. */}
+      <span className="sr-only">
+        {`Terpakai ${formatRupiah(row.spent)} dari ${formatRupiah(budget)}`}
+        {level === 'over' ? '' : ` · sisa ${formatRupiah(remaining)}`}
+      </span>
       {rincianCount > 0 ? (
         <span className="text-caption font-medium text-text-muted">{`${String(rincianCount)} rincian`}</span>
       ) : null}

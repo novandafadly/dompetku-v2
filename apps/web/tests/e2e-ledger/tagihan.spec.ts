@@ -92,7 +92,15 @@ test('tambah tagihan: validasi, simpan, kemunculan tampil; kemunculan bulan depa
   await expect(sheet.getByText(/^Bulan sebelum \w+ tidak ditagih\.$/)).toBeVisible();
   await page.keyboard.press('Escape');
   await addBill(page, A, 485_000, KAT_A);
-  await expect(main(page).getByRole('region', { name: 'Berikutnya' })).toContainText(A);
+  // Jalur tagihan (redesign Meong): kemunculan ada di jalur, atau di kartu "lebih jauh" bila di luar 30 hari.
+  await expect(
+    main(page)
+      .locator(
+        'ol[aria-label="Jalur tagihan"], section[aria-label="Lunas, dilewati, dan lebih jauh"]',
+      )
+      .filter({ hasText: A })
+      .first(),
+  ).toBeVisible();
   await expect(payBtn(page, A).first()).toBeVisible();
   const rows = await adminQuery<{ n: number }>(
     `select count(*)::int as n from app.bills where name = $1`,
@@ -107,7 +115,7 @@ test('lewat jatuh tempo: ikon + teks bukan warna saja, tanggal 1 sebelum hari in
   const t = await today();
   test.skip(t.day === 1, 'tanggal 1: jatuh tempo hari ini, bukan lewat');
   await page.goto('/pribadi/rencana?bagian=tagihan');
-  const lewat = main(page).getByRole('region', { name: 'Lewat jatuh tempo' });
+  const lewat = main(page).locator('[data-stop="lewat"]');
   await expect(lewat).toContainText(A);
   await expect(lewat).toContainText(/Lewat \d+ hari/);
   await expect(lewat.locator('.meong-glyph').first()).toBeVisible();
@@ -514,8 +522,8 @@ test('Bersama: tidak memuat tagihan, kategori, atau dompet Pribadi; axe dan tanp
   await page.goto('/pribadi/rencana?bagian=tagihan');
   await expect(
     main(page)
-      .getByRole('region', { name: 'Periode ini' })
-      .or(main(page).getByRole('region', { name: 'Berikutnya' }))
+      .getByRole('list', { name: 'Jalur tagihan' })
+      .or(main(page).getByRole('region', { name: 'Lunas, dilewati, dan lebih jauh' }))
       .first(),
   ).toBeVisible();
   await expectNoSeriousViolations(page);
