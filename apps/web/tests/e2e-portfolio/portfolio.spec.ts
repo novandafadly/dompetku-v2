@@ -623,6 +623,9 @@ async function captureScreen(
         await expect(page).not.toHaveURL(/\/masuk/);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.getByRole('main')).toBeVisible();
+        // Tunggu isi sungguhan: bukan kerangka memuat (Skeleton) dan jaringan tenang.
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('main [data-skeleton], main [aria-busy="true"]')).toHaveCount(0);
         await page.evaluate(() => document.fonts.ready);
         if (afterLoad) {
           await afterLoad(page);

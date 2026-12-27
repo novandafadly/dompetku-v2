@@ -81,6 +81,19 @@ function Ringkasan({ kal }: { kal: KalenderData }) {
           </span>
         </div>
       </div>
+      <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-3">
+        <span className="text-caption font-semibold text-text-muted">{C.billsTotal}</span>
+        <span className="text-meta font-semibold text-text-soft">
+          {kal.totalBillsCount === 0 ? (
+            C.noBills
+          ) : (
+            <>
+              {C.billsCount(kal.totalBillsCount)} ·{' '}
+              <MoneyText value={kal.totalBillsAmount} kind="neutral" size="inherit" />
+            </>
+          )}
+        </span>
+      </div>
       {kal.firstShortDay !== null ? (
         <p
           role="status"
@@ -200,7 +213,7 @@ function HariIni({ stop, kal }: { stop: JalurStop; kal: KalenderData }) {
   const lewat = stop.rows.length;
   return (
     <div className="flex items-center gap-3 py-3">
-      <svg viewBox="0 0 64 56" width={48} height={42} aria-hidden="true" className="shrink-0">
+      <svg viewBox="0 -18 64 74" width={48} height={56} aria-hidden="true" className="shrink-0">
         <Meong x={32} y={40} scale={0.55} pose="bangun" />
       </svg>
       <p className="text-meta font-medium text-text-soft">

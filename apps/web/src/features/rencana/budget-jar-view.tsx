@@ -51,7 +51,9 @@ export function BudgetJarView({
       >
         {row.name}
       </span>
-      <span className={`flex items-center gap-1 text-label/none font-extrabold ${tone}`}>
+      <span
+        className={`flex max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-label/tight font-extrabold ${tone}`}
+      >
         {level === 'over' || level === 'full' ? (
           <WarningOctagonIcon size={16} weight="fill" />
         ) : level === 'near' ? (

@@ -67,7 +67,7 @@ export function BudgetsNearCard({
       icon={<WarningIcon size={18} weight="fill" />}
       link={{ href, label: 'Semua', srLabel: 'anggaran' }}
     >
-      <ul className="grid grid-cols-3 gap-2 pb-1 max-[21em]:grid-cols-2">
+      <ul className="grid grid-cols-3 gap-2 pb-1 max-[26em]:grid-cols-2">
         {data.items.slice(0, MAX_ROWS).map((b) => (
           <li
             key={b.categoryId}

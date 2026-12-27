@@ -174,7 +174,7 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
           <BudgetTotalCard totals={data.totals} labelledBy="rencana-total" />
           <ListCard title={RENCANA_COPY.budgeted} icon={<CalendarCheckIcon size={18} />}>
             <p className="pb-3 text-meta font-medium text-text-muted">{RENCANA_COPY.jarCaption}</p>
-            <ul className="grid grid-cols-3 gap-2 pb-1 max-[21em]:grid-cols-2">
+            <ul className="grid grid-cols-3 gap-2 pb-1 max-[26em]:grid-cols-2">
               {budgeted.map((row) => (
                 <li key={row.categoryId} className="min-w-0">
                   <BudgetRowIsland categoryId={row.categoryId} className={JAR_TILE}>

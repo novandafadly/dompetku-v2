@@ -150,6 +150,6 @@ html:not([data-waktu='malam']) [data-w='malam'] {
     display: none;
   }
 }
-:root:has([data-beranda]) header > div > span:first-child {
+:root:has([data-beranda]) header[class*='laptop:hidden'] > div > span:first-child {
   display: none;
 }

@@ -5,7 +5,7 @@ import { rowAction, type BillItem } from '@/features/rencana/bills';
 import { BillBodyIsland, PayIsland, UnskipIsland } from './rencana-islands';
 
 // Badan baris tagihan: ubin + nama + sub; kolom kanan (nominal + Bayar) di luar tombol.
-export const BILL_BODY = `flex min-h-18 min-w-0 flex-[1_1_15rem] items-center gap-3 py-2.5 pr-2 pl-4 text-left hover-pointer:bg-hover active:bg-hover ${focusRing}`;
+export const BILL_BODY = `flex min-h-18 min-w-0 flex-[1_1_9rem] items-center gap-3 py-2.5 pr-2 pl-4 text-left hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 
 export function BillRowItem({ item }: { item: BillItem }) {
   const { occ, bill } = item;
