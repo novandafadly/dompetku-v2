@@ -213,7 +213,10 @@ describe('RencanaReal: anggaran rincian (S10-SB1)', () => {
     const induk = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-budget-row') === 'k-motor');
-    expect(flat(induk)).toContain('Dibagi ke 1 rincian · Rp 200.000');
+    // Toples induk: jumlah rincian; ringkasan alokasinya di kartu Rincian anggaran.
+    expect(flat(induk)).toContain('1 rincian');
+    const ringkas = screen.getByRole('region', { name: 'Rincian anggaran' });
+    expect(flat(ringkas)).toContain('Dibagi ke 1 rincian · Rp 200.000');
     // Induk tanpa rincian tidak membawa daftar maupun ringkasan.
     expect(screen.queryByRole('list', { name: 'Rincian Makan Siang & Minum' })).toBeNull();
   });
@@ -251,7 +254,9 @@ describe('RencanaReal: daftar Anggaran (S9-AN1)', () => {
     const dianggarkan = screen.getByRole('region', { name: 'Dianggarkan' });
     const rows = within(dianggarkan).getAllByRole('button');
     expect(rows.map((r) => r.getAttribute('data-budget-row'))).toEqual(['k-makan', 'k-motor']);
-    expect(rows[0]?.textContent).toContain('85% terpakai');
+    // Toples: sisa tertulis sebagai angka (85% terpakai dari Rp 1.000.000 = sisa Rp 150.000).
+    expect(rows[0]?.textContent).toContain('Rp 150.000');
+    expect(rows[0]?.textContent).toContain('sisa dari');
     expect(rows[0]?.textContent).toContain('Wajib');
     const belum = screen.getByRole('region', { name: 'Belum dianggarkan' });
     expect(within(belum).getAllByRole('button')).toHaveLength(1);
@@ -595,5 +600,42 @@ describe('RencanaReal: Tagihan (S9-TG1)', () => {
     expect(props.bill.occurrences).toHaveLength(2);
     expect(props.bill.wajibRoots).toEqual({ 'k-listrik': true });
     expect(props.bill.today).toBe('2026-11-05');
+  });
+});
+
+describe('RencanaReal: toples anggaran (redesign Meong)', () => {
+  it('satu tombol per anggaran dalam rak toples, caption ikan, status lewat ikon + teks', () => {
+    view(
+      data({
+        budgets: [
+          row({
+            categoryId: 'k-makan',
+            name: 'Makan Siang & Minum',
+            budget: 100_000,
+            spent: 224_000,
+            pct: 224,
+            remaining: -124_000,
+            wajib: true,
+          }),
+          ...BUDGETS.slice(1),
+        ],
+        totals: { budget: 1_500_000, spent: 950_000, remaining: 550_000, pct: 63 },
+      }),
+    );
+    expect(
+      screen.getByText('Satu ikan = 10% anggaran. Ikannya habis, anggarannya habis.'),
+    ).toBeTruthy();
+    const lewat = screen
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('data-budget-row') === 'k-makan');
+    expect(flat(lewat)).toContain('Lewat');
+    // Lewat batas: toples memakai tulang, bukan ikan (gambar dekoratif, aria-hidden).
+    expect(lewat?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(lewat?.querySelector('[data-ikan]')).toBeNull();
+    // Toples sehat: ikan ada (85% terpakai = sisa 15% = satu setengah ikan).
+    const sehat = screen
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('data-budget-row') === 'k-motor');
+    expect(sehat?.querySelectorAll('[data-ikan]').length).toBeGreaterThan(0);
   });
 });

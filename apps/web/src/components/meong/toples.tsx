@@ -46,7 +46,7 @@ function Ikan({
   setengah: boolean;
 }) {
   return (
-    <g transform={`translate(${String(x)} ${String(y)}) rotate(${String(putar)})`}>
+    <g data-ikan transform={`translate(${String(x)} ${String(y)}) rotate(${String(putar)})`}>
       <path
         d={setengah ? SETENGAH : IKAN}
         fill="var(--ikan)"

@@ -9,13 +9,13 @@ import { InfoIcon } from '@/components/ui/icons/info';
 import { WarningCircleIcon } from '@/components/ui/icons/warning-circle';
 import { EmptyLine, ListCard } from '@/components/ui/list-card';
 import { MoneyText } from '@/components/ui/money-text';
+import { BudgetJarView } from '@/features/rencana/budget-jar-view';
 import { EmptyState, ErrorState } from '@/components/ui/state';
 import { segmentItemDense, segmentTrack } from '@/components/ui/segment-styles';
 import { card, focusRing, rowDivider } from '@/components/ui/styles';
 import type { Ruang } from '@/features/ledger/types';
 import { PageHeader } from '@/features/shell/page-header';
 import {
-  BudgetItemView,
   BudgetSubItemView,
   BudgetTotalCard,
   UnbudgetedItemView,
@@ -73,9 +73,10 @@ export type Segment = Bagian | 'utang' | 'tujuan';
 const ROW =
   'flex w-[calc(100%+2rem)] items-center -mx-4 px-4 hover-pointer:bg-hover active:bg-hover ' +
   focusRing;
-const BUDGET_ROW = `${ROW} min-h-19 py-3`;
 const UNBUDGETED_ROW = `${ROW} min-h-15.5`;
 // Rincian (S10): menjorok 16 px dengan garis kiri 2 px; selebar sisa kartu sampai tepi kanan.
+// Toples (redesign Meong): ubin ketuk berisi gambar, nama, sisa; satu tombol pembuka sheet.
+const JAR_TILE = `flex h-full w-full min-h-11 flex-col items-center rounded-xl border border-hairline bg-surface-2 p-2.5 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 const SUB_LIST = 'ml-4 border-l-2 border-hairline';
 const SUB_ROW = `flex w-[calc(100%+1rem)] -mr-4 min-h-16 items-center py-2.5 pr-4 pl-3 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 const ADD_SUB =
@@ -184,45 +185,66 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
         <>
           <BudgetTotalCard totals={data.totals} labelledBy="rencana-total" />
           <ListCard title={RENCANA_COPY.budgeted} icon={<CalendarCheckIcon size={18} />}>
-            <ul>
-              {budgeted.map((row) => {
-                const subs = budgetedSubs(data.subBudgets, row.categoryId);
-                const candidates = candidateSubs(data.subBudgets, row.categoryId);
-                return (
-                  <li key={row.categoryId} className={rowDivider}>
-                    <BudgetRowIsland categoryId={row.categoryId} className={BUDGET_ROW}>
-                      <BudgetItemView
-                        row={row}
-                        rincian={
-                          subs.length > 0 && row.subAllocated !== null
-                            ? { count: subs.length, allocated: row.subAllocated }
-                            : undefined
-                        }
-                      />
-                    </BudgetRowIsland>
-                    {subs.length > 0 ? (
-                      <ul aria-label={RENCANA_COPY.subListLabel(row.name)} className={SUB_LIST}>
-                        {subs.map((sub) => (
-                          <li key={sub.categoryId}>
-                            <BudgetRowIsland categoryId={sub.categoryId} className={SUB_ROW}>
-                              <BudgetSubItemView row={sub} />
-                            </BudgetRowIsland>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    {candidates.length > 0 ? (
-                      <AddSubIsland
-                        parentId={row.categoryId}
-                        parentName={row.name}
-                        className={ADD_SUB}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
+            <p className="pb-3 text-meta font-medium text-text-muted">{RENCANA_COPY.jarCaption}</p>
+            <ul className="grid grid-cols-3 gap-2 pb-1 max-[21em]:grid-cols-2">
+              {budgeted.map((row) => (
+                <li key={row.categoryId} className="min-w-0">
+                  <BudgetRowIsland categoryId={row.categoryId} className={JAR_TILE}>
+                    <BudgetJarView
+                      row={row}
+                      rincianCount={budgetedSubs(data.subBudgets, row.categoryId).length}
+                    />
+                  </BudgetRowIsland>
+                </li>
+              ))}
             </ul>
           </ListCard>
+          {budgeted.some(
+            (row) =>
+              budgetedSubs(data.subBudgets, row.categoryId).length > 0 ||
+              candidateSubs(data.subBudgets, row.categoryId).length > 0,
+          ) ? (
+            <ListCard title={RENCANA_COPY.rincianTitle}>
+              <ul>
+                {budgeted.map((row) => {
+                  const subs = budgetedSubs(data.subBudgets, row.categoryId);
+                  const candidates = candidateSubs(data.subBudgets, row.categoryId);
+                  if (subs.length === 0 && candidates.length === 0) return null;
+                  return (
+                    <li key={row.categoryId} className={rowDivider}>
+                      <p className="pt-3 pb-1 text-label font-semibold text-text">
+                        {row.name}
+                        {row.subAllocated !== null && subs.length > 0 ? (
+                          <span className="ml-2 text-meta font-medium text-text-muted">
+                            {RENCANA_COPY.subSummary(subs.length)} ·{' '}
+                            <MoneyText value={row.subAllocated} size="inherit" />
+                          </span>
+                        ) : null}
+                      </p>
+                      {subs.length > 0 ? (
+                        <ul aria-label={RENCANA_COPY.subListLabel(row.name)} className={SUB_LIST}>
+                          {subs.map((sub) => (
+                            <li key={sub.categoryId}>
+                              <BudgetRowIsland categoryId={sub.categoryId} className={SUB_ROW}>
+                                <BudgetSubItemView row={sub} />
+                              </BudgetRowIsland>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      {candidates.length > 0 ? (
+                        <AddSubIsland
+                          parentId={row.categoryId}
+                          parentName={row.name}
+                          className={ADD_SUB}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </ListCard>
+          ) : null}
         </>
       ) : null}
       {unbudgeted.length > 0 ? (
