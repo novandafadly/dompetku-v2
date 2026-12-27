@@ -191,7 +191,7 @@ test('muat ulang saat sheet terbuka lalu kembali dan maju: tidak ada sheet hantu
 /** Respons RSC (navigasi klien Next) ditahan 2 detik: jaringan HP lambat. */
 async function slowRsc(page: Page, ms = 2_000) {
   await page.route('**/*', async (route) => {
-    if (route.request().headers()['rsc'] !== undefined) {
+    if (route.request().headers().rsc !== undefined) {
       await new Promise((r) => setTimeout(r, ms));
     }
     await route.continue();

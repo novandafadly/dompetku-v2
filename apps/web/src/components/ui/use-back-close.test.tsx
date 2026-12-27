@@ -86,7 +86,7 @@ describe('useBackClose', () => {
     expect(back).not.toHaveBeenCalled();
   });
 
-  it('dibuka lagi sesudah ditutup cara lain: memakai entri mati, tidak menambah entri', async () => {
+  it('dibuka lagi sesudah ditutup cara lain: memakai entri mati, tidak menambah entri', () => {
     const push = vi.spyOn(window.history, 'pushState');
     const view = render(<Layer open onBack={() => undefined} />);
     const pushed = push.mock.calls.length;
