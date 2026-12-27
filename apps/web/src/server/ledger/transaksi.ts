@@ -1,7 +1,7 @@
 import 'server-only';
-import type { EntryVM, MonthSummaryVM } from '@/features/ledger/types';
+import type { CategoryVM, EntryVM, MonthSummaryVM } from '@/features/ledger/types';
 import type pg from 'pg';
-import { listEntriesTx, monthSummaryTx } from './read';
+import { ENTRY_LIMIT, listCategoriesTx, listEntriesTx, monthSummaryTx } from './read';
 import { withLedger } from './retry';
 import type { TransaksiFilter } from './transaksi-filter';
 import type { LedgerCtx } from './write';
@@ -14,6 +14,10 @@ import type { LedgerCtx } from './write';
 export interface TransaksiData {
   /** Entri hidup bulan ini (maks. 1000, terbaru dulu). */
   entries: EntryVM[];
+  /** Daftar terpotong di batas `ENTRY_LIMIT` (masih ada yang lebih lama pada filter yang sama). */
+  truncated?: boolean;
+  /** Kategori untuk pilihan filter, TERMASUK yang diarsipkan (entri lamanya tetap bisa dicari). */
+  filterCategories?: CategoryVM[];
   summary: MonthSummaryVM;
   /**
    * Ruang ini pernah punya entri hidup (bulan apa pun): membedakan "kosong pertama kali" dari
@@ -59,7 +63,14 @@ export async function loadTransaksi(
     const entries = await listEntriesTx(c, ctx, { month, filter });
     const summary = await monthSummaryTx(c, ctx, month);
     const marks = await spaceMarksTx(c, ctx);
-    return { entries, summary, ...marks };
+    const filterCategories = await listCategoriesTx(c, ctx, { includeArchived: true });
+    return {
+      entries,
+      truncated: entries.length >= ENTRY_LIMIT,
+      filterCategories,
+      summary,
+      ...marks,
+    };
   });
 }
 

@@ -24,7 +24,7 @@ import {
   type TripChoiceVM,
 } from '@/features/ledger/trip-types';
 import { splitContextTx } from './patungan';
-import { likePattern, SEARCH_MAX, type TransaksiFilter } from './transaksi-filter';
+import { EXCEPT_MAX, likePattern, SEARCH_MAX, type TransaksiFilter } from './transaksi-filter';
 import { withLedger } from './retry';
 import type { LedgerCtx } from './write';
 
@@ -307,6 +307,9 @@ function toEntryVM(row: EntryRow): EntryVM {
   return vm;
 }
 
+/** Batas baris daftar Transaksi (pengaman; paginasi ditunda). */
+export const ENTRY_LIMIT = 1000;
+
 async function queryEntries(c: pg.PoolClient, sql: string, params: unknown[]): Promise<EntryVM[]> {
   const { rows } = await c.query<EntryRow>(sql, params);
   return rows.map(toEntryVM);
@@ -328,6 +331,11 @@ export async function listEntriesTx(
   const f = i.filter ?? {};
   const categoryId = f.categoryId === undefined ? null : uuid.parse(f.categoryId);
   const filterAccount = f.accountId === undefined ? null : uuid.parse(f.accountId);
+  const directOnly = f.directOnly === true;
+  const exceptIds =
+    f.exceptIds === undefined || f.exceptIds.length === 0
+      ? null
+      : f.exceptIds.slice(0, EXCEPT_MAX).map((x) => uuid.parse(x));
   const ranged = f.from !== undefined || f.to !== undefined;
   const lo = ranged ? (f.from ?? '2000-01-01') : `${m}-01`;
   const hi = ranged ? (f.to ?? '2100-12-31') : null;
@@ -345,15 +353,19 @@ export async function listEntriesTx(
         and ($5::uuid is null or exists (
               select 1 from app.entry_lines l
                where l.space_id = e.space_id and l.entry_id = e.id and l.account_id = $5))
-        and ($6::uuid is null or e.category_id = $6)
+        and ($6::uuid is null or e.category_id = $6
+             or (not $8::boolean and exists (
+                   select 1 from app.categories k
+                    where k.space_id = e.space_id and k.id = e.category_id and k.parent_id = $6)))
+        and ($9::uuid[] is null or e.category_id is null or e.category_id <> all($9::uuid[]))
         and ($7::text is null
              or coalesce(e.description, '') ilike $7 escape '\\'
              or coalesce(cat.name, '') ilike $7 escape '\\'
              or ma.name ilike $7 escape '\\'
              or coalesce(ca.name, '') ilike $7 escape '\\')
       ${ENTRY_ORDER}
-      limit 1000`,
-    [ctx.spaceId, lo, accountId, hi, filterAccount, categoryId, like],
+      limit ${String(ENTRY_LIMIT)}`,
+    [ctx.spaceId, lo, accountId, hi, filterAccount, categoryId, like, directOnly, exceptIds],
   );
 }
 

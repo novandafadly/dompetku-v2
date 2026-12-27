@@ -226,6 +226,35 @@ describe('RencanaReal: anggaran rincian (S10-SB1)', () => {
     expect(screen.queryByRole('list', { name: 'Rincian Makan Siang & Minum' })).toBeNull();
   });
 
+  it('header induk: terpakai dari anggaran induk (sama dengan toples) + Di luar rincian bertaut ke Transaksi tersaring', () => {
+    const parentsFull = BUDGETS.map((b) =>
+      b.categoryId === 'k-motor'
+        ? { ...b, spent: 300_000, pct: 60, remaining: 200_000, subAllocated: 200_000 }
+        : b,
+    );
+    view(data({ budgets: parentsFull, subBudgets: subs }));
+    const ringkas = screen.getByRole('region', { name: 'Rincian anggaran' });
+    const text = flat(ringkas);
+    expect(text).toMatch(/Terpakai Rp 300\.000\s*Rp 300\.000 dari Rp 500\.000/);
+    expect(text).toMatch(/Dibagi ke 1 rincian · Rp 200\.000\s*Rp 200\.000 dianggarkan/);
+    const link = within(ringkas).getByRole('link', { name: /Di luar rincian/ });
+    expect(flat(link)).toMatch(/^Di luar rincian: Rp 110\.000/);
+    const url = new URL(link.getAttribute('href') ?? '', 'http://x');
+    expect(url.pathname).toBe('/pribadi/transaksi');
+    expect(url.searchParams.get('kategori')).toBe('k-motor');
+    expect(url.searchParams.get('kecuali')).toBe('k-ojek');
+    expect(url.searchParams.get('dari')).toBe('2026-10-23');
+    expect(url.searchParams.get('sampai')).toBe('2026-11-24');
+  });
+
+  it('tidak ada pengeluaran di luar rincian: baris tidak tampil', () => {
+    const parentsFull = BUDGETS.map((b) =>
+      b.categoryId === 'k-motor' ? { ...b, spent: 190_000, subAllocated: 200_000 } : b,
+    );
+    view(data({ budgets: parentsFull, subBudgets: subs }));
+    expect(screen.queryByRole('link', { name: /Di luar rincian/ })).toBeNull();
+  });
+
   it('Tambah rincian hanya untuk induk yang masih punya subkategori aktif tanpa anggaran', () => {
     view(data({ budgets: parents, subBudgets: subs }));
     expect(screen.getByRole('button', { name: 'Tambah rincian untuk Transportasi' })).toBeTruthy();

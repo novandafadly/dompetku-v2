@@ -1,4 +1,10 @@
-import { addMonths, monthName, monthYearLabel, type IsoDate } from '@dompetku/domain';
+import {
+  addMonths,
+  monthName,
+  monthYearLabel,
+  shortDateLabel,
+  type IsoDate,
+} from '@dompetku/domain';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { IconButton } from '@/components/ui/icon-button';
@@ -13,6 +19,7 @@ import { PageHeader } from '@/features/shell/page-header';
 import { FilterBar } from '@/features/transaksi/filter-bar';
 import { EntryListView, SampahLink } from '@/features/transaksi/entry-list-view';
 import { laporanHref } from '@/features/laporan/href';
+import { SearchScopeNote, WidenAction } from '@/features/transaksi/search-scope';
 import { SummaryViewVM } from '@/features/transaksi/summary-view-vm';
 import { TransaksiLayout } from '@/features/transaksi/transaksi-layout';
 import type { TransaksiData } from '@/server/ledger/transaksi';
@@ -79,6 +86,30 @@ export function TransaksiReal({
 }) {
   const active = isFilterActive(filter);
   const current = today.slice(0, 7);
+  const ranged = filter.from !== undefined || filter.to !== undefined;
+  const searching = filter.q !== undefined;
+  // 12 bulan terakhir = awal bulan 11 bulan lalu sampai hari ini (isi `dari`/`sampai` yang ada).
+  const widenFilter: TransaksiFilter = {
+    ...filter,
+    from: `${addMonths(current, -11)}-01`,
+    to: today,
+  };
+  const withoutRange: TransaksiFilter = { ...filter };
+  delete withoutRange.from;
+  delete withoutRange.to;
+  const filterHref = (f: TransaksiFilter) =>
+    buildHref(ruang, 'transaksi', withFilterQuery(query, f), { value: month, today });
+  const widenHref = filterHref(widenFilter);
+  const backHref = filterHref(withoutRange);
+  const scopeNote = !searching ? null : (
+    <SearchScopeNote
+      scope={ranged ? 'range' : 'month'}
+      monthLabel={monthYearLabel(month)}
+      rangeLabel={`${filter.from === undefined ? 'awal' : shortDateLabel(filter.from)} – ${filter.to === undefined ? 'hari ini' : shortDateLabel(filter.to)}`}
+      widenHref={widenHref}
+      backHref={backHref}
+    />
+  );
   const monthHref = (m: string) =>
     buildHref(ruang, 'transaksi', withFilterQuery(query, filter), { value: m, today });
   const nav = (
@@ -110,6 +141,17 @@ export function TransaksiReal({
         idBase="hari"
         hrefFor={(id) => buildEntryHref(ruang, id, query, { value: month, today })}
       />
+    ) : searching ? (
+      <EmptyState
+        art="meong-tidur"
+        title={`Tidak ada yang cocok dengan “${filter.q ?? ''}”${ranged ? '' : ` di ${monthYearLabel(month)}`}.`}
+        description={
+          ranged
+            ? 'Ubah kata kunci atau filter, atau atur ulang.'
+            : 'Pencarian ini hanya melihat bulan yang tampil.'
+        }
+        action={ranged ? undefined : <WidenAction href={widenHref} />}
+      />
     ) : active ? (
       <EmptyState
         art="meong-tidur"
@@ -139,12 +181,19 @@ export function TransaksiReal({
             filter={filter}
             month={month === current ? undefined : month}
             hidden={[...new URLSearchParams(query)]}
-            categories={categories}
+            categories={data.filterCategories ?? categories}
             accounts={accounts}
             today={today}
             clearHref={buildHref(ruang, 'transaksi', query, { value: month, today })}
           />
+          {groups.length > 0 || ranged ? scopeNote : null}
           {list}
+          {data.truncated === true ? (
+            <p data-testid="cari-terpotong" className="text-meta font-medium text-text-muted">
+              Hanya 1.000 transaksi terbaru yang ditampilkan; masih ada yang lebih lama. Persempit
+              dengan filter.
+            </p>
+          ) : null}
           <SampahLink href={buildSectionHref(ruang, 'sampah', query)} />
         </div>
       }

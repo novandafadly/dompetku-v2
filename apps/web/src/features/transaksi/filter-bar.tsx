@@ -1,14 +1,57 @@
 import type { Route } from 'next';
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { buttonClass } from '@/components/ui/button';
 import { FieldLabel, fieldShell } from '@/components/ui/field';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
 import { MagnifyingGlassIcon } from '@/components/ui/icons/magnifying-glass';
 import type { AccountVM, CategoryVM } from '@/features/ledger/types';
-import { isFilterActive, SEARCH_MAX, type TransaksiFilter } from '@/server/ledger/transaksi-filter';
+import {
+  DIRECT_SUFFIX,
+  isFilterActive,
+  SEARCH_MAX,
+  type TransaksiFilter,
+} from '@/server/ledger/transaksi-filter';
 
 const SELECT =
   'h-12 w-full min-w-0 appearance-none truncate rounded-lg border border-border bg-bg pr-9 pl-3.5 text-body font-medium text-text hover-pointer:bg-hover';
+
+const named = (c: CategoryVM) => (c.archived ? `${c.name} (diarsipkan)` : c.name);
+
+/**
+ * Pilihan kategori satu jenis, rincian dikelompokkan di bawah induknya. Memilih induk = induk dan
+ * semua rinciannya; induk yang punya rincian juga punya pilihan "langsung ke induk saja". Kategori
+ * yang diarsipkan tetap bisa dipilih (entri lamanya masih ada) dan diberi tanda; di Catat tidak muncul.
+ */
+function CategoryOptions({ list }: { list: CategoryVM[] }) {
+  const ids = new Set(list.map((c) => c.id));
+  const roots = list.filter((c) => c.parentId === null || !ids.has(c.parentId));
+  return (
+    <>
+      {roots.map((root) => {
+        const subs = list.filter((c) => c.parentId === root.id);
+        return (
+          <Fragment key={root.id}>
+            <option value={root.id}>
+              {named(root)}
+              {subs.length > 0 ? ' (dengan rincian)' : ''}
+            </option>
+            {subs.length > 0 ? (
+              <option value={`${root.id}${DIRECT_SUFFIX}`}>
+                {named(root)} (langsung ke induk saja)
+              </option>
+            ) : null}
+            {subs.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                – {named(sub)}
+              </option>
+            ))}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
 
 /**
  * Cari dan filter Transaksi mode nyata (Server Component, tanpa JS klien): formulir GET ke halaman
@@ -46,7 +89,10 @@ export function FilterBar({
     filter.to !== undefined;
   const expense = categories.filter((c) => c.type === 'expense');
   const income = categories.filter((c) => c.type === 'income');
-  const label = (c: CategoryVM) => (c.parentId === null ? c.name : `– ${c.name}`);
+  const selectedCategory =
+    filter.categoryId === undefined
+      ? ''
+      : `${filter.categoryId}${filter.directOnly === true ? DIRECT_SUFFIX : ''}`;
   return (
     <form
       method="get"
@@ -91,26 +137,18 @@ export function FilterBar({
               <select
                 id="trx-kategori"
                 name="kategori"
-                defaultValue={filter.categoryId ?? ''}
+                defaultValue={selectedCategory}
                 className={SELECT}
               >
                 <option value="">Semua kategori</option>
                 {expense.length > 0 ? (
                   <optgroup label="Pengeluaran">
-                    {expense.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {label(c)}
-                      </option>
-                    ))}
+                    <CategoryOptions list={expense} />
                   </optgroup>
                 ) : null}
                 {income.length > 0 ? (
                   <optgroup label="Pemasukan">
-                    {income.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {label(c)}
-                      </option>
-                    ))}
+                    <CategoryOptions list={income} />
                   </optgroup>
                 ) : null}
               </select>
