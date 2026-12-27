@@ -42,6 +42,7 @@ const DATA_SPECS = [
   /[\\/]zz-s16\.spec\.ts$/,
   /[\\/]zz-s17\.spec\.ts$/,
   /[\\/]zz-s18\.spec\.ts$/,
+  /[\\/]zz-struk-resize\.spec\.ts$/,
   /[\\/]zz-wa-pengingat\.spec\.ts$/,
 ];
 
