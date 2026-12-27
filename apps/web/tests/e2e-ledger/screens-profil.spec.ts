@@ -47,7 +47,7 @@ for (const [halaman, path] of Object.entries(HALAMAN)) {
 }
 
 /** Profil dengan nama 40 karakter (tersimpan) dan dengan pesan galat (kolom dikosongkan lalu Simpan). */
-test('siapkan nama 40 karakter', async ({ page: _page }) => {
+test('siapkan nama 40 karakter', async () => {
   await adminQuery(
     "update app.profiles set display_name = 'Rani Anindya Putri Wulandari Kusumawardh', initial = 'R'",
   );
