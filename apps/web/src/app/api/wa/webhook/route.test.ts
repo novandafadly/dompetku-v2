@@ -176,10 +176,33 @@ describe('POST /api/wa/webhook', () => {
     expect(handleInbound).not.toHaveBeenCalled();
   });
 
-  it.each(['message-group', 'message-fromme', 'message-image'])(
-    '%s = 200 tanpa handleInbound',
-    async (n) => {
-      const res = await post(fx(n));
+  it.each(['message-group', 'message-fromme'])('%s = 200 tanpa handleInbound', async (n) => {
+    const res = await post(fx(n));
+    expect(res.status).toBe(200);
+    expect(handleInbound).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['image', 'image'],
+    ['video', 'video'],
+    ['audio', 'audio'],
+    ['ptt', 'audio'],
+    ['document', 'document'],
+  ])('media %s = handleInbound dengan mediaKind %s dan tanpa teks', async (type, kind) => {
+    const j = parseFx();
+    j.data.type = type;
+    const res = await post(JSON.stringify(j));
+    expect(res.status).toBe(200);
+    expect(handleInbound).toHaveBeenCalledTimes(1);
+    expect(call(0)[1]).toMatchObject({ text: null, mediaKind: kind });
+  });
+
+  it.each(['sticker', 'location', 'revoked', 'call_log', 'reaction', 'vcard', 'apa-saja'])(
+    '%s = 200 tanpa handleInbound (diam)',
+    async (type) => {
+      const j = parseFx();
+      j.data.type = type;
+      const res = await post(JSON.stringify(j));
       expect(res.status).toBe(200);
       expect(handleInbound).not.toHaveBeenCalled();
     },
@@ -207,6 +230,7 @@ describe('POST /api/wa/webhook', () => {
       chatType: 'private',
       fromMe: false,
       text: 'makan siang 25rb',
+      mediaKind: null,
       senderPhone: null,
       sentAt: 1762682400,
     });
@@ -369,7 +393,15 @@ describe('POST /api/wa/webhook', () => {
       ['grup', 'not_private', () => fx('message-group')],
       ['status@broadcast', 'not_private', broadcast],
       ['pesan sendiri', 'from_me', () => fx('message-fromme')],
-      ['bukan teks', 'not_text', () => fx('message-image')],
+      [
+        'stiker (bukan teks, bukan media yang dijawab)',
+        'not_text',
+        () => {
+          const j = parseFx();
+          j.data.type = 'sticker';
+          return JSON.stringify(j);
+        },
+      ],
     ])('%s = satu baris [wa] ignored %s', async (_n, reason, body) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(noop);
       const log = vi.spyOn(console, 'log').mockImplementation(noop);

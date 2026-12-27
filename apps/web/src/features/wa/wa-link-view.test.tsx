@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WA_COMMANDS } from './perintah';
 import { WaLinkView, formatRemaining, type WaViewStatus } from './wa-link-view';
 
 const t = vi.hoisted(() => ({ toast: vi.fn() }));
@@ -205,6 +206,22 @@ describe('WaLinkView: terhubung', () => {
     expect(screen.getByRole('heading', { name: 'Terhubung' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Putuskan' })).toBeTruthy();
     expect(screen.queryByTestId('wa-code')).toBeNull();
+  });
+
+  it('terhubung: nomor bot, Buka WhatsApp, dan contoh perintah sama dengan bot', () => {
+    setup(linked);
+    const section = screen.getByRole('region', { name: 'Bot WhatsApp' });
+    expect(within(section).getByText('+62 811-0000-111')).toBeTruthy();
+    const open = within(section).getByRole('link', { name: 'Buka WhatsApp' });
+    expect(open.getAttribute('href')).toBe('https://wa.me/628110000111');
+    const items = within(section).getAllByRole('listitem');
+    expect(items).toHaveLength(WA_COMMANDS.length);
+    for (const c of WA_COMMANDS) expect(within(section).getByText(c.contoh)).toBeTruthy();
+  });
+
+  it('belum terhubung: tanpa daftar perintah', () => {
+    setup(unlinked);
+    expect(screen.queryByRole('region', { name: 'Bot WhatsApp' })).toBeNull();
   });
 
   it('nomor bot kosong tapi terhubung: bisa Putuskan, tanpa Ganti nomor', () => {

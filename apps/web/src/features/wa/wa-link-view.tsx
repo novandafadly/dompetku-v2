@@ -7,7 +7,8 @@ import { card, heroCard } from '@/components/ui/styles';
 import { toast } from '@/components/ui/toast';
 import { useOpenedOnce } from '@/components/ui/use-opened-once';
 import type { ActionResult, LedgerErrorCode } from '@/features/ledger/types';
-import { botChatHref, formatBotNumber } from './bot-number';
+import { botChatHref, botOpenHref, formatBotNumber } from './bot-number';
+import { WA_COMMANDS } from './perintah';
 import { LINK_CODE_MINUTES, WA_TITLE_ID } from './ids';
 
 /**
@@ -226,6 +227,43 @@ export function WaLinkView({ status, createCode, unlink, refresh }: WaLinkViewPr
           </p>
         )}
       </section>
+
+      {linked ? (
+        <section aria-labelledby="wa-bot" className={`flex flex-col gap-3 p-4 ${card}`}>
+          <h2 id="wa-bot" className="text-body font-bold text-text">
+            Bot WhatsApp
+          </h2>
+          {botDigits === null ? null : (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-body font-bold text-text tabular-nums">
+                {formatBotNumber(botDigits)}
+              </p>
+              <a
+                href={botOpenHref(botDigits)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass('secondary', 'sm')}
+              >
+                Buka WhatsApp
+              </a>
+            </div>
+          )}
+          <p className="text-label font-medium text-text-soft text-pretty">
+            Contoh yang bisa kamu kirim. Kirim <span className="font-bold text-text">bantuan</span>{' '}
+            kapan saja untuk melihat daftar ini di WhatsApp.
+          </p>
+          <ul aria-label="Contoh perintah" className="flex flex-col gap-2">
+            {WA_COMMANDS.map((c) => (
+              <li key={c.contoh} className="flex flex-col gap-0.5">
+                <span className="w-fit rounded-md bg-surface-2 px-2 py-1 text-label font-bold text-text">
+                  {c.contoh}
+                </span>
+                <span className="text-label font-medium text-text-soft">{c.arti}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Wilayah status tetap terpasang: kode siap dan kedaluwarsa diumumkan, detik tidak. */}
       <p role="status" data-testid="wa-announce" className="sr-only">

@@ -112,6 +112,7 @@ function msg(text: string | null, over: Partial<InboundMessage> = {}): InboundMe
     chatType: 'private',
     fromMe: false,
     text,
+    mediaKind: null,
     ...over,
   };
 }
@@ -257,6 +258,41 @@ function failingPools(match: RegExp, times: number): Pools & { end(): Promise<vo
   return {
     auth: pools.auth,
     app,
+    async end() {
+      await Promise.all([pools.app.end(), pools.auth.end()]);
+    },
+  };
+}
+
+/** Pool terpisah yang menghitung SQL yang cocok (tidak mengubah hasil). */
+function countingPools(match: RegExp): Pools & { end(): Promise<void>; count(): number } {
+  const url = process.env.TEST_DATABASE_URL;
+  if (!url) throw new Error('TEST_DATABASE_URL wajib diisi');
+  const pools = createPools(url);
+  let n = 0;
+  const connect = pools.app.connect.bind(pools.app);
+  const app = Object.assign(Object.create(pools.app) as pg.Pool, {
+    connect: async () => {
+      const client = await connect();
+      const query = client.query.bind(client) as (...a: unknown[]) => Promise<unknown>;
+      const release = client.release.bind(client);
+      Object.assign(client, {
+        query: (...a: unknown[]) => {
+          if (typeof a[0] === 'string' && match.test(a[0])) n += 1;
+          return query(...a);
+        },
+        release: (...a: unknown[]) => {
+          Object.assign(client, { query, release });
+          release(...(a as [boolean?]));
+        },
+      });
+      return client;
+    },
+  });
+  return {
+    auth: pools.auth,
+    app,
+    count: () => n,
     async end() {
       await Promise.all([pools.app.end(), pools.auth.end()]);
     },
@@ -707,19 +743,155 @@ describe('handleInbound (Postgres sungguhan)', () => {
     expect(REPLY.tooLarge).toMatch(/[Gg]unakan app/);
   });
 
-  it('lewat batas laju per nomor → tidak diproses, tanpa balasan (nomor asing juga)', async () => {
+  it('lewat batas laju: tidak dicatat, dibalas sekali per menit (nomor terhubung); nomor asing diam', async () => {
     const r = rig({ env: { ratePerMin: 2 } });
     for (const t of ['1rb a', '2rb b', '3rb c']) await handleInbound(r.deps, msg(t));
     expect((await entries()).map((e) => e.amount)).toEqual([1000, 2000]);
-    expect(r.sent).toHaveLength(2);
-    expect(r.log).toHaveBeenCalledWith('rate_limited');
+    // Dua balasan ✅ + satu pemberitahuan: pesan ketiga belum dicatat dan perlu dikirim lagi.
+    expect(r.sent).toHaveLength(3);
+    expect(r.sent[2]).toEqual({ to: N_PHONE, text: REPLY.rateLimited });
+    expect(REPLY.rateLimited).toMatch(/belum dicatat/);
+    expect(r.log).toHaveBeenCalledWith('rate_notice');
 
-    for (let i = 0; i < 3; i++) await handleInbound(r.deps, msg('hubung ZZZZZZ', { from: F_FROM }));
-    expect(r.sent.filter((s) => s.to === F_PHONE)).toHaveLength(2);
+    // Banjir lanjutan dalam menit yang sama: tidak ada pemberitahuan kedua.
+    for (const t of ['4rb d', '5rb e', '6rb f']) await handleInbound(r.deps, msg(t));
+    expect(r.sent).toHaveLength(3);
+    expect((await entries()).map((e) => e.amount)).toEqual([1000, 2000]);
 
+    // Nomor asing (tidak terhubung) yang melewati batas tetap diam, begitu pula nomor belum terhubung.
+    for (let i = 0; i < 4; i++) await handleInbound(r.deps, msg('hubung ZZZZZZ', { from: F_FROM }));
+    for (let i = 0; i < 4; i++) await handleInbound(r.deps, msg('1rb a', { from: ASING_FROM }));
+    expect(r.sent.filter((s) => s.to === ASING_PHONE)).toHaveLength(1); // hanya petunjuk "belum terhubung"
+    expect(r.sent.filter((s) => s.text === REPLY.rateLimited)).toHaveLength(1);
+
+    // Sesudah semenit: dicatat lagi, dan pemberitahuan baru boleh sekali lagi.
     r.clock.advance(60_000);
-    await handleInbound(r.deps, msg('4rb d'));
+    await handleInbound(r.deps, msg('7rb g'));
     expect(await entries()).toHaveLength(3);
+  });
+
+  it('lewat batas laju: banjir hanya menyentuh pencarian pengirim sekali per menit', async () => {
+    const counted = countingPools(/api\.wa_resolve_sender/);
+    try {
+      const r = rig({ pools: counted, env: { ratePerMin: 1 } });
+      await handleInbound(r.deps, msg('1rb a')); // diproses: satu pencarian
+      expect(counted.count()).toBe(1);
+      for (let i = 0; i < 25; i++) await handleInbound(r.deps, msg(`${String(i + 2)}rb b`));
+      // Pesan ke-2 melewati batas dan memakai jatah pemberitahuan (satu pencarian); sisanya nol.
+      expect(counted.count()).toBe(2);
+      expect(r.sent.filter((s) => s.text === REPLY.rateLimited)).toHaveLength(1);
+      r.clock.advance(60_000);
+      for (let i = 0; i < 5; i++) await handleInbound(r.deps, msg('9rb c'));
+      expect(counted.count()).toBe(4); // satu pesan diproses + satu pemberitahuan baru
+    } finally {
+      await counted.end();
+    }
+  });
+
+  it('media (gambar, suara, video, dokumen) dari nomor terhubung dijawab sekali per jam; teks keterangan tidak dicatat', async () => {
+    const r = rig();
+    const gambar = msg(null, { mediaKind: 'image' });
+    await handleInbound(r.deps, gambar);
+    expect(r.sent).toEqual([{ to: N_PHONE, text: REPLY.media }]);
+    expect(REPLY.media).toMatch(/Foto, suara, video, dan dokumen belum bisa dibaca/);
+    expect(await entries()).toHaveLength(0);
+    expect(await messageRow(gambar.messageId)).toMatchObject({ status: 'ignored' });
+
+    // Jenis lain dalam jam yang sama: diam.
+    for (const k of ['audio', 'video', 'document'] as const)
+      await handleInbound(r.deps, msg(null, { mediaKind: k }));
+    expect(r.sent).toHaveLength(1);
+    expect(r.log).toHaveBeenCalledWith('media_quiet');
+
+    // Kiriman ulang webhook untuk pesan yang sama sesudah sejam: tidak dijawab lagi (sudah diklaim).
+    r.clock.advance(HOUR + 1);
+    await handleInbound(r.deps, gambar);
+    expect(r.sent).toHaveLength(1);
+    expect(r.log).toHaveBeenCalledWith('duplicate');
+
+    // Pesan media baru sesudah sejam berikutnya dijawab lagi (kiriman ulang tadi memakai jatah jamnya).
+    r.clock.advance(HOUR + 1);
+    await handleInbound(r.deps, msg(null, { mediaKind: 'audio' }));
+    expect(r.sent).toHaveLength(2);
+  });
+
+  it('media dari nomor asing atau belum terhubung: diam; tanpa pencarian bila jatah per jam habis', async () => {
+    const counted = countingPools(/api\.wa_resolve_sender/);
+    try {
+      const r = rig({ pools: counted });
+      await handleInbound(r.deps, msg(null, { mediaKind: 'image', from: ASING_FROM }));
+      await handleInbound(r.deps, msg(null, { mediaKind: 'image', from: F_FROM }));
+      expect(r.sent).toEqual([]);
+      expect(r.log).toHaveBeenCalledWith('media_unlinked');
+      const before = counted.count();
+      for (let i = 0; i < 10; i++)
+        await handleInbound(r.deps, msg(null, { mediaKind: 'image', from: ASING_FROM }));
+      expect(counted.count()).toBe(before);
+    } finally {
+      await counted.end();
+    }
+  });
+
+  it('stiker/reaksi (mediaKind null, tanpa teks) tidak dijawab', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg(null));
+    expect(r.sent).toEqual([]);
+    expect(r.log).toHaveBeenCalledWith('ignored');
+  });
+
+  it.each(['bantuan', 'menu', 'help', 'halo', 'BANTUAN', ' Halo ', 'halo!'])(
+    '"%s" dibalas daftar perintah, tidak ada catatan',
+    async (t) => {
+      const r = rig();
+      await handleInbound(r.deps, msg(t));
+      expect(r.sent).toEqual([{ to: N_PHONE, text: REPLY.help }]);
+      expect(REPLY.help).toMatch(/batal/);
+      expect(REPLY.help).toMatch(/saldo/);
+      expect(REPLY.help).toMatch(/@cimb/);
+      expect(REPLY.help).toMatch(/stop/);
+      expect(await entries()).toHaveLength(0);
+    },
+  );
+
+  it('kiriman ulang "bantuan" (pesan sama) tidak dibalas dua kali', async () => {
+    const r = rig();
+    const m = msg('bantuan');
+    await handleInbound(r.deps, m);
+    await handleInbound(r.deps, m);
+    expect(r.sent).toHaveLength(1);
+    expect(r.log).toHaveBeenCalledWith('duplicate');
+  });
+
+  it('"halo kopi 25rb" tetap tercatat', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('halo kopi 25rb'));
+    expect((await entries()).map((e) => e.amount)).toEqual([25_000]);
+    expect(r.sent[0]?.text).toMatch(/^✅ /);
+  });
+
+  it.each(['ubah jadi 30rb', 'ganti jadi 30rb', 'ganti nominal 30rb', 'Ubah  jadi 30rb'])(
+    '"%s" ditolak dengan petunjuk batal, tidak membuat catatan baru',
+    async (t) => {
+      const r = rig();
+      await handleInbound(r.deps, msg('25rb makan siang'));
+      await handleInbound(r.deps, msg(t));
+      expect(await entries()).toHaveLength(1);
+      expect(r.sent[1]).toEqual({ to: N_PHONE, text: REPLY.editUnsupported });
+      expect(REPLY.editUnsupported).toMatch(/batal/);
+    },
+  );
+
+  it('"ganti oli 150rb" dan "ganti ban 200rb" tetap tercatat', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('ganti oli 150rb'));
+    await handleInbound(r.deps, msg('ganti ban 200rb'));
+    expect((await entries()).map((e) => e.amount)).toEqual([150_000, 200_000]);
+  });
+
+  it('nomor belum terhubung mengetik "halo": petunjuk hubungkan, bukan daftar perintah', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('halo', { from: ASING_FROM }));
+    expect(r.sent).toEqual([{ to: ASING_PHONE, text: REPLY.unlinked }]);
   });
 
   it('transport.sendText melempar → entri tetap tersimpan, handleInbound tidak melempar', async () => {

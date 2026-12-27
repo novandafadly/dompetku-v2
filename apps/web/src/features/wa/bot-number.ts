@@ -25,3 +25,8 @@ export function botChatHref(digits: string, code?: string): string {
   const text = code === undefined ? 'hubung' : `hubung ${code}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+/** Tautan wa.me ke bot tanpa pesan terisi (membuka percakapan saja). */
+export function botOpenHref(digits: string): string {
+  return `https://wa.me/${digits}`;
+}

@@ -50,6 +50,16 @@ test('terhubung: sakelar tersimpan, bertahan, dan status kirim terakhir jujur', 
   await asUser(uid, 'select api.wa_confirm_link($1, $2)', [code?.r.code, '+6281234500001']);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/pribadi/whatsapp');
+  // Daftar perintah dan nomor bot (OP-09): sama dengan balasan `bantuan` di WhatsApp.
+  const bot = page.getByRole('region', { name: 'Bot WhatsApp' });
+  await expect(bot.getByText('+62 812-0000-0000')).toBeVisible();
+  await expect(bot.getByRole('link', { name: 'Buka WhatsApp' })).toHaveAttribute(
+    'href',
+    'https://wa.me/6281200000000',
+  );
+  await expect(bot.getByText('25rb makan siang', { exact: true })).toBeVisible();
+  await expect(bot.getByText('batal', { exact: true })).toBeVisible();
+  await noHorizontalScroll(page);
   const bills = page.getByRole('switch', { name: 'Pengingat tagihan' });
   const amounts = page.getByRole('switch', { name: 'Tampilkan nominal tagihan' });
   const nudge = page.getByRole('switch', { name: 'Ajakan mencatat' });
