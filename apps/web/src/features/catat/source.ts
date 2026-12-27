@@ -1,7 +1,9 @@
 import type { IsoDate, Rupiah } from '@dompetku/domain';
+import type { ComponentType } from 'react';
 import type { AccountVM, CategoryVM, LedgerErrorCode, Ruang } from '@/features/ledger/types';
 import type { SplitContextVM } from '@/features/ledger/patungan-types';
 import type { TripChoiceVM } from '@/features/ledger/trip-types';
+import type { CatatFotoProps } from './catat-foto';
 
 /**
  * Sumber data sheet Catat. Prototipe memakai `demoCatatSource` (store demo, sinkron dibungkus
@@ -146,6 +148,55 @@ export type FreeTextOutcome =
   | { ok: true; preview: FreeTextPreview }
   | { ok: false; code: FreeTextErrorCode; quota?: FreeTextQuotaVM; amount?: number };
 
+export type ReceiptReadErrorCode =
+  | 'invalid_image'
+  | 'file_too_large'
+  | 'not_configured'
+  | 'quota_exceeded'
+  | 'rate_limited'
+  | 'unreadable'
+  | 'network'
+  | 'offline';
+
+/** Hasil baca struk (foto), jenis selalu pengeluaran. Hanya mengisi formulir; tidak pernah menyimpan. */
+export interface ReceiptReadPreview {
+  amount: Rupiah;
+  description: string;
+  categoryId: string | null;
+  occurredOn: IsoDate | null;
+  /** Tanggal pada struk ditolak pemeriksaan tanggal: tidak diisi, orang memilih tanggal sendiri. */
+  dateIssue?: 'future_date' | 'too_old_date' | 'bad_date';
+  source: Exclude<FreeTextSourceKind, 'rules'>;
+  quota: FreeTextQuotaVM;
+}
+
+export type ReceiptReadOutcome =
+  | { ok: true; preview: ReceiptReadPreview }
+  | { ok: false; code: ReceiptReadErrorCode; quota?: FreeTextQuotaVM };
+
+/** Isian dari struk yang boleh mengisi kolom kosong (disusun di chunk foto). */
+export interface ReceiptFill {
+  amount?: Rupiah;
+  categoryId?: string;
+  date?: IsoDate;
+  description?: string;
+}
+
+/** Kolom formulir yang diisi atau dibiarkan (sudah terisi) oleh hasil baca struk. */
+export interface ReceiptApplied {
+  filled: ('amount' | 'category' | 'date' | 'description')[];
+  kept: ('amount' | 'category' | 'date' | 'description')[];
+}
+
+/** Bagian foto struk (komponen malas dari sumber nyata; tidak ada di prototipe). */
+export type ReceiptPhotoSection = ComponentType<CatatFotoProps>;
+
+export type ReceiptPrepareOutcome =
+  | { ok: true; blob: Blob }
+  | { ok: false; error: 'type' | 'unreadable' | 'too_large' | 'unsupported' };
+
+export type ReceiptAttachOutcome = { ok: true } | { ok: false; code: string };
+
 export interface CatatSource {
   ruangLabel: Record<Ruang, string>;
   options(ruang: Ruang): CatatOptions | Promise<CatatOptions>;
@@ -170,6 +221,17 @@ export interface CatatSource {
    * Tidak ada di prototipe sehingga perilaku prototipe 100% tidak berubah.
    */
   parseFreeText?(ruang: Ruang, text: string): Promise<FreeTextOutcome>;
+  /** Komponen bagian foto struk; hanya sumber nyata yang punya, dimuat malas di sana. */
+  photoSection?: ReceiptPhotoSection;
+  /** Siapkan foto di browser (digambar ulang, JPEG, tanpa EXIF, <= 1,8 MB). Tidak mengirim apa pun. */
+  prepareReceipt?(file: File): Promise<ReceiptPrepareOutcome>;
+  /**
+   * Baca struk dari foto (mode nyata saja; tidak ada di prototipe). Foto dikirim ke Google Gemini
+   * atau Anthropic Claude HANYA saat dipanggil, yaitu saat orang menekan "Baca struk". Baca-saja.
+   */
+  readReceipt?(ruang: Ruang, photo: Blob): Promise<ReceiptReadOutcome>;
+  /** Tempelkan foto struk (sudah disiapkan di browser) ke transaksi yang baru tersimpan. */
+  attachReceipt?(ruang: Ruang, entryId: string, photo: Blob): Promise<ReceiptAttachOutcome>;
   save(draft: CatatDraft & { allowNegative: boolean }): Promise<SaveOutcome>;
   /** Isian yang belum tersimpan dari sesi sebelumnya (sesi habis, aplikasi lama); mode nyata saja. */
   recoverDraft?(): CatatDraft | null;

@@ -73,7 +73,7 @@ export interface ParseFreeTextOptions {
   providers?: readonly LlmProvider[];
 }
 
-interface SpaceParseContext {
+export interface SpaceParseContext {
   today: IsoDate;
   wallets: WalletOption[];
   categories: RuleCategoryOption[];
@@ -93,7 +93,7 @@ function isValidIsoCalendarDate(iso: string): boolean {
 }
 
 /** Muat konteks minimum ruang aktif saja (B13): today WIB + nama dompet spendable + kategori aktif. */
-async function loadSpaceParseContext(ctx: LedgerCtx): Promise<SpaceParseContext> {
+export async function loadSpaceParseContext(ctx: LedgerCtx): Promise<SpaceParseContext> {
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
     const todayRes = await c.query<{ today: IsoDate }>(
       `select to_char(app.today(), 'YYYY-MM-DD') as today`,
@@ -138,7 +138,7 @@ function normKey(s: string): string {
 }
 
 /** Resolve nama kategori keluaran LLM secara ketat ke kategori aktif ruang aktif. */
-function resolveLlmCategory(
+export function resolveLlmCategory(
   categoryName: string | null,
   description: string,
   type: 'income' | 'expense',
@@ -163,7 +163,7 @@ function resolveLlmWallet(
   return m.kind === 'found' ? m.wallet.id : null;
 }
 
-function validateLlmDate(
+export function validateLlmDate(
   occurredOn: IsoDate | null,
   today: IsoDate,
 ):
@@ -211,7 +211,7 @@ function mapRuleReject(
   }
 }
 
-function toQuotaInfo(q: AiQuotaConsumeResult) {
+export function toQuotaInfo(q: AiQuotaConsumeResult) {
   return {
     used: q.used,
     limit: q.limit,

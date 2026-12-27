@@ -255,6 +255,14 @@ function CatatSession({
   const [freeTextError, setFreeTextError] = useState<FreeTextErrorCode | null>(null);
   const [freeTextAmount, setFreeTextAmount] = useState<number | undefined>(undefined);
   const parseSeq = useRef(0);
+  const readReceipt = source.readReceipt?.bind(source);
+  const prepareReceipt = source.prepareReceipt?.bind(source);
+  // Komponen malas dari sumber nyata (bukan impor dinamis di sini: manifest chunk prototipe tetap kecil).
+  const CatatFoto = source.photoSection;
+  // Foto struk yang sudah disiapkan di browser; belum dikirim ke mana pun sampai Simpan (menempel)
+  // atau Baca struk (AI). `attaching` mengunci kontrol saat foto diunggah sesudah simpan berhasil.
+  const photoRef = useRef<Blob | null>(null);
+  const [attaching, setAttaching] = useState(false);
   // Setelah halaman kategori/trip ditutup: fokus kembali ke pemicu yang membukanya.
   const refocus = useRef<'chosen' | 'more' | 'note' | 'cross' | 'bagi' | 'trip' | null>(null);
   const bagiRef = useRef<HTMLButtonElement>(null);
@@ -357,7 +365,7 @@ function CatatSession({
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     // Tombol utama hanya aria-disabled; Enter/klik saat nonaktif tidak mengirim apa pun.
-    if (saving || !c.canSave) return;
+    if (saving || attaching || !c.canSave) return;
     const run =
       status === 'galat'
         ? c.retry
@@ -369,6 +377,19 @@ function CatatSession({
     const out: SaveOutcome | null = await run();
     if (out?.ok !== true) return;
     flow.saved();
+    // Foto menempel SESUDAH simpan berhasil lewat rute struk yang ada. Gagal = transaksi tetap
+    // tersimpan dan orang diberi tahu. Satu kali per sesi: simpan ulang tidak menggandakan foto.
+    let photoNote = '';
+    const photo = photoRef.current;
+    if (photo !== null && !isTransfer && preset === undefined && source.attachReceipt) {
+      photoRef.current = null;
+      setAttaching(true);
+      const up = await source
+        .attachReceipt(draft.ruang, out.entryId, photo)
+        .catch((): { ok: false } => ({ ok: false }));
+      setAttaching(false);
+      if (!up.ok) photoNote = ` Foto struk belum ikut tersimpan. Tambahkan dari detail transaksi.`;
+    }
     const saved = {
       entryId: out.entryId,
       version: out.version,
@@ -379,7 +400,7 @@ function CatatSession({
     toast({
       message:
         preset === undefined || draft.amount === null
-          ? out.toast
+          ? `${out.toast}${photoNote}`
           : preset.kind === 'isi' || preset.kind === 'cairkan'
             ? assetMoveToast(
                 preset.kind,
@@ -756,13 +777,15 @@ function CatatSession({
           size={compact ? 'sm' : 'md'}
           // Tidak pernah `disabled`: tombol yang sedang difokus tidak boleh menjatuhkan fokus ke
           // <body> (R8). Nonaktif = aria-disabled; submit dijaga `canSave` di hook.
-          aria-disabled={saving || !c.canSave || undefined}
-          aria-busy={saving || undefined}
+          aria-disabled={saving || attaching || !c.canSave || undefined}
+          aria-busy={saving || attaching || undefined}
           aria-describedby={describedBy}
           className="flex-1 aria-disabled:border-hairline aria-disabled:bg-surface-2 aria-disabled:text-text-muted aria-disabled:hover-pointer:bg-surface-2"
         >
           {saving ? (
             <SavingLabel />
+          ) : attaching ? (
+            'Mengunggah foto…'
           ) : (
             <>
               {primaryLabel}
@@ -1013,6 +1036,26 @@ function CatatSession({
                 </p>
               ) : null}
             </div>
+          ) : null}
+          {readReceipt !== undefined &&
+          prepareReceipt !== undefined &&
+          CatatFoto !== undefined &&
+          preset === undefined &&
+          !isTransfer ? (
+            <Suspense fallback={null}>
+              <CatatFoto
+                canRead={draft.type === 'expense'}
+                prepare={prepareReceipt}
+                locked={saving || attaching}
+                onPhoto={(blob) => {
+                  photoRef.current = blob;
+                }}
+                read={(photo) => readReceipt(draft.ruang, photo)}
+                ruang={draft.ruang}
+                getDraft={c.getDraft}
+                fill={c.fillEmpty}
+              />
+            </Suspense>
           ) : null}
           <form
             id={formId}

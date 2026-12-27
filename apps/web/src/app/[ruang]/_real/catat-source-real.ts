@@ -1,5 +1,6 @@
 'use client';
 
+import { lazy } from 'react';
 import { newClientId } from '@/features/catat/client-id';
 import { clearDraft, loadDraft, storeDraft } from '@/features/catat/draft-store';
 import { isStaleDeploy } from '@/features/catat/stale';
@@ -8,6 +9,9 @@ import type {
   CatatOptions,
   CatatSource,
   FreeTextOutcome,
+  ReceiptAttachOutcome,
+  ReceiptPrepareOutcome,
+  ReceiptReadOutcome,
   SaveOutcome,
 } from '@/features/catat/source';
 import type { AccountVM, CategoryVM, Ruang } from '@/features/ledger/types';
@@ -26,6 +30,9 @@ import { savedToast as splitSavedToast } from '@/features/ledger/patungan-copy';
  */
 
 const SUGGESTIONS = 6;
+
+// Bagian foto struk: kode dimuat malas saat sheet Catat nyata merendernya, tidak ikut JS awal.
+const PhotoSection = lazy(() => import('@/features/catat/catat-foto'));
 
 export interface RealCatatSourceArgs {
   /** Ruang halaman; opsinya sudah dimuat server untuk layout. */
@@ -196,6 +203,16 @@ export function realCatatSource({
         });
       }
       return got;
+    },
+    photoSection: PhotoSection,
+    async prepareReceipt(file): Promise<ReceiptPrepareOutcome> {
+      return (await import('./foto-client')).prepareReceipt(file);
+    },
+    async readReceipt(r, photo): Promise<ReceiptReadOutcome> {
+      return (await import('./foto-client')).readReceiptRequest(r, photo);
+    },
+    async attachReceipt(r, entryId, photo): Promise<ReceiptAttachOutcome> {
+      return (await import('./foto-client')).attachReceiptRequest(r, entryId, photo);
     },
     async parseFreeText(r, text): Promise<FreeTextOutcome> {
       try {

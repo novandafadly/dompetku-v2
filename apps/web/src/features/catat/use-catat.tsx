@@ -17,6 +17,7 @@ import {
   type CatatStatus,
   type CatatType,
   type FreeTextPreview,
+  type ReceiptFill,
   type SaveOutcome,
 } from './source';
 
@@ -215,6 +216,11 @@ export function useCatat({
     ruang,
     clientId: newClientId(),
   }));
+  // Draf terbaru untuk callback asinkron (hasil baca struk tiba sesudah render lama).
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  });
   const [chips, setChips] = useState<CategoryVM[]>([]);
   const [status, setStatus] = useState<CatatStatus>('idle');
   const [fieldCode, setFieldCode] = useState<FieldCode | null>(null);
@@ -685,6 +691,24 @@ export function useCatat({
   };
 
   /**
+   * Terapkan rencana isian dari baca struk (disusun di `catat-foto.tsx`, di chunk malas, yang sudah
+   * memastikan hanya kolom kosong atau kolom bacaan struk sebelumnya yang belum diubah orang).
+   * Tidak pernah menyimpan.
+   */
+  const fillEmpty = (fill: ReceiptFill) => {
+    if (busy.current || preset !== undefined || typeRef.current !== 'expense') return;
+    update((d) => ({
+      ...d,
+      ...(fill.amount !== undefined ? { amount: fill.amount } : {}),
+      ...(fill.categoryId !== undefined ? { categoryId: fill.categoryId } : {}),
+      ...(fill.date !== undefined ? { date: fill.date, dateChosen: true } : {}),
+      ...(fill.description !== undefined ? { description: fill.description } : {}),
+    }));
+    if (fill.date !== undefined) dateRef.current = fill.date;
+    if (status !== 'idle' && galatKind !== 'not_found') toIdle();
+  };
+
+  /**
    * Isi draf dari hasil pratinjau Catat teks bebas (S17). Tidak pernah menyimpan otomatis:
    * hanya memperbarui kolom yang sah untuk ruang aktif agar pengguna meninjau lalu menekan Simpan.
    */
@@ -1002,6 +1026,8 @@ export function useCatat({
     setDescription,
     setType,
     applyParsed,
+    fillEmpty,
+    getDraft: () => draftRef.current,
     switchRuang,
     save,
     retry,
