@@ -568,3 +568,11 @@ Atas permintaan pemilik (via kanal dompetku-v2); temuan UX-A04 dan dua temuan la
 
 - Foto yang tidak terlihat tidak boleh terunggah: `CatatFoto` memberi tahu `onPhoto(null)` saat dilepas dari layar (mis. jenis diganti ke Transfer lalu kembali), jadi `photoRef` selalu sama dengan yang terlihat.
 - Baca struk berulang: kolom yang diisi bacaan struk diingat; bila belum diubah orang, bacaan berikutnya boleh menggantinya. Yang diketik atau diubah orang tidak pernah ditimpa dan tetap dilaporkan "sudah kamu isi".
+
+## Mode luring (FE-03, FE-04; hanya web, tanpa migrasi/env/VM)
+
+- **Pintu masuk:** `start_url` manifest = `/pribadi/beranda` (`id` tetap `/`); `/` dialihkan 307 lewat `redirects` di `next.config.ts` (bukan permanen, tujuan bisa berubah). Di `sw.js`, navigasi `/` tanpa jaringan dialihkan ke `/pribadi/beranda`.
+- **Banner:** "Sedang luring. Data per 25 Des 10.32. Mencatat bisa lagi saat tersambung." Cap waktu = waktu render server dalam WIB (`lib/wib-stamp.ts`, UTC+7 tanpa `Intl` karena aturan lint tanggal), ikut tersimpan di HTML cache, jadi jam perangkat tidak menentukan. Kalimat lama ("catatan baru tersimpan setelah online") menyiratkan antrean yang tidak ada dan dihapus.
+- **Sesudah tulis:** Service Worker menengahi POST Server Action (`Next-Action`) di path ruang; bila respons ok, salinan halaman kedua ruang dibuang dan Beranda keduanya diambil ulang di latar. Dipilih di SW (bukan di tiap `router.refresh()` klien) supaya nol byte JS klien (Beranda nyata sisa 0,3 kB) dan satu titik. Respons `ok` termasuk galat bisnis (action mengembalikan 200); membuang salinan dalam kasus itu aman, hanya lebih boros.
+- **Sesudah pindah tab:** permintaan RSC non-prefetch ke path ruang memicu `warmPage`: tunggu 2,5 dtk, lewati bila salinan lebih muda dari 5 menit (header `Date` respons server), lalu ambil HTML dan simpan. Struk dan ekspor tidak pernah (regex yang sama).
+- **Keluar dan sesi habis:** `CLEAR_USER_CACHES` menaikkan `epoch` dan membatalkan semua pengambilan latar (`AbortController`); `afterMutation` dan `refillPage` memeriksa `epoch` sebelum menulis. Pengambilan latar atau navigasi yang berakhir di `/masuk` (sesi habis) mengosongkan cache. Tes: `sw.test.ts` (balapan Keluar saat pengambilan berjalan menemukan satu celah: `afterMutation` memulai pengambilan kedua sesudah pembatalan; diperbaiki).

@@ -1,6 +1,7 @@
 import 'server-only';
 import { headers } from 'next/headers';
 import { CloudSlashIcon } from '@/components/ui/icons/cloud-slash';
+import { wibStamp } from '@/lib/wib-stamp';
 
 /**
  * Skrip kecil bernonce CSP (pola `themeBootScript` di `app/layout.tsx`) untuk:
@@ -15,6 +16,8 @@ const PWA_BOOT_SCRIPT = `(function(){try{if('serviceWorker'in navigator&&window.
 
 export async function PwaBridge() {
   const nonce = (await headers()).get('x-nonce') ?? undefined;
+  // Waktu render server (WIB): halaman dari cache membawa cap ini, bukan jam perangkat.
+  const stamp = wibStamp(new Date());
   return (
     <>
       <div
@@ -27,7 +30,7 @@ export async function PwaBridge() {
       >
         <p className="flex items-center gap-2">
           <CloudSlashIcon size={16} className="shrink-0 text-warning" />
-          <span>Sedang offline · Mode baca saja. Catatan baru tersimpan setelah online lagi.</span>
+          <span>Sedang luring. Data per {stamp}. Mencatat bisa lagi saat tersambung.</span>
         </p>
       </div>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PWA_BOOT_SCRIPT }} />
