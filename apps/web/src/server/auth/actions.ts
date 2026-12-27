@@ -5,6 +5,7 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 import { encode } from 'uqr';
 import { LOGIN_FAILED, TOTP_ALREADY } from '@/features/auth/login-copy';
+import { getDisplayName } from '@/server/ledger/settings';
 import { applySetCookie, authService, requestHeaders, requireUser } from './next';
 import { waitText } from './wait-text';
 
@@ -373,12 +374,21 @@ export async function resendVerificationAction(): Promise<FormState> {
 
 // ===== Undangan (pemilik) =====
 
+/**
+ * Nama pengundang di email: nama panggilan di profil (bisa diganti pemilik), bukan `user.name`
+ * Better Auth yang tersimpan saat mendaftar dan tidak ikut berubah. Profil kosong = nama pendaftaran.
+ */
+async function inviterName(userId: string, signupName: string): Promise<string> {
+  const display = await getDisplayName({ pools: authService().pools, userId });
+  return display ?? signupName;
+}
+
 export async function createInvitationAction(_: FormState, form: FormData): Promise<FormState> {
   const state = await requireUser('full');
   const r = await authService().createInvitation(
     await requestHeaders(),
     state.userId,
-    state.name,
+    await inviterName(state.userId, state.name),
     text(form, 'email'),
   );
   switch (r.kind) {
@@ -416,7 +426,7 @@ export async function resendInvitationAction(_: FormState, form: FormData): Prom
   const r = await authService().resendInvitation(
     await requestHeaders(),
     state.userId,
-    state.name,
+    await inviterName(state.userId, state.name),
     text(form, 'id'),
     text(form, 'email'),
   );

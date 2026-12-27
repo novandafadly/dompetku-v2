@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { z } from 'zod';
 import { FUR_IDS, type Fur } from '@/components/ui/meong-fur';
+import { profileNameSchema, type ProfileVM } from '@/features/profil/aturan';
 import { withUser, type Pools } from '../db';
 
 /**
@@ -61,6 +62,34 @@ export async function updateUserSettings(
     const r = rows[0]?.r;
     if (!r) throw new Error('api.update_user_settings tanpa hasil');
     return toVM(r);
+  });
+}
+
+export async function getProfile(ctx: SettingsCtx): Promise<ProfileVM | null> {
+  return withUser(ctx.pools.app, ctx.userId, async (c) => {
+    const { rows } = await c.query<{ display_name: string; initial: string }>(
+      'select display_name, initial from app.profiles where user_id = (select app.current_user_id())',
+    );
+    const r = rows[0];
+    return r ? { displayName: r.display_name, initial: r.initial } : null;
+  });
+}
+
+const profileResultSchema = z.object({ display_name: z.string(), initial: z.string() });
+
+/** Ganti nama panggilan sendiri; `initial` ikut berubah di SQL (satu pernyataan). */
+export async function updateProfileName(
+  ctx: SettingsCtx,
+  input: z.input<typeof profileNameSchema>,
+): Promise<ProfileVM> {
+  const v = profileNameSchema.parse(input);
+  return withUser(ctx.pools.app, ctx.userId, async (c) => {
+    const { rows } = await c.query<{ r: unknown }>(
+      'select api.update_profile_name($1::text) as r',
+      [v.name],
+    );
+    const r = profileResultSchema.parse(rows[0]?.r);
+    return { displayName: r.display_name, initial: r.initial };
   });
 }
 

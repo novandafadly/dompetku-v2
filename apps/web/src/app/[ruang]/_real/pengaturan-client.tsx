@@ -5,15 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useState, useTransition } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
-import { MeongTile } from '@/components/ui/category-icon';
-import { CaretLeftIcon } from '@/components/ui/icons/caret-left';
-import { FUR_CHOICES, type Fur } from '@/components/ui/meong-fur';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
-import type { Ruang } from '@/features/ledger/types';
-import { buildHref } from '@/features/shell/hrefs';
-import { useNav } from '@/features/shell/nav-provider';
 import { cancelAccountDeletionAction, updateSettingsAction } from '../_actions/pengaturan';
+import { MenuBack } from './menu-back';
 import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
 
@@ -21,23 +16,7 @@ const IDLE: FormState = { kind: 'idle' };
 const changePasswordGuarded = guardAction(changePasswordAction, errorState);
 const deleteAccountGuarded = guardAction(deleteAccountAction, errorState);
 
-export function PengaturanBack({ ruang }: { ruang: Ruang }) {
-  const router = useRouter();
-  const nav = useNav();
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        if (window.history.length > 1) router.back();
-        else router.push(buildHref(ruang, 'beranda', nav.query));
-      }}
-      className={`-ml-1 inline-flex min-h-11 items-center gap-1.5 self-start rounded-md px-1 text-body font-bold text-accent-text hover-pointer:underline ${focusRing}`}
-    >
-      <CaretLeftIcon size={16} weight="bold" />
-      Menu
-    </button>
-  );
-}
+export const PengaturanBack = MenuBack;
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordGuarded, IDLE);
@@ -103,13 +82,13 @@ function FieldError({ message }: { message: string }) {
   );
 }
 
-/** Mode ruang (Sendiri/Berdua), saklar Kas Terpisah, bulu kucing; simpan langsung, galat dari SQL ditampilkan. */
+/** Mode ruang (Sendiri/Berdua) dan saklar Kas Terpisah; simpan langsung, galat dari SQL ditampilkan. (Warna Meong ada di halaman Profil.) */
 export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<{ field: 'mode' | 'other'; message: string } | null>(null);
   const [pending, start] = useTransition();
-  function save(patch: { spaceMode?: 'sendiri' | 'berdua'; kasAktif?: boolean; fur?: Fur }) {
+  function save(patch: { spaceMode?: 'sendiri' | 'berdua'; kasAktif?: boolean }) {
     setError(null);
     start(async () => {
       const res = await updateSettingsAction(patch);
@@ -153,32 +132,6 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
           </label>
         ))}
         {error?.field === 'mode' ? <FieldError message={error.message} /> : null}
-      </fieldset>
-      <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-body font-semibold text-text">Warna profil</legend>
-        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-          {FUR_CHOICES.map((f) => (
-            <label
-              key={f.id}
-              className={`flex min-h-11 items-center gap-3 rounded-xl border p-3 ${
-                value.fur === f.id ? 'border-accent-text' : 'border-hairline'
-              }`}
-            >
-              <input
-                type="radio"
-                name="fur"
-                aria-label={f.label}
-                checked={value.fur === f.id}
-                onChange={() => {
-                  save({ fur: f.id });
-                }}
-                className={`size-5 shrink-0 accent-accent ${focusRing}`}
-              />
-              <MeongTile tile={f.tile} size={32} />
-              <span className="text-body font-bold text-text">{f.label}</span>
-            </label>
-          ))}
-        </div>
       </fieldset>
       <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
         <input
