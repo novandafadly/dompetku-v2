@@ -10,10 +10,9 @@ test.describe.configure({ mode: 'serial' });
 
 const WALLET = 'Dompet Kembali QX';
 const path = (page: Page) => new URL(page.url()).pathname;
-// Entri lapisan yang ditutup cara lain dibuang sesudah jeda singkat; kembali oleh orang jauh lebih lambat.
-const settle = (page: Page) => page.waitForTimeout(400);
-const back = async (page: Page) => {
-  await settle(page);
+// Kembali oleh orang sesudah menutup lapisan: cepat (entri lapisan masih menunggu dibuang) atau lambat.
+const back = async (page: Page, jeda = 120) => {
+  await page.waitForTimeout(jeda);
   await page.goBack();
 };
 
@@ -57,8 +56,21 @@ test('ditutup dengan Tutup atau Esc: tidak ada entri riwayat kosong', async ({ p
   await openCatat(page);
   await page.keyboard.press('Escape');
   await expect(catatSheet(page)).toHaveCount(0);
-  // Satu kali kembali sudah meninggalkan Beranda.
+  // Satu kali kembali sudah meninggalkan Beranda, baik cepat (entri lapisan belum dibuang) ...
   await back(page);
+  await expect(page).toHaveURL(/\/pribadi\/transaksi/);
+});
+
+test('ditutup dengan Esc lalu kembali sesudah jeda: entri lapisan sudah dibuang', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/beranda');
+  await openCatat(page);
+  await page.keyboard.press('Escape');
+  await expect(catatSheet(page)).toHaveCount(0);
+  // ... maupun lambat (entri lapisan sudah dibuang oleh hook).
+  await back(page, 1_200);
   await expect(page).toHaveURL(/\/pribadi\/transaksi/);
 });
 

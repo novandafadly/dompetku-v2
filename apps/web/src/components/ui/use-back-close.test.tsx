@@ -20,7 +20,7 @@ function popTo(state: Record<string, unknown> | null) {
 
 const flush = () =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 800));
   });
 
 describe('useBackClose', () => {
@@ -42,8 +42,9 @@ describe('useBackClose', () => {
   });
   afterEach(async () => {
     cleanup();
-    // Tambalan replaceState milik modul dilepas: tiap tes memasangnya sendiri.
+    // Tambalan milik modul dilepas: tiap tes memasangnya sendiri.
     Reflect.deleteProperty(window.history, 'replaceState');
+    Reflect.deleteProperty(window.history, 'pushState');
     await flush();
     back.mockRestore();
     for (const l of popListeners.splice(0)) window.removeEventListener('popstate', l);
@@ -132,5 +133,17 @@ describe('useBackClose', () => {
     window.history.replaceState({ __NA: true, tree: 'baru' }, '');
     expect(window.history.state).toEqual({ __NA: true, tree: 'baru', __dkLayer: 1 });
     view.unmount();
+  });
+
+  it('kembali dari entri lapisan yang sudah ditutup melompati satu entri lagi', async () => {
+    const view = render(<Layer open onBack={() => undefined} />);
+    view.rerender(<Layer open={false} onBack={() => undefined} />);
+    act(() => {
+      popTo({ __NA: true, tree: 'x' });
+    });
+    expect(back).toHaveBeenCalledTimes(1);
+    await flush();
+    // Entri sisa sudah dilewati: tidak ada history.back kedua dari jeda.
+    expect(back).toHaveBeenCalledTimes(1);
   });
 });
