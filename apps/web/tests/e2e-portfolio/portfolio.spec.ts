@@ -708,7 +708,12 @@ test('05 Rencana & Anggaran', async ({ browser }, testInfo) => {
 
 test('06 Kalender Arus Kas', async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL ?? 'http://localhost:3304';
-  await captureScreen(browser, baseURL, '06-kalender-arus-kas', '/pribadi/rencana/kalender');
+  await captureScreen(
+    browser,
+    baseURL,
+    '06-kalender-arus-kas',
+    '/pribadi/rencana?bagian=tagihan&hari=60',
+  );
 });
 
 test('07 Laporan Bulanan', async ({ browser }, testInfo) => {

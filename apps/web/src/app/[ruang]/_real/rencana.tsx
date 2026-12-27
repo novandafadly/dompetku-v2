@@ -1,4 +1,3 @@
-import { formatRupiah } from '@dompetku/domain';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { CalendarCheckIcon } from '@/components/ui/icons/calendar-check';
@@ -20,8 +19,8 @@ import {
   BudgetTotalCard,
   UnbudgetedItemView,
 } from '@/features/rencana/budget-row-view';
-import { ArchivedBillView, BillAmountColumn, BillBodyView } from '@/features/rencana/bill-row-view';
-import { groupBills, rowAction, type BillItem } from '@/features/rencana/bills';
+import { ArchivedBillView } from '@/features/rencana/bill-row-view';
+import { groupBills, type BillItem } from '@/features/rencana/bills';
 import {
   budgetedRows,
   budgetedSubs,
@@ -33,17 +32,15 @@ import {
   TAGIHAN_COPY,
   unbudgetedRows,
 } from '@/features/rencana/copy';
-import { KALENDER_COPY } from '@/features/rencana/kalender-copy';
-import type { RencanaData, SubscriptionSuggestionVM } from '@/features/rencana/types';
+import type { KalenderData, RencanaData, SubscriptionSuggestionVM } from '@/features/rencana/types';
 import { TUJUAN_COPY } from '@/features/tujuan/copy';
 import { UTANG_COPY } from '@/features/utang/copy';
+import { JalurTagihan } from './jalur';
 import { REVIEW_COPY } from './review-copy';
+import { BillRowItem } from './tagihan-row';
 import {
   AddBillIsland,
   AddSubIsland,
-  BillBodyIsland,
-  PayIsland,
-  UnskipIsland,
   BudgetRowIsland,
   CopyBudgetsIsland,
   CopyConflictIsland,
@@ -81,8 +78,6 @@ const SUB_LIST = 'ml-4 border-l-2 border-hairline';
 const SUB_ROW = `flex w-[calc(100%+1rem)] -mr-4 min-h-16 items-center py-2.5 pr-4 pl-3 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 const ADD_SUB =
   'ml-4 flex min-h-11 items-center gap-1.5 border-l-2 border-hairline pl-3 text-meta font-bold text-accent-text hover-pointer:bg-hover active:bg-hover';
-// Badan baris tagihan: ubin + nama + sub; kolom kanan (nominal + Bayar) di luar tombol.
-const BILL_BODY = `flex min-h-18 min-w-0 flex-[1_1_15rem] items-center gap-3 py-2.5 pr-2 pl-4 text-left hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 
 function bagianHref(ruang: Ruang, bagian: Segment, query: string): Route {
   const params = new URLSearchParams(query);
@@ -97,13 +92,6 @@ function reviewLink(ruang: Ruang, query: string): Route {
   params.delete('bagian');
   const q = params.toString();
   return `/${ruang}/rencana/review${q === '' ? '' : `?${q}`}` as Route;
-}
-
-function kalenderLink(ruang: Ruang, query: string): Route {
-  const params = new URLSearchParams(query);
-  params.delete('bagian');
-  const q = params.toString();
-  return `/${ruang}/rencana/kalender${q === '' ? '' : `?${q}`}` as Route;
 }
 
 /** Segmen Anggaran | Tagihan | Tujuan, dan Utang di Pribadi saja (di Bersama tidak ada tautan mati, ui-ux:20). */
@@ -277,33 +265,6 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
   );
 }
 
-function BillRowItem({ item }: { item: BillItem }) {
-  const { occ, bill } = item;
-  const action = rowAction(occ);
-  const amount = occ?.amount ?? bill.amount;
-  return (
-    <li className={rowDivider}>
-      <div className="-mx-4 flex flex-wrap items-start">
-        <BillBodyIsland billId={bill.billId} occurrenceId={occ?.occurrenceId} className={BILL_BODY}>
-          <BillBodyView item={item} caret />
-        </BillBodyIsland>
-        <BillAmountColumn amount={occ?.skipped === true ? null : amount}>
-          {occ !== null && action === 'bayar' ? (
-            <PayIsland
-              occurrenceId={occ.occurrenceId}
-              billName={bill.name}
-              amountText={formatRupiah(occ.amount)}
-            />
-          ) : null}
-          {occ !== null && action === 'batalkan' ? (
-            <UnskipIsland occurrenceId={occ.occurrenceId} billName={bill.name} />
-          ) : null}
-        </BillAmountColumn>
-      </div>
-    </li>
-  );
-}
-
 function BillGroup({
   title,
   icon,
@@ -361,18 +322,21 @@ function SaranLangganan({ items }: { items: readonly SubscriptionSuggestionVM[] 
   );
 }
 
-function Tagihan({ data, ruang, query }: { data: RencanaData; ruang: Ruang; query: string }) {
+function Tagihan({
+  data,
+  ruang,
+  query,
+  kalender,
+}: {
+  data: RencanaData;
+  ruang: Ruang;
+  query: string;
+  kalender: KalenderData | null;
+}) {
   const g = groupBills(data);
   const active = g.overdue.length + g.period.length + g.next.length;
   return (
     <>
-      <Link
-        href={kalenderLink(ruang, query)}
-        className={`flex min-h-11 items-center gap-2 self-start text-meta font-bold text-accent-text hover-pointer:underline ${focusRing}`}
-      >
-        <CalendarDotsIcon size={18} />
-        {KALENDER_COPY.link}
-      </Link>
       {active === 0 ? (
         <EmptyState
           art="fitur-tagihan"
@@ -383,17 +347,27 @@ function Tagihan({ data, ruang, query }: { data: RencanaData; ruang: Ruang; quer
         />
       ) : null}
       <SaranLangganan items={data.subscriptions} />
-      <BillGroup
-        title={TAGIHAN_COPY.overdue}
-        icon={<WarningCircleIcon size={18} weight="fill" className="text-danger" />}
-        items={g.overdue}
-      />
-      <BillGroup
-        title={TAGIHAN_COPY.thisPeriod}
-        icon={<CalendarDotsIcon size={18} />}
-        items={g.period}
-      />
-      <BillGroup title={TAGIHAN_COPY.next} icon={<CalendarDotsIcon size={18} />} items={g.next} />
+      {kalender !== null && active > 0 ? (
+        <JalurTagihan ruang={ruang} query={query} data={data} kal={kalender} />
+      ) : (
+        <>
+          <BillGroup
+            title={TAGIHAN_COPY.overdue}
+            icon={<WarningCircleIcon size={18} weight="fill" className="text-danger" />}
+            items={g.overdue}
+          />
+          <BillGroup
+            title={TAGIHAN_COPY.thisPeriod}
+            icon={<CalendarDotsIcon size={18} />}
+            items={g.period}
+          />
+          <BillGroup
+            title={TAGIHAN_COPY.next}
+            icon={<CalendarDotsIcon size={18} />}
+            items={g.next}
+          />
+        </>
+      )}
       {active > 0 ? (
         <AddBillIsland
           label={TAGIHAN_COPY.add}
@@ -428,12 +402,15 @@ export function RencanaReal({
   bagian,
   query,
   data,
+  kalender = null,
 }: {
   ruang: Ruang;
   bagian: Bagian;
   /** Query yang dibawa tautan (mode nyata: hanya `theme`), '' atau '?a=b'. */
   query: string;
   data: RencanaData;
+  /** Proyeksi saldo + tagihan terbuka (`api.cashflow_calendar`); kosong = daftar kelompok lama. */
+  kalender?: KalenderData | null;
 }) {
   const hasBudgets = data.budgets.some((b) => b.budget !== null);
   const hasBills = data.bills.some((b) => !b.archived);
@@ -489,7 +466,7 @@ export function RencanaReal({
         ) : bagian === 'anggaran' ? (
           <Anggaran data={data} ruang={ruang} query={query} />
         ) : (
-          <Tagihan data={data} ruang={ruang} query={query} />
+          <Tagihan data={data} ruang={ruang} query={query} kalender={kalender} />
         )}
       </div>
     </RencanaHostIsland>

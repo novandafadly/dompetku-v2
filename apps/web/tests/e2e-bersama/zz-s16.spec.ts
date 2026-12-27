@@ -80,7 +80,10 @@ test('Isolasi Bersama: Kalender, Saran langganan, dan Ekspor PDF Farida tanpa ka
   );
 
   // Periksa HTML & RSC Bersama pada Farida: bebas kanari Pribadi N.
-  for (const url of ['/bersama/rencana?bagian=tagihan', '/bersama/rencana/kalender?hari=90']) {
+  for (const url of [
+    '/bersama/rencana?bagian=tagihan',
+    '/bersama/rencana?bagian=tagihan&hari=90',
+  ]) {
     const doc = await bersamaResponses(partnerPage, async () => {
       await partnerPage.goto(url);
       await expect(main(partnerPage)).toBeVisible();
@@ -123,9 +126,9 @@ test('320 px tanpa gulir horizontal, axe bersih, dan budget JS Kalender Bersama'
   partnerState,
 }) => {
   await partnerPage.setViewportSize({ width: 320, height: 640 });
-  await partnerPage.goto('/bersama/rencana/kalender');
+  await partnerPage.goto('/bersama/rencana?bagian=tagihan');
   await expect(main(partnerPage)).toBeVisible();
   await noHorizontalScroll(partnerPage);
   await expectNoSeriousViolations(partnerPage);
-  await expectRouteBudget(browser, partnerState, '/bersama/rencana/kalender');
+  await expectRouteBudget(browser, partnerState, '/bersama/rencana?bagian=tagihan');
 });

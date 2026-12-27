@@ -23,6 +23,9 @@ export const KALENDER_COPY = {
   overdueBadge: (dueText: string) => `Lewat jatuh tempo (${dueText})`,
   projectedBadge: 'Perkiraan',
   closingLabel: 'Saldo akhir',
+  nothingOverdue: 'Tidak ada tagihan yang lewat.',
+  afterOverdue: (balanceText: string) => `Saldo ${balanceText} setelah tagihan yang lewat dibayar.`,
+  leftoverTitle: 'Lunas, dilewati, dan lebih jauh',
   emptyTitle: 'Tidak ada tagihan terjadwal',
   emptyDescription: (days: KalenderDays) =>
     `Tidak ada tagihan terbuka dalam ${String(days)} hari ke depan. Saldo operasional diperkirakan tetap.`,

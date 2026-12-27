@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
 import { isPrototype } from '@/server/env';
+import { loadKalender, parseKalenderDays } from '@/server/ledger/kalender';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { loadRencana } from '@/server/ledger/rencana';
 import { errorTag } from '@/server/ledger/transaksi';
@@ -61,5 +62,17 @@ export default async function Page({
     console.error('[rencana] gagal memuat', errorTag(e));
     return <RencanaFailed />;
   }
-  return <RencanaReal ruang={ctx.ruang} bagian={bagian} query={query} data={data} />;
+  // Jalur tagihan memakai proyeksi saldo; galatnya tidak boleh merusak daftar (jatuh ke kelompok lama).
+  let kalender = null;
+  if (bagian === 'tagihan') {
+    try {
+      kalender = await loadKalender(ctx, parseKalenderDays(raw.hari));
+    } catch (e) {
+      rethrowOrNotFound(e);
+      console.error('[rencana] kalender gagal memuat', errorTag(e));
+    }
+  }
+  return (
+    <RencanaReal ruang={ctx.ruang} bagian={bagian} query={query} data={data} kalender={kalender} />
+  );
 }

@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   load: vi.fn(),
   ctx: vi.fn(),
   order: [] as string[],
+  kal: vi.fn(),
 }));
 
 vi.mock('@/server/env', () => ({ isPrototype: () => h.prototype }));
@@ -32,6 +33,18 @@ vi.mock('@/server/ledger/rencana', () => ({
     return h.load(...a);
   },
 }));
+vi.mock('@/server/ledger/kalender', async () => {
+  const actual = await vi.importActual<typeof import('@/server/ledger/kalender')>(
+    '@/server/ledger/kalender',
+  );
+  return {
+    parseKalenderDays: actual.parseKalenderDays,
+    loadKalender: (...a: unknown[]): unknown => {
+      h.order.push('loadKalender');
+      return h.kal(...a);
+    },
+  };
+});
 vi.mock('./view', () => ({ RencanaPage: () => null }));
 vi.mock('../_real/rencana', () => ({ RencanaReal: () => null, RencanaFailed: () => null }));
 vi.mock('../_real/utang-section', () => ({ UtangSection: () => null }));
@@ -57,6 +70,7 @@ beforeEach(() => {
   h.order = [];
   h.ctx.mockResolvedValue(PRIBADI);
   h.load.mockResolvedValue({ period: {} });
+  h.kal.mockResolvedValue({ daysWindow: 30, days: [] });
 });
 afterEach(() => {
   vi.clearAllMocks();
@@ -90,8 +104,27 @@ describe('page Rencana: bagian=utang', () => {
 
   it('Anggaran/Tagihan Pribadi tidak terpengaruh: loadRencana + bagian sesuai', async () => {
     const el = await run({ bagian: 'tagihan' });
-    expect(h.order).toEqual(['gerbang', 'loadRencana']);
+    expect(h.order).toEqual(['gerbang', 'loadRencana', 'loadKalender']);
     expect(el.props).toMatchObject({ bagian: 'tagihan' });
+    expect(h.kal).toHaveBeenCalledWith(expect.anything(), 30);
+  });
+
+  it('Tagihan: ?hari=90 diteruskan, nilai asing = 30; Anggaran tidak memuat kalender', async () => {
+    await run({ bagian: 'tagihan', hari: '90' });
+    expect(h.kal).toHaveBeenLastCalledWith(expect.anything(), 90);
+    await run({ bagian: 'tagihan', hari: '7' });
+    expect(h.kal).toHaveBeenLastCalledWith(expect.anything(), 30);
+    h.kal.mockClear();
+    await run({});
+    expect(h.kal).not.toHaveBeenCalled();
+  });
+
+  it('galat kalender tidak merusak halaman: tetap RencanaReal, kalender kosong', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    h.kal.mockRejectedValue(new Error('putus'));
+    const el = await run({ bagian: 'tagihan' });
+    expect(el.type).toBe(RencanaReal);
+    expect(el.props).toMatchObject({ bagian: 'tagihan', kalender: null });
   });
 
   it('galat loadRencana = RencanaFailed (bukan 500)', async () => {
