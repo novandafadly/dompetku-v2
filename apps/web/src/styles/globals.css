@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './meong.css';
 
 /* Hover hanya untuk pointer presisi (handoff: hover pointer saja); sentuh memakai active:. */
 @custom-variant hover-pointer {

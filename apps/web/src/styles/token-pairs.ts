@@ -114,3 +114,19 @@ export const pairs: Pair[] = [
   pair('accent-edge', 'surface', NON_TEXT, [null, 6.3], 'light'),
   pair('accent-edge', 'tab', NON_TEXT, undefined, 'light'),
 ];
+
+/**
+ * Teks di atas langit kartu Aman dipakai (docs/design/meong-redesign): `lt` utama, `ls` lunak,
+ * `lm` merah. Langit = `langit1` sampai separuh kartu, lalu gradasi ke `langit2` di dasar
+ * (`meong-langit` di meong.css). Teks tinggal di separuh atas, tapi diuji juga di `langit-tengah`
+ * (30% jalan dari `langit1` ke `langit2`, kira-kira 65% tinggi kartu) untuk teks yang diperbesar.
+ * Diuji untuk tiap waktu x ruang x tema dengan nilai dari styles/meong.css (contrast.test.ts).
+ */
+export const skyPairs: { fg: string; bg: string; min: number }[] = [
+  { fg: 'lt', bg: 'langit1', min: TEXT },
+  { fg: 'lt', bg: 'langit-tengah', min: TEXT },
+  { fg: 'ls', bg: 'langit1', min: TEXT },
+  { fg: 'ls', bg: 'langit-tengah', min: TEXT },
+  { fg: 'lm', bg: 'langit1', min: TEXT },
+  { fg: 'lm', bg: 'langit-tengah', min: TEXT },
+];

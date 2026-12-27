@@ -7,6 +7,7 @@ import { catatBootScript } from '@/features/shell/catat-boot';
 import { DemoRoot } from '@/features/shell/demo-root';
 import { NavProvider } from '@/features/shell/nav-provider';
 import { themeBootScript } from '@/features/shell/theme';
+import { waktuBootScript } from '@/features/shell/waktu';
 import { styleNonceBootScript } from '@/lib/security-headers';
 import { isPrototype } from '@/server/env';
 import { sans } from './fonts';
@@ -20,17 +21,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const prototype = isPrototype();
   return (
-    // data-theme ditulis skrip kepala sebelum hidrasi, jadi nilainya boleh berbeda dari HTML server.
+    // data-theme dan data-waktu ditulis skrip kepala sebelum hidrasi, jadi nilainya boleh berbeda dari HTML server.
     <html
       lang="id"
       data-ruang="pribadi"
       data-theme="dark"
+      data-waktu="malam"
       className={sans.variable}
       suppressHydrationWarning
     >
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: styleNonceBootScript }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: waktuBootScript }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: catatBootScript }} />
       </head>
       <body>
