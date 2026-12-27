@@ -25,7 +25,7 @@ function Kata() {
 /** Header HP: dua baris, "Pagi," kecil di atas nama tebal. Hanya tampil di Beranda (CSS :has). */
 export function SapaHeader({ name }: { name: string }) {
   return (
-    <span className="meong-sapa leading-tight max-narrow:sr-only">
+    <span className="meong-sapa leading-tight max-narrow:sr-only" data-sapa>
       <span className="block text-meta font-semibold text-text-soft">
         <Kata />,
       </span>
@@ -37,7 +37,7 @@ export function SapaHeader({ name }: { name: string }) {
 /** Laptop: satu baris di slot tanggal PageHeader. */
 export function SapaInline({ name }: { name: string }) {
   return (
-    <span className="text-label font-semibold text-text-soft">
+    <span className="text-label font-semibold text-text-soft" data-sapa>
       <Kata />, <strong className="font-extrabold text-text">{name}</strong>
     </span>
   );
