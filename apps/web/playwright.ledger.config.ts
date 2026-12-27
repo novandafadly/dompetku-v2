@@ -44,6 +44,7 @@ const DATA_SPECS = [
   /[\\/]zz-s18\.spec\.ts$/,
   /[\\/]zz-struk-resize\.spec\.ts$/,
   /[\\/]zz-wa-pengingat\.spec\.ts$/,
+  /[\\/]screens-wa-bantuan\.spec\.ts$/,
 ];
 
 export default defineConfig({

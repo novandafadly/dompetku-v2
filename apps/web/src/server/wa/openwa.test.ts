@@ -46,6 +46,7 @@ describe('toInbound', () => {
       chatType: 'private',
       fromMe: false,
       text: 'makan siang 25rb',
+      mediaKind: null,
       senderPhone: null,
       sentAt: 1762682400,
     });
@@ -69,7 +70,29 @@ describe('toInbound', () => {
     expect(t.toInbound(fx('message-fromme'))).toMatchObject({ fromMe: true, chatType: 'private' });
   });
   it('non-teks', () => {
-    expect(t.toInbound(fx('message-image'))).toMatchObject({ text: null });
+    expect(t.toInbound(fx('message-image'))).toMatchObject({ text: null, mediaKind: 'image' });
+  });
+  it.each([
+    ['image', 'image'],
+    ['video', 'video'],
+    ['audio', 'audio'],
+    ['ptt', 'audio'],
+    ['document', 'document'],
+    ['sticker', null],
+    ['location', null],
+    ['revoked', null],
+    ['call_log', null],
+    ['reaction', null],
+    ['apa-saja', null],
+  ])('data.type %s -> mediaKind %s (selalu text null)', (type, kind) => {
+    const j = JSON.parse(fx('message-private')) as { data: Record<string, unknown> };
+    j.data.type = type;
+    expect(t.toInbound(JSON.stringify(j))).toMatchObject({ text: null, mediaKind: kind });
+  });
+  it('teks tidak pernah media (keterangan media tidak dibaca sebagai catatan)', () => {
+    const j = JSON.parse(fx('message-image')) as { data: Record<string, unknown> };
+    j.data.body = '25rb makan siang';
+    expect(t.toInbound(JSON.stringify(j))).toMatchObject({ text: null, mediaKind: 'image' });
   });
   it('pengirim @lid dipertahankan mentah', () => {
     expect(t.toInbound(fx('message-lid'))).toMatchObject({

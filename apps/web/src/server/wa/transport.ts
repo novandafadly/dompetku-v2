@@ -6,6 +6,12 @@ export interface InboundMessage {
   fromMe: boolean;
   /** null = bukan pesan teks. */
   text: string | null;
+  /**
+   * Gambar, suara, video, atau dokumen (bukan teks): dijawab sekali per jam bahwa belum bisa
+   * dibaca. Stiker, reaksi, lokasi, pesan dihapus, panggilan, dan jenis tak dikenal = null (diam).
+   * Keterangan (`body`) media tidak pernah dibaca sebagai catatan.
+   */
+  mediaKind: 'image' | 'audio' | 'video' | 'document' | null;
   /** data.senderPhone OpenWA (opt-in RESOLVE_LID_TO_PHONE=true), digit apa adanya; null bila tidak ada. */
   senderPhone: string | null;
   /** data.timestamp OpenWA (detik epoch waktu pesan); null bila tidak ada atau tidak sah. */

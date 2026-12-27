@@ -23,6 +23,27 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+/**
+ * `data.type` OpenWA -> jenis media yang dijawab "belum bisa dibaca". UNVERIFIED pada sesi hidup:
+ * nilai `image`/`video`/`audio`/`ptt`/`document` dari dokumen dan fixture; jenis lain (sticker,
+ * location, revoked, call_log, reaction, ...) sengaja tidak dikenali = diam.
+ */
+function mediaKindOf(type: unknown): InboundMessage['mediaKind'] {
+  switch (type) {
+    case 'image':
+      return 'image';
+    case 'video':
+      return 'video';
+    case 'audio':
+    case 'ptt':
+      return 'audio';
+    case 'document':
+      return 'document';
+    default:
+      return null;
+  }
+}
+
 export function createOpenWaTransport(env: WaEnv, fetchImpl: typeof fetch = fetch): WaTransport {
   return {
     verify(rawBody, headers) {
@@ -61,6 +82,7 @@ export function createOpenWaTransport(env: WaEnv, fetchImpl: typeof fetch = fetc
         chatType,
         fromMe: d.fromMe === true,
         text: d.type === 'text' && typeof d.body === 'string' ? d.body : null,
+        mediaKind: mediaKindOf(d.type),
         // Opt-in (RESOLVE_LID_TO_PHONE=true): digit MSISDN apa adanya; normalisasi E.164 di Task 4.
         senderPhone: typeof d.senderPhone === 'string' && d.senderPhone ? d.senderPhone : null,
         // UNVERIFIED pada sesi hidup: dokumen dan fixture memuat data.timestamp (detik epoch).

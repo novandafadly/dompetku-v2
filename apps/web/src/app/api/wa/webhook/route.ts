@@ -65,7 +65,7 @@ export async function POST(req: Request): Promise<Response> {
   if (msg === null) return ignored('not_message');
   if (msg.chatType !== 'private') return ignored('not_private');
   if (msg.fromMe) return ignored('from_me');
-  if (msg.text === null) return ignored('not_text');
+  if (msg.text === null && msg.mediaKind === null) return ignored('not_text');
   try {
     await handleInbound(d, msg);
   } catch {

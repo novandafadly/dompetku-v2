@@ -525,3 +525,13 @@ Atas permintaan pemilik ("Sesuai plan aja", lanjut perbaikan audit setelah #119)
 4. **Gagal tidak pernah mengirim foto asli:** tipe selain JPEG/PNG/WebP (termasuk HEIC), berkas rusak, dan browser tanpa `createImageBitmap` mendapat pesan jelas dan tidak ada POST.
 5. **Foto lama tidak disentuh** (yang sudah tersimpan tetap apa adanya, termasuk EXIF bila ada). Tidak ada migrasi data; pemilik bisa menghapus dan mengunggah ulang bila ingin bersih. Server tetap memvalidasi magic bytes dan ukuran sebagai lapis kedua (klien bukan batas keamanan).
 6. Teks bantu: "dikecilkan otomatis, lokasi foto dibuang"; tombol menampilkan status "Memproses foto…" lalu "Mengunggah…"; memilih berkas yang sama lagi tetap jalan (input direset di semua jalur).
+
+## Bantuan di bot WhatsApp (hanya web, tanpa migrasi/env/VM, 2026-12-27)
+
+Atas permintaan pemilik ("Sesuai plan aja"); temuan OP-05, OP-07, OP-09. Satu PR draf; **pemilik yang merge.** Ruling agen:
+
+1. **Batas laju:** pesan di atas `WA_RATE_PER_MIN` tetap tidak dicatat (nilai tidak diubah). Nomor terhubung dijawab "belum dicatat, kirim lagi" paling banyak sekali per menit; pembatas ini diperiksa sebelum pencarian pengirim, jadi banjir hanya menyentuh DB sekali per menit per nomor. Nomor asing diam. Pesan tidak diklaim, jadi kirim ulang dicatat normal.
+2. **Media:** `image`, `video`, `audio`/`ptt`, `document` dijawab sekali per jam per nomor terhubung (pembatas dalam memori, sebelum pencarian). Pesan diklaim di `wa_messages` (status `ignored`) supaya kiriman ulang webhook tidak menjawab dua kali. Keterangan foto tidak dibaca. Jenis lain diam. Nilai `type` OpenWA belum terbukti sungguhan; pemilik cukup mengirim satu foto setelah deploy untuk memeriksa.
+3. **Bantuan:** `bantuan|menu|help|halo` persis; daftar perintah satu sumber dengan halaman web dan dites terhadap parser. Nomor belum terhubung mengetik `halo` tetap mendapat petunjuk hubungkan.
+4. **Ubah:** hanya awalan `ubah jadi|ganti jadi|ganti nominal` ditolak; kata `ganti` lain tetap catatan.
+5. Teks Kebijakan Privasi: tanggal pembaruan 27 Desember 2026 (teks #120 berubah), plus kalimat media WhatsApp tidak dibaca. Syarat Layanan tidak berubah (tanggal tetap).

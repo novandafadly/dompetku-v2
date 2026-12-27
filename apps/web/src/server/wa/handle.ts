@@ -8,6 +8,7 @@ import { getEntry } from '../ledger/read';
 import { withLedger } from '../ledger/retry';
 import { resolveSpace, SpaceNotFoundError } from '../ledger/space';
 import { createEntry, voidEntry, type LedgerCtx } from '../ledger/write';
+import { WA_COMMANDS } from '@/features/wa/perintah';
 import type { WaEnv } from './config';
 import { resolveDate } from './date';
 import { parseMessage, type DateSpec, type ParseResult } from './parse';
@@ -102,6 +103,17 @@ export const REPLY = {
   unlinked:
     'Nomor ini belum terhubung ke DompetKu. Buka menu WhatsApp di app untuk membuat kode, lalu kirim: hubung KODE',
   linked: '✅ Nomor terhubung. Contoh: 25rb makan siang',
+  /** Pesan melewati batas per menit: tidak dicatat, bukan diam. */
+  rateLimited:
+    '⚠️ Terlalu banyak pesan sekaligus. Pesan ini belum dicatat. Kirim lagi sebentar lagi.',
+  /** Gambar, suara, video, dokumen: belum bisa dibaca; keterangan tidak dipakai sebagai catatan. */
+  media:
+    '❌ Foto, suara, video, dan dokumen belum bisa dibaca. Ketik saja, contoh: 25rb makan siang. Kirim bantuan untuk daftar perintah.',
+  /** Daftar perintah dari `WA_COMMANDS` (sama dengan halaman WhatsApp di app). */
+  help: `Perintah DompetKu:\n${WA_COMMANDS.map((c) => `• ${c.contoh}: ${c.arti}`).join('\n')}`,
+  /** Tidak ada ubah lewat WhatsApp: batal lalu kirim ulang (batal hanya dalam 10 menit). */
+  editUnsupported:
+    '❌ Mengubah catatan belum bisa lewat WhatsApp. Ketik batal (dalam 10 menit), lalu kirim ulang catatan yang benar. Atau ubah di app.',
   stopped:
     'Pengingat dimatikan. Catat, saldo, dan aman tetap jalan.\nNyalakan lagi di app: Menu > WhatsApp.',
   /** Kode salah, kedaluwarsa, nomor milik akun lain, atau batas percobaan: satu teks yang sama. */
@@ -114,6 +126,11 @@ export type WaLogEvent =
   | 'no_timestamp'
   | 'no_phone'
   | 'rate_limited'
+  | 'rate_notice'
+  | 'media'
+  | 'media_quiet'
+  | 'media_unlinked'
+  | 'helped'
   | 'unlinked'
   | 'unlinked_quiet'
   | 'link_limited'
@@ -148,6 +165,10 @@ export interface WaDeps {
   hintLimiter: RateLimiter;
   /** Perintah baca `saldo`/`aman`: 20/jam per nomor, di atas batas laju per menit. */
   queryLimiter: RateLimiter;
+  /** Pemberitahuan "terlalu banyak pesan": paling banyak sekali per menit per nomor (diperiksa sebelum lookup). */
+  noticeLimiter: RateLimiter;
+  /** Balasan "media belum bisa dibaca": paling banyak sekali per jam per nomor (diperiksa sebelum lookup). */
+  mediaLimiter: RateLimiter;
   /** Bawaan: `console.warn('[wa] …')`. */
   log?: WaLog;
   /** Jam (ms) untuk batas umur pesan; bawaan `Date.now`. */
@@ -176,6 +197,8 @@ export function createWaDeps(
     linkLimiter: createLinkLimiter(now),
     hintLimiter: createRateLimiter(1, HOUR, now),
     queryLimiter: createRateLimiter(QUERY_PER_HOUR, HOUR, now),
+    noticeLimiter: createRateLimiter(1, MINUTE, now),
+    mediaLimiter: createRateLimiter(1, HOUR, now),
     now,
   };
 }
@@ -694,6 +717,8 @@ function rejectReply(parsed: Extract<ParseResult, { kind: 'reject' }>): string {
       return REPLY.badWallet;
     case 'many_dates':
       return REPLY.manyDates;
+    case 'edit_unsupported':
+      return REPLY.editUnsupported;
     case 'bad_date':
       return REPLY.badDate;
     default:
@@ -715,6 +740,11 @@ async function dispatch(r: Run, userId: string, parsed: ParseResult): Promise<vo
     case 'stop':
       await stop(r, userId);
       break;
+    case 'help':
+      await finish(r, userId, 'ignored');
+      r.log('helped');
+      await reply(r, REPLY.help);
+      break;
     case 'reject':
       await finish(r, userId, 'rejected');
       r.log('rejected', parsed.reason);
@@ -726,8 +756,58 @@ async function dispatch(r: Run, userId: string, parsed: ParseResult): Promise<vo
   }
 }
 
+/**
+ * Pemberitahuan "pesan ini belum dicatat" untuk pesan yang melewati batas per menit. Pembatas
+ * sekali-per-menit diperiksa DULU (dalam memori): banjir pesan paling banyak menyentuh DB sekali per
+ * menit per nomor. Hanya nomor terhubung yang dijawab; nomor asing tetap diam. Pesan tidak diklaim,
+ * jadi kirim ulang dicatat normal.
+ */
+async function rateNotice(r: Run): Promise<void> {
+  if (!r.deps.noticeLimiter.allow(r.phone)) {
+    r.log('rate_limited');
+    return;
+  }
+  let userId: string | null;
+  try {
+    userId = await resolveSender(r.deps.pools, r.phone);
+  } catch (e) {
+    r.log('db_error', errCode(e));
+    return;
+  }
+  if (userId === null) {
+    r.log('rate_limited');
+    return;
+  }
+  r.log('rate_notice');
+  await reply(r, REPLY.rateLimited);
+}
+
+/**
+ * Gambar/suara/video/dokumen: nomor terhubung dijawab paling banyak sekali per jam bahwa itu belum
+ * bisa dibaca. Pembatas per jam diperiksa sebelum lookup; pesan diklaim (kiriman ulang webhook tidak
+ * dijawab dua kali) dan ditutup `ignored`. Nomor asing diam. Keterangan media tidak pernah dibaca.
+ */
+async function media(r: Run): Promise<void> {
+  if (!r.deps.mediaLimiter.allow(r.phone)) {
+    r.log('media_quiet');
+    return;
+  }
+  const userId = await resolveSender(r.deps.pools, r.phone);
+  if (userId === null) {
+    r.log('media_unlinked');
+    return;
+  }
+  if (!(await claim(r.deps.pools, userId, r.key))) {
+    r.log('duplicate');
+    return;
+  }
+  await finish(r, userId, 'ignored');
+  r.log('media');
+  await reply(r, REPLY.media);
+}
+
 async function run(deps: WaDeps, log: WaLog, msg: InboundMessage): Promise<void> {
-  if (msg.chatType !== 'private' || msg.fromMe || msg.text === null) {
+  if (msg.chatType !== 'private' || msg.fromMe || (msg.text === null && msg.mediaKind === null)) {
     log('ignored');
     return;
   }
@@ -743,13 +823,16 @@ async function run(deps: WaDeps, log: WaLog, msg: InboundMessage): Promise<void>
     log('no_phone');
     return;
   }
-  if (!deps.limiter.allow(phone)) {
-    log('rate_limited');
-    return;
-  }
   const r: Run = { deps, log, phone, key: messageKey(msg.messageId) };
-
   try {
+    if (!deps.limiter.allow(phone)) {
+      await rateNotice(r);
+      return;
+    }
+    if (msg.text === null) {
+      await media(r);
+      return;
+    }
     const userId = await resolveSender(deps.pools, phone);
     const parsed = parseMessage(msg.text, { maxAmount: deps.env.maxAmount });
     if (userId === null) {

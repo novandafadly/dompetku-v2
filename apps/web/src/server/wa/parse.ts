@@ -33,6 +33,8 @@ export type ParseResult =
   /** Perintah baca saja (`saldo`, `aman`): hanya bila SELURUH pesan persis bentuk perintah. */
   | { kind: 'query'; what: 'saldo' | 'aman'; space: 'personal' | 'shared' }
   | { kind: 'link'; code: string }
+  /** `bantuan`/`menu`/`help`/`halo`: seluruh pesan persis kata itu; dijawab daftar perintah. */
+  | { kind: 'help' }
   | {
       kind: 'reject';
       reason:
@@ -48,7 +50,9 @@ export type ParseResult =
         /** Angka polos di bawah 1.000 tanpa satuan dan tanpa `rp` (`50 kopi`): Rp50 atau Rp50.000? */
         | 'ambiguous_amount'
         /** `tarik tunai`: perpindahan uang antar dompet, bukan pengeluaran. */
-        | 'transfer';
+        | 'transfer'
+        /** `ubah jadi 30rb` / `ganti jadi ...` / `ganti nominal ...`: tidak ada ubah lewat WhatsApp. */
+        | 'edit_unsupported';
       /** Nominal polos untuk `ambiguous_amount`, supaya balasan menyebut dua kemungkinannya. */
       amount?: number;
     };
@@ -77,6 +81,10 @@ export const PURCHASE_WORDS: ReadonlySet<string> = new Set([
   'parkir',
 ]);
 const TRANSFER_WORDS = new Set(['transfer', 'tf', 'pindah', 'topup']);
+const HELP_RE = /^(bantuan|menu|help|halo)[!?.]*$/;
+// Awalan permintaan mengubah catatan terakhir. Hanya tiga bentuk ini: `ganti oli 150rb` dan
+// `ganti ban 200rb` adalah catatan biasa. Batas kata wajib (`ganti jadinya` bukan awalan ini).
+const EDIT_RE = /^(ubah jadi|ganti jadi|ganti nominal)(?: |$)/;
 const LINK_RE = /^hubung\s+([a-z0-9]{6})$/;
 // Perintah baca: `saldo`/`aman` (Pribadi), `saldo bersama`/`b saldo`/`aman bersama`/`b aman`
 // (Bersama), `?` di akhir diabaikan. Pesan lain yang memuat kata itu (`25rb saldo gopay`) tetap
@@ -307,6 +315,8 @@ export function parseMessage(text: string, opts: { maxAmount: number }): ParseRe
   if (norm === '') return { kind: 'reject', reason: 'empty' };
   if (norm === 'batal') return { kind: 'cancel' };
   if (norm === 'stop') return { kind: 'stop' };
+  if (HELP_RE.test(norm)) return { kind: 'help' };
+  if (EDIT_RE.test(norm)) return { kind: 'reject', reason: 'edit_unsupported' };
   const q = QUERY_RE.exec(norm.replace(/ ?\?+$/, ''));
   if (q && !(q[1] !== undefined && q[3] !== undefined)) {
     return {

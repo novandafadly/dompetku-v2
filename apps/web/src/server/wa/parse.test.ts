@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WA_COMMANDS } from '@/features/wa/perintah';
 import { parseMessage, type DateSpec, type ParseResult } from './parse';
 
 const MAX = 100_000_000;
@@ -641,5 +642,59 @@ describe('parseMessage: nominal ambigu, kata pemasukan, transfer', () => {
 
   it('tarik tunai ditolak', () => {
     expect(parse('tarik tunai 500rb')).toEqual({ kind: 'reject', reason: 'transfer' });
+  });
+});
+
+describe('parseMessage: bantuan dan ubah', () => {
+  it.each(['bantuan', 'menu', 'help', 'halo', 'BANTUAN', '  Halo  ', 'halo!', 'help?', 'menu.'])(
+    '"%s" = help',
+    (t) => {
+      expect(parse(t)).toEqual({ kind: 'help' });
+    },
+  );
+  it.each(['halo kopi 25rb', 'bantuan 25rb', 'menu makan 10rb', 'helpdesk 30rb', 'halo semua'])(
+    '"%s" bukan help',
+    (t) => {
+      expect(parse(t).kind).not.toBe('help');
+    },
+  );
+  it.each([
+    'ubah jadi 30rb',
+    'ganti jadi 30rb',
+    'ganti nominal 30rb',
+    'Ubah  Jadi 30rb',
+    'ubah jadi',
+  ])('"%s" ditolak edit_unsupported', (t) => {
+    expect(parse(t)).toEqual({ kind: 'reject', reason: 'edit_unsupported' });
+  });
+  it.each(['ganti oli 150rb', 'ganti ban 200rb', 'ubah warna 50rb', 'ganti jadinya 20rb'])(
+    '"%s" tetap catatan',
+    (t) => {
+      expect(parse(t).kind).toBe('entry');
+    },
+  );
+});
+
+describe('WA_COMMANDS (balasan bantuan dan halaman WhatsApp) cocok dengan parser', () => {
+  const EXPECTED: Record<string, (r: ParseResult) => boolean> = {
+    '25rb makan siang': (r) => r.kind === 'entry' && r.type === 'expense' && r.space === 'personal',
+    '+5jt gaji': (r) => r.kind === 'entry' && r.type === 'income',
+    'makan siang 23rb @cimb': (r) => r.kind === 'entry' && r.wallet === 'cimb',
+    '25rb makan kemarin': (r) => r.kind === 'entry' && r.date?.kind === 'ago',
+    'b 25rb makan': (r) => r.kind === 'entry' && r.space === 'shared',
+    saldo: (r) => r.kind === 'query' && r.what === 'saldo',
+    aman: (r) => r.kind === 'query' && r.what === 'aman',
+    batal: (r) => r.kind === 'cancel',
+    stop: (r) => r.kind === 'stop',
+  };
+  it('setiap contoh punya pemeriksaan, dan lolos', () => {
+    expect(WA_COMMANDS.map((c) => c.contoh).sort()).toEqual(Object.keys(EXPECTED).sort());
+    for (const c of WA_COMMANDS) expect(EXPECTED[c.contoh]?.(parse(c.contoh))).toBe(true);
+  });
+  it('tanggal "tgl 9" dan "tgl 9/11" yang disebut di penjelasan juga terbaca', () => {
+    expect(parse('25rb makan tgl 9')).toMatchObject({ kind: 'entry', date: { kind: 'day' } });
+    expect(parse('25rb makan tgl 9/11')).toMatchObject({ kind: 'entry', date: { kind: 'dm' } });
+    expect(parse('saldo bersama')).toMatchObject({ kind: 'query', space: 'shared' });
+    expect(parse('aman bersama')).toMatchObject({ kind: 'query', space: 'shared' });
   });
 });
