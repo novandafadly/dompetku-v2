@@ -137,9 +137,7 @@ test('QB-04 dengan porsi: Simpan punyaku menyimpan nama baru di atas versi terba
   partnerPage,
 }) => {
   const { fSheet } = await scenario(page, partnerPage, SHARED, 'Rumah Porsi Baru');
-  // F memilih menyimpan isiannya sendiri, tetapi targetnya ikut isian lama (30 juta)? Tidak: ia
-  // mengganti target ke angka terbaru dulu supaya yang tersimpan hanya nama.
-  await setTarget(fSheet, 40_000_000);
+  // F hanya mengganti nama dan TIDAK mengetik ulang target: target yang tidak disentuh ikut 40 juta.
   await fSheet.getByRole('button', { name: 'Simpan punyaku' }).click();
   await expect(toasts(partnerPage).getByText(/diperbarui di Bersama/)).toBeVisible();
   const [row] = await adminQuery<{ name: string; target_amount: string }>(

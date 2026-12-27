@@ -125,7 +125,7 @@ describe('Ubah tujuan: bentrok versi (PR 4)', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it('B2: Simpan punyaku menyimpan isian di atas versi terbaru yang baru dilihat (target tidak diam-diam kembali)', async () => {
+  it('B2/QB-04: Simpan punyaku hanya menyimpan yang diubah orangnya; target yang tidak disentuh ikut terbaru (40 juta), bukan kembali ke 30 juta', async () => {
     const user = userEvent.setup();
     const { onUpdate, onSaved } = setup([
       changed({ goal: LATEST, changedBy: 'Raka', byYou: false }),
@@ -139,12 +139,73 @@ describe('Ubah tujuan: bentrok versi (PR 4)', () => {
     });
     expect(onUpdate.mock.calls[1]?.[0]).toMatchObject({
       name: 'Rumah impian',
-      target: 30_000_000,
+      target: 40_000_000,
+      targetOn: '2027-03-25',
       goalVersion: 4,
     });
     await waitFor(() => {
       expect(onSaved).toHaveBeenCalled();
     });
+  });
+
+  it('Simpan punyaku: kolom yang diubah orangnya tetap walau pasangan mengubah kolom itu juga; yang tidak disentuh ikut terbaru', async () => {
+    const user = userEvent.setup();
+    const latest = goal({
+      version: 4,
+      target: 40_000_000,
+      name: 'Rumah Raka',
+      targetOn: '2027-03-25',
+    });
+    const { onUpdate } = setup([
+      changed({ goal: latest, changedBy: 'Raka', byYou: false }),
+      { ok: true },
+    ]);
+    const target = await screen.findByRole('textbox', { name: /Target/ });
+    await user.clear(target);
+    await user.type(target, '35000000');
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    await user.click(await screen.findByRole('button', { name: 'Simpan punyaku' }));
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledTimes(2);
+    });
+    expect(onUpdate.mock.calls[1]?.[0]).toMatchObject({
+      name: 'Rumah Raka',
+      target: 35_000_000,
+      targetOn: '2027-03-25',
+      goalVersion: 4,
+    });
+  });
+
+  it('Simpan punyaku: tanggal yang diubah orangnya tetap, nama dan target ikut terbaru', async () => {
+    const user = userEvent.setup();
+    const { onUpdate } = setup([
+      changed({ goal: LATEST, changedBy: 'Raka', byYou: false }),
+      { ok: true },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Hapus tanggal' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    await user.click(await screen.findByRole('button', { name: 'Simpan punyaku' }));
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledTimes(2);
+    });
+    expect(onUpdate.mock.calls[1]?.[0]).toMatchObject({
+      name: 'Rumah',
+      target: 40_000_000,
+      targetOn: null,
+      goalVersion: 4,
+    });
+  });
+
+  it('teks konflik menunjuk isian di atas kotak (kotak dirender sesudah form)', async () => {
+    const user = userEvent.setup();
+    setup([changed({ goal: LATEST, changedBy: 'Raka', byYou: false })]);
+    await rename(user, 'Rumah impian');
+    await user.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Isianmu masih ada di atas.');
+    expect(alert.textContent).not.toContain('di bawah');
+    const form = screen.getByRole('textbox', { name: /Nama tujuan/ }).closest('form');
+    expect(form?.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('B3: satu orang membuka dua layar: pesan menyebut layar lain, bukan nama', async () => {

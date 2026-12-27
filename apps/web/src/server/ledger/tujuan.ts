@@ -383,15 +383,22 @@ async function loadStopped(c: pg.PoolClient, goalIds: readonly string[]): Promis
   return rows.map((r) => stoppedRow.parse(r).goal_id);
 }
 
-/** `app.goals.version` per tujuan (dibaca langsung; `api.list_goals` sengaja tidak disentuh). */
+/**
+ * `app.goals.version` (dibaca langsung; `api.list_goals` sengaja tidak disentuh). WAJIB dibaca
+ * SEBELUM datanya: transaksi READ COMMITTED, jadi bila pasangan menyimpan di antara dua kueri,
+ * versi yang lebih lama dari datanya paling buruk memunculkan peringatan palsu; urutan terbalik
+ * memasangkan data lama dengan versi baru, dan penyimpanan berikutnya menimpa tanpa peringatan.
+ * Tujuan yang baru dibuat di antara keduanya tidak ada di peta: dipakai 1, juga hanya <= versi sebenarnya.
+ */
 async function loadVersions(
   c: pg.PoolClient,
-  goalIds: readonly string[],
+  by: { spaceId: string } | { accountId: string },
 ): Promise<ReadonlyMap<string, number>> {
-  if (goalIds.length === 0) return new Map();
   const { rows } = await c.query<Record<string, unknown>>(
-    'select id, version from app.goals where id = any($1::uuid[])',
-    [[...goalIds]],
+    'spaceId' in by
+      ? 'select id, version from app.goals where space_id = $1'
+      : 'select id, version from app.goals where account_id = $1',
+    ['spaceId' in by ? by.spaceId : by.accountId],
   );
   return new Map(rows.map((raw) => versionRow.parse(raw)).map((r) => [r.id, r.version]));
 }
@@ -432,6 +439,7 @@ function toGoalVM(
  * terbaru) + nama pembuat dan anggota lain (hanya Bersama dua anggota; Pribadi/solo = `null`).
  */
 export async function listGoalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<GoalData> {
+  const versions = await loadVersions(c, { spaceId: ctx.spaceId });
   const { rows } = await c.query<Record<string, unknown>>(
     `select ${GOAL_COLS}
        from api.list_goals(p_space_id => $1) with ordinality as g (
@@ -442,10 +450,6 @@ export async function listGoalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<Goa
     [ctx.spaceId],
   );
   const names = await rosterNames(c, ctx);
-  const versions = await loadVersions(
-    c,
-    rows.map((r) => String(r.goal_id)),
-  );
   const goals = rows.map((r) => toGoalVM(r, names, versions));
   const activeIds = goals.filter((g) => g.status === 'active').map((g) => g.goalId);
   const share = await loadShares(c, ctx, names, activeIds);
@@ -469,13 +473,13 @@ export async function loadGoalForAccount(
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
     // Dompet ruang lain (mis. Bersama dari rute Pribadi) = tidak ada: DB sendiri hanya menilai keanggotaan.
     await assertInSpace(c, 'accounts', [id], ctx.spaceId);
+    const versions = await loadVersions(c, { accountId: id });
     const { rows } = await c.query<Record<string, unknown>>(
       `select ${GOAL_COLS} from api.goal_for_account($1) g`,
       [id],
     );
     const names = await rosterNames(c, ctx);
     const row = rows[0];
-    const versions = await loadVersions(c, row === undefined ? [] : [String(row.goal_id)]);
     const goal = row === undefined ? null : toGoalVM(row, names, versions);
     const share = await loadShares(c, ctx, names, goal === null ? [] : [goal.goalId]);
     return { goal, partnerName: names.partnerName, ...share };
