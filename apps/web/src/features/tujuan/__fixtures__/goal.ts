@@ -23,6 +23,7 @@ export function goal(over: Partial<GoalVM> = {}): GoalVM {
     periodsLeft: 4,
     perPeriod: 1_375_000,
     accountHasOtherActive: false,
+    version: 1,
     ...over,
   };
 }

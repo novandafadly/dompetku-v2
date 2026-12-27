@@ -153,6 +153,8 @@ export function toLedgerError(e: unknown): LedgerError | null {
       case 'DK409':
         // S13: tujuan aktif kedua pada dompet yang sama punya teks sendiri; DK409 lain = bentrok versi.
         if (d.message === 'goal_shares_changed') return { code: 'goal_shares_changed' };
+        // 0164: versi tujuan yang dilihat klien sudah berlalu (pasangan/tab lain mengubahnya lebih dulu).
+        if (d.message === 'goal_changed') return { code: 'goal_changed' };
         return { code: d.message === 'goal_exists' ? 'goal_exists' : 'conflict' };
       case 'DK410':
         return { code: 'idem_mismatch' };

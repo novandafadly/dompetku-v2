@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   refresh: vi.fn(),
   createGoal: vi.fn(),
   updateGoal: vi.fn(),
+  loadGoalLatest: vi.fn(),
   completeGoal: vi.fn(),
   archiveGoal: vi.fn(),
   restoreGoal: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock('@/server/ledger/tujuan', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/tujuan')>()),
   createGoal: m.createGoal,
   updateGoal: m.updateGoal,
+  loadGoalLatest: m.loadGoalLatest,
   completeGoal: m.completeGoal,
   archiveGoal: m.archiveGoal,
   restoreGoal: m.restoreGoal,
@@ -62,6 +64,7 @@ const CASES: Record<string, { input: unknown; wrapper: keyof typeof m }> = {
     input: { goalId: A, name: 'Dana darurat', target: 12_000_000, targetOn: null },
     wrapper: 'updateGoal',
   },
+  loadGoalLatestAction: { input: { goalId: A }, wrapper: 'loadGoalLatest' },
   completeGoalAction: { input: { goalId: A }, wrapper: 'completeGoal' },
   archiveGoalAction: { input: { goalId: A }, wrapper: 'archiveGoal' },
   restoreGoalAction: { input: { goalId: A }, wrapper: 'restoreGoal' },
@@ -89,11 +92,12 @@ const CASES: Record<string, { input: unknown; wrapper: keyof typeof m }> = {
   stopGoalSharesAction: { input: { goalId: A, expectedPlan: B }, wrapper: 'stopGoalShares' },
 };
 /** Baca-saja (`query`): tanpa `refresh()`. */
-const READ_ONLY = ['previewGoalSharesAction'];
+const READ_ONLY = ['previewGoalSharesAction', 'loadGoalLatestAction'];
 const NAMES = Object.keys(CASES);
 const WRAPPERS = [
   'createGoal',
   'updateGoal',
+  'loadGoalLatest',
   'completeGoal',
   'archiveGoal',
   'restoreGoal',
@@ -181,6 +185,43 @@ describe('input', () => {
     ).resolves.toEqual({ ok: false, error: { code: 'invalid', field: 'targetOn' } });
     expect(m.createGoal).not.toHaveBeenCalled();
     expect(m.updateGoal).not.toHaveBeenCalled();
+  });
+
+  it('versi tujuan: goalVersion dikirim ke wrapper; versi nol atau pecahan ditolak sebelum DB', async () => {
+    m.updateGoal.mockResolvedValue({ goalId: A });
+    await call('updateGoalAction', 'pribadi', {
+      goalId: A,
+      name: 'X',
+      target: 5,
+      targetOn: null,
+      goalVersion: 3,
+    });
+    expect(m.updateGoal.mock.calls[0]?.[1]).toMatchObject({ goalVersion: 3 });
+    for (const goalVersion of [0, 1.5]) {
+      await expect(
+        call('updateGoalAction', 'pribadi', {
+          goalId: A,
+          name: 'X',
+          target: 5,
+          targetOn: null,
+          goalVersion,
+        }),
+      ).resolves.toMatchObject({ ok: false, error: { code: 'invalid' } });
+    }
+    expect(m.updateGoal).toHaveBeenCalledTimes(1);
+  });
+
+  it('versi tujuan basi: DK409 goal_changed dipetakan ke kodenya sendiri', async () => {
+    m.updateGoal.mockRejectedValue(Object.assign(new Error('goal_changed'), { code: 'DK409' }));
+    await expect(
+      call('updateGoalAction', 'pribadi', {
+        goalId: A,
+        name: 'X',
+        target: 5,
+        targetOn: null,
+        goalVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: false, error: { code: 'goal_changed' } });
   });
 
   it('tanggal target di atas 2100-12-31 ditolak sebelum DB', async () => {

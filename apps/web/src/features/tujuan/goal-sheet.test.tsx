@@ -247,6 +247,7 @@ describe('GoalSheet: Ubah (S13-TJ5)', () => {
       name: 'Dana darurat',
       target: 10_000_000,
       targetOn: null,
+      goalVersion: 1,
     });
   });
 

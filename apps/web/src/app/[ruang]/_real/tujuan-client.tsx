@@ -30,6 +30,7 @@ import {
   archiveGoalAction,
   completeGoalAction,
   createGoalAction,
+  loadGoalLatestAction,
   previewGoalSharesAction,
   restoreGoalAction,
   setGoalSharesAction,
@@ -243,7 +244,16 @@ export function TujuanHost({
 
   async function update(input: UpdateGoalSubmit): Promise<GoalSaveResult> {
     const res = await call(() => updateGoalAction(ruang, input));
-    return res.ok ? { ok: true } : failOf(res);
+    if (res.ok) return { ok: true };
+    if (res.error.code !== 'goal_changed') return failOf(res);
+    // Pasangan (atau layar lain) mengubah tujuan lebih dulu: tidak ada yang tersimpan. Ambil keadaan
+    // terbarunya untuk layar konflik dan segarkan kartu di belakang lembar.
+    router.refresh();
+    const latest = await call(() => loadGoalLatestAction(ruang, { goalId: input.goalId }));
+    if (!latest.ok || latest.value === null) {
+      return latest.ok ? { ok: false, code: 'not_found' } : failOf(latest);
+    }
+    return { ok: false, code: 'goal_changed', latest: latest.value };
   }
 
   /** `Urungkan` Selesaikan/Arsipkan: satu kali per toast, klik ganda aman. */

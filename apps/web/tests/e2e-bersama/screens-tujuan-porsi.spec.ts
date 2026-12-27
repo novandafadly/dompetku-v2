@@ -448,3 +448,85 @@ test(
     );
   },
 );
+
+test(
+  'Ubah tujuan: layar konflik (target baru Rp 12.345.678.900) dan tujuan diarsipkan pasangan',
+  { tag: '@screens' },
+  async ({ browser, partnerState }) => {
+    const dlg = (p: Page) => p.getByRole('dialog', { name: /^Ubah tujuan/ });
+    const open = (name: string) => async (p: Page) => {
+      const card = p.getByRole('main').getByRole('region', { name, exact: true });
+      await openUntil(
+        () => card.getByRole('button', { name: `Ubah tujuan ${name}` }),
+        dlg(p),
+        dlg(p).getByRole('textbox', { name: /Nama tujuan/ }),
+      );
+    };
+    // F membuka Ubah; N (lewat SQL) mengubah target sesudahnya; F mengganti nama lalu Simpan.
+    await shoot(
+      browser,
+      partnerState,
+      'F',
+      'tp-ubah-konflik',
+      rencana,
+      async (p) => {
+        await open(GOAL_B)(p);
+        await asUser(
+          n.uid,
+          `select api.update_goal(p_goal_id => $1, p_name => $2, p_target_amount => $3::bigint,
+             p_target_on => $4::date)`,
+          [ids[GOAL_B], GOAL_B, 12_345_678_900, inDays(300)],
+        );
+        await dlg(p)
+          .getByRole('textbox', { name: /Nama tujuan/ })
+          .fill('Liburan keluarga besar sekali');
+        await dlg(p).getByRole('button', { name: 'Simpan perubahan' }).click();
+        await expect(dlg(p).getByRole('alert')).toContainText('baru mengubah tujuan ini');
+      },
+      { viewport: true },
+    );
+    await shoot(
+      browser,
+      partnerState,
+      'F',
+      'tp-ubah-konflik-200',
+      rencana,
+      async (p) => {
+        await open(GOAL_B)(p);
+        await asUser(
+          n.uid,
+          `select api.update_goal(p_goal_id => $1, p_name => $2, p_target_amount => $3::bigint,
+             p_target_on => $4::date)`,
+          [ids[GOAL_B], GOAL_B, 12_345_678_900, inDays(300)],
+        );
+        await dlg(p)
+          .getByRole('textbox', { name: /Nama tujuan/ })
+          .fill('Liburan baru');
+        await dlg(p).getByRole('button', { name: 'Simpan perubahan' }).click();
+        await expect(dlg(p).getByRole('alert')).toContainText('baru mengubah tujuan ini');
+        await p.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+      },
+      { viewport: true, widths: [320, 390], themes: ['dark'] },
+    );
+    await shoot(
+      browser,
+      partnerState,
+      'F',
+      'tp-ubah-diarsipkan',
+      rencana,
+      async (p) => {
+        await open(GOAL_E)(p);
+        await asUser(n.uid, 'select api.archive_goal(p_goal_id => $1)', [ids[GOAL_E]]);
+        await dlg(p)
+          .getByRole('textbox', { name: /Nama tujuan/ })
+          .fill('Hadiah baru');
+        await dlg(p).getByRole('button', { name: 'Simpan perubahan' }).click();
+        await expect(dlg(p).getByRole('alert')).toContainText('baru mengarsipkan tujuan ini');
+        await asUser(n.uid, 'select api.restore_goal(p_goal_id => $1)', [ids[GOAL_E]]);
+      },
+      { viewport: true },
+    );
+  },
+);

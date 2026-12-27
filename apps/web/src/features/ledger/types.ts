@@ -366,6 +366,7 @@ export type LedgerErrorCode =
   | 'goal_pocket_invalid'
   // 0164: porsi setoran Tujuan Bersama.
   | 'goal_shares_changed'
+  | 'goal_changed'
   | 'goal_not_shared'
   | 'share_members_invalid'
   // S14: aset non-saham dan dompet saham (0140–0143; bingkai S14 "Salinan galat S14").

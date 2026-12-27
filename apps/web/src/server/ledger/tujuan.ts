@@ -2,6 +2,7 @@ import 'server-only';
 import type pg from 'pg';
 import { z } from 'zod';
 import type {
+  GoalLatest,
   GoalData,
   GoalLineVM,
   GoalSharePerson,
@@ -55,6 +56,8 @@ export const updateGoalSchema = z.object({
   name,
   target,
   targetOn: isoDate.nullable(),
+  /** Versi yang dilihat saat lembar dibuka; tanpa = klien rilis lama (tanpa cek, B5). */
+  goalVersion: z.number().int().min(1).optional(),
 });
 
 /** Dua bagian porsi: total 100 dan dua orang berbeda dicek DB (`goal_share_parts_check`); di sini hanya bentuk. */
@@ -117,6 +120,8 @@ const goalRow = z.object({
   per_period: money.min(0).nullable(),
   account_has_other_active: z.boolean(),
 });
+
+const versionRow = z.object({ id: z.guid(), version: z.number().int().min(1) });
 
 const goalLine = z.object({
   account_id: z.guid(),
@@ -378,9 +383,23 @@ async function loadStopped(c: pg.PoolClient, goalIds: readonly string[]): Promis
   return rows.map((r) => stoppedRow.parse(r).goal_id);
 }
 
+/** `app.goals.version` per tujuan (dibaca langsung; `api.list_goals` sengaja tidak disentuh). */
+async function loadVersions(
+  c: pg.PoolClient,
+  goalIds: readonly string[],
+): Promise<ReadonlyMap<string, number>> {
+  if (goalIds.length === 0) return new Map();
+  const { rows } = await c.query<Record<string, unknown>>(
+    'select id, version from app.goals where id = any($1::uuid[])',
+    [[...goalIds]],
+  );
+  return new Map(rows.map((raw) => versionRow.parse(raw)).map((r) => [r.id, r.version]));
+}
+
 function toGoalVM(
   raw: Record<string, unknown>,
   { two, byId }: { two: boolean; byId: ReadonlyMap<string, string> },
+  versions: ReadonlyMap<string, number>,
 ): GoalVM {
   const r = goalRow.parse(raw);
   return {
@@ -404,6 +423,7 @@ function toGoalVM(
     periodsLeft: r.periods_left,
     perPeriod: r.per_period,
     accountHasOtherActive: r.account_has_other_active,
+    version: versions.get(r.goal_id) ?? 1,
   };
 }
 
@@ -422,7 +442,11 @@ export async function listGoalsTx(c: pg.PoolClient, ctx: LedgerCtx): Promise<Goa
     [ctx.spaceId],
   );
   const names = await rosterNames(c, ctx);
-  const goals = rows.map((r) => toGoalVM(r, names));
+  const versions = await loadVersions(
+    c,
+    rows.map((r) => String(r.goal_id)),
+  );
+  const goals = rows.map((r) => toGoalVM(r, names, versions));
   const activeIds = goals.filter((g) => g.status === 'active').map((g) => g.goalId);
   const share = await loadShares(c, ctx, names, activeIds);
   return { goals, partnerName: names.partnerName, ...share };
@@ -451,7 +475,8 @@ export async function loadGoalForAccount(
     );
     const names = await rosterNames(c, ctx);
     const row = rows[0];
-    const goal = row === undefined ? null : toGoalVM(row, names);
+    const versions = await loadVersions(c, row === undefined ? [] : [String(row.goal_id)]);
+    const goal = row === undefined ? null : toGoalVM(row, names, versions);
     const share = await loadShares(c, ctx, names, goal === null ? [] : [goal.goalId]);
     return { goal, partnerName: names.partnerName, ...share };
   });
@@ -521,11 +546,36 @@ export async function updateGoal(
     ctx,
     (c) => assertGoalInSpace(c, v.goalId, ctx.spaceId),
     `select api.update_goal(
-       p_goal_id => $1, p_name => $2, p_target_amount => $3::bigint, p_target_on => $4::date) as r`,
-    [v.goalId, v.name, v.target, v.targetOn],
+       p_goal_id => $1, p_name => $2, p_target_amount => $3::bigint, p_target_on => $4::date,
+       p_goal_version => $5::int) as r`,
+    [v.goalId, v.name, v.target, v.targetOn, v.goalVersion ?? null],
     statusResult,
   );
   return { goalId: r.goal_id };
+}
+
+export async function loadGoalLatest(
+  ctx: LedgerCtx,
+  i: z.input<typeof goalIdSchema>,
+): Promise<GoalLatest | null> {
+  const v = goalIdSchema.parse(i);
+  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    await assertGoalInSpace(c, v.goalId, ctx.spaceId);
+    const data = await listGoalsTx(c, ctx);
+    const goal = data.goals.find((g) => g.goalId === v.goalId);
+    if (goal === undefined) return null;
+    const { rows } = await c.query<{ updated_by: string | null }>(
+      'select updated_by from app.goals where id = $1',
+      [v.goalId],
+    );
+    const by = rows[0]?.updated_by ?? null;
+    const names = await rosterNames(c, ctx);
+    return {
+      goal,
+      changedBy: by === null || by === ctx.userId ? null : (names.byId.get(by) ?? null),
+      byYou: by === ctx.userId,
+    };
+  });
 }
 
 // Nama fungsi tetap per aksi (tanpa interpolasi dari input).

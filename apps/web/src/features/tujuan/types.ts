@@ -41,6 +41,11 @@ export interface GoalVM {
   perPeriod: Rupiah | null;
   /** Hanya baris selesai/arsip: dompetnya sudah dipakai tujuan aktif lain. */
   accountHasOtherActive: boolean;
+  /**
+   * Penanda versi baris tujuan (`app.goals.version`, naik di setiap perubahan termasuk selesai/arsip).
+   * Lembar Ubah mengirim versi yang dilihat saat dibuka; beda = `goal_changed`, tanpa efek.
+   */
+  version: number;
 }
 
 /**
@@ -100,6 +105,15 @@ export interface GoalShareContext {
   stoppedShares: string[];
   /** Dua anggota (pemanggil lebih dulu), untuk lembar Atur porsi; kosong bila bukan Bersama dua anggota. */
   members: { userId: string; name: string }[];
+}
+
+/** Keadaan terbaru satu tujuan untuk layar konflik lembar Ubah (`goal_changed`). */
+export interface GoalLatest {
+  goal: GoalVM;
+  /** Nama pasangan yang terakhir mengubah; `null` = pemanggil sendiri atau tidak diketahui. */
+  changedBy: string | null;
+  /** Pemanggil sendiri yang terakhir mengubah (layar atau tab lain). */
+  byYou: boolean;
 }
 
 /** Anggota lain di Bersama dua anggota (kalimat `Tujuan ini juga hilang dari Rencana {nama}`). */

@@ -358,6 +358,7 @@ const PATUNGAN_ACTIONS = [
 const TUJUAN_ACTIONS = [
   'createGoalAction',
   'updateGoalAction',
+  'loadGoalLatestAction',
   'completeGoalAction',
   'archiveGoalAction',
   'restoreGoalAction',
