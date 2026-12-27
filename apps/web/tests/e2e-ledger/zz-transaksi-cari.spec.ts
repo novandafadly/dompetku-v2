@@ -65,7 +65,7 @@ test('cari teks dan filter dompet/tanggal di Transaksi nyata', async ({ page }) 
   await expectNoSeriousViolations(page);
 
   await page.goto(`/pribadi/transaksi?sampai=${ago(1)}&q=zebra`);
-  await expect(page.getByText('Tidak ada transaksi yang cocok.')).toBeVisible();
+  await expect(page.getByText('Tidak ada yang cocok dengan “zebra”.')).toBeVisible();
   await page.getByRole('link', { name: 'Atur ulang' }).click();
   await expect(page).not.toHaveURL(/q=/);
   await expect(page.getByText('Zebra kopi QX')).toBeVisible();

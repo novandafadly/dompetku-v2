@@ -12,7 +12,9 @@ import { BudgetJarView } from '@/features/rencana/budget-jar-view';
 import { EmptyState, ErrorState } from '@/components/ui/state';
 import { segmentItemDense, segmentTrack } from '@/components/ui/segment-styles';
 import { card, focusRing, rowDivider } from '@/components/ui/styles';
-import type { Ruang } from '@/features/ledger/types';
+import type { PeriodVM, Ruang } from '@/features/ledger/types';
+import { buildHref } from '@/features/shell/hrefs';
+import { withFilterQuery } from '@/server/ledger/transaksi-filter';
 import { PageHeader } from '@/features/shell/page-header';
 import {
   BudgetSubItemView,
@@ -32,7 +34,12 @@ import {
   TAGIHAN_COPY,
   unbudgetedRows,
 } from '@/features/rencana/copy';
-import type { KalenderData, RencanaData, SubscriptionSuggestionVM } from '@/features/rencana/types';
+import type {
+  BudgetOverviewVM,
+  KalenderData,
+  RencanaData,
+  SubscriptionSuggestionVM,
+} from '@/features/rencana/types';
 import { TUJUAN_COPY } from '@/features/tujuan/copy';
 import { UTANG_COPY } from '@/features/utang/copy';
 import { JalurTagihan } from './jalur';
@@ -119,6 +126,34 @@ export function Segmen({ ruang, bagian, query }: { ruang: Ruang; bagian: Segment
   );
 }
 
+/** Pengeluaran induk yang tidak jatuh ke rincian beranggaran (induk langsung + rincian tanpa anggaran). */
+function outside(row: BudgetOverviewVM, subs: readonly BudgetOverviewVM[]): number {
+  return row.spent - subs.reduce((n, s) => n + s.spent, 0);
+}
+
+/**
+ * Transaksi tersaring untuk "Di luar rincian": induk dan rinciannya dalam periode ini, kecuali
+ * rincian beranggaran. Jumlahnya sama dengan angka di baris (kategori yang sama, periode yang sama).
+ */
+function outsideHref(
+  ruang: Ruang,
+  query: string,
+  period: PeriodVM,
+  row: BudgetOverviewVM,
+  subs: readonly BudgetOverviewVM[],
+): Route {
+  return buildHref(
+    ruang,
+    'transaksi',
+    withFilterQuery(query, {
+      categoryId: row.categoryId,
+      exceptIds: subs.map((s) => s.categoryId),
+      from: period.from,
+      to: period.to,
+    }),
+  );
+}
+
 function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; query: string }) {
   const budgeted = budgetedRows(data.budgets);
   const unbudgeted = unbudgetedRows(data.budgets);
@@ -202,13 +237,32 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
                     <li key={row.categoryId} className={rowDivider}>
                       <p className="pt-3 pb-1 text-label font-semibold text-text">
                         {row.name}
-                        {row.subAllocated !== null && subs.length > 0 ? (
+                        {subs.length > 0 ? (
                           <span className="ml-2 text-meta font-medium text-text-muted">
-                            {RENCANA_COPY.subSummary(subs.length)} ·{' '}
-                            <MoneyText value={row.subAllocated} size="inherit" />
+                            {RENCANA_COPY.parentSpent}{' '}
+                            <MoneyText value={row.spent} size="inherit" /> {RENCANA_COPY.parentOf}{' '}
+                            <MoneyText value={row.budget ?? 0} size="inherit" />
                           </span>
                         ) : null}
                       </p>
+                      {row.subAllocated !== null && subs.length > 0 ? (
+                        <p className="pb-1 text-meta font-medium text-text-muted">
+                          {RENCANA_COPY.subSummary(subs.length)} ·{' '}
+                          <MoneyText value={row.subAllocated} size="inherit" />{' '}
+                          {RENCANA_COPY.subAllocated}
+                        </p>
+                      ) : null}
+                      {subs.length > 0 && outside(row, subs) > 0 ? (
+                        <p className="pb-1 text-meta font-medium text-text-muted">
+                          <Link
+                            href={outsideHref(ruang, query, data.period, row, subs)}
+                            className={`underline underline-offset-2 ${focusRing}`}
+                          >
+                            {RENCANA_COPY.outside}:{' '}
+                            <MoneyText value={outside(row, subs)} size="inherit" />
+                          </Link>
+                        </p>
+                      ) : null}
                       {subs.length > 0 ? (
                         <ul aria-label={RENCANA_COPY.subListLabel(row.name)} className={SUB_LIST}>
                           {subs.map((sub) => (
