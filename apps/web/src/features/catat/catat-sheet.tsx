@@ -49,6 +49,7 @@ import {
   saldoKurangText,
 } from './catat-status';
 import { CategoryChips } from './category-chips';
+import { FOTO_COPY } from './foto-copy';
 import { FREE_TEXT_COPY } from './free-text-copy';
 import { assetMoveToast, modalToast, undoOrNotify } from './saved-toast';
 import type {
@@ -67,6 +68,8 @@ import { useKeyboardMode } from './use-keyboard-mode';
 import { CROSS_COPY, DateMetaSelect, DestinationChips, MetaSelect } from './wallet-picker';
 
 // Halaman "Ruang lain…" (S7-C1) dimuat malas saat diketuk pertama kali: tidak ikut JS muat awal.
+// Bagian foto struk (mode nyata saja): kode dimuat malas, tidak ikut JS awal rute mana pun.
+const CatatFoto = lazy(() => import('./catat-foto'));
 const SpaceTargetPage = lazy(() => import('./space-target-page'));
 // Halaman `Pembagian · Bersama` (S12-CT2): dimuat malas saat `Ubah pembagian` diketuk.
 const SplitSharesPage = lazy(() => import('./split-shares-page'));
@@ -255,6 +258,12 @@ function CatatSession({
   const [freeTextError, setFreeTextError] = useState<FreeTextErrorCode | null>(null);
   const [freeTextAmount, setFreeTextAmount] = useState<number | undefined>(undefined);
   const parseSeq = useRef(0);
+  const readReceipt = source.readReceipt?.bind(source);
+  const prepareReceipt = source.prepareReceipt?.bind(source);
+  // Foto struk yang sudah disiapkan di browser; belum dikirim ke mana pun sampai Simpan (menempel)
+  // atau Baca struk (AI). `attaching` mengunci kontrol saat foto diunggah sesudah simpan berhasil.
+  const photoRef = useRef<Blob | null>(null);
+  const [attaching, setAttaching] = useState(false);
   // Setelah halaman kategori/trip ditutup: fokus kembali ke pemicu yang membukanya.
   const refocus = useRef<'chosen' | 'more' | 'note' | 'cross' | 'bagi' | 'trip' | null>(null);
   const bagiRef = useRef<HTMLButtonElement>(null);
@@ -357,7 +366,7 @@ function CatatSession({
   async function submit(e: SyntheticEvent) {
     e.preventDefault();
     // Tombol utama hanya aria-disabled; Enter/klik saat nonaktif tidak mengirim apa pun.
-    if (saving || !c.canSave) return;
+    if (saving || attaching || !c.canSave) return;
     const run =
       status === 'galat'
         ? c.retry
@@ -369,6 +378,19 @@ function CatatSession({
     const out: SaveOutcome | null = await run();
     if (out?.ok !== true) return;
     flow.saved();
+    // Foto menempel SESUDAH simpan berhasil lewat rute struk yang ada. Gagal = transaksi tetap
+    // tersimpan dan orang diberi tahu. Satu kali per sesi: simpan ulang tidak menggandakan foto.
+    let photoNote = '';
+    const photo = photoRef.current;
+    if (photo !== null && !isTransfer && preset === undefined && source.attachReceipt) {
+      photoRef.current = null;
+      setAttaching(true);
+      const up = await source
+        .attachReceipt(draft.ruang, out.entryId, photo)
+        .catch((): { ok: false } => ({ ok: false }));
+      setAttaching(false);
+      if (!up.ok) photoNote = ` ${FOTO_COPY.attachFailed}`;
+    }
     const saved = {
       entryId: out.entryId,
       version: out.version,
@@ -379,7 +401,7 @@ function CatatSession({
     toast({
       message:
         preset === undefined || draft.amount === null
-          ? out.toast
+          ? `${out.toast}${photoNote}`
           : preset.kind === 'isi' || preset.kind === 'cairkan'
             ? assetMoveToast(
                 preset.kind,
@@ -756,13 +778,15 @@ function CatatSession({
           size={compact ? 'sm' : 'md'}
           // Tidak pernah `disabled`: tombol yang sedang difokus tidak boleh menjatuhkan fokus ke
           // <body> (R8). Nonaktif = aria-disabled; submit dijaga `canSave` di hook.
-          aria-disabled={saving || !c.canSave || undefined}
-          aria-busy={saving || undefined}
+          aria-disabled={saving || attaching || !c.canSave || undefined}
+          aria-busy={saving || attaching || undefined}
           aria-describedby={describedBy}
           className="flex-1 aria-disabled:border-hairline aria-disabled:bg-surface-2 aria-disabled:text-text-muted aria-disabled:hover-pointer:bg-surface-2"
         >
           {saving ? (
             <SavingLabel />
+          ) : attaching ? (
+            FOTO_COPY.uploading
           ) : (
             <>
               {primaryLabel}
@@ -1013,6 +1037,23 @@ function CatatSession({
                 </p>
               ) : null}
             </div>
+          ) : null}
+          {readReceipt !== undefined &&
+          prepareReceipt !== undefined &&
+          preset === undefined &&
+          !isTransfer ? (
+            <Suspense fallback={null}>
+              <CatatFoto
+                canRead={draft.type === 'expense'}
+                prepare={prepareReceipt}
+                locked={saving || attaching}
+                onPhoto={(blob) => {
+                  photoRef.current = blob;
+                }}
+                read={(photo) => readReceipt(draft.ruang, photo)}
+                apply={c.applyReceipt}
+              />
+            </Suspense>
           ) : null}
           <form
             id={formId}

@@ -17,6 +17,8 @@ import {
   type CatatStatus,
   type CatatType,
   type FreeTextPreview,
+  type ReceiptApplied,
+  type ReceiptReadPreview,
   type SaveOutcome,
 } from './source';
 
@@ -215,6 +217,11 @@ export function useCatat({
     ruang,
     clientId: newClientId(),
   }));
+  // Draf terbaru untuk callback asinkron (hasil baca struk tiba sesudah render lama).
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  });
   const [chips, setChips] = useState<CategoryVM[]>([]);
   const [status, setStatus] = useState<CatatStatus>('idle');
   const [fieldCode, setFieldCode] = useState<FieldCode | null>(null);
@@ -685,6 +692,61 @@ export function useCatat({
   };
 
   /**
+   * Isi draf dari hasil baca struk (foto). Hanya mengisi kolom yang MASIH KOSONG: nominal, kategori,
+   * tanggal (belum dipilih), dan keterangan yang sudah diketik atau dipilih orang tidak ditimpa
+   * diam-diam; yang tidak ditimpa dikembalikan di `kept` supaya UI memberi tahu. Dompet tidak diisi
+   * dari struk. Tidak pernah menyimpan.
+   */
+  const applyReceipt = (preview: ReceiptReadPreview): ReceiptApplied => {
+    const none: ReceiptApplied = { filled: [], kept: [] };
+    if (busy.current || preset !== undefined || typeRef.current !== 'expense') return none;
+    const cur = draftRef.current;
+    const category =
+      preview.categoryId === null
+        ? undefined
+        : (opts?.categories ?? []).find(
+            (cat) =>
+              cat.id === preview.categoryId &&
+              !cat.archived &&
+              !hiddenCategories.has(cat.id) &&
+              cat.type === 'expense',
+          );
+    const filled: ReceiptApplied['filled'][number][] = [];
+    const kept: ReceiptApplied['kept'][number][] = [];
+    const mark = (field: ReceiptApplied['filled'][number], empty: boolean, has: boolean) => {
+      if (!has) return false;
+      (empty ? filled : kept).push(field);
+      return empty;
+    };
+    const fillAmount = mark('amount', cur.amount === null || cur.amount === 0, true);
+    const fillCategory = mark('category', cur.categoryId === undefined, category !== undefined);
+    const fillDate = mark('date', !cur.dateChosen, preview.occurredOn !== null);
+    const fillNote = mark(
+      'description',
+      cur.description === undefined || cur.description === '',
+      preview.description !== '',
+    );
+    update((d) => {
+      const next = { ...d };
+      if (fillAmount && (d.amount === null || d.amount === 0)) next.amount = preview.amount;
+      if (fillCategory && d.categoryId === undefined && category !== undefined) {
+        next.categoryId = category.id;
+      }
+      if (fillDate && !d.dateChosen && preview.occurredOn !== null) {
+        next.date = preview.occurredOn;
+        next.dateChosen = true;
+      }
+      if (fillNote && (d.description === undefined || d.description === '')) {
+        next.description = preview.description;
+      }
+      return next;
+    });
+    if (fillDate && preview.occurredOn !== null) dateRef.current = preview.occurredOn;
+    if (status !== 'idle' && galatKind !== 'not_found') toIdle();
+    return { filled, kept };
+  };
+
+  /**
    * Isi draf dari hasil pratinjau Catat teks bebas (S17). Tidak pernah menyimpan otomatis:
    * hanya memperbarui kolom yang sah untuk ruang aktif agar pengguna meninjau lalu menekan Simpan.
    */
@@ -1002,6 +1064,7 @@ export function useCatat({
     setDescription,
     setType,
     applyParsed,
+    applyReceipt,
     switchRuang,
     save,
     retry,

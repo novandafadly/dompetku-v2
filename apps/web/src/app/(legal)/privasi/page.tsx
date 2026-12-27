@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Kebijakan Privasi · DompetKu' };
  */
 export default function Page() {
   return (
-    <LegalPage title="Kebijakan Privasi" updated="27 Desember 2026">
+    <LegalPage title="Kebijakan Privasi" updated="28 Desember 2026">
       <Section title="1. Siapa kami">
         <P>
           DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
@@ -49,8 +49,8 @@ export default function Page() {
             'Email: pengiriman email verifikasi dan pemulihan lewat Resend. Resend menerima alamat email tujuan dan isi email transaksional.',
             'Pemeriksaan kata sandi bocor: saat membuat kata sandi, 5 karakter awal hash SHA-1 dikirim ke layanan Have I Been Pwned (k-anonymity); kata sandi tidak pernah dikirim.',
             'Catat lewat WhatsApp: memakai perangkat lunak OpenWA yang tidak resmi dari WhatsApp. Pesanmu dan balasan bot, termasuk angka saldo yang kamu tanyakan, melewati WhatsApp dan server kami. Fitur ini opsional, dan akun WhatsApp pemakai maupun bot dapat dibatasi oleh WhatsApp. Gunakan atas kesadaran risiko itu.',
-            'Fitur AI (Ketik cepat dan Analisis AI), hanya bila kamu memakainya dan dinyalakan pemilik: teks yang kamu ketik untuk Ketik cepat, atau angka ringkasan periode (total pemasukan, pengeluaran, dan kategori teratas, tanpa catatan transaksi, nama kontak, atau nama dompet) untuk Analisis AI, dikirim ke penyedia model (Google Gemini atau Anthropic Claude) untuk diproses. Hasil selalu perlu kamu konfirmasi sebelum tersimpan.',
-            'Foto struk disimpan terenkripsi di basis data kami dan tidak dikirim ke penyedia AI.',
+            'Fitur AI (Ketik cepat, Baca struk dari foto, dan Analisis AI), hanya bila kamu memakainya dan dinyalakan pemilik: teks yang kamu ketik untuk Ketik cepat, foto struk yang kamu pilih untuk Baca struk (hanya saat kamu menekan tombol Baca struk; foto digambar ulang di browsermu tanpa data lokasi atau metadata kamera, lalu dikirim sekali ke penyedia dan tidak disimpan oleh kami untuk keperluan itu; selain gambar, hanya tanggal hari ini dan nama kategori pengeluaran ruang itu yang menyertainya), atau angka ringkasan periode (total pemasukan, pengeluaran, dan kategori teratas, tanpa catatan transaksi, nama kontak, atau nama dompet) untuk Analisis AI, dikirim ke penyedia model (Google Gemini atau Anthropic Claude) untuk diproses. Hasil selalu perlu kamu konfirmasi sebelum tersimpan.',
+            'Foto struk yang kamu tempelkan ke transaksi disimpan terenkripsi di basis data kami. Memilih foto saja tidak mengirimnya ke penyedia AI; foto baru dikirim ke Google Gemini atau Anthropic Claude saat kamu menekan Baca struk, dan hasilnya hanya mengisi formulir sampai kamu menyimpan. Penyedia AI memproses foto itu menurut ketentuan mereka sendiri.',
           ]}
         />
       </Section>

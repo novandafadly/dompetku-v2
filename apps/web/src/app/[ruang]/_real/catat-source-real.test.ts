@@ -586,3 +586,79 @@ describe('cadangan isian dan rilis lama (FE-01)', () => {
     expect('recoverDraft' in source()).toBe(false);
   });
 });
+
+describe('foto struk (baca dan tempel)', () => {
+  const photo = new Blob(['jpeg'], { type: 'image/jpeg' });
+  const mk = () =>
+    realCatatSource({
+      ruang: 'pribadi',
+      options: { accounts: [], categories: [], defaultAccountId: '' },
+      ruangLabel: { pribadi: 'Pribadi', bersama: 'Bersama' },
+      accountKey: 'k',
+    } as never);
+
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('readReceipt mengirim byte mentah ke /[ruang]/baca-struk (bukan multipart) dan mengembalikan preview', async () => {
+    const preview = { amount: 5000, description: 'X', categoryId: null, occurredOn: null };
+    const f = vi.fn(() => Promise.resolve(Response.json({ preview }, { status: 200 })));
+    vi.stubGlobal('fetch', f);
+    const out = await mk().readReceipt?.('pribadi', photo);
+    expect(out).toEqual({ ok: true, preview });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/pribadi/baca-struk');
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(photo);
+  });
+
+  it('readReceipt memetakan kode galat server dan kuota', async () => {
+    const quota = { used: 15, limit: 15, remaining: 0, exhausted: true };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(Response.json({ error: 'quota_exceeded', quota }, { status: 429 })),
+      ),
+    );
+    expect(await mk().readReceipt?.('pribadi', photo)).toEqual({
+      ok: false,
+      code: 'quota_exceeded',
+      quota,
+    });
+  });
+
+  it('readReceipt: kode tak dikenal atau jaringan putus = network; offline = offline tanpa fetch', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('x'))),
+    );
+    expect(await mk().readReceipt?.('pribadi', photo)).toEqual({ ok: false, code: 'network' });
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect(await mk().readReceipt?.('pribadi', photo)).toEqual({ ok: false, code: 'offline' });
+    expect(f).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it('attachReceipt memakai rute struk yang ada (multipart field file)', async () => {
+    const f = vi.fn(() => Promise.resolve(Response.json({ ok: true }, { status: 201 })));
+    vi.stubGlobal('fetch', f);
+    expect(await mk().attachReceipt?.('pribadi', ENTRY, photo)).toEqual({ ok: true });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`/pribadi/transaksi/${ENTRY}/struk`);
+    expect((init.body as FormData).get('file')).toBeInstanceOf(Blob);
+  });
+
+  it('attachReceipt gagal = ok false dengan kode', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ error: 'not_configured' }, { status: 503 }))),
+    );
+    expect(await mk().attachReceipt?.('pribadi', ENTRY, photo)).toEqual({
+      ok: false,
+      code: 'not_configured',
+    });
+  });
+});

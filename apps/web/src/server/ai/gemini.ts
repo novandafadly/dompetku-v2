@@ -2,6 +2,8 @@ import 'server-only';
 import {
   buildAnalysisPrompt,
   buildParsePrompt,
+  buildReceiptPrompt,
+  DEFAULT_RECEIPT_TIMEOUT_MS,
   LlmProviderError,
   parseAnalysisOutput,
   parseLlmOutput,
@@ -10,6 +12,8 @@ import {
   type LlmParseRaw,
   type LlmParseRequest,
   type LlmProvider,
+  type LlmReceiptImage,
+  type LlmReceiptRequest,
 } from './provider';
 
 /**
@@ -26,6 +30,7 @@ export interface GeminiProviderOptions {
   model?: string;
   baseUrl?: string;
   timeoutMs?: number;
+  receiptTimeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -42,6 +47,7 @@ export function createGeminiProvider(opts: GeminiProviderOptions): LlmProvider {
   const model = rawModel !== undefined && rawModel !== '' ? rawModel : DEFAULT_GEMINI_MODEL;
   const baseUrl = (opts.baseUrl ?? DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, '');
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const receiptTimeoutMs = opts.receiptTimeoutMs ?? DEFAULT_RECEIPT_TIMEOUT_MS;
   const fetchImpl = opts.fetchImpl ?? fetch;
   const url = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -49,11 +55,15 @@ export function createGeminiProvider(opts: GeminiProviderOptions): LlmProvider {
     system: string,
     user: string,
     maxOutputTokens: number,
+    image?: LlmReceiptImage,
   ): Promise<string> {
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, timeoutMs);
+    const timer = setTimeout(
+      () => {
+        controller.abort();
+      },
+      image === undefined ? timeoutMs : receiptTimeoutMs,
+    );
     let payload: GeminiResponse;
     try {
       let res: Response;
@@ -66,7 +76,18 @@ export function createGeminiProvider(opts: GeminiProviderOptions): LlmProvider {
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
-            contents: [{ role: 'user', parts: [{ text: user }] }],
+            contents: [
+              {
+                role: 'user',
+                parts:
+                  image === undefined
+                    ? [{ text: user }]
+                    : [
+                        { inlineData: { mimeType: image.mime, data: image.base64 } },
+                        { text: user },
+                      ],
+              },
+            ],
             generationConfig: {
               temperature: 0,
               maxOutputTokens,
@@ -117,6 +138,11 @@ export function createGeminiProvider(opts: GeminiProviderOptions): LlmProvider {
     async parseEntry(req: LlmParseRequest): Promise<LlmParseRaw | null> {
       const { system, user } = buildParsePrompt(req);
       const text = await generateText(system, user, 512);
+      return parseLlmOutput('gemini', text);
+    },
+    async readReceipt(req: LlmReceiptRequest): Promise<LlmParseRaw | null> {
+      const { system, user } = buildReceiptPrompt(req);
+      const text = await generateText(system, user, 512, req.image);
       return parseLlmOutput('gemini', text);
     },
     async analyzeSpending(req: LlmAnalysisRequest): Promise<LlmAnalysisRaw> {

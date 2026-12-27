@@ -2,6 +2,8 @@ import 'server-only';
 import {
   buildAnalysisPrompt,
   buildParsePrompt,
+  buildReceiptPrompt,
+  DEFAULT_RECEIPT_TIMEOUT_MS,
   LlmProviderError,
   parseAnalysisOutput,
   parseLlmOutput,
@@ -10,6 +12,8 @@ import {
   type LlmParseRaw,
   type LlmParseRequest,
   type LlmProvider,
+  type LlmReceiptImage,
+  type LlmReceiptRequest,
 } from './provider';
 
 /**
@@ -27,6 +31,7 @@ export interface ClaudeProviderOptions {
   model?: string;
   baseUrl?: string;
   timeoutMs?: number;
+  receiptTimeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
@@ -39,14 +44,23 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): LlmProvider {
   const model = rawModel !== undefined && rawModel !== '' ? rawModel : DEFAULT_CLAUDE_MODEL;
   const baseUrl = (opts.baseUrl ?? DEFAULT_CLAUDE_BASE_URL).replace(/\/+$/, '');
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const receiptTimeoutMs = opts.receiptTimeoutMs ?? DEFAULT_RECEIPT_TIMEOUT_MS;
   const fetchImpl = opts.fetchImpl ?? fetch;
   const url = `${baseUrl}/v1/messages`;
 
-  async function generateText(system: string, user: string, maxTokens: number): Promise<string> {
+  async function generateText(
+    system: string,
+    user: string,
+    maxTokens: number,
+    image?: LlmReceiptImage,
+  ): Promise<string> {
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, timeoutMs);
+    const timer = setTimeout(
+      () => {
+        controller.abort();
+      },
+      image === undefined ? timeoutMs : receiptTimeoutMs,
+    );
     let payload: ClaudeResponse;
     try {
       let res: Response;
@@ -63,7 +77,21 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): LlmProvider {
             max_tokens: maxTokens,
             temperature: 0,
             system,
-            messages: [{ role: 'user', content: user }],
+            messages: [
+              {
+                role: 'user',
+                content:
+                  image === undefined
+                    ? user
+                    : [
+                        {
+                          type: 'image',
+                          source: { type: 'base64', media_type: image.mime, data: image.base64 },
+                        },
+                        { type: 'text', text: user },
+                      ],
+              },
+            ],
           }),
           signal: controller.signal,
         });
@@ -107,6 +135,11 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): LlmProvider {
     async parseEntry(req: LlmParseRequest): Promise<LlmParseRaw | null> {
       const { system, user } = buildParsePrompt(req);
       const text = await generateText(system, user, 512);
+      return parseLlmOutput('anthropic', text);
+    },
+    async readReceipt(req: LlmReceiptRequest): Promise<LlmParseRaw | null> {
+      const { system, user } = buildReceiptPrompt(req);
+      const text = await generateText(system, user, 512, req.image);
       return parseLlmOutput('anthropic', text);
     },
     async analyzeSpending(req: LlmAnalysisRequest): Promise<LlmAnalysisRaw> {

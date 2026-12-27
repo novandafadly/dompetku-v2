@@ -35,6 +35,7 @@ export interface LlmEnv {
 export interface ProviderFactoryOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  receiptTimeoutMs?: number;
 }
 
 function parseSetting(raw: string | undefined): LlmProviderSetting {
@@ -59,6 +60,7 @@ function buildOne(
       model: rawModel !== undefined && rawModel !== '' ? rawModel : DEFAULT_GEMINI_MODEL,
       ...(opts?.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
       ...(opts?.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
+      ...(opts?.receiptTimeoutMs !== undefined ? { receiptTimeoutMs: opts.receiptTimeoutMs } : {}),
     });
   }
   const apiKey = env.ANTHROPIC_API_KEY?.trim();
@@ -69,6 +71,7 @@ function buildOne(
     model: rawModel !== undefined && rawModel !== '' ? rawModel : DEFAULT_CLAUDE_MODEL,
     ...(opts?.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
     ...(opts?.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
+    ...(opts?.receiptTimeoutMs !== undefined ? { receiptTimeoutMs: opts.receiptTimeoutMs } : {}),
   });
 }
 
