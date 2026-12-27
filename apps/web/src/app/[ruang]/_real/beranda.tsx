@@ -1,6 +1,7 @@
-import { dayLabel, fullDateLabel, type IsoDate } from '@dompetku/domain';
+import { dayLabel, daysInclusive, fullDateLabel, type IsoDate } from '@dompetku/domain';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SapaHeader, SapaInline } from '@/components/meong/sapa';
 import { buttonClass } from '@/components/ui/button';
 import { PlusIcon } from '@/components/ui/icons/plus';
 import {
@@ -59,12 +60,15 @@ export function BerandaReal({
   today,
   query,
   data,
+  userName = null,
 }: {
   ruang: Ruang;
   today: IsoDate;
   /** Query yang dibawa tautan (mode nyata: hanya `theme`), '' atau '?a=b'. */
   query: string;
   data: BerandaData;
+  /** Nama tampilan akun untuk sapaan (laptop di PageHeader; HP lewat layout); kosong = tanpa sapaan. */
+  userName?: string | null | undefined;
 }) {
   // Tambah dompet = Dompet ruang ini dengan sheet Tambah dompet terbuka (`?tambah=1`).
   const dompetHref = buildAddWalletHref(ruang, query);
@@ -166,12 +170,26 @@ export function BerandaReal({
   const utang = data.debts ? <DebtsCard ruang={ruang} query={query} data={data.debts} /> : null;
 
   const header = (
-    <PageHeader
-      title="Beranda"
-      action={
-        <span className="text-label font-semibold text-text-muted">{fullDateLabel(today)}</span>
-      }
-    />
+    <>
+      {/* Penanda: header HP menyembunyikan judul ruang selama Beranda terbuka (CSS :has); sapaan
+          HP dipasang tetap di atas header lewat CSS, tanpa melewati JS cangkang. */}
+      <i hidden data-beranda />
+      {userName === null ? null : <SapaHeader name={userName} />}
+      <PageHeader
+        title="Beranda"
+        action={
+          <span className="flex items-center gap-2 text-label font-semibold text-text-muted">
+            {userName === null ? null : (
+              <>
+                <SapaInline name={userName} />
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            {fullDateLabel(today)}
+          </span>
+        }
+      />
+    </>
   );
 
   // S7-B2: Bersama tanpa dompet operasional dan tanpa entri. Kosong, ajakan, checklist, Aktivitas.
@@ -231,6 +249,7 @@ export function BerandaReal({
           <AmanCardView
             ruang={ruang}
             vm={data.safe}
+            periodDays={daysInclusive(data.period.from, data.period.to)}
             holidayNote={!data.period.holidaysKnown && data.period.basis === 'gajian'}
             incomeAction={<CatatIncomeIsland label={AMAN_HINT.noIncomeLink} />}
           />

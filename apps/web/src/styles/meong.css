@@ -1,0 +1,155 @@
+/* Palet gambar Meong (Beranda, Anggaran, Tagihan; docs/design/meong-redesign). Server Component murni:
+   waktu = html[data-waktu] (skrip kepala, features/shell/waktu.ts), ruang = html[data-ruang],
+   bulu = penanda <i data-fur> dari layout. light-dark() mengikuti color-scheme tiap tema.
+   Dibaca juga oleh contrast.test.ts: pasangan teks di atas langit diuji per waktu, ruang, dan tema. */
+:root {
+  /* Toples, atap, benda kecil. */
+  --ikan: light-dark(#f0b553, #f0bd62);
+  --ikan2: #a8702a;
+  --tulang: light-dark(#56605b, #c9d1cd);
+  --bayang: light-dark(#dbe2db, #111513);
+  --kaca: light-dark(#f0f5f0, #26302c);
+  --kaca-garis: light-dark(#8a9a91, #8fa39a);
+  --nyala: light-dark(#fff2a6, #ffd97a);
+  --toren: light-dark(#e8854a, #c9713f);
+  --genting: light-dark(#d0694a, #a5513a);
+  --genting2: light-dark(#96432c, #6f3325);
+  --genting3: light-dark(#eb9270, #cf7a57);
+  --genting4: light-dark(#ba573b, #8a4231);
+  --bintang: light-dark(#fff, #ffe9a8);
+  --hujan: light-dark(#4f86ab, #8fb7d6);
+  --bulan: #ffe9a8;
+  /* Teks dan benda di atas langit. */
+  --lt: light-dark(#141917, #f3f6f4);
+  --ls: light-dark(#2f3834, #d3dad6);
+  --lm: light-dark(#a8281f, #ff9c8c);
+  --burung: light-dark(#4b5a53, #c9d1cd);
+  --awan: light-dark(#fff, #5f93a8);
+  /* Bulu: jahe bawaan; kucing kedua (pasangan di Bersama) abu, atau jahe bila bulu akun abu. */
+  --bulu: #f5a35a;
+  --bulu2: #d9792f;
+  --bulu3: #f6e3c4;
+  --bulu-p: #b4bec9;
+  --bulu-p2: #8793a0;
+  --bulu-p3: #e6ebf0;
+  /* Tutup toples, jejak kaki, gedung: mengikuti warna ruang. */
+  --tutup: var(--ruang-fill);
+  --tutup-teks: var(--on-ruang);
+  --jejak: var(--ruang);
+}
+
+:root:has([data-fur='abu']) {
+  --bulu: #b9c0cc;
+  --bulu2: #8793a0;
+  --bulu3: #e6ebf0;
+  --bulu-p: #f5a35a;
+  --bulu-p2: #d9792f;
+  --bulu-p3: #f6e3c4;
+}
+:root:has([data-fur='krem']) {
+  --bulu: #f4dfb8;
+  --bulu2: #d9b98a;
+  --bulu3: #fff6e6;
+}
+:root:has([data-fur='cokelat']) {
+  --bulu: #b98558;
+  --bulu2: #8a5e38;
+  --bulu3: #e8d3b8;
+}
+
+/* Gedung per ruang (siang, pagi, sore); malam menimpa di bawah. */
+:root,
+[data-ruang='pribadi'] {
+  --gedung: light-dark(#8fb46c, #2f4a3c);
+  --gedung2: light-dark(#739a50, #233a2f);
+  --padam: light-dark(#4f6e36, #14211b);
+}
+[data-ruang='bersama'] {
+  --gedung: light-dark(#9384da, #3a3163);
+  --gedung2: light-dark(#786abf, #2c254d);
+  --padam: light-dark(#50428f, #19142d);
+}
+
+/* Langit per waktu. */
+[data-waktu='pagi'] {
+  --langit1: light-dark(#eef7da, #1c2c25);
+  --langit2: light-dark(#ffe49a, #75743f);
+  --jauh: light-dark(#d5dfa0, #44573d);
+  --surya: light-dark(#ffb83d, #ffcf6b);
+}
+[data-waktu='siang'] {
+  --langit1: light-dark(#dcf1fc, #11394c);
+  --langit2: light-dark(#9fd6f0, #2c7590);
+  --jauh: light-dark(#86c0dd, #24607a);
+  --surya: light-dark(#ffc02e, #ffd66b);
+}
+[data-waktu='sore'] {
+  --langit1: light-dark(#ffeee4, #3a2321);
+  --langit2: light-dark(#f8b295, #9a5545);
+  --jauh: light-dark(#e79a7d, #764235);
+  --surya: light-dark(#ffb83d, #ffcf6b);
+  --burung: light-dark(#7a4a3a, #f0c9b8);
+}
+/* Malam gelap di kedua tema: teks langit terang, ruang Bersama ungu. */
+[data-waktu='malam'] {
+  --lt: #f3f6f4;
+  --ls: #d3dad6;
+  --lm: #ff9c8c;
+  --langit1: light-dark(#1d2f27, #14201b);
+  --langit2: light-dark(#486a57, #3a5747);
+  --jauh: light-dark(#3a5747, #2f483b);
+  --surya: #ffe9a8;
+}
+[data-waktu='malam'][data-ruang='pribadi'] {
+  --gedung: light-dark(#2b4238, #243730);
+  --gedung2: light-dark(#203329, #1a2923);
+  --padam: light-dark(#16241d, #14211b);
+}
+[data-waktu='malam'][data-ruang='bersama'] {
+  --langit1: light-dark(#241e3e, #181428);
+  --langit2: light-dark(#574a8f, #463a78);
+  --jauh: light-dark(#463a78, #372e61);
+  --gedung: light-dark(#342b5a, #2b2449);
+  --gedung2: light-dark(#282147, #201a39);
+  --padam: light-dark(#1e1836, #19142d);
+}
+
+/* Satu SVG membawa keempat waktu; hanya yang aktif tampil. Tanpa data-waktu = malam. */
+html:not([data-waktu='pagi']) [data-w='pagi'],
+html:not([data-waktu='siang']) [data-w='siang'],
+html:not([data-waktu='sore']) [data-w='sore'],
+html:not([data-waktu='malam']) [data-w='malam'] {
+  display: none;
+}
+
+/* Langit kartu Aman dipakai: gradasi waktu + teks langit (--lt/--ls/--lm). */
+@utility meong-langit {
+  background: linear-gradient(var(--langit1) 50%, var(--langit2) 100%);
+  color: var(--lt);
+  overflow: hidden;
+}
+
+/* Sapaan header HP (Beranda): elemen server di dalam halaman, dipasang tetap di atas header
+   sticky (tinggi sama, 66 px) supaya JS cangkang tidak bertambah. Hanya ada di Beranda; judul ruang
+   di header disembunyikan lewat penanda <i hidden data-beranda>. Lebar dibatasi agar tidak menimpa
+   pengalih ruang dan tombol Menu. */
+@utility meong-sapa {
+  position: fixed;
+  top: 0;
+  left: 1rem;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 4.125rem;
+  max-width: calc(100vw - 17.5rem);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .meong-sapa {
+    display: none;
+  }
+}
+:root:has([data-beranda]) header[class*='laptop:hidden'] > div > span:first-child {
+  display: none;
+}

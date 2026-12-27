@@ -78,6 +78,8 @@ export const RENCANA_COPY = {
   addSub: 'Tambah rincian',
   addSubFor: (induk: string) => `Tambah rincian untuk ${induk}`,
   subListLabel: (induk: string) => `Rincian ${induk}`,
+  jarCaption: 'Satu ikan = 10% anggaran. Ikannya habis, anggarannya habis.',
+  rincianTitle: 'Rincian anggaran',
   subSummary: (n: number) => `Dibagi ke ${String(n)} rincian`,
   subSheetTitle: (ruang: Ruang) => `Anggaran rincian · ${RUANG_NAME[ruang]}`,
   subTitle: 'Anggaran rincian',

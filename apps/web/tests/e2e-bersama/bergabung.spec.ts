@@ -66,8 +66,13 @@ test('Bersama F tanpa B1; pengantar checklist dengan nama anggota lain (S8-O2)',
       `Pengeluaran yang kalian bagi. Kamu dan ${other} sama-sama bisa mencatat dan mengubah di sini.`,
     );
   }
-  // Layar F tidak menyebut F sebagai orang ketiga.
-  await expect(partnerPage.getByRole('main')).not.toContainText('Farida');
+  // Layar F tidak menyebut F sebagai orang ketiga (sapaan "Malam, Farida" = orang pertama, dikecualikan).
+  const teks = await partnerPage.getByRole('main').evaluate((el) => {
+    const salinan = el.cloneNode(true) as HTMLElement;
+    for (const n of salinan.querySelectorAll('[data-sapa]')) n.remove();
+    return salinan.textContent;
+  });
+  expect(teks).not.toContain('Farida');
 });
 
 test('N: Pribadi tanpa langkah Undang, /undang Diterima dan undangan baru ditutup', async ({

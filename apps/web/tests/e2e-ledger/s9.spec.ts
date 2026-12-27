@@ -191,7 +191,8 @@ test('anggaran rincian (S10): Tambah rincian, batas induk, hapus induk menghapus
     await expect(toasts(page).getByText('Anggaran Sub A disimpan · Pribadi')).toBeVisible();
     const list = main(page).getByRole('list', { name: 'Rincian Rincian Uji' });
     await expect(list).toContainText('Sub A');
-    await expect(row(page, 'Rincian Uji').first()).toContainText(
+    await expect(row(page, 'Rincian Uji').first()).toContainText('1 rincian');
+    await expect(main(page).getByRole('region', { name: 'Rincian anggaran' })).toContainText(
       'Dibagi ke 1 rincian · Rp 400.000',
     );
     // Sub B melewati sisa induk (400.000 + 200.000 > 500.000): galat tanpa nominal, tidak tersimpan.
@@ -331,9 +332,9 @@ test('realisasi nyata: 85% terpakai dengan ikon, lalu Lewat Rp … di baris dan 
   await sheet.getByRole('combobox', { name: 'Kategori' }).selectOption({ label: kategori });
   await sheet.getByRole('textbox', { name: 'Anggaran periode ini' }).fill(String(budget));
   await save(page, sheet, `Anggaran ${kategori} disimpan · Pribadi`);
-  // ≥ 80%: ikon peringatan (selain caret) + teks, sisa di sub dan kartu total.
+  // ≥ 80%: ikon peringatan + teks (toples tanpa caret), sisa di toples dan kartu total.
   await expect(row(page, kategori)).toContainText(/[89]\d% terpakai/);
-  await expect(row(page, kategori).locator('.meong-glyph')).toHaveCount(2);
+  await expect(row(page, kategori).locator('.meong-glyph')).toHaveCount(1);
   await expect(main(page).getByRole('region', { name: /Terpakai/ })).toContainText(
     `sisa Rp ${digits(budget - spent0)}`,
   );
@@ -341,7 +342,7 @@ test('realisasi nyata: 85% terpakai dengan ikon, lalu Lewat Rp … di baris dan 
   await page.goto('/pribadi/rencana');
   const over = `Lewat Rp ${digits(spent0 + 300_000 - budget)}`;
   await expect(row(page, kategori)).toContainText(over);
-  await expect(row(page, kategori).locator('.meong-glyph')).toHaveCount(2);
+  await expect(row(page, kategori).locator('.meong-glyph')).toHaveCount(1);
   await expect(main(page).getByRole('region', { name: /Terpakai/ })).toContainText(over);
   // Pulihkan keadaan kosong untuk tes berikutnya.
   const edit = await openSheet(page, () => row(page, kategori));

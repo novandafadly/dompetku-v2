@@ -5,86 +5,59 @@ vi.mock('server-only', () => ({}));
 const h = vi.hoisted(() => ({
   prototype: false,
   order: [] as string[],
-  loadKalender: vi.fn<(...a: unknown[]) => Promise<unknown>>(),
+  redirected: null as string | null,
 }));
 
 vi.mock('@/server/env', () => ({ isPrototype: () => h.prototype }));
+vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
+  redirect: (to: string) => {
+    h.redirected = to;
+    throw new Error('NEXT_REDIRECT');
+  },
+}));
 vi.mock('../../_real/context', () => ({
   ruangContext: () => {
     h.order.push('gerbang');
-    return Promise.resolve({
-      ruang: 'pribadi',
-      userId: 'u1',
-      spaceId: 's1',
-      kind: 'personal',
-      pools: {},
-    });
+    return Promise.resolve({ ruang: 'pribadi', userId: 'u1', spaceId: 's1', kind: 'personal' });
   },
 }));
-vi.mock('@/server/ledger/kalender', async () => {
-  const actual = await vi.importActual<typeof import('@/server/ledger/kalender')>(
-    '@/server/ledger/kalender',
-  );
-  return {
-    parseKalenderDays: actual.parseKalenderDays,
-    loadKalender: (...a: unknown[]) => {
-      h.order.push('loadKalender');
-      return h.loadKalender(...a);
-    },
-  };
-});
 
 import Page from './page';
+
+const go = (searchParams: Record<string, string>) =>
+  Page({
+    params: Promise.resolve({ ruang: 'pribadi' }),
+    searchParams: Promise.resolve(searchParams),
+  });
 
 beforeEach(() => {
   h.prototype = false;
   h.order.length = 0;
-  h.loadKalender.mockReset();
-  h.loadKalender.mockResolvedValue({
-    daysWindow: 30,
-    today: '2027-03-10',
-    startBalance: 1_000_000,
-    lowestBalance: 1_000_000,
-    lowestDay: '2027-03-10',
-    firstShortDay: null,
-    totalBillsCount: 0,
-    totalBillsAmount: 0,
-    days: [],
-  });
+  h.redirected = null;
 });
 
-describe('page /[ruang]/rencana/kalender', () => {
-  it('prototipe = 404 tanpa memanggil gerbang atau loader', async () => {
+describe('page /[ruang]/rencana/kalender (dialihkan ke Rencana > Tagihan)', () => {
+  it('prototipe = 404 tanpa memanggil gerbang', async () => {
     h.prototype = true;
-    await expect(
-      Page({ params: Promise.resolve({ ruang: 'pribadi' }), searchParams: Promise.resolve({}) }),
-    ).rejects.toThrow();
+    await expect(go({})).rejects.toThrow('NEXT_NOT_FOUND');
     expect(h.order).toEqual([]);
   });
 
-  it('mode nyata: gerbang dulu lalu loadKalender; ?hari=90 diteruskan, nilai asing = 30', async () => {
-    await Page({
-      params: Promise.resolve({ ruang: 'pribadi' }),
-      searchParams: Promise.resolve({ hari: '90' }),
-    });
-    expect(h.order).toEqual(['gerbang', 'loadKalender']);
-    expect(h.loadKalender).toHaveBeenCalledWith(expect.anything(), 90);
-
-    await Page({
-      params: Promise.resolve({ ruang: 'pribadi' }),
-      searchParams: Promise.resolve({ hari: '999' }),
-    });
-    expect(h.loadKalender).toHaveBeenLastCalledWith(expect.anything(), 30);
+  it('mode nyata: gerbang dulu, lalu alihkan ke ?bagian=tagihan', async () => {
+    await expect(go({})).rejects.toThrow('NEXT_REDIRECT');
+    expect(h.order).toEqual(['gerbang']);
+    expect(h.redirected).toBe('/pribadi/rencana?bagian=tagihan');
   });
 
-  it('galat loader = KalenderFailed, bukan 500', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    h.loadKalender.mockRejectedValueOnce(new Error('putus'));
-    const el = await Page({
-      params: Promise.resolve({ ruang: 'pribadi' }),
-      searchParams: Promise.resolve({}),
-    });
-    expect(el.type).toBeDefined();
-    spy.mockRestore();
+  it('rentang 60 dan 90 hari dan tema terbawa; nilai asing = 30 (tanpa ?hari)', async () => {
+    await expect(go({ hari: '90', theme: 'light' })).rejects.toThrow();
+    expect(h.redirected).toBe('/pribadi/rencana?theme=light&bagian=tagihan&hari=90');
+    await expect(go({ hari: '60' })).rejects.toThrow();
+    expect(h.redirected).toBe('/pribadi/rencana?bagian=tagihan&hari=60');
+    await expect(go({ hari: '999' })).rejects.toThrow();
+    expect(h.redirected).toBe('/pribadi/rencana?bagian=tagihan');
   });
 });

@@ -86,7 +86,7 @@ Isi:
 - **Hasil negatif** ditulis sebagai kalimat, bukan `−Rp`: "Kurang Rp 340.000 sampai 31 Okt" dengan warna bahaya + ikon + baris penyebab terbesar.
 - Per hari: "≈ Rp 156.000 per hari untuk 15 hari", dengan definisi hari tersisa yang tertulis (termasuk hari ini).
 - **Kekayaan bersih keluar dari Beranda** (pindah ke Dompet). Angka itu berubah lambat, baru tersedia M6, dan "▲ 2,1%" tidak membantu keputusan harian.
-- Header tidak berisi sapaan "Selamat sore" (memakan ruang tanpa informasi); tempatnya untuk pengalih ruang dan Menu.
+- Header HP di Beranda memuat sapaan pendek "Pagi," di atas nama tebal (permintaan pemilik 27 Des 2026, menggantikan larangan sapaan sebelumnya): dua baris, nama dipotong titik-titik, pengalih ruang dan Menu tidak menyusut, di bawah 360 px sapaan hanya untuk pembaca layar. Kata waktu mengikuti jam HP (pagi 04-10, siang 11-14, sore 15-17, malam selain itu), bukan jam server. H1 tetap "Beranda". Halaman selain Beranda tidak bersapaan.
 - Waktu hitung tertulis kecil: "dihitung 10.32".
 Alasan: Beranda menjawab satu pertanyaan (A5 §7 butir 5). Satu titik fokus per layar; sisa Beranda (tagihan dekat, anggaran hampir habis, transaksi terakhir) adalah daftar polos yang mendukung angka itu.
 

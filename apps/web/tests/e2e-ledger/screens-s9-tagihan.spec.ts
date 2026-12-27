@@ -183,7 +183,7 @@ test('stres: nama 60 huruf dan nominal Rp 12.345.678.900 (bukan untuk portofolio
         theme,
         '/pribadi/rencana?bagian=tagihan',
         async (p) => {
-          await expect(main(p).getByRole('region', { name: 'Periode ini' })).toBeVisible();
+          await expect(main(p).getByRole('list', { name: 'Jalur tagihan' })).toBeVisible();
         },
         'stres-tg1-panjang',
       );
@@ -200,7 +200,7 @@ test('stres: nama 60 huruf dan nominal Rp 12.345.678.900 (bukan untuk portofolio
 
 test('S9-TG1 daftar Tagihan Pribadi dan RC0 Bersama kosong', async ({ browser, ownerState }) => {
   await shoot(browser, ownerState, 'tg1-pribadi', '/pribadi/rencana?bagian=tagihan', async (p) => {
-    await expect(main(p).getByRole('region', { name: 'Periode ini' })).toBeVisible();
+    await expect(main(p).getByRole('list', { name: 'Jalur tagihan' })).toBeVisible();
   });
   await shoot(browser, ownerState, 'tg1-rc0-bersama', '/bersama/rencana', async (p) => {
     await expect(

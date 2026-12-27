@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { pairs } from './token-pairs';
+import { pairs, skyPairs } from './token-pairs';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(path.join(dir, 'tokens.css'), 'utf8');
@@ -124,5 +124,58 @@ describe.each([
     expect(r).toBeGreaterThanOrEqual(min);
     const stated = handoff?.[index];
     if (typeof stated === 'number') expect(Math.abs(r - stated)).toBeLessThan(0.06);
+  });
+});
+
+function mixHex(a: string, b: string, t: number): string {
+  const ch = (i: number) =>
+    Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${ch(1)}${ch(3)}${ch(5)}`.toUpperCase();
+}
+
+/** Nilai `meong.css` untuk satu kombinasi waktu x ruang x tema (`light-dark(a, b)` memilih indeks tema). */
+function meongTokens(waktu: string, ruang: string, themeIndex: 0 | 1): Tokens {
+  const meong = readFileSync(path.join(dir, 'meong.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const out: Tokens = {};
+  for (const [, selectorText = '', body = ''] of meong.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = selectorText.split(',').map((x) => x.trim());
+    const applies = selectors.some(
+      (sel) =>
+        sel === ':root' ||
+        sel === `[data-waktu='${waktu}']` ||
+        sel === `[data-ruang='${ruang}']` ||
+        sel === `[data-waktu='${waktu}'][data-ruang='${ruang}']`,
+    );
+    if (!applies) continue;
+    for (const [, name = '', raw = ''] of body.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+      const pick = /^light-dark\(\s*(#[\w]+)\s*,\s*(#[\w]+)\s*\)$/i.exec(raw.trim());
+      out[name] = (
+        pick ? ((themeIndex === 0 ? pick[2] : pick[1]) ?? '') : raw.trim()
+      ).toUpperCase();
+    }
+  }
+  return out;
+}
+
+describe.each([
+  ['gelap', 0],
+  ['terang', 1],
+] as const)('kontras teks di atas langit Meong, tema %s', (_name, themeIndex) => {
+  const combos = (['pagi', 'siang', 'sore', 'malam'] as const).flatMap((w) =>
+    (['pribadi', 'bersama'] as const).map((r) => [w, r] as const),
+  );
+  describe.each(combos)('%s, ruang %s', (waktu, ruang) => {
+    const tokens = meongTokens(waktu, ruang, themeIndex);
+    const l1 = tokens.langit1;
+    const l2 = tokens.langit2;
+    if (l1 !== undefined && l2 !== undefined) tokens['langit-tengah'] = mixHex(l1, l2, 0.3);
+    it.each(skyPairs)('$fg di $bg', ({ fg, bg, min }) => {
+      const f = tokens[fg];
+      const b = tokens[bg];
+      if (f === undefined || b === undefined) throw new Error(`token hilang: ${fg} / ${bg}`);
+      expect(ratio(f, b)).toBeGreaterThanOrEqual(min);
+    });
   });
 });

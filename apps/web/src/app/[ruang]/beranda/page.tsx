@@ -2,6 +2,7 @@ import { todayWIB } from '@dompetku/domain';
 import { keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
 import { isPrototype } from '@/server/env';
 import { loadBeranda } from '@/server/ledger/beranda';
+import { getDisplayName } from '@/server/ledger/settings';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { BerandaReal } from '../_real/beranda';
 import { ruangAccounts, ruangContext } from '../_real/context';
@@ -24,8 +25,12 @@ export default async function Page({
   if (isPrototype()) return <BerandaPage />;
   const ctx = await ruangContext(params);
   let data;
+  let name;
   try {
-    data = await loadBeranda(ctx, { accounts: ruangAccounts(ctx) });
+    [data, name] = await Promise.all([
+      loadBeranda(ctx, { accounts: ruangAccounts(ctx) }),
+      getDisplayName(ctx),
+    ]);
   } catch (e) {
     rethrowOrNotFound(e);
     throw e;
@@ -38,6 +43,7 @@ export default async function Page({
       today={todayWIB()}
       query={keptQuery(sp, REAL_KEPT_PARAMS)}
       data={data}
+      userName={name}
     />
   );
 }

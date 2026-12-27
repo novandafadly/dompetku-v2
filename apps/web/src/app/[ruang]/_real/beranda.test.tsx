@@ -14,9 +14,10 @@ vi.mock('./beranda-islands', () => ({
 }));
 vi.mock('../_actions/beranda', () => ({ markNoSpendDayAction: vi.fn() }));
 vi.mock('@/features/shell/page-header', () => ({
-  PageHeader: ({ title }: { title: string }) => (
+  PageHeader: ({ title, action }: { title: string; action?: ReactNode }) => (
     <header>
       <h1>{title}</h1>
+      {action}
     </header>
   ),
 }));
@@ -736,5 +737,39 @@ describe('BerandaReal Bersama: kartu Saldo patungan (S12-PT1)', () => {
     render(view({ safe: { ...base.safe, hints: [{ kind: 'no_income', days: 1 }] } }, 'pribadi'));
     expect(screen.getByTestId('aman-hint-no-income').textContent).toContain('1 hari lalu');
     expect(screen.getByRole('button', { name: 'Catat pemasukan' })).toBeTruthy();
+  });
+});
+
+describe('BerandaReal: sapaan dan penanda Beranda', () => {
+  const show = (userName?: string | null) =>
+    render(
+      <BerandaReal ruang="pribadi" today="2026-11-04" query="" data={base} userName={userName} />,
+    );
+
+  it('memasang penanda data-beranda (header HP menampilkan sapaan lewat CSS)', () => {
+    const { container } = show('Novan');
+    expect(container.querySelector('i[hidden][data-beranda]')).not.toBeNull();
+  });
+
+  it('H1 tetap "Beranda"; sapaan laptop memuat nama dan keempat kata waktu', () => {
+    const { container } = show('Novan');
+    expect(screen.getByRole('heading', { level: 1, name: 'Beranda' })).toBeTruthy();
+    expect(container.querySelector('header strong')?.textContent).toBe('Novan');
+    const kata = [...container.querySelectorAll('header [data-w]')].map((e) => e.textContent);
+    expect(kata).toEqual(['Pagi', 'Siang', 'Sore', 'Malam']);
+  });
+
+  it('tanpa nama (profil kosong) tidak ada sapaan sama sekali', () => {
+    const { container } = show(null);
+    expect(container.querySelector('header [data-w]')).toBeNull();
+  });
+
+  it('jendela adegan = panjang periode (30 hari), menyala = sisa hari', () => {
+    show('Novan');
+    expect(
+      screen
+        .getAllByRole('img')
+        .some((e) => e.getAttribute('aria-label')?.includes('27 dari 30 jendela menyala')),
+    ).toBe(true);
   });
 });

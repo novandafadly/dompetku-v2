@@ -69,11 +69,15 @@ test('Tidak ada pengeluaran hari ini', async ({ page }) => {
   await addWallet(page, 'pribadi', PRIBADI_WALLET, 5_000_000);
   await page.goto('/pribadi/beranda');
   const mark = page.getByRole('button', { name: 'Tidak ada pengeluaran hari ini' });
-  await mark.click();
   const status = page
     .getByRole('status')
     .filter({ hasText: 'Hari ini tercatat tanpa pengeluaran.' });
-  await expect(status).toBeVisible();
+  // Server dingin: klik sebelum hidrasi hilang, jadi ulangi sampai status muncul.
+  await page.waitForLoadState('networkidle');
+  await expect(async () => {
+    if ((await mark.count()) > 0) await mark.click();
+    await expect(status).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(status).toBeFocused();
   await expect(mark).toHaveCount(0);
   await page.reload();

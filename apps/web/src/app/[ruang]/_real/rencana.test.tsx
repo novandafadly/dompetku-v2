@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PeriodVM } from '@/features/ledger/types';
-import type { BudgetOverviewVM, RencanaData } from '@/features/rencana/types';
+import type { BudgetOverviewVM, KalenderData, RencanaData } from '@/features/rencana/types';
 import { RencanaFailed, RencanaReal } from './rencana';
 
 afterEach(cleanup);
@@ -174,7 +174,11 @@ const flat = (el: Element | null | undefined) => (el?.textContent ?? '').replace
 
 const view = (
   d: RencanaData,
-  over: { ruang?: 'pribadi' | 'bersama'; bagian?: 'anggaran' | 'tagihan' } = {},
+  over: {
+    ruang?: 'pribadi' | 'bersama';
+    bagian?: 'anggaran' | 'tagihan';
+    kalender?: KalenderData | null;
+  } = {},
 ) =>
   render(
     <RencanaReal
@@ -182,6 +186,7 @@ const view = (
       bagian={over.bagian ?? 'anggaran'}
       query=""
       data={d}
+      kalender={over.kalender ?? null}
     />,
   );
 
@@ -213,7 +218,10 @@ describe('RencanaReal: anggaran rincian (S10-SB1)', () => {
     const induk = screen
       .getAllByRole('button')
       .find((b) => b.getAttribute('data-budget-row') === 'k-motor');
-    expect(flat(induk)).toContain('Dibagi ke 1 rincian · Rp 200.000');
+    // Toples induk: jumlah rincian; ringkasan alokasinya di kartu Rincian anggaran.
+    expect(flat(induk)).toContain('1 rincian');
+    const ringkas = screen.getByRole('region', { name: 'Rincian anggaran' });
+    expect(flat(ringkas)).toContain('Dibagi ke 1 rincian · Rp 200.000');
     // Induk tanpa rincian tidak membawa daftar maupun ringkasan.
     expect(screen.queryByRole('list', { name: 'Rincian Makan Siang & Minum' })).toBeNull();
   });
@@ -251,7 +259,9 @@ describe('RencanaReal: daftar Anggaran (S9-AN1)', () => {
     const dianggarkan = screen.getByRole('region', { name: 'Dianggarkan' });
     const rows = within(dianggarkan).getAllByRole('button');
     expect(rows.map((r) => r.getAttribute('data-budget-row'))).toEqual(['k-makan', 'k-motor']);
-    expect(rows[0]?.textContent).toContain('85% terpakai');
+    // Toples: sisa tertulis sebagai angka (85% terpakai dari Rp 1.000.000 = sisa Rp 150.000).
+    expect(rows[0]?.textContent).toContain('Rp 150.000');
+    expect(rows[0]?.textContent).toContain('sisa dari');
     expect(rows[0]?.textContent).toContain('Wajib');
     const belum = screen.getByRole('region', { name: 'Belum dianggarkan' });
     expect(within(belum).getAllByRole('button')).toHaveLength(1);
@@ -595,5 +605,189 @@ describe('RencanaReal: Tagihan (S9-TG1)', () => {
     expect(props.bill.occurrences).toHaveLength(2);
     expect(props.bill.wajibRoots).toEqual({ 'k-listrik': true });
     expect(props.bill.today).toBe('2026-11-05');
+  });
+});
+
+describe('RencanaReal: toples anggaran (redesign Meong)', () => {
+  it('satu tombol per anggaran dalam rak toples, caption ikan, status lewat ikon + teks', () => {
+    view(
+      data({
+        budgets: [
+          row({
+            categoryId: 'k-makan',
+            name: 'Makan Siang & Minum',
+            budget: 100_000,
+            spent: 224_000,
+            pct: 224,
+            remaining: -124_000,
+            wajib: true,
+          }),
+          ...BUDGETS.slice(1),
+        ],
+        totals: { budget: 1_500_000, spent: 950_000, remaining: 550_000, pct: 63 },
+      }),
+    );
+    expect(
+      screen.getByText('Satu ikan = 10% anggaran. Ikannya habis, anggarannya habis.'),
+    ).toBeTruthy();
+    const lewat = screen
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('data-budget-row') === 'k-makan');
+    expect(flat(lewat)).toContain('Lewat');
+    // Lewat batas: toples memakai tulang, bukan ikan (gambar dekoratif, aria-hidden).
+    expect(lewat?.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(lewat?.querySelector('[data-ikan]')).toBeNull();
+    // Toples sehat: ikan ada (85% terpakai = sisa 15% = satu setengah ikan).
+    const sehat = screen
+      .getAllByRole('button')
+      .find((b) => b.getAttribute('data-budget-row') === 'k-motor');
+    expect(sehat?.querySelectorAll('[data-ikan]').length).toBeGreaterThan(0);
+  });
+});
+
+describe('RencanaReal: jalur tagihan (redesign Meong)', () => {
+  const kb = (billId: string, name: string, dueOn: string, over = {}) => ({
+    billId,
+    name,
+    amount: 485_000,
+    dueOn,
+    overdue: false,
+    projected: false,
+    ...over,
+  });
+  const dayVM = (day: string, over = {}) => ({
+    day,
+    opening: 1_000_000,
+    billsAmount: 0,
+    billsCount: 0,
+    overdueCount: 0,
+    closing: 1_000_000,
+    short: false,
+    bills: [],
+    ...over,
+  });
+  const kal = (over: Partial<KalenderData> = {}): KalenderData => ({
+    daysWindow: 30,
+    today: '2026-11-05',
+    startBalance: 1_000_000,
+    lowestBalance: -200_000,
+    lowestDay: '2026-11-20',
+    firstShortDay: '2026-11-20',
+    totalBillsCount: 3,
+    totalBillsAmount: 1_270_000,
+    days: [
+      dayVM('2026-11-05', {
+        overdueCount: 1,
+        closing: 700_000,
+        bills: [kb('b2', 'Internet', '2026-11-01', { overdue: true, amount: 300_000 })],
+      }),
+      dayVM('2026-11-10', {
+        closing: 215_000,
+        bills: [kb('b1', 'Listrik PLN', '2026-11-10')],
+      }),
+      dayVM('2026-11-20', {
+        closing: -200_000,
+        short: true,
+        bills: [kb('b1', 'Listrik PLN', '2026-11-20', { projected: true, amount: 485_000 })],
+      }),
+    ],
+    ...over,
+  });
+  const base = (): Partial<RencanaData> => ({
+    bills: [
+      bill(),
+      bill({ billId: 'b2', name: 'Internet' }),
+      bill({ billId: 'b4', name: 'Arisan' }),
+    ],
+    due: [
+      occ({
+        occurrenceId: 'o0',
+        billId: 'b2',
+        name: 'Internet',
+        dueOn: '2026-11-01',
+        daysUntil: -4,
+        overdue: true,
+        amount: 300_000,
+      }),
+      occ(),
+      occ({
+        occurrenceId: 'o5',
+        billId: 'b4',
+        name: 'Arisan',
+        dueOn: '2026-11-03',
+        daysUntil: -2,
+        posted: true,
+        paidOn: '2026-11-03',
+        amount: 100_000,
+      }),
+    ],
+  });
+  const jalur = (k: KalenderData = kal()) => view(data(base()), { bagian: 'tagihan', kalender: k });
+
+  it('titik berurutan: lewat jatuh tempo, hari ini, tanggal bertagihan, dengan saldo jadi', () => {
+    jalur();
+    const stops = [...document.querySelectorAll('[data-stop]')].map((e) =>
+      e.getAttribute('data-stop'),
+    );
+    expect(stops).toEqual(['lewat', 'hari-ini', 'hari', 'hari']);
+    const lewat = document.querySelector('[data-stop="lewat"]');
+    expect(flat(lewat)).toContain('Lewat jatuh tempo · 1 tagihan');
+    expect(flat(lewat)).toContain('Internet');
+    const hariIni = document.querySelector('[data-stop="hari-ini"]');
+    expect(flat(hariIni)).toContain('Rp 700.000');
+    expect(flat(hariIni)).toContain('setelah tagihan yang lewat dibayar');
+    const t10 = document.querySelectorAll('[data-stop="hari"]')[0];
+    expect(flat(t10)).toContain('5 hari lagi · 10 Nov');
+    expect(flat(t10)).toContain('Saldo jadi');
+    expect(flat(t10)).toContain('Rp 215.000');
+  });
+
+  it('Bayar ada di tagihan yang lewat dan yang terjadwal; perkiraan memakai lencana tanpa Bayar', () => {
+    jalur();
+    expect(screen.getByRole('button', { name: /^Bayar Internet/ })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Bayar Listrik PLN/ })).toHaveLength(1);
+    const perkiraan = document.querySelectorAll('[data-stop="hari"]')[1];
+    expect(flat(perkiraan)).toContain('Perkiraan');
+    expect(within(perkiraan as HTMLElement).queryByRole('button', { name: /^Bayar/ })).toBeNull();
+  });
+
+  it('saldo kurang: ikon + teks Kurang di titik dan ringkasan, pesan mulai tanggal', () => {
+    jalur();
+    const kurang = document.querySelectorAll('[data-stop="hari"]')[1];
+    expect(flat(kurang)).toContain('Kurang');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Saldo diperkirakan kurang mulai 20 Nov 2026.',
+    );
+  });
+
+  it('pemilih 30/60/90 hari: tautan ke ?bagian=tagihan&hari=, aria-current pada rentang aktif', () => {
+    jalur();
+    const nav = screen.getByRole('navigation', { name: 'Rentang kalender arus kas' });
+    expect(within(nav).getByRole('link', { name: '30 hari' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(nav).getByRole('link', { name: '60 hari' })).toHaveAttribute(
+      'href',
+      '/pribadi/rencana?bagian=tagihan&hari=60',
+    );
+    expect(within(nav).getByRole('link', { name: '90 hari' })).toHaveAttribute(
+      'href',
+      '/pribadi/rencana?bagian=tagihan&hari=90',
+    );
+  });
+
+  it('Lunas tetap punya tempat di kartu terpisah; tidak dobel di jalur', () => {
+    jalur();
+    const sisa = screen.getByRole('region', { name: 'Lunas, dilewati, dan lebih jauh' });
+    expect(flat(sisa)).toContain('Arisan');
+    expect(flat(sisa)).toContain('Lunas');
+    expect(flat(document.querySelector('ol[aria-label="Jalur tagihan"]'))).not.toContain('Arisan');
+  });
+
+  it('tanpa data kalender (galat muat) jatuh ke kelompok lama', () => {
+    view(data(base()), { bagian: 'tagihan', kalender: null });
+    expect(screen.getByRole('region', { name: 'Lewat jatuh tempo' })).toBeTruthy();
+    expect(document.querySelector('ol[aria-label="Jalur tagihan"]')).toBeNull();
   });
 });

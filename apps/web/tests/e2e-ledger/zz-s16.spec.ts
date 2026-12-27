@@ -76,7 +76,6 @@ test('Deteksi langganan: Jadikan tagihan (prefill BillSheet) dan Abaikan permane
   await expect(main(page).getByText('Saran langganan')).toBeVisible();
   await expect(main(page).getByText(SUB_PROMOTE)).toBeVisible();
   await expect(main(page).getByText(SUB_DISMISS)).toBeVisible();
-  await expect(main(page).getByRole('link', { name: 'Lihat kalender arus kas' })).toBeVisible();
 
   // Jadikan tagihan: klik dengan ulang hidrasi pulau malas sampai dialog terbuka.
   const dialog = page.getByRole('dialog');
@@ -138,9 +137,11 @@ test('Kalender arus kas: jendela 30 & 90 hari, status Kurang, dan proyeksi @T14 
     [randomUUID(), sid, BIG_BILL, bigAmt, catRow?.id, dueDay, today, accRow?.id],
   );
 
+  // Kalender arus kas menyatu di jalur tagihan (redesign Meong): satu layar, tanpa tautan terpisah.
   await page.goto('/pribadi/rencana?bagian=tagihan');
-  await main(page).getByRole('link', { name: 'Lihat kalender arus kas' }).click();
-  await expect(page).toHaveURL(/\/pribadi\/rencana\/kalender/);
+  await expect(
+    main(page).getByRole('navigation', { name: 'Rentang kalender arus kas' }),
+  ).toBeVisible();
   await expect(main(page).getByText(/Pemasukan belum diproyeksikan/)).toBeVisible();
   await expect(main(page).getByText(BIG_BILL).first()).toBeVisible();
   await expect(main(page).getByRole('status')).toContainText('Saldo diperkirakan kurang mulai');
@@ -208,8 +209,8 @@ test('320 px tanpa gulir horizontal, axe bersih, dan budget JS <= 162 kB', async
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const url of [
-    '/pribadi/rencana/kalender',
-    '/pribadi/rencana/kalender?hari=90',
+    '/pribadi/rencana?bagian=tagihan',
+    '/pribadi/rencana?bagian=tagihan&hari=90',
     '/pribadi/laporan',
   ]) {
     await page.goto(url);
@@ -217,6 +218,9 @@ test('320 px tanpa gulir horizontal, axe bersih, dan budget JS <= 162 kB', async
     await noHorizontalScroll(page);
     await expectNoSeriousViolations(page);
   }
-  await expectRouteBudget(browser, ownerState, '/pribadi/rencana/kalender');
+  await expectRouteBudget(browser, ownerState, '/pribadi/rencana?bagian=tagihan');
+  // Alamat lama Kalender tetap hidup: dialihkan ke jalur tagihan dengan rentang yang sama.
+  await page.goto('/pribadi/rencana/kalender?hari=60');
+  await expect(page).toHaveURL(/\/pribadi\/rencana\?bagian=tagihan&hari=60$/);
   await expectRouteBudget(browser, ownerState, '/pribadi/laporan');
 });
