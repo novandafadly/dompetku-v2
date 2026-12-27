@@ -47,6 +47,7 @@ test('siapkan: dompet besar, pengeluaran jutaan, anggaran terlewat', async ({ pa
   await page.goto('/pribadi/beranda');
   const sheet = await openCatat(page);
   await page.keyboard.type('15000000');
+  await sheet.getByLabel('Dari dompet').selectOption({ label: 'BCA Besar' });
   const c = chipsOf(sheet).first();
   kategori = ((await c.innerText()) || '').trim().split('\n')[0] ?? '';
   await c.click();
