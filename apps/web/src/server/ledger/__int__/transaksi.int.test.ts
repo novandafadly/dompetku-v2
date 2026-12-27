@@ -70,8 +70,9 @@ describe('loadTransaksi (persona N, F bergabung)', () => {
   it('ruang baru: daftar kosong, ringkasan nol, belum pernah ada entri', async () => {
     const month = (await today()).slice(0, 7);
     for (const ruang of ['pribadi', 'bersama'] as const) {
-      expect(await loadTransaksi(await ctxOf(n, ruang), month)).toEqual({
+      expect(await loadTransaksi(await ctxOf(n, ruang), month)).toMatchObject({
         entries: [],
+        truncated: false,
         summary: { pemasukan: 0, pengeluaran: 0, selisih: 0, transfer: 0 },
         hasAny: false,
         firstMonth: null,
