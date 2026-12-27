@@ -45,3 +45,39 @@ for (const [halaman, path] of Object.entries(HALAMAN)) {
     }
   }
 }
+
+/** Profil dengan nama 40 karakter (tersimpan) dan dengan pesan galat (kolom dikosongkan lalu Simpan). */
+test('siapkan nama 40 karakter', async ({ page: _page }) => {
+  await adminQuery(
+    "update app.profiles set display_name = 'Rani Anindya Putri Wulandari Kusumawardh', initial = 'R'",
+  );
+});
+
+for (const w of WIDTHS) {
+  for (const varian of ['nama40', 'galat'] as const) {
+    test(`profil ${varian} light ${String(w)}`, async ({ browser, ownerState }) => {
+      const context = await browser.newContext({
+        storageState: ownerState,
+        viewport: { width: w, height: 900 },
+        reducedMotion: 'reduce',
+        baseURL: 'http://localhost:3301',
+      });
+      const page = await context.newPage();
+      await page.goto('/pribadi/profil?theme=light');
+      await expect(page.getByRole('main')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      if (varian === 'galat') {
+        await page.getByLabel('Nama panggilan').fill('');
+        await page.getByRole('button', { name: 'Simpan nama' }).click();
+        await expect(page.getByText('Isi nama panggilanmu.')).toBeVisible();
+      }
+      await page.waitForTimeout(300);
+      const h = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width: w, height: Math.min(Math.max(h, 800), 2400) });
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: `${DIR ?? ''}/profil-${varian}-light-${String(w)}.png` });
+      await context.close();
+    });
+  }
+}
