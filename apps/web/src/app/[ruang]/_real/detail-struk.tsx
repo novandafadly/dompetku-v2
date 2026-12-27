@@ -9,8 +9,8 @@ import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { TrashIcon } from '@/components/ui/icons/trash';
 import { card, focusRing, rowDivider } from '@/components/ui/styles';
 import type { Ruang } from '@/features/ledger/types';
+import { browserEnv, siapkanStruk, type SiapkanError } from '@/features/transaksi/struk-siapkan';
 import {
-  MAX_RECEIPT_BYTES,
   MAX_RECEIPTS_PER_ENTRY,
   type AttachmentVM,
   type ReceiptMime,
@@ -38,6 +38,13 @@ const ERROR_COPY: Record<string, string> = {
   rate_limited: 'Terlalu banyak unggahan dalam satu jam. Coba lagi sebentar lagi.',
   not_configured: 'Simpan foto struk belum aktif di server ini.',
   not_found: 'Foto struk tidak ditemukan.',
+};
+
+const SIAPKAN_COPY: Record<SiapkanError, string> = {
+  type: 'Format berkas tidak didukung. Pakai foto JPG, PNG, atau WebP (foto HEIC dari iPhone: ubah ke JPG dulu).',
+  unreadable: 'Foto tidak bisa dibuka (rusak atau formatnya tidak didukung). Pilih foto lain.',
+  too_large: 'Foto terlalu besar untuk dikecilkan. Pilih foto yang lebih kecil.',
+  unsupported: 'Browser ini belum bisa menyiapkan foto. Perbarui browser lalu coba lagi.',
 };
 
 function formatFileSize(bytes: number): string {
@@ -83,16 +90,26 @@ export function DetailStruk({
     if (!file) return;
     setError(null);
     setStatus(null);
-    if (file.size < 1 || file.size > MAX_RECEIPT_BYTES) {
-      setError(ERROR_COPY.file_too_large ?? 'Ukuran foto terlalu besar.');
+    const env = browserEnv();
+    if (env === null) {
+      setError(SIAPKAN_COPY.unsupported);
       if (fileRef.current) fileRef.current.value = '';
       return;
     }
 
     setUploading(true);
+    setStatus('Memproses foto…');
     try {
+      // Digambar ulang di browser: tanpa EXIF/GPS, orientasi benar, ukuran dijaga. Gagal = tidak dikirim.
+      const siap = await siapkanStruk(file, env);
+      if (!siap.ok) {
+        setStatus(null);
+        setError(SIAPKAN_COPY[siap.error]);
+        return;
+      }
+      setStatus('Mengunggah…');
       const form = new FormData();
-      form.set('file', file);
+      form.set('file', siap.blob, 'struk.jpg');
       const res = await fetch(strukUrl(ruang, entryId), {
         method: 'POST',
         body: form,
@@ -103,6 +120,7 @@ export function DetailStruk({
       };
       if (!res.ok || body.attachment === undefined) {
         const code = body.error ?? '';
+        setStatus(null);
         setError(ERROR_COPY[code] ?? 'Foto struk belum bisa diunggah. Coba lagi.');
         return;
       }
@@ -111,6 +129,7 @@ export function DetailStruk({
       setStatus('Foto struk tersimpan terenkripsi.');
       router.refresh();
     } catch {
+      setStatus(null);
       setError('Koneksi terputus. Foto struk belum terkirim.');
     } finally {
       setUploading(false);
@@ -279,7 +298,8 @@ export function DetailStruk({
                   Tambah foto struk
                 </Button>
                 <p className="text-caption font-medium text-text-muted">
-                  JPG, PNG, atau WebP · maks 2 MB · dienkripsi di server
+                  JPG, PNG, atau WebP · dikecilkan otomatis, lokasi foto dibuang · dienkripsi di
+                  server
                 </p>
               </div>
             ) : (

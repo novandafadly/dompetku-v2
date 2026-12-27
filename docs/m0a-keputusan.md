@@ -514,3 +514,14 @@ Atas permintaan pemilik ("Ya, mulai PR profil"). Satu PR draf; **pemilik yang me
 4. **Nama pengundang di email undangan** memakai nama profil, bukan `user.name` Better Auth (tidak ikut berubah). `user.name` tidak ditampilkan di tempat lain (sapaan, Bersama, ekspor, WhatsApp, AI membaca `app.profiles`).
 5. **Tanpa event audit** dan tanpa batas laju khusus: tidak menyentuh uang atau akses, hanya baris milik sendiri; dibatasi aturan 40 karakter dan tanpa karakter kontrol.
 6. **Avatar aktivitas `F`** tidak diubah: hanya jalur prototipe (data demo); jalur nyata sudah menurut peran. Mengubahnya akan menambah byte ke Beranda prototipe yang tanpa headroom budget.
+
+## Foto struk disiapkan di browser (hanya web, tanpa migrasi/env/VM, 2026-12-27)
+
+Atas permintaan pemilik ("Sesuai plan aja", lanjut perbaikan audit setelah #119); temuan QP-13, CY-09, QP-16. Satu PR draf; **pemilik yang merge.** Ruling agen:
+
+1. **Selalu digambar ulang ke kanvas, selalu keluar JPEG** (`features/transaksi/struk-siapkan.ts`), termasuk foto < 2 MB. Kanvas hanya membawa piksel, jadi EXIF (GPS, jenis HP, waktu) hilang; dekoder browser menerapkan orientasi EXIF; transparansi diratakan ke latar putih sebelum JPEG (kalau tidak hitam); berkas rusak berawalan byte JPEG gagal didekode dan ditolak. Profil warna ICC sRGB yang ditulis kanvas browser tetap ada (bukan metadata pribadi).
+2. **Ukuran: sisi TERPENDEK <= 1600 px, sisi terpanjang <= 6000 px, luas <= 16 Mpx.** Batas "sisi terpanjang 1600" membuat struk panjang buram; batas pada sisi terpendek menjaga lebarnya. Struk 1080x6000 tidak diperkecil sama sekali (dilihat sendiri: teks 28 px tajam). 6000 px dan 16 Mpx = batas kanvas iOS.
+3. **Sasaran hasil <= 1,8 MB** (`RECEIPT_TARGET_BYTES`), bukan 2 MiB: nginx (`client_max_body_size 2m`) membatasi seluruh body multipart. Kualitas turun 0,85 -> 0,55 dulu, baru diperkecil 15% per langkah sampai sisi terpendek 800 px (atau ukuran awal bila lebih kecil); lewat itu ditolak "terlalu besar". Batas 2 MiB di DB, server, dan nginx tidak diubah. Input > 30 MiB ditolak sebelum dibuka.
+4. **Gagal tidak pernah mengirim foto asli:** tipe selain JPEG/PNG/WebP (termasuk HEIC), berkas rusak, dan browser tanpa `createImageBitmap` mendapat pesan jelas dan tidak ada POST.
+5. **Foto lama tidak disentuh** (yang sudah tersimpan tetap apa adanya, termasuk EXIF bila ada). Tidak ada migrasi data; pemilik bisa menghapus dan mengunggah ulang bila ingin bersih. Server tetap memvalidasi magic bytes dan ukuran sebagai lapis kedua (klien bukan batas keamanan).
+6. Teks bantu: "dikecilkan otomatis, lokasi foto dibuang"; tombol menampilkan status "Memproses foto…" lalu "Mengunggah…"; memilih berkas yang sama lagi tetap jalan (input direset di semua jalur).

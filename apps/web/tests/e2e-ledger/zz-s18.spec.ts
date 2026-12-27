@@ -7,7 +7,7 @@ import { expectRouteBudget } from './helpers';
 
 /**
  * S18 mode nyata (e2e:ledger):
- * 1. Foto struk terenkripsi di Detail transaksi: unggah PNG sah → muat ulang → GET 200 image/png
+ * 1. Foto struk terenkripsi di Detail transaksi: unggah PNG sah (disimpan sebagai JPEG hasil gambar ulang) → muat ulang → GET 200 image/jpeg
  *    dengan nosniff + private, no-store → tolak SVG → hapus permanen → muat ulang bersih;
  * 2. Analisis AI (`/[ruang]/analisis`): ringkasan SQL + kuota 5 dari 5 + catatan jujur saat AI mati
  *    + 320px bebas gulir horizontal + axe 0 pelanggaran serius + budget JS <= 162 kB;
@@ -77,10 +77,14 @@ test('Foto struk terenkripsi di Detail transaksi: unggah, baca no-store/nosniff,
   // Verifikasi header keamanan respons gambar dekripsi.
   const imgRes = await page.request.get(linkHref ?? '');
   expect(imgRes.status()).toBe(200);
-  expect(imgRes.headers()['content-type']).toBe('image/png');
+  expect(imgRes.headers()['content-type']).toBe('image/jpeg');
   expect(imgRes.headers()['x-content-type-options']).toBe('nosniff');
   expect(imgRes.headers()['cache-control']).toBe('private, no-store');
-  expect(Buffer.from(await imgRes.body()).equals(TINY_PNG)).toBe(true);
+  expect(
+    Buffer.from(await imgRes.body())
+      .subarray(0, 3)
+      .equals(Buffer.from([0xff, 0xd8, 0xff])),
+  ).toBe(true);
 
   // Tolak SVG palsu dengan pesan galat Bahasa Indonesia.
   await reloadedSection.locator('input[type="file"]').setInputFiles({
