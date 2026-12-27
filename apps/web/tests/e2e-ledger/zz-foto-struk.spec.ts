@@ -174,7 +174,7 @@ test('unggah foto gagal: transaksi tetap tersimpan dan orang diberi tahu', async
   await dialog.getByRole('radio', { name: 'Belanja' }).click();
   await dialog.getByRole('button', { name: /Simpan/i }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/Foto struk belum ikut tersimpan/)).toBeVisible();
+  await expect(page.getByText(/Foto struk belum ikut tersimpan/).first()).toBeVisible();
   const rows = await adminQuery<{ id: string }>(
     `select id from app.entries where space_id = $1 and description = 'Foto gagal unggah'`,
     [sid],
