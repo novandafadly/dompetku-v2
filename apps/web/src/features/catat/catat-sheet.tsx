@@ -49,7 +49,6 @@ import {
   saldoKurangText,
 } from './catat-status';
 import { CategoryChips } from './category-chips';
-import { FOTO_COPY } from './foto-copy';
 import { FREE_TEXT_COPY } from './free-text-copy';
 import { assetMoveToast, modalToast, undoOrNotify } from './saved-toast';
 import type {
@@ -68,8 +67,6 @@ import { useKeyboardMode } from './use-keyboard-mode';
 import { CROSS_COPY, DateMetaSelect, DestinationChips, MetaSelect } from './wallet-picker';
 
 // Halaman "Ruang lain…" (S7-C1) dimuat malas saat diketuk pertama kali: tidak ikut JS muat awal.
-// Bagian foto struk (mode nyata saja): kode dimuat malas, tidak ikut JS awal rute mana pun.
-const CatatFoto = lazy(() => import('./catat-foto'));
 const SpaceTargetPage = lazy(() => import('./space-target-page'));
 // Halaman `Pembagian · Bersama` (S12-CT2): dimuat malas saat `Ubah pembagian` diketuk.
 const SplitSharesPage = lazy(() => import('./split-shares-page'));
@@ -260,6 +257,8 @@ function CatatSession({
   const parseSeq = useRef(0);
   const readReceipt = source.readReceipt?.bind(source);
   const prepareReceipt = source.prepareReceipt?.bind(source);
+  // Komponen malas dari sumber nyata (bukan impor dinamis di sini: manifest chunk prototipe tetap kecil).
+  const CatatFoto = source.photoSection;
   // Foto struk yang sudah disiapkan di browser; belum dikirim ke mana pun sampai Simpan (menempel)
   // atau Baca struk (AI). `attaching` mengunci kontrol saat foto diunggah sesudah simpan berhasil.
   const photoRef = useRef<Blob | null>(null);
@@ -389,7 +388,7 @@ function CatatSession({
         .attachReceipt(draft.ruang, out.entryId, photo)
         .catch((): { ok: false } => ({ ok: false }));
       setAttaching(false);
-      if (!up.ok) photoNote = ` ${FOTO_COPY.attachFailed}`;
+      if (!up.ok) photoNote = ` Foto struk belum ikut tersimpan. Tambahkan dari detail transaksi.`;
     }
     const saved = {
       entryId: out.entryId,
@@ -786,7 +785,7 @@ function CatatSession({
           {saving ? (
             <SavingLabel />
           ) : attaching ? (
-            FOTO_COPY.uploading
+            'Mengunggah foto…'
           ) : (
             <>
               {primaryLabel}
@@ -1040,6 +1039,7 @@ function CatatSession({
           ) : null}
           {readReceipt !== undefined &&
           prepareReceipt !== undefined &&
+          CatatFoto !== undefined &&
           preset === undefined &&
           !isTransfer ? (
             <Suspense fallback={null}>
@@ -1051,7 +1051,9 @@ function CatatSession({
                   photoRef.current = blob;
                 }}
                 read={(photo) => readReceipt(draft.ruang, photo)}
-                apply={c.applyReceipt}
+                ruang={draft.ruang}
+                getDraft={c.getDraft}
+                fill={c.fillEmpty}
               />
             </Suspense>
           ) : null}

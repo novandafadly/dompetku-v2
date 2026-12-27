@@ -7,6 +7,7 @@ import type { AccountVM, CategoryVM } from '@/features/ledger/types';
 const PREPARED = new Blob(['jpeg-bytes'], { type: 'image/jpeg' });
 const m = vi.hoisted(() => ({ siapkan: vi.fn() }));
 
+import CatatFoto from './catat-foto';
 import { CatatSheet } from './catat-sheet';
 import type { CatatSource, ReceiptReadOutcome, SaveOutcome } from './source';
 
@@ -60,6 +61,7 @@ function makeSource(over: Partial<CatatSource> = {}): CatatSource & {
       toast: 'Tercatat',
     } satisfies SaveOutcome),
     undo: () => Promise.resolve(true),
+    photoSection: CatatFoto,
     prepareReceipt: m.siapkan,
     readReceipt: vi
       .fn()
@@ -97,6 +99,7 @@ describe('CatatSheet: foto struk', () => {
   it('tanpa readReceipt (prototipe) bagian foto tidak muncul', () => {
     const src = makeSource();
     delete (src as { readReceipt?: unknown }).readReceipt;
+    delete (src as { photoSection?: unknown }).photoSection;
     renderSheet(src);
     expect(screen.queryByTestId('catat-foto')).toBeNull();
   });

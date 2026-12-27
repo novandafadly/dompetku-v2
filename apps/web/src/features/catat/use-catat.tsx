@@ -17,8 +17,7 @@ import {
   type CatatStatus,
   type CatatType,
   type FreeTextPreview,
-  type ReceiptApplied,
-  type ReceiptReadPreview,
+  type ReceiptFill,
   type SaveOutcome,
 } from './source';
 
@@ -692,58 +691,24 @@ export function useCatat({
   };
 
   /**
-   * Isi draf dari hasil baca struk (foto). Hanya mengisi kolom yang MASIH KOSONG: nominal, kategori,
-   * tanggal (belum dipilih), dan keterangan yang sudah diketik atau dipilih orang tidak ditimpa
-   * diam-diam; yang tidak ditimpa dikembalikan di `kept` supaya UI memberi tahu. Dompet tidak diisi
-   * dari struk. Tidak pernah menyimpan.
+   * Isi kolom yang MASIH KOSONG dari hasil baca struk (rencana disusun di `catat-foto.tsx`, di
+   * chunk malas). Kolom yang sudah diisi orang tidak ditimpa. Tidak pernah menyimpan.
    */
-  const applyReceipt = (preview: ReceiptReadPreview): ReceiptApplied => {
-    const none: ReceiptApplied = { filled: [], kept: [] };
-    if (busy.current || preset !== undefined || typeRef.current !== 'expense') return none;
-    const cur = draftRef.current;
-    const category =
-      preview.categoryId === null
-        ? undefined
-        : (opts?.categories ?? []).find(
-            (cat) =>
-              cat.id === preview.categoryId &&
-              !cat.archived &&
-              !hiddenCategories.has(cat.id) &&
-              cat.type === 'expense',
-          );
-    const filled: ReceiptApplied['filled'][number][] = [];
-    const kept: ReceiptApplied['kept'][number][] = [];
-    const mark = (field: ReceiptApplied['filled'][number], empty: boolean, has: boolean) => {
-      if (!has) return false;
-      (empty ? filled : kept).push(field);
-      return empty;
-    };
-    const fillAmount = mark('amount', cur.amount === null || cur.amount === 0, true);
-    const fillCategory = mark('category', cur.categoryId === undefined, category !== undefined);
-    const fillDate = mark('date', !cur.dateChosen, preview.occurredOn !== null);
-    const fillNote = mark(
-      'description',
-      cur.description === undefined || cur.description === '',
-      preview.description !== '',
-    );
-    update((d) => {
-      const next = { ...d };
-      if (fillAmount && (d.amount === null || d.amount === 0)) next.amount = preview.amount;
-      if (fillCategory && d.categoryId === undefined && category !== undefined) {
-        next.categoryId = category.id;
-      }
-      if (fillDate && !d.dateChosen && preview.occurredOn !== null) {
-        next.date = preview.occurredOn;
-        next.dateChosen = true;
-      }
-      if (fillNote && (d.description === undefined || d.description === '')) {
-        next.description = preview.description;
-      }
-      return next;
-    });
-    if (fillDate && preview.occurredOn !== null) dateRef.current = preview.occurredOn;
+  const fillEmpty = (fill: ReceiptFill) => {
+    if (busy.current || preset !== undefined || typeRef.current !== 'expense') return;
+    update((d) => ({
+      ...d,
+      ...(fill.amount !== undefined && !d.amount ? { amount: fill.amount } : {}),
+      ...(fill.categoryId !== undefined && d.categoryId === undefined
+        ? { categoryId: fill.categoryId }
+        : {}),
+      ...(fill.date !== undefined && !d.dateChosen ? { date: fill.date, dateChosen: true } : {}),
+      ...(fill.description !== undefined && !d.description
+        ? { description: fill.description }
+        : {}),
+    }));
+    if (fill.date !== undefined && !draftRef.current.dateChosen) dateRef.current = fill.date;
     if (status !== 'idle' && galatKind !== 'not_found') toIdle();
-    return { filled, kept };
   };
 
   /**
@@ -1064,7 +1029,8 @@ export function useCatat({
     setDescription,
     setType,
     applyParsed,
-    applyReceipt,
+    fillEmpty,
+    getDraft: () => draftRef.current,
     switchRuang,
     save,
     retry,

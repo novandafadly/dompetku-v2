@@ -1,7 +1,9 @@
 import type { IsoDate, Rupiah } from '@dompetku/domain';
+import type { ComponentType } from 'react';
 import type { AccountVM, CategoryVM, LedgerErrorCode, Ruang } from '@/features/ledger/types';
 import type { SplitContextVM } from '@/features/ledger/patungan-types';
 import type { TripChoiceVM } from '@/features/ledger/trip-types';
+import type { CatatFotoProps } from './catat-foto';
 
 /**
  * Sumber data sheet Catat. Prototipe memakai `demoCatatSource` (store demo, sinkron dibungkus
@@ -172,11 +174,22 @@ export type ReceiptReadOutcome =
   | { ok: true; preview: ReceiptReadPreview }
   | { ok: false; code: ReceiptReadErrorCode; quota?: FreeTextQuotaVM };
 
+/** Isian dari struk yang boleh mengisi kolom kosong (disusun di chunk foto). */
+export interface ReceiptFill {
+  amount?: Rupiah;
+  categoryId?: string;
+  date?: IsoDate;
+  description?: string;
+}
+
 /** Kolom formulir yang diisi atau dibiarkan (sudah terisi) oleh hasil baca struk. */
 export interface ReceiptApplied {
   filled: ('amount' | 'category' | 'date' | 'description')[];
   kept: ('amount' | 'category' | 'date' | 'description')[];
 }
+
+/** Bagian foto struk (komponen malas dari sumber nyata; tidak ada di prototipe). */
+export type ReceiptPhotoSection = ComponentType<CatatFotoProps>;
 
 export type ReceiptPrepareOutcome =
   | { ok: true; blob: Blob }
@@ -212,6 +225,8 @@ export interface CatatSource {
    * Baca struk dari foto (mode nyata saja; tidak ada di prototipe). Foto dikirim ke Google Gemini
    * atau Anthropic Claude HANYA saat dipanggil, yaitu saat orang menekan "Baca struk". Baca-saja.
    */
+  /** Komponen bagian foto struk; hanya sumber nyata yang punya, dimuat malas di sana. */
+  photoSection?: ReceiptPhotoSection;
   /** Siapkan foto di browser (digambar ulang, JPEG, tanpa EXIF, <= 1,8 MB). Tidak mengirim apa pun. */
   prepareReceipt?(file: File): Promise<ReceiptPrepareOutcome>;
   readReceipt?(ruang: Ruang, photo: Blob): Promise<ReceiptReadOutcome>;

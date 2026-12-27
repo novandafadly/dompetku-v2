@@ -24,7 +24,6 @@ export const FOTO_COPY = {
   read: 'Baca struk',
   reading: 'Membaca struk…',
   preparing: 'Memproses foto…',
-  uploading: 'Mengunggah foto…',
   ready: 'Foto siap. Akan menempel di transaksi saat kamu menyimpan.',
   /** Pengungkapan: satu kalimat, selalu tampil dekat tombol Baca struk. */
   disclosure:
@@ -71,5 +70,4 @@ export const FOTO_COPY = {
   quotaRemaining(remaining: number, limit: number): string {
     return `Sisa bantuan AI hari ini: ${String(remaining)} dari ${String(limit)}.`;
   },
-  attachFailed: 'Foto struk belum ikut tersimpan. Tambahkan dari detail transaksi.',
 } as const;

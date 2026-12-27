@@ -1,13 +1,15 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { InfoIcon } from '@/components/ui/icons/info';
 import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { WarningCircleIcon } from '@/components/ui/icons/warning-circle';
 import { FOTO_COPY } from './foto-copy';
 import type {
+  CatatDraft,
   ReceiptApplied,
+  ReceiptFill,
   ReceiptPrepareOutcome,
   ReceiptReadOutcome,
   ReceiptReadPreview,
@@ -24,14 +26,38 @@ export interface CatatFotoProps {
   onPhoto: (blob: Blob | null) => void;
   /** Dipanggil HANYA dari tombol Baca struk; mengirim foto ke AI. */
   read: (photo: Blob) => Promise<ReceiptReadOutcome>;
-  apply: (preview: ReceiptReadPreview) => ReceiptApplied;
+  /** Ruang formulir saat ini: hasil baca untuk ruang lain dibuang (kategori tidak boleh menyeberang). */
+  ruang: string;
+  getDraft: () => CatatDraft;
+  fill: (fill: ReceiptFill) => void;
 }
 
 /**
- * Bagian foto struk di sheet Catat (mode nyata). Dimuat malas: tidak ikut JS awal rute mana pun.
- * Memilih foto TIDAK mengirim apa pun ke luar: foto hanya disiapkan di browser dan ditahan di
- * memori. Pengiriman ke AI terjadi hanya saat tombol Baca struk ditekan.
+ * Susun isian dari struk untuk kolom yang masih kosong, panggil `fill`, dan laporkan kolom yang
+ * terisi dan yang dibiarkan karena sudah diisi orang.
  */
+function planFill(
+  d: CatatDraft,
+  p: ReceiptReadPreview,
+  fill: (f: ReceiptFill) => void,
+): ReceiptApplied {
+  const filled: ReceiptApplied['filled'] = [];
+  const kept: ReceiptApplied['kept'] = [];
+  const plan: ReceiptFill = {};
+  const take = (f: ReceiptApplied['filled'][number], empty: boolean) => {
+    (empty ? filled : kept).push(f);
+    return empty;
+  };
+  if (take('amount', !d.amount)) plan.amount = p.amount;
+  if (p.categoryId !== null && take('category', d.categoryId === undefined)) {
+    plan.categoryId = p.categoryId;
+  }
+  if (p.occurredOn !== null && take('date', !d.dateChosen)) plan.date = p.occurredOn;
+  if (p.description !== '' && take('description', !d.description)) plan.description = p.description;
+  fill(plan);
+  return { filled, kept };
+}
+
 function toDataUrl(blob: Blob): Promise<string | null> {
   return new Promise((resolve) => {
     if (typeof FileReader === 'undefined') {
@@ -49,19 +75,30 @@ function toDataUrl(blob: Blob): Promise<string | null> {
   });
 }
 
+/**
+ * Bagian foto struk di sheet Catat (mode nyata). Dimuat malas: tidak ikut JS awal rute mana pun.
+ * Memilih foto TIDAK mengirim apa pun ke luar: foto hanya disiapkan di browser dan ditahan di
+ * memori. Pengiriman ke AI terjadi hanya saat tombol Baca struk ditekan.
+ */
 export default function CatatFoto({
   canRead,
   locked,
   prepare,
   onPhoto,
   read,
-  apply,
+  ruang,
+  getDraft,
+  fill,
 }: CatatFotoProps) {
   const cameraId = useId();
   const galleryId = useId();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  const ruangRef = useRef(ruang);
+  useEffect(() => {
+    ruangRef.current = ruang;
+  });
   const [photo, setPhoto] = useState<{ blob: Blob; url: string | null } | null>(null);
   const [phase, setPhase] = useState<'idle' | 'preparing' | 'reading'>('idle');
   const [note, setNote] = useState<{ kind: 'info' | 'error'; text: string; extra?: string } | null>(
@@ -104,6 +141,7 @@ export default function CatatFoto({
   async function doRead() {
     if (photo === null || busy || locked) return;
     const mine = ++seq.current;
+    const startRuang = ruang;
     setNote(null);
     setPhase('reading');
     let out: ReceiptReadOutcome;
@@ -118,7 +156,11 @@ export default function CatatFoto({
       setNote({ kind: 'error', text: FOTO_COPY.readError(out.code) });
       return;
     }
-    const applied = apply(out.preview);
+    if (ruangRef.current !== startRuang) {
+      setNote({ kind: 'error', text: FOTO_COPY.readError('network') });
+      return;
+    }
+    const applied = planFill(getDraft(), out.preview, fill);
     setNote({
       kind: 'info',
       text: FOTO_COPY.readDone(out.preview, applied),
