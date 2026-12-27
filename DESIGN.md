@@ -39,6 +39,16 @@ Plus Jakarta Sans 400–800 (OFL, dimuat lokal dari @fontsource). Geometris tapi
 - **Logo "Cincin emas":** cincin dua busur lime (Pribadi) dan violet (Bersama) dengan ukuran dari rasio emas; bilah proporsi yang dilingkarkan. Geometri dan sumber SVG di [`docs/design/logo.md`](docs/design/logo.md).
 - **Ruang selalu tertulis:** judul header, pil pengalih dengan ✓ + `aria-current`, `SpaceTag`, dan judul Catat berwarna ruang tujuan.
 
+## Meong: Beranda, Anggaran, Tagihan (Desember 2026)
+
+Tiga layar memakai gambar Meong yang ikut menghitung sesuatu (Server Component murni, tanpa JS rute tambahan; kode di `apps/web/src/components/meong`, palet di `styles/meong.css`, mockup disetujui pemilik 27 Des 2026):
+
+- **Beranda:** kartu "Aman dipakai" = langit + atap. Satu jendela = satu hari periode (periode > 31 hari menggandakan baris jendela), menyala = hari tersisa. Pose: tidur = aman, terjaga = hati-hati, kaget kehujanan = lewat batas; Bersama = dua Meong bersyal. Langit mengikuti jam HP (`html[data-waktu]`: pagi 04-10, siang 11-14, sore 15-17, malam selain itu), bukan jam server. Bulu Meong mengikuti Warna profil (`data-fur`). Teks di atas langit memakai token `--lt`, `--ls`, `--lm` (tiap waktu x ruang x tema diuji >= 4,5:1). Sapaan "Pagi, Nama" hanya di Beranda.
+- **Anggaran:** toples ikan teri. Satu ikan = 10% sisa anggaran, setengah ikan = 5%; lewat batas = tulang ikan dan cakar; tutup bertuliskan "Wajib" untuk anggaran wajib. Angka sisa tetap tertulis.
+- **Tagihan:** jejak kaki antar-tagihan, satu telapak = satu hari (maks 8 telapak per celah), tagihan tanggal sama berkumpul di satu titik dengan saldo sesudahnya.
+
+Gambar adalah dekorasi yang menghitung; status uang tetap ikon + teks, tidak pernah gambar saja.
+
 ## Aturan komponen
 
 - Radius: 6 (tag), 10 (segmen dalam), 12 (tombol, input, chip, ubin), 16 (kartu daftar), 20 (kartu utama, dialog), 24 (sheet), penuh hanya untuk pengalih ruang, filter, avatar.

@@ -1,4 +1,5 @@
 import { formatRupiah, shortDateLabel } from '@dompetku/domain';
+import { MeongScene, type Pose } from '@/components/meong/scene';
 import { CheckCircleIcon } from '@/components/ui/icons/check-circle';
 import { InfoIcon } from '@/components/ui/icons/info';
 import { WarningIcon } from '@/components/ui/icons/warning';
@@ -8,7 +9,7 @@ import { SpaceTag } from '@/components/ui/space-tag';
 import { heroCard } from '@/components/ui/styles';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { AmanReason, Ruang, SafeToSpendFullVM } from '@/features/ledger/types';
+import type { AmanReason, AmanStatus, Ruang, SafeToSpendFullVM } from '@/features/ledger/types';
 import { AMAN_HINT } from './aman-hints';
 
 /**
@@ -78,6 +79,12 @@ export function reasonText(reason: AmanReason, ruang: Ruang): string | null {
     : `Rata-rata belanjamu ${avg} per hari, lebih dari jatah harian.`;
 }
 
+/** Pose Meong mengikuti status uang: aman tidur, hati-hati terjaga, lewat batas kaget kehujanan. */
+export function poseUntukStatus(status: AmanStatus): Pose {
+  if (status === 'aman') return 'tidur';
+  return status === 'hati_hati' ? 'bangun' : 'kaget';
+}
+
 const breakdownRow = 'border-t border-hairline';
 const cell = 'py-2.25 text-label';
 
@@ -86,11 +93,14 @@ export function AmanCardView({
   vm,
   holidayNote,
   incomeAction,
+  periodDays,
 }: {
   ruang: Ruang;
   vm: SafeToSpendFullVM;
   /** Tombol "Catat pemasukan" (pulau klien dari halaman); kosong = hanya teks. */
   incomeAction?: ReactNode;
+  /** Panjang periode gajian dalam hari (satu jendela di gambar = satu hari); bawaan: sisa hari. */
+  periodDays?: number;
   /** Data libur tahun akhir periode kosong dan periode memakai gajian (bukan bulan kalender). */
   holidayNote: boolean;
 }) {
@@ -109,133 +119,155 @@ export function AmanCardView({
     );
   }
 
+  const total = Math.max(1, periodDays ?? vm.daysLeft, vm.daysLeft);
   return (
     <section
       aria-labelledby="aman-dipakai"
       data-testid="balance-card"
-      className={`flex flex-col gap-3 p-4 laptop:p-6 ${holidayNote || (vm.hints ?? []).length > 0 ? '' : 'pb-1.75 laptop:pb-3.75'} ${heroCard}`}
+      className={`flex flex-col overflow-hidden ${heroCard}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <h2 id="aman-dipakai" className="text-label font-semibold text-text-soft">
-          {`Aman dipakai${ruang === 'bersama' ? ' bersama' : ''} sampai `}
-          <span className="whitespace-nowrap">{until}</span>
-        </h2>
-        <SpaceTag space={ruang} cat />
-      </div>
-      <p data-testid="hero-amount" className={negative ? 'text-danger' : 'text-text'}>
-        <MoneyText value={vm.aman} size="hero" />
-      </p>
-      {negative ? null : (
-        <p className="text-label font-medium text-text-soft">
-          {'≈ '}
-          <strong className="num font-extrabold text-text">{formatRupiah(vm.perDay)}</strong>
-          {` per hari untuk ${String(vm.daysLeft)} hari`}
-        </p>
-      )}
-      {vm.status === 'aman' ? (
-        <p
-          data-testid="aman-status"
-          className="flex items-center gap-1.5 text-meta font-bold text-accent-text"
-        >
-          <CheckCircleIcon size={16} weight="fill" className="shrink-0" />
-          Aman
-        </p>
-      ) : (
-        <div
-          data-testid="aman-status"
-          className={`flex items-start gap-2 rounded-lg px-3 py-2.5 ${negative ? 'bg-danger-tint' : 'bg-warning-tint'}`}
-        >
-          {negative ? (
-            <WarningOctagonIcon size={16} weight="fill" className="mt-0.5 shrink-0 text-danger" />
-          ) : (
-            <WarningIcon size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" />
-          )}
-          <p className="min-w-0 text-label">
-            <strong className={`block font-extrabold ${negative ? 'text-danger' : 'text-warning'}`}>
-              {negative ? 'Lewat batas' : 'Hati-hati'}
-            </strong>
-            {sentence === null ? null : (
-              <span className={`font-medium ${negative ? 'text-danger' : 'text-text-soft'}`}>
-                {sentence}
-              </span>
-            )}
-          </p>
+      <div className="meong-langit">
+        <div className="flex items-start justify-between gap-2 px-4 pt-4 laptop:px-6 laptop:pt-6">
+          <h2 id="aman-dipakai" className="text-label font-semibold text-(--ls)">
+            {`Aman dipakai${ruang === 'bersama' ? ' bersama' : ''} sampai `}
+            <span className="whitespace-nowrap">{until}</span>
+          </h2>
+          <SpaceTag space={ruang} />
         </div>
-      )}
-      <ProportionBar vm={vm} showObligations={showObligations} />
-      <table className="w-full border-collapse">
-        <caption className="sr-only">Rincian aman dipakai</caption>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label} className={breakdownRow}>
-              <th scope="row" className={`${cell} text-left font-medium text-text-soft`}>
+        <p
+          data-testid="hero-amount"
+          className={`px-4 pt-0.5 laptop:px-6 ${negative ? 'text-(--lm)' : 'text-(--lt)'}`}
+        >
+          <MoneyText value={vm.aman} size="hero" />
+        </p>
+        {negative ? (
+          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6">
+            Kurang untuk sisa periode ini
+          </p>
+        ) : (
+          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6">
+            {'≈ '}
+            <strong className="num font-extrabold text-(--lt)">{formatRupiah(vm.perDay)}</strong>
+            {` per hari untuk ${String(vm.daysLeft)} hari`}
+          </p>
+        )}
+        <MeongScene
+          ruang={ruang}
+          pose={poseUntukStatus(vm.status)}
+          total={total}
+          sisa={vm.daysLeft}
+        />
+      </div>
+      <div
+        className={`flex flex-col gap-3 p-4 laptop:p-6 ${holidayNote || (vm.hints ?? []).length > 0 ? '' : 'pb-1.75 laptop:pb-3.75'}`}
+      >
+        {vm.status === 'aman' ? (
+          <p
+            data-testid="aman-status"
+            className="flex items-center gap-1.5 text-meta font-bold text-accent-text"
+          >
+            <CheckCircleIcon size={16} weight="fill" className="shrink-0" />
+            Aman
+          </p>
+        ) : (
+          <div
+            data-testid="aman-status"
+            className={`flex items-start gap-2 rounded-lg px-3 py-2.5 ${negative ? 'bg-danger-tint' : 'bg-warning-tint'}`}
+          >
+            {negative ? (
+              <WarningOctagonIcon size={16} weight="fill" className="mt-0.5 shrink-0 text-danger" />
+            ) : (
+              <WarningIcon size={16} weight="fill" className="mt-0.5 shrink-0 text-warning" />
+            )}
+            <p className="min-w-0 text-label">
+              <strong
+                className={`block font-extrabold ${negative ? 'text-danger' : 'text-warning'}`}
+              >
+                {negative ? 'Lewat batas' : 'Hati-hati'}
+              </strong>
+              {sentence === null ? null : (
+                <span className={`font-medium ${negative ? 'text-danger' : 'text-text-soft'}`}>
+                  {sentence}
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+        <ProportionBar vm={vm} showObligations={showObligations} />
+        <table className="w-full border-collapse">
+          <caption className="sr-only">Rincian aman dipakai</caption>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label} className={breakdownRow}>
+                <th scope="row" className={`${cell} text-left font-medium text-text-soft`}>
+                  <span className="flex items-center gap-2">
+                    <Swatch className={row.swatch} />
+                    {row.label}
+                  </span>
+                </th>
+                <td className={`${cell} text-right`}>
+                  <MoneyText value={row.value} size="row" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className={breakdownRow}>
+              <th scope="row" className={`${cell} text-left font-extrabold text-text`}>
                 <span className="flex items-center gap-2">
-                  <Swatch className={row.swatch} />
-                  {row.label}
+                  <Swatch className={negative ? 'bg-danger' : 'bg-chart-aman'} />
+                  Aman dipakai
                 </span>
               </th>
               <td className={`${cell} text-right`}>
-                <MoneyText value={row.value} size="row" />
+                <MoneyText
+                  value={vm.aman}
+                  size="inherit"
+                  className={`font-extrabold ${negative ? 'text-danger' : 'text-accent-text'}`}
+                />
               </td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className={breakdownRow}>
-            <th scope="row" className={`${cell} text-left font-extrabold text-text`}>
-              <span className="flex items-center gap-2">
-                <Swatch className={negative ? 'bg-danger' : 'bg-chart-aman'} />
-                Aman dipakai
+          </tfoot>
+        </table>
+        {(vm.hints ?? []).map((h) =>
+          h.kind === 'no_budget' ? (
+            <p
+              key="no_budget"
+              data-testid="aman-hint-no-budget"
+              className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
+            >
+              <InfoIcon size={14} className="mt-0.5 shrink-0" />
+              <span>
+                <strong className="font-bold text-text">{AMAN_HINT.noBudgetTitle}</strong>{' '}
+                {AMAN_HINT.noBudgetBody}{' '}
+                <Link
+                  href={`/${ruang}/rencana`}
+                  className="font-bold text-accent-text underline underline-offset-2"
+                >
+                  {AMAN_HINT.noBudgetLink}
+                </Link>
               </span>
-            </th>
-            <td className={`${cell} text-right`}>
-              <MoneyText
-                value={vm.aman}
-                size="inherit"
-                className={`font-extrabold ${negative ? 'text-danger' : 'text-accent-text'}`}
-              />
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-      {(vm.hints ?? []).map((h) =>
-        h.kind === 'no_budget' ? (
-          <p
-            key="no_budget"
-            data-testid="aman-hint-no-budget"
-            className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
-          >
+            </p>
+          ) : (
+            <p
+              key="no_income"
+              data-testid="aman-hint-no-income"
+              className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
+            >
+              <InfoIcon size={14} className="mt-0.5 shrink-0" />
+              <span>
+                {AMAN_HINT.noIncomeIntro(h.days)} {AMAN_HINT.noIncomeBody} {incomeAction}
+              </span>
+            </p>
+          ),
+        )}
+        {holidayNote ? (
+          <p className="flex items-start gap-1.5 text-meta font-medium text-text-muted">
             <InfoIcon size={14} className="mt-0.5 shrink-0" />
-            <span>
-              <strong className="font-bold text-text">{AMAN_HINT.noBudgetTitle}</strong>{' '}
-              {AMAN_HINT.noBudgetBody}{' '}
-              <Link
-                href={`/${ruang}/rencana`}
-                className="font-bold text-accent-text underline underline-offset-2"
-              >
-                {AMAN_HINT.noBudgetLink}
-              </Link>
-            </span>
+            {`Libur nasional ${vm.until.slice(0, 4)} belum diisi; hari gajian dihitung tanpa libur.`}
           </p>
-        ) : (
-          <p
-            key="no_income"
-            data-testid="aman-hint-no-income"
-            className="flex items-start gap-1.5 text-meta font-medium text-text-soft"
-          >
-            <InfoIcon size={14} className="mt-0.5 shrink-0" />
-            <span>
-              {AMAN_HINT.noIncomeIntro(h.days)} {AMAN_HINT.noIncomeBody} {incomeAction}
-            </span>
-          </p>
-        ),
-      )}
-      {holidayNote ? (
-        <p className="flex items-start gap-1.5 text-meta font-medium text-text-muted">
-          <InfoIcon size={14} className="mt-0.5 shrink-0" />
-          {`Libur nasional ${vm.until.slice(0, 4)} belum diisi; hari gajian dihitung tanpa libur.`}
-        </p>
-      ) : null}
+        ) : null}
+      </div>
     </section>
   );
 }

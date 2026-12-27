@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Ruang, SafeToSpendFullVM } from '@/features/ledger/types';
-import { AmanCardView } from './aman-card-view';
+import { AmanCardView, poseUntukStatus } from './aman-card-view';
 
 afterEach(cleanup);
 
@@ -89,7 +89,8 @@ describe('AmanCardView (S9-BR1)', () => {
       'Pengeluaran wajib periode ini melebihi saldo operasional.',
     );
     expect(screen.queryByText(/per hari untuk/)).toBeNull();
-    expect(screen.getByTestId('hero-amount').className).toContain('text-danger');
+    expect(screen.getByTestId('hero-amount').className).toContain('text-(--lm)');
+    expect(screen.getByText('Kurang untuk sisa periode ini')).toBeTruthy();
   });
 
   it('Lewat batas tanpa kewajiban: salinan saldo minus', () => {
@@ -106,8 +107,10 @@ describe('AmanCardView (S9-BR1)', () => {
     expect(within(table).getByRole('rowheader', { name: 'Tagihan s.d. 24 Nov' })).toBeTruthy();
     expect(within(table).getByRole('rowheader', { name: 'Sisa anggaran wajib' })).toBeTruthy();
     expect(within(table).getByRole('rowheader', { name: 'Aman dipakai' })).toBeTruthy();
-    const bar = screen.getByRole('img');
-    expect(norm(bar.getAttribute('aria-label'))).toBe(
+    const bar = screen
+      .getAllByRole('img')
+      .find((e) => e.getAttribute('aria-label')?.startsWith('Saldo operasional'));
+    expect(norm(bar?.getAttribute('aria-label'))).toBe(
       'Saldo operasional Rp 5.000.000: aman Rp 4.000.000, tagihan Rp 700.000, sisa anggaran wajib Rp 300.000',
     );
   });
@@ -185,5 +188,63 @@ describe('AmanCardView (S9-BR1)', () => {
     show();
     expect(screen.queryByTestId('aman-hint-no-income')).toBeNull();
     expect(screen.queryByTestId('aman-hint-no-budget')).toBeNull();
+  });
+});
+
+describe('AmanCardView: adegan Meong', () => {
+  const scene = () =>
+    screen
+      .getAllByRole('img')
+      .find((e) => e.getAttribute('aria-label')?.includes('jendela menyala'));
+
+  it('pose mengikuti status', () => {
+    expect(poseUntukStatus('aman')).toBe('tidur');
+    expect(poseUntukStatus('hati_hati')).toBe('bangun');
+    expect(poseUntukStatus('lewat')).toBe('kaget');
+  });
+
+  it('jendela total = panjang periode, menyala = sisa hari', () => {
+    render(
+      <AmanCardView
+        ruang="pribadi"
+        vm={{ ...BASE, daysLeft: 14 }}
+        holidayNote={false}
+        periodDays={31}
+      />,
+    );
+    expect(scene()?.getAttribute('aria-label')).toBe(
+      'Meong tidur nyenyak di atap. 14 dari 31 jendela menyala, tanda sisa 14 hari.',
+    );
+  });
+
+  it('periode lebih dari 31 hari (gajian ke gajian) tetap satu jendela per hari', () => {
+    render(
+      <AmanCardView
+        ruang="pribadi"
+        vm={{ ...BASE, daysLeft: 20 }}
+        holidayNote={false}
+        periodDays={45}
+      />,
+    );
+    expect(scene()?.getAttribute('aria-label')).toContain('20 dari 45 jendela menyala');
+  });
+
+  it('Bersama menggambar dua Meong; lewat batas menggambar hujan', () => {
+    cleanup();
+    render(
+      <AmanCardView
+        ruang="bersama"
+        vm={{ ...BASE, status: 'lewat', aman: -1 }}
+        holidayNote={false}
+        periodDays={30}
+      />,
+    );
+    expect(scene()?.getAttribute('aria-label')).toMatch(/^Dua Meong kaget kehujanan/);
+    expect(scene()?.querySelector('path[stroke="var(--hujan)"]')).not.toBeNull();
+  });
+
+  it('angka tetap datang dari VM; adegan tidak menambah teks', () => {
+    show();
+    expect(scene()?.textContent).toBe('');
   });
 });

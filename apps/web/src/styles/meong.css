@@ -129,9 +129,13 @@ html:not([data-waktu='malam']) [data-w='malam'] {
   overflow: hidden;
 }
 
-/* Sapaan di header HP hanya tampil di Beranda (penanda <i hidden data-beranda> dari halaman). */
-.meong-sapa {
+/* Sapaan di header HP hanya tampil di Beranda (penanda <i hidden data-beranda> dari halaman);
+   di sana judul ruang disembunyikan karena sapaan mengambil tempatnya. */
+@utility meong-sapa {
   display: none;
+}
+@utility meong-judul-ruang {
+  display: block;
 }
 :root:has([data-beranda]) .meong-sapa {
   display: block;

@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { z } from 'zod';
 import { FUR_IDS, type Fur } from '@/components/ui/meong-fur';
 import { withUser, type Pools } from '../db';
@@ -89,4 +90,25 @@ export async function getAccountClosure(ctx: SettingsCtx): Promise<AccountClosur
 export async function cancelAccountDeletion(ctx: SettingsCtx): Promise<AccountClosureVM> {
   await withUser(ctx.pools.app, ctx.userId, (c) => c.query('select api.cancel_account_deletion()'));
   return getAccountClosure(ctx);
+}
+
+/**
+ * Nama tampilan akun untuk sapaan di header (`app.profiles.display_name`, kebijakan `own_read`:
+ * hanya baris sendiri). Dibungkus `cache` per request: layout dan halaman Beranda memintanya
+ * bersamaan tanpa dua perjalanan ke DB. Kosong = tanpa sapaan (tidak pernah mengarang nama).
+ */
+const displayNameOf = cache((userId: string, pools: Pools) => readDisplayName({ pools, userId }));
+
+export function getDisplayName(ctx: SettingsCtx): Promise<string | null> {
+  return displayNameOf(ctx.userId, ctx.pools);
+}
+
+async function readDisplayName(ctx: SettingsCtx): Promise<string | null> {
+  return withUser(ctx.pools.app, ctx.userId, async (c) => {
+    const { rows } = await c.query<{ display_name: string }>(
+      'select display_name from app.profiles where user_id = (select app.current_user_id())',
+    );
+    const name = rows[0]?.display_name.trim();
+    return name === undefined || name === '' ? null : name;
+  });
 }

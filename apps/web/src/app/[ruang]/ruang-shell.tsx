@@ -43,10 +43,13 @@ const NO_EXTRA = {};
 export function RuangShell({
   ruang,
   real,
+  greeting,
   children,
 }: {
   ruang: Ruang;
   real?: RealCatat | undefined;
+  /** Sapaan header HP dari layout server (mode nyata); kosong = judul ruang biasa. */
+  greeting?: ReactNode;
   children: ReactNode;
 }) {
   // Mode nyata: segarkan data saat app kembali terlihat sesudah tengah malam atau data basi.
@@ -60,6 +63,7 @@ export function RuangShell({
       ruang={ruang}
       preloadCatat={extra === undefined ? preloadDemo : preloadReal}
       demo={extra === undefined}
+      greeting={greeting}
       renderCatat={(props) =>
         extra === undefined ? (
           <CatatSlot {...props} Sheet={DemoSheet} extra={NO_EXTRA} />
