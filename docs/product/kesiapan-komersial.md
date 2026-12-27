@@ -1,5 +1,7 @@
 # Kesiapan komersial DompetKu v2 (audit awal)
 
+> Arsip audit pada revisi di bawah. Untuk perkembangan sesudah audit, usulan paket dan urutan peluncuran, lihat [Strategi Sakuvo](sakuvo.md).
+
 **Tanggal:** 2026-12-12. **Status:** usulan, menunggu keputusan pemilik. Bukan nasihat hukum; butir hukum perlu ditinjau konsultan.
 
 Dasar: DompetKu v2 dibangun untuk dua orang (Novanda dan Farida), repo private, undangan-saja. Memakainya sebagai produk komersial adalah perubahan model, bukan sekadar deploy.

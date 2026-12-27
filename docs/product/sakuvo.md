@@ -1,0 +1,99 @@
+# Sakuvo • Strategi komersialisasi
+
+**Arahan pemilik** — Nama produk publik **Sakuvo**, domain tujuan **sakuvo.id**, pasar Indonesia untuk individu dan pasangan, dengan keluarga sebagai peluang lanjutan. Kode tetap proprietari. Kas kantor tetap opsional. Lihat [keputusan pada audit awal](kesiapan-komersial.md).
+
+**Usulan untuk diuji** — Harga, kuota, masa coba, pembagian fitur, target, dan urutan pengembangan di bawah masih bisa berubah. Nama internal DompetKu v2 tetap berlaku di kode. Kepemilikan domain dan ketersediaan merek perlu diperiksa sebelum peluncuran. Perbarui dokumen ini saat ada keputusan baru, sertakan alasan dan tautan ke hasil eksperimen atau PR.
+
+## Janji produk
+
+> Uangmu, uang kita, semua terencana.
+
+Untuk pekerja bergaji rutin, jawab “Berapa yang bisa kupakai sampai gajian?” lewat Aman Dipakai, periode gajian kustom, tagihan, dan anggaran. Untuk pasangan dengan rekening terpisah, jawab “Berapa bagianku bulan ini?” lewat tujuan bersama tanpa membuka transaksi pribadi pasangan. Gunakan manfaat pertama untuk menarik pengguna dan manfaat kedua untuk menjual Duo.
+
+**Contoh demo Duo** — Dua orang menargetkan Rp10 juta dengan porsi 60:40. Belum ada uang bersama. Setelah orang pertama menyetor Rp2 juta dan orang kedua Rp1 juta, sisa porsi masing-masing Rp4 juta dan Rp3 juta. Tampilkan progres Rp3 juta dari Rp10 juta. Pasangan hanya melihat aktivitas bersama. Ini contoh sisa porsi total, bukan tagihan bulanan.
+
+## Paket yang diuji
+
+Freemium tanpa iklan. Harga per langganan dalam rupiah. Satu pembayar Duo membiayai dua akun terpisah. Anggota undangan tidak perlu membayar lagi.
+
+| Fitur                                                    | Free        | Plus        | Duo              |
+| -------------------------------------------------------- | ----------- | ----------- | ---------------- |
+| Bulanan                                                  | Rp0         | Rp19.900    | Rp34.900         |
+| Tahunan                                                  | Rp0         | Rp199.000   | Rp349.000        |
+| Akun                                                     | 1           | 1           | 2                |
+| Catat manual, riwayat, ekspor CSV                        | Tanpa batas | Tanpa batas | Tanpa batas      |
+| Periode gajian, Aman Dipakai, laporan dasar              | Ya          | Ya          | Ya               |
+| Dompet / kategori kustom                                 | 3 / 5       | Tanpa batas | Tanpa batas      |
+| Anggaran / tagihan rutin / utang dan piutang aktif       | 3 / 3 / 3   | Tanpa batas | Tanpa batas      |
+| Tujuan tabungan / trip aktif                             | 1 / 1       | Tanpa batas | Tanpa batas      |
+| Kalender arus kas                                        | 30 hari     | 90 hari     | 90 hari          |
+| Laporan lanjutan, PDF, deteksi langganan                 | —           | Ya          | Ya               |
+| Aset, kekayaan bersih, saham manual                      | —           | Ya          | Ya               |
+| Catat AI / analisis AI per bulan                         | 10 / 1      | 150 / 10    | 300 / 20 bersama |
+| Penyimpanan struk                                        | 25 MB       | 1 GB        | 2 GB bersama     |
+| Ruang, anggaran, tujuan, kontribusi dan patungan bersama | Uji Duo     | Uji Duo     | Ya               |
+| Keamanan akun, akses dan penghapusan data                | Ya          | Ya          | Ya               |
+
+- Coba Plus 14 hari. Coba Duo 30 hari sejak pasangan menerima undangan. Tanpa kartu dan tanpa penagihan otomatis setelah uji coba. Ingatkan sebelum berakhir. Pulihkan hak paket asal yang masih berlaku.
+- Tawarkan upgrade saat orang mencoba menambah dompet keempat, membuat tujuan kedua, melihat 90 hari, atau mengundang pasangan. Jelaskan batas sebelum mereka mengisi formulir panjang.
+- Saat turun paket, data lama yang masih berhak diakses tetap dapat dibaca dan diekspor. Batasi penambahan objek di atas kuota. Pencatatan manual tetap tersedia. Keluar dari pasangan, turun paket, dan menghapus akun adalah tiga tindakan berbeda.
+- Sebelum implementasi, putuskan nasib langganan Plus saat masuk Duo, aturan keluar dan mengundang ulang, hak atas riwayat bersama, batas laporan lanjutan, serta pembaruan kuota. Uji biaya AI dan penyimpanan sebelum menjanjikan angka di situs.
+- Tunda penjualan akses seumur hidup karena biaya berulang. Uji kredit AI tambahan Rp9.900 dan tambahan 2 GB Rp9.900/bulan hanya bila pemakaian mendukung.
+
+## Kesiapan produk
+
+Kondisi kode pada `1e3ff9e` melengkapi [audit awal](kesiapan-komersial.md). Implementasi di repositori belum membuktikan kesiapan produksi.
+
+| Tahap                          | Pekerjaan dan bukti selesai                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validasi sekarang              | Gunakan demo fiktif. Uji nama dan pesan, cek merek dan domain. Untuk daftar minat, jelaskan tujuan penggunaan email dan cara berhenti. Jangan minta data keuangan nyata.                                                                                                                                                                              |
+| Sebelum beta dengan data nyata | Registrasi masih dibatasi dua akun global di migrasi 0003, 0006, 0007. Rancang banyak rumah tangga, verifikasi email, pembatasan penyalahgunaan, dan migrasi pengguna lama. Uji dua pasangan berbeda serta pengguna solo. Pastikan ruang pribadi, ekspor, lampiran, notifikasi dan hasil AI hanya sampai ke pemilik hak akses.                        |
+| Privasi dan operasi            | Halaman privasi, syarat, pengaturan, lisensi dan proses hapus akun sudah ada. Lengkapi identitas usaha, tinjau UU PDP dan kewajiban PSE, persetujuan AI, retensi data bersama, pemulihan cadangan dan penanganan insiden. Migrasi 0155 memberi tenggang 30 hari lalu menganonimkan anggota pada entri bersama. Jelaskan akibatnya sebelum konfirmasi. |
+| Sebelum menerima pembayaran    | Terapkan hak paket dan kuota di server. Bandingkan Midtrans dan Xendit untuk QRIS, transfer dan metode berulang. Uji pembayaran sukses, ganda, tertunda, gagal, pembatalan, refund dan akhir masa aktif. Siapkan bukti pembayaran, pajak, bantuan, pemantauan biaya dan peringatan layanan.                                                           |
+| Sebelum menawarkan integrasi   | OpenWA tetap untuk penggunaan internal sesuai keputusan sebelumnya. Evaluasi WhatsApp Business Platform resmi, persetujuan penerima dan biaya sebelum menjualnya. Gunakan harga saham manual sampai hak komersial data dipastikan.                                                                                                                    |
+
+## Eksperimen 90 hari
+
+Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo.
+
+1. **Hari 1–15** — Uji dua halaman di sakuvo.id dan /berdua. Bandingkan pesan “Aman sampai gajian” dan “Gaji berbeda, tujuan tetap sama” dengan ajakan masuk daftar minat. Sasaran 100 pendaftar. Tanyakan cara terakhir mereka membagi tagihan dan menabung, lalu perlihatkan harga dan ukur pilihan paket.
+2. **Hari 16–45** — Siapkan fondasi layanan dan beta tertutup. Rekrut 50 orang termasuk 15 pasangan. Catat berapa orang membuat transaksi pertama, mengundang pasangan, menerima undangan, dan menyetor ke tujuan bersama. Hindari nominal dan isi catatan dalam analitik.
+3. **Hari 46–60** — Tawarkan pembayaran nyata setelah pengujian. Bandingkan minat awal dengan pembelian. Wawancarai yang membatalkan. Uji apakah alasan berlangganan adalah kolaborasi, bantuan mencatat atau laporan.
+4. **Hari 61–90** — Uji kalkulator patungan proporsional dan aman belanja, konten video singkat, rujukan teman dan kemitraan pranikah. Tautkan hasil kalkulator ke rencana di aplikasi atas pilihan pengguna. Sasaran 1.000 pengguna aktif utama dan 30–50 pembayar.
+
+**Metrik uji** — Target 70% pendaftar menyelesaikan pengenalan, 60% mencatat dalam 24 jam, dan 35% serta 20% kembali pada hari ke-7 dan ke-30. Ukur konversi Duo dari uji coba yang telah selesai (target 20%). Pantau pembatalan bulanan di bawah 5% dan margin kotor minimal 75%. Laporkan per kelompok tanggal daftar dan kanal akuisisi. Tandai kelompok yang masa pengamatannya belum lengkap.
+
+**Simulasi pendapatan** — Hitung satu akun utama per langganan, keluarkan anggota undangan dari penyebut konversi. Dari 10.000 akun utama aktif, 300 Plus dan 200 Duo menghasilkan 300 × Rp19.900 + 200 × Rp34.900 = **Rp12.950.000 per bulan** pada tarif bulanan. Dengan komposisi 60% Plus dan 40% Duo, sasaran Rp10 juta membutuhkan sekitar 387 langganan. Untuk laporan aktual, bagi harga tahunan dengan 12, perhitungkan pembatalan dan pisahkan biaya pembayaran, AI, penyimpanan, infrastruktur dan dukungan. Angka simulasi belum menunjukkan laba.
+
+## Uji desain sebelum mengubah antarmuka
+
+Pertahankan [Panel Malam dan Meong](../../DESIGN.md). Satu kucing di Pribadi dan dua di Bersama bisa menjadi ciri khas kampanye Duo. Nama ruang, status dan nominal tetap terbaca tanpa mengandalkan warna atau ilustrasi. Uji tiga hal dengan data fiktif.
+
+| Pertanyaan                                                 | Varian yang dibandingkan dengan tampilan saat ini                                                                                                                                                                                                 | Cara menilai                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Berapa yang aman dipakai dan sampai kapan?                 | Pada [beranda akun baru](../design/profil-screens/beranda-dark-390.png), ringkas rincian saat saldo dan nominal aman sama tanpa potongan. Pertahankan cara membuka perhitungan. Jika ada tagihan atau anggaran wajib, tampilkan potongan penting. | Tunjukkan layar selama lima detik. Minta peserta menyebut jumlah, batas tanggal dan ruang aktif. Ulangi dengan saldo berbeda dari nominal aman.               |
+| Apa langkah selanjutnya?                                   | Bila tagihan dan anggaran masih kosong, tawarkan satu tindakan sesuai progres, misalnya menambahkan tagihan pertama agar perhitungan lebih lengkap. Setelah ada data, dahulukan kewajiban terdekat.                                               | Amati apakah peserta bisa memulai tanpa petunjuk, lalu ukur waktu dan salah ketuk sampai transaksi pertama tersimpan.                                         |
+| Berapa yang sudah kami kumpulkan dan berapa sisa bagianku? | Di [Bersama](../screenshots/portfolio/08-bersama-beranda-390-dark.png), uji ringkasan satu tujuan setelah angka aman. Tampilkan progres bersama dan sisa kontribusi pengguna yang sedang masuk.                                                   | Minta kedua anggota menjawab terpisah dan menjelaskan data apa yang dapat dilihat pasangan. Pastikan mereka tidak mengira seluruh saldo pribadi ikut terbuka. |
+
+Uji pada ponsel kelas menengah, tema terang dan gelap. Bandingkan waktu membuka Catat hingga siap diketik dan waktu dari Simpan hingga konfirmasi pada jaringan seluler. Catat juga kegagalan simpan. Batas JavaScript 162 kB per rute di [ADR 0002](../adr/0002-js-budget.md) menjaga ukuran unduhan. Kecepatan yang dirasakan perlu diukur di perangkat nyata.
+
+## Urutan eksperimen fitur
+
+- Jika pengguna berhenti mencatat, uji impor mutasi CSV lebih dahulu, lalu PDF dan OCR struk dengan pemeriksaan duplikat serta konfirmasi. Foto struk terenkripsi sudah ada. Jangan meminta kredensial bank.
+- Jika pasangan aktif tetapi tidak kembali, uji evaluasi bulanan bersama, ringkasan kemajuan dan kesepakatan periode selanjutnya. Coba hadiah Duo setahun Rp349.000 melalui mitra pernikahan.
+- Jika orang sering bertanya soal kemampuan belanja, uji simulasi pembelian dan tanya jawab AI. Hitung nominal di SQL sesuai aturan proyek. AI hanya menjelaskan hasil sesuai izin ruang.
+- Setelah retensi terbukti, pertimbangkan dana darurat, THR, KPR, rencana pernikahan, Family hingga lima anggota dan program kesejahteraan finansial karyawan. Uji kelayakan dan privasi setiap segmen secara terpisah.
+
+## Pembagian pekerjaan paralel yang disarankan
+
+- **Claude Code** menangani perubahan aplikasi, skema, migrasi, identitas, hak paket dan pembayaran. Mulai dari rancangan isolasi rumah tangga dan dampak bagi akun lama.
+- **Codex** bisa menyiapkan eksperimen harga, naskah halaman, kriteria penerimaan dan review PR terpisah. Untuk pekerjaan kode paralel, sepakati antarmuka dan ruang lingkup berkas terlebih dahulu.
+- Catat pemilik tugas, dependensi dan kriteria lulus di issue atau PR. Gunakan cabang terpisah. Saat harga atau kuota berubah, perbarui matriks ini dan uji konsistensi halaman harga, server serta pesan batas paket.
+
+### Skenario penerimaan pertama
+
+1. Dua pasangan dan satu pengguna solo dapat mendaftar. Masing-masing hanya melihat ruang yang diizinkan. Pembayar Duo tidak dapat membaca transaksi pribadi pasangannya.
+2. Undangan yang belum diterima tidak memulai masa coba. Penerimaan ulang undangan yang sama tidak membuat masa coba atau tagihan kedua.
+3. Saat Free mencapai tiga dompet, penambahan dompet keempat menawarkan Plus. Pengguna masih dapat mencatat di dompet lama dan mengekspor CSV.
+4. Saat Duo berakhir, kedua pengguna tetap memiliki akun pribadi. Uji hak baca riwayat bersama sesuai keputusan akses. Anggota yang keluar tidak memperoleh aktivitas baru pasangan.
+5. Dua pemberitahuan pembayaran identik hanya mengaktifkan satu periode langganan. Pembayaran tertunda tidak memberi akses berbayar sebelum dikonfirmasi.

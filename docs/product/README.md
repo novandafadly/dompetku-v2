@@ -1,5 +1,7 @@
 # Dokumen produk DompetKu v2
 
+Untuk rencana produk publik, lihat [Strategi Sakuvo](sakuvo.md) dan [audit awal kesiapan komersial](kesiapan-komersial.md).
+
 Revisi 2026-10-31 setelah satu putaran review tim (PM, backend, security, designer; temuan di `review/`) dan 18 keputusan pemilik (`review/keputusan-pemilik.md`, semua rekomendasi disetujui). Menunggu persetujuan pemilik atas dokumennya. Spec induk `docs/superpowers/specs/2026-10-29-dompetku-v2-design.md` (§9) tetap mengikat.
 
 | Dokumen       | Isi                                                                                                    | Status            |
