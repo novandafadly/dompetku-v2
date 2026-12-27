@@ -1,6 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Jejak, MAKS_TELAPAK } from './jejak';
+import { SapaHeader } from './sapa';
 import { MAKS_JENDELA, MeongScene, jendelaSlots, urutanNyala } from './scene';
 import { Toples, isiToples } from './toples';
 
@@ -134,5 +135,20 @@ describe('Jejak', () => {
   it('nol hari tidak menggambar apa pun', () => {
     const { container } = render(<Jejak hari={0} />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('SapaHeader', () => {
+  it('dua baris: kata waktu kecil di atas, nama tebal terpotong; bukan judul halaman', () => {
+    const { container } = render(<SapaHeader name={'N'.repeat(40)} />);
+    const sapa = container.querySelector('.meong-sapa');
+    expect(sapa?.textContent).toContain('N'.repeat(40));
+    expect(sapa?.querySelector('.truncate')).not.toBeNull();
+    expect(container.querySelector('h1')).toBeNull();
+  });
+
+  it('di bawah 360 px hanya untuk pembaca layar', () => {
+    const { container } = render(<SapaHeader name="Novan" />);
+    expect(container.querySelector('.meong-sapa')?.className).toContain('max-narrow:sr-only');
   });
 });

@@ -29,7 +29,6 @@ export function RuangShellReal({
   today,
   solo,
   fur = 'jahe',
-  greeting,
   accountKey,
   children,
 }: {
@@ -45,8 +44,6 @@ export function RuangShellReal({
   solo: boolean;
   /** Bulu kucing Pribadi (0156): penanda `data-fur` menukar ubin lewat CSS; jahe = bawaan, tanpa penanda. */
   fur?: Fur;
-  /** Sapaan di header HP (Server Component); tampil hanya di Beranda lewat CSS (`data-beranda`). */
-  greeting?: ReactNode;
   /** Id akun pemilik sesi: kunci cadangan isian Catat (FE-01). */
   accountKey?: string;
   children: ReactNode;
@@ -54,7 +51,6 @@ export function RuangShellReal({
   return (
     <RuangShell
       ruang={ruang}
-      greeting={greeting}
       real={{
         options: {
           accounts,

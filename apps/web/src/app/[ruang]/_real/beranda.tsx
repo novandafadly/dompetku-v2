@@ -1,7 +1,7 @@
 import { dayLabel, daysInclusive, fullDateLabel, type IsoDate } from '@dompetku/domain';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { SapaInline } from '@/components/meong/sapa';
+import { SapaHeader, SapaInline } from '@/components/meong/sapa';
 import { buttonClass } from '@/components/ui/button';
 import { PlusIcon } from '@/components/ui/icons/plus';
 import {
@@ -171,8 +171,10 @@ export function BerandaReal({
 
   const header = (
     <>
-      {/* Penanda: header HP menampilkan sapaan hanya selama Beranda terbuka (CSS :has). */}
+      {/* Penanda: header HP menyembunyikan judul ruang selama Beranda terbuka (CSS :has); sapaan
+          HP dipasang tetap di atas header lewat CSS, tanpa melewati JS cangkang. */}
       <i hidden data-beranda />
+      {userName === null ? null : <SapaHeader name={userName} />}
       <PageHeader
         title="Beranda"
         action={

@@ -12,7 +12,7 @@ export function BillRowItem({ item }: { item: BillItem }) {
   const action = rowAction(occ);
   const amount = occ?.amount ?? bill.amount;
   return (
-    <li className={rowDivider}>
+    <li className={rowDivider} data-due={occ?.dueOn}>
       <div className="-mx-4 flex flex-wrap items-start">
         <BillBodyIsland billId={bill.billId} occurrenceId={occ?.occurrenceId} className={BILL_BODY}>
           <BillBodyView item={item} caret />

@@ -25,7 +25,7 @@ function Kata() {
 /** Header HP: dua baris, "Pagi," kecil di atas nama tebal. Hanya tampil di Beranda (CSS :has). */
 export function SapaHeader({ name }: { name: string }) {
   return (
-    <span className="meong-sapa min-w-0 leading-tight max-narrow:sr-only">
+    <span className="meong-sapa leading-tight max-narrow:sr-only">
       <span className="block text-meta font-semibold text-text-soft">
         <Kata />,
       </span>

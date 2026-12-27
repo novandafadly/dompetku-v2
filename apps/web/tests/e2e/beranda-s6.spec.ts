@@ -40,7 +40,7 @@ for (const theme of ['dark', 'light'] as const) {
       );
 
       await expect(frame('b1-done').getByRole('status')).toBeVisible();
-      await expect(frame('kartu-negatif').getByTestId('hero-amount')).toHaveClass(/text-danger/);
+      await expect(frame('kartu-negatif').getByTestId('hero-amount')).toHaveClass(/text-\(--lm\)/);
 
       await expectNoSeriousViolations(page, { tags: WCAG_TAGS, include: '#beranda-s6' });
       const overflow = await page.evaluate(

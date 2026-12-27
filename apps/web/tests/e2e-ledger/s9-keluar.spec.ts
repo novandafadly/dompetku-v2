@@ -70,6 +70,17 @@ function money(text: string, re = /(−?)Rp\s?([\d.]+)/): number {
   return m[1] === '−' ? -n : n;
 }
 
+/** Terpakai dari teks toples yang tampak: "Rp S sisa dari Rp B" atau "Lewat Rp X dianggarkan Rp B". */
+function spentOf(text: string): number {
+  const t = text.replaceAll('\u00a0', ' ');
+  const num = (v: string | undefined): number => Number((v ?? '0').replaceAll('.', ''));
+  const sisa = /Rp\s?([\d.]+) sisa dari Rp\s?([\d.]+)/.exec(t);
+  if (sisa) return num(sisa[2]) - num(sisa[1]);
+  const lewat = /Lewat Rp\s?([\d.]+) dianggarkan Rp\s?([\d.]+)/.exec(t);
+  if (lewat) return num(lewat[2]) + num(lewat[1]);
+  throw new Error(`terpakai tidak terbaca: ${text}`);
+}
+
 const dateLabel = (iso: string) => {
   const [, m = '', d = ''] = iso.split('-');
   return `${String(Number(d))} ${MONTHS[Number(m) - 1] ?? ''}`;
@@ -289,7 +300,7 @@ test(
     expect(Number(after.spent) - Number(before.spent)).toBe(48_500);
     await page.goto('/pribadi/rencana');
     const text = await seen(row(MAKAN));
-    expect(text).toContain(`Rp ${digits(Number(after.spent))} dari Rp 2.000.000`);
+    expect(text).toContain(`Rp ${digits(2_000_000 - Number(after.spent))} sisa dari Rp 2.000.000`);
     expect(text).toContain(`${String(after.pct)}% terpakai`);
 
     // Beranda hanya menampilkan anggaran ≥ 80%: atur ulang supaya sekitar 90% sesudah catatan
@@ -304,12 +315,12 @@ test(
     const li = budgetsCard(page).locator('li').filter({ hasText: MAKAN });
     const home = await seen(li);
     expect(home).toContain(`${String(final.pct)}% terpakai`);
-    expect(home).toContain(`Rp ${digits(Number(final.spent))}`);
+    expect(spentOf(home)).toBe(Number(final.spent));
     expect(home).toContain(`dari Rp ${digits(target)}`);
-    expect(home).toContain(`sisa Rp ${digits(Number(final.remaining))}`);
+    expect(home).toContain(`Rp ${digits(Number(final.remaining))} sisa dari`);
     await page.goto('/pribadi/rencana');
     expect(await seen(row(MAKAN))).toContain(
-      `Rp ${digits(Number(final.spent))} dari Rp ${digits(target)}`,
+      `Rp ${digits(target - Number(final.spent))} sisa dari Rp ${digits(target)}`,
     );
 
     // Bersama: anggaran sendiri; catatan Bersama tidak menggeser Pribadi dan sebaliknya.
@@ -322,9 +333,7 @@ test(
     expect(Number(dapur1.spent) - Number(dapur0.spent)).toBe(30_000);
     expect((await overviewOf(n, MAKAN)).spent).toBe(final.spent);
     await page.goto('/bersama/rencana');
-    expect(await seen(row(DAPUR))).toContain(
-      `Rp ${digits(Number(dapur1.spent))} dari Rp 1.000.000`,
-    );
+    expect(spentOf(await seen(row(DAPUR)))).toBe(Number(dapur1.spent));
     await page.goto('/pribadi/rencana');
     await expect(main(page)).not.toContainText(DAPUR);
     const rows = await adminQuery<{ kind: string; name: string }>(
@@ -353,9 +362,10 @@ async function rencanaNumbers(page: Page, ruang: 'pribadi' | 'bersama') {
   for (const r of await budgeted.all()) {
     const t = await seen(r);
     const name = (await r.locator('[data-budget-name]').first().textContent())?.trim() ?? '';
-    spent.set(name, money(t, /(−?)Rp\s?([\d.]+) dari Rp/));
-    if (` ${t} `.includes(' Wajib ') && t.includes('sisa')) {
-      wajibSisa += money(t, /sisa (−?)Rp\s?([\d.]+)/);
+    spent.set(name, spentOf(t));
+    if (` ${t} `.includes(' Wajib ')) {
+      if (t.includes('sisa')) wajibSisa += money(t, /(−?)Rp\s?([\d.]+) sisa dari/);
+      else if (t.includes('Lewat')) wajibSisa -= money(t, /()Lewat Rp\s?([\d.]+)/);
     }
   }
   const unbudgeted = main(page)
@@ -369,15 +379,20 @@ async function rencanaNumbers(page: Page, ruang: 'pribadi' | 'bersama') {
   return { spent, wajibSisa };
 }
 
-/** Jumlah `Bayar …, Rp X` di kelompok Lewat jatuh tempo + Periode ini (kemunculan terbuka). */
-async function openBillsTotal(page: Page, ruang: 'pribadi' | 'bersama'): Promise<number> {
-  await page.goto(`/${ruang}/rencana?bagian=tagihan`);
+/** Jumlah `Bayar …, Rp X` kemunculan terbuka yang jatuh tempo s.d. akhir periode (jalur Tagihan). */
+async function openBillsTotal(
+  page: Page,
+  ruang: 'pribadi' | 'bersama',
+  to: string,
+): Promise<number> {
+  await page.goto(`/${ruang}/rencana?bagian=tagihan&hari=90`);
   await hydrated(page);
+  const rows = main(page).locator('li[data-due]');
   let total = 0;
-  for (const group of ['Lewat jatuh tempo', 'Periode ini']) {
-    const region = main(page).getByRole('region', { name: group, exact: true });
-    if ((await region.count()) === 0) continue;
-    const labels = await region
+  for (const li of await rows.all()) {
+    const due = (await li.getAttribute('data-due')) ?? '';
+    if (due > to) continue;
+    const labels = await li
       .getByRole('button', { name: /^Bayar .+, Rp/ })
       .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
     for (const l of labels) total += money(l, /, (−?)Rp\s?([\d.]+)$/);
@@ -538,7 +553,7 @@ test('skenario campuran: Beranda = Rencana = Laporan (layar dan SQL), Pribadi da
     const rencana = await rencanaNumbers(page, ruang);
     const laporan = await laporanNumbers(page, ruang);
     const beranda = await berandaNumbers(page, ruang);
-    const bills = await openBillsTotal(page, ruang);
+    const bills = await openBillsTotal(page, ruang, per.to);
 
     // Laporan = SQL (period_trend periode berjalan, basis gajian = basis loader).
     const [trend] = await asUser<{ pengeluaran: string }>(
@@ -611,9 +626,7 @@ test('skenario campuran: Beranda = Rencana = Laporan (layar dan SQL), Pribadi da
       await page.goto('/pribadi/beranda');
       const li = budgetsCard(page).locator('li').filter({ hasText: MAKAN });
       await expect(li).toBeVisible();
-      expect(money(await seen(li), /(−?)Rp\s?([\d.]+) dari Rp/), 'Beranda = Laporan').toBe(
-        laporan.rows.get(MAKAN),
-      );
+      expect(spentOf(await seen(li)), 'Beranda = Laporan').toBe(laporan.rows.get(MAKAN));
     }
   }
 });
