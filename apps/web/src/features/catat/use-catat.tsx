@@ -691,23 +691,20 @@ export function useCatat({
   };
 
   /**
-   * Isi kolom yang MASIH KOSONG dari hasil baca struk (rencana disusun di `catat-foto.tsx`, di
-   * chunk malas). Kolom yang sudah diisi orang tidak ditimpa. Tidak pernah menyimpan.
+   * Terapkan rencana isian dari baca struk (disusun di `catat-foto.tsx`, di chunk malas, yang sudah
+   * memastikan hanya kolom kosong atau kolom bacaan struk sebelumnya yang belum diubah orang).
+   * Tidak pernah menyimpan.
    */
   const fillEmpty = (fill: ReceiptFill) => {
     if (busy.current || preset !== undefined || typeRef.current !== 'expense') return;
     update((d) => ({
       ...d,
-      ...(fill.amount !== undefined && !d.amount ? { amount: fill.amount } : {}),
-      ...(fill.categoryId !== undefined && d.categoryId === undefined
-        ? { categoryId: fill.categoryId }
-        : {}),
-      ...(fill.date !== undefined && !d.dateChosen ? { date: fill.date, dateChosen: true } : {}),
-      ...(fill.description !== undefined && !d.description
-        ? { description: fill.description }
-        : {}),
+      ...(fill.amount !== undefined ? { amount: fill.amount } : {}),
+      ...(fill.categoryId !== undefined ? { categoryId: fill.categoryId } : {}),
+      ...(fill.date !== undefined ? { date: fill.date, dateChosen: true } : {}),
+      ...(fill.description !== undefined ? { description: fill.description } : {}),
     }));
-    if (fill.date !== undefined && !draftRef.current.dateChosen) dateRef.current = fill.date;
+    if (fill.date !== undefined) dateRef.current = fill.date;
     if (status !== 'idle' && galatKind !== 'not_found') toIdle();
   };
 

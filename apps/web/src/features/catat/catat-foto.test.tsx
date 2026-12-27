@@ -201,4 +201,79 @@ describe('CatatSheet: foto struk', () => {
     expect((await screen.findByTestId('foto-error')).textContent).toMatch(/tidak didukung/);
     expect(screen.queryByRole('button', { name: 'Baca struk' })).toBeNull();
   });
+
+  it('ganti ke Transfer lalu kembali: foto hilang dari layar dan tidak ikut terunggah', async () => {
+    const user = userEvent.setup();
+    const src = makeSource();
+    renderSheet(src);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: /Pengeluaran · Pribadi/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: /Transfer/ }));
+    expect(screen.queryByTestId('catat-foto')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Transfer · Pribadi/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: /Pengeluaran/ }));
+    // Yang terlihat: bagian foto kosong lagi, tanpa pratinjau foto.
+    expect(await screen.findByTestId('catat-foto')).toBeTruthy();
+    expect(screen.queryByAltText('Foto struk yang dipilih')).toBeNull();
+    await user.type(screen.getByLabelText(/Nominal|Jumlah/i), '5000');
+    await user.click(screen.getByText('Belanja'));
+    await user.click(screen.getByRole('button', { name: /Simpan|Catat/ }));
+    await waitFor(() => {
+      expect(src.save).toHaveBeenCalledTimes(1);
+    });
+    expect(src.attachReceipt).not.toHaveBeenCalled();
+  });
+
+  it('ganti foto lalu Baca struk lagi: isian dari struk pertama diganti bacaan kedua', async () => {
+    const user = userEvent.setup();
+    const kedua = {
+      ...PREVIEW,
+      amount: 12_300,
+      description: 'Indomaret',
+      occurredOn: '2026-12-20' as const,
+    };
+    const readReceipt = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, preview: PREVIEW })
+      .mockResolvedValueOnce({ ok: true, preview: kedua });
+    const src = makeSource({ readReceipt });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('87500');
+    });
+    await user.click(screen.getByRole('button', { name: 'Hapus foto' }));
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('12300');
+    });
+    expect(screen.getByTestId('foto-info').textContent).not.toMatch(/sudah kamu isi/);
+  });
+
+  it('isian yang diubah orang sesudah baca struk tidak ditimpa bacaan berikutnya', async () => {
+    const user = userEvent.setup();
+    const kedua = { ...PREVIEW, amount: 12_300 };
+    const readReceipt = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, preview: PREVIEW })
+      .mockResolvedValueOnce({ ok: true, preview: kedua });
+    const src = makeSource({ readReceipt });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('87500');
+    });
+    await user.clear(amount);
+    await user.type(amount, '9000');
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    expect((await screen.findByTestId('foto-info')).textContent).toMatch(
+      /Tidak diubah karena sudah kamu isi: nominal/,
+    );
+    expect(amount.value.replace(/\D/g, '')).toBe('9000');
+  });
 });

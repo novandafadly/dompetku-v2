@@ -563,3 +563,8 @@ Atas permintaan pemilik (via kanal dompetku-v2); temuan UX-A04 dan dua temuan la
 5. **Ekspor:** Ekspor CSV adalah ekspor periode Laporan, tidak punya filter kategori; arti induk di Laporan sudah induk + rincian (`groupCategories`), jadi sama dengan filter ini. Tidak ada ekspor dari daftar Transaksi, jadi tidak ada yang disamakan lagi.
 6. **Anggaran rincian (Rencana):** header induk menampilkan "Terpakai X dari Y" (angka toples, SQL), baris kecil "Dibagi ke N rincian · Rp Z dianggarkan" (bukan lagi tampak seperti pengeluaran), dan "Di luar rincian: Rp W" (= terpakai induk − Σ terpakai rincian beranggaran) hanya bila W > 0, bertaut ke Transaksi tersaring (`kategori=<induk>&kecuali=<rincian beranggaran>&dari/sampai=periode`). Σ tersaring = W: dites di integrasi. Selisih W dihitung di UI dari dua angka SQL (pengurangan bilangan bulat); sama dengan arti "realisasi induk = induk + rincian" di `api.budget_overview`.
 7. **Kata kunci tidak masuk log:** nginx memakai `log_format` tanpa query (`$uri`), kode tidak pernah mencatat `q`; galat loader hanya dicatat `errorTag`.
+
+### Perbaikan hasil review foto struk (2026-12-28)
+
+- Foto yang tidak terlihat tidak boleh terunggah: `CatatFoto` memberi tahu `onPhoto(null)` saat dilepas dari layar (mis. jenis diganti ke Transfer lalu kembali), jadi `photoRef` selalu sama dengan yang terlihat.
+- Baca struk berulang: kolom yang diisi bacaan struk diingat; bila belum diubah orang, bacaan berikutnya boleh menggantinya. Yang diketik atau diubah orang tidak pernah ditimpa dan tetap dilaporkan "sudah kamu isi".

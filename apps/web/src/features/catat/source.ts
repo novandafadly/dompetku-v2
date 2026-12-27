@@ -221,14 +221,14 @@ export interface CatatSource {
    * Tidak ada di prototipe sehingga perilaku prototipe 100% tidak berubah.
    */
   parseFreeText?(ruang: Ruang, text: string): Promise<FreeTextOutcome>;
-  /**
-   * Baca struk dari foto (mode nyata saja; tidak ada di prototipe). Foto dikirim ke Google Gemini
-   * atau Anthropic Claude HANYA saat dipanggil, yaitu saat orang menekan "Baca struk". Baca-saja.
-   */
   /** Komponen bagian foto struk; hanya sumber nyata yang punya, dimuat malas di sana. */
   photoSection?: ReceiptPhotoSection;
   /** Siapkan foto di browser (digambar ulang, JPEG, tanpa EXIF, <= 1,8 MB). Tidak mengirim apa pun. */
   prepareReceipt?(file: File): Promise<ReceiptPrepareOutcome>;
+  /**
+   * Baca struk dari foto (mode nyata saja; tidak ada di prototipe). Foto dikirim ke Google Gemini
+   * atau Anthropic Claude HANYA saat dipanggil, yaitu saat orang menekan "Baca struk". Baca-saja.
+   */
   readReceipt?(ruang: Ruang, photo: Blob): Promise<ReceiptReadOutcome>;
   /** Tempelkan foto struk (sudah disiapkan di browser) ke transaksi yang baru tersimpan. */
   attachReceipt?(ruang: Ruang, entryId: string, photo: Blob): Promise<ReceiptAttachOutcome>;

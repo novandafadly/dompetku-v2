@@ -20,9 +20,12 @@ export interface CatatFotoProps {
   canRead: boolean;
   /** Menyimpan atau mengunggah: semua kontrol terkunci. */
   locked: boolean;
-  /** Foto siap (sudah digambar ulang di browser) atau null saat dihapus. Belum ada yang dikirim. */
   /** Menyiapkan foto di browser; tidak mengirim apa pun. */
   prepare: (file: File) => Promise<ReceiptPrepareOutcome>;
+  /**
+   * Foto yang tampil sekarang (sudah digambar ulang di browser) atau null saat dihapus atau saat
+   * bagian ini hilang dari layar. Yang terlihat harus sama dengan yang diunggah sesudah Simpan.
+   */
   onPhoto: (blob: Blob | null) => void;
   /** Dipanggil HANYA dari tombol Baca struk; mengirim foto ke AI. */
   read: (photo: Blob) => Promise<ReceiptReadOutcome>;
@@ -32,28 +35,50 @@ export interface CatatFotoProps {
   fill: (fill: ReceiptFill) => void;
 }
 
+/** Nilai yang diisi baca struk dan (sejauh yang kita tahu) belum diubah orang. */
+type AiFilled = ReceiptFill;
+
 /**
- * Susun isian dari struk untuk kolom yang masih kosong, panggil `fill`, dan laporkan kolom yang
- * terisi dan yang dibiarkan karena sudah diisi orang.
+ * Susun isian dari struk, panggil `fill`, dan laporkan kolom yang terisi dan yang dibiarkan.
+ * Kolom boleh diisi bila masih kosong ATAU nilainya masih persis yang diisi baca struk sebelumnya
+ * (belum diubah orang); yang diketik atau diubah orang tidak pernah ditimpa. `mem` mengingat apa
+ * yang diisi baca struk dan diperbarui di sini.
  */
 function planFill(
   d: CatatDraft,
   p: ReceiptReadPreview,
   fill: (f: ReceiptFill) => void,
+  mem: AiFilled,
 ): ReceiptApplied {
   const filled: ReceiptApplied['filled'] = [];
   const kept: ReceiptApplied['kept'] = [];
   const plan: ReceiptFill = {};
-  const take = (f: ReceiptApplied['filled'][number], empty: boolean) => {
-    (empty ? filled : kept).push(f);
-    return empty;
+  const take = (f: ReceiptApplied['filled'][number], free: boolean) => {
+    (free ? filled : kept).push(f);
+    return free;
   };
-  if (take('amount', !d.amount)) plan.amount = p.amount;
-  if (p.categoryId !== null && take('category', d.categoryId === undefined)) {
-    plan.categoryId = p.categoryId;
+  if (take('amount', !d.amount || d.amount === mem.amount)) {
+    plan.amount = p.amount;
+    mem.amount = p.amount;
+  } else delete mem.amount;
+  if (p.categoryId !== null) {
+    if (take('category', d.categoryId === undefined || d.categoryId === mem.categoryId)) {
+      plan.categoryId = p.categoryId;
+      mem.categoryId = p.categoryId;
+    } else delete mem.categoryId;
   }
-  if (p.occurredOn !== null && take('date', !d.dateChosen)) plan.date = p.occurredOn;
-  if (p.description !== '' && take('description', !d.description)) plan.description = p.description;
+  if (p.occurredOn !== null) {
+    if (take('date', !d.dateChosen || d.date === mem.date)) {
+      plan.date = p.occurredOn;
+      mem.date = p.occurredOn;
+    } else delete mem.date;
+  }
+  if (p.description !== '') {
+    if (take('description', !d.description || d.description === mem.description)) {
+      plan.description = p.description;
+      mem.description = p.description;
+    } else delete mem.description;
+  }
   fill(plan);
   return { filled, kept };
 }
@@ -99,6 +124,20 @@ export default function CatatFoto({
   useEffect(() => {
     ruangRef.current = ruang;
   });
+  // Kolom yang diisi baca struk dan belum diubah orang: boleh diganti bacaan berikutnya.
+  const aiFilled = useRef<AiFilled>({});
+  // Bagian ini hilang dari layar (mis. jenis diganti ke Transfer): foto ikut hilang dan tidak
+  // boleh tetap terunggah diam-diam.
+  const onPhotoRef = useRef(onPhoto);
+  useEffect(() => {
+    onPhotoRef.current = onPhoto;
+  });
+  useEffect(
+    () => () => {
+      onPhotoRef.current(null);
+    },
+    [],
+  );
   const [photo, setPhoto] = useState<{ blob: Blob; url: string | null } | null>(null);
   const [phase, setPhase] = useState<'idle' | 'preparing' | 'reading'>('idle');
   const [note, setNote] = useState<{ kind: 'info' | 'error'; text: string; extra?: string } | null>(
@@ -160,7 +199,7 @@ export default function CatatFoto({
       setNote({ kind: 'error', text: FOTO_COPY.readError('network') });
       return;
     }
-    const applied = planFill(getDraft(), out.preview, fill);
+    const applied = planFill(getDraft(), out.preview, fill, aiFilled.current);
     setNote({
       kind: 'info',
       text: FOTO_COPY.readDone(out.preview, applied),
