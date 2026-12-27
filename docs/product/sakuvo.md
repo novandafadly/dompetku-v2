@@ -67,6 +67,8 @@ Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjut
 
 ## Uji desain sebelum mengubah antarmuka
 
+[Lihat contoh interaktif, hasil pemeriksaan, dan rujukan desain](../design/sakuvo/README.md).
+
 Pertahankan [Panel Malam dan Meong](../../DESIGN.md). Satu kucing di Pribadi dan dua di Bersama bisa menjadi ciri khas kampanye Duo. Nama ruang, status dan nominal tetap terbaca tanpa mengandalkan warna atau ilustrasi. Uji tiga hal dengan data fiktif.
 
 | Pertanyaan                                                 | Varian yang dibandingkan dengan tampilan saat ini                                                                                                                                                                                                 | Cara menilai                                                                                                                                                  |

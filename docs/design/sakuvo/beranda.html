@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Sakuvo · Coba beranda</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #0f1211;
+        --card: #1a1f1d;
+        --well: #232927;
+        --text: #edf1ee;
+        --muted: #c9d1cd;
+        --line: #737e79;
+        --rule: #2c3330;
+        --lime: #c4ee6a;
+        --purple: #b6a3ff;
+        --bad: #ff8f7d;
+        --warn: #f0b44c;
+        --highlight: var(--lime);
+        --pill: var(--lime);
+        --on: #11160a;
+        --sky: #14201b;
+        --horizon: #3a5747;
+        --jauh: #2f483b;
+        --gedung: #243730;
+        --gedung2: #1a2923;
+        --padam: #14211b;
+        --bulu: #f5a35a;
+        --bulu2: #d9792f;
+        --bulu3: #f6e3c4;
+        --bulu-p: #b4bec9;
+        --bulu-p2: #8793a0;
+        --bulu-p3: #e6ebf0;
+        --genting: #a5513a;
+        --genting2: #6f3325;
+        --genting3: #cf7a57;
+        --genting4: #8a4231;
+        --lt: #f3f6f4;
+        --toren: #c9713f;
+        --nyala: #ffd97a;
+        --bulan: #ffe9a8;
+        --bintang: #ffe9a8;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          1rem/1.45 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        color-scheme: dark;
+      }
+      body:has(#terang:checked) {
+        color-scheme: light;
+        --bg: #f4f6f3;
+        --card: #fff;
+        --well: #ebefea;
+        --text: #141917;
+        --muted: #38423d;
+        --line: #7d8782;
+        --rule: #dde2de;
+        --highlight: #4a6a0f;
+        --bad: #b8322a;
+        --warn: #945700;
+      }
+      body:has(#duo:checked) {
+        --highlight: var(--purple);
+        --pill: var(--purple);
+        --on: #160f33;
+        --sky: #181428;
+        --horizon: #463a78;
+        --jauh: #372e61;
+        --gedung: #2b2449;
+        --gedung2: #201a39;
+        --padam: #19142d;
+      }
+      body:has(#terang:checked):has(#duo:checked) {
+        --highlight: #5b45c9;
+      }
+      body:has(#duo:checked) .sendiri,
+      body:not(:has(#duo:checked)) .berdua,
+      body:has(#terang:checked) .gelap,
+      body:not(:has(#terang:checked)) .terang {
+        display: none;
+      }
+      main {
+        width: min(100% - 32px, 1000px);
+        margin: 0 auto;
+      }
+      header,
+      .baris,
+      .logo,
+      summary,
+      .opsi {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header {
+        padding: 24px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .logo {
+        font-size: 1.6rem;
+        letter-spacing: -0.06em;
+        font-weight: 800;
+        gap: 8px;
+      }
+      .logo svg {
+        width: 32px;
+        color: var(--highlight);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.45rem, 3vw, 2rem);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 1.1rem;
+        letter-spacing: -0.025em;
+      }
+      .kecil,
+      small,
+      footer {
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      .intro {
+        padding: 26px 0;
+      }
+      .opsi {
+        border: 1px solid var(--line);
+        border-radius: 40px;
+        padding: 4px;
+        gap: 8px;
+      }
+      label,
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+        font-size: 0.925rem;
+      }
+      label {
+        display: grid;
+        place-items: center;
+        min-height: 44px;
+        border-radius: 32px;
+        position: relative;
+        padding: 0 21px;
+      }
+      label input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        margin: 0;
+      }
+      .opsi label:has(input:checked) {
+        background: var(--pill);
+        color: var(--on);
+      }
+      label.tema {
+        background: var(--well);
+        color: var(--text);
+        border: 1px solid var(--line);
+        padding: 0 14px;
+      }
+      label:has(:focus-visible),
+      summary:focus-visible {
+        outline: 3px solid var(--highlight);
+        outline-offset: 3px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      article,
+      section {
+        border-radius: 20px;
+        border: 1px solid var(--rule);
+        background: var(--card);
+        min-width: 0;
+      }
+      section {
+        padding: 21px 22px;
+      }
+      section + section {
+        margin-top: 16px;
+      }
+      .langit {
+        border-radius: 19px 19px 0 0;
+        overflow: hidden;
+        color: var(--lt);
+        background: linear-gradient(var(--sky) 38%, var(--horizon));
+      }
+      .angka {
+        padding: 24px 24px 0;
+      }
+      .angka p {
+        font-weight: 550;
+        font-size: 0.94rem;
+      }
+      .angka strong {
+        font-size: clamp(2rem, 5vw, 3.35rem);
+        letter-spacing: -0.06em;
+        line-height: 1.3;
+        display: block;
+        margin: 3px 0 6px;
+      }
+      .angka b {
+        color: var(--pill);
+      }
+      .langit svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .rincian {
+        padding: 4px 22px;
+      }
+      summary {
+        min-height: 50px;
+        color: var(--highlight);
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+        margin: 0 4px 4px;
+        flex: none;
+      }
+      details[open] > summary::after {
+        transform: rotate(225deg);
+        margin-top: 6px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        summary::after {
+          transition: transform 160ms ease;
+        }
+        label:active {
+          transform: scale(0.98);
+        }
+      }
+      @media (hover: hover) {
+        summary:hover {
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
+      }
+      .isi {
+        border-top: 1px solid var(--rule);
+        padding: 6px 0 12px;
+      }
+      .isi .baris {
+        font-size: 0.9rem;
+        padding: 7px 0;
+      }
+      .isi .baris b,
+      .tagihan b {
+        white-space: nowrap;
+      }
+      .isi p {
+        margin-top: 8px;
+      }
+      .tagihan {
+        display: grid;
+        grid-template-columns: 46px auto max-content;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 0;
+        font-size: 0.94rem;
+      }
+      .tagihan + .tagihan,
+      .akhir {
+        border-top: 1px solid var(--rule);
+      }
+      time {
+        background: var(--well);
+        border-radius: 10px;
+        color: var(--muted);
+        text-align: center;
+        padding: 6px;
+        font-size: 0.75rem;
+        line-height: 1.2;
+      }
+      time b {
+        display: block;
+        font-size: 1rem;
+        color: var(--text);
+      }
+      .lambat time b,
+      .lambat small {
+        color: var(--bad);
+      }
+      .tagihan small {
+        display: block;
+        font-size: 0.8rem;
+        margin-top: 2px;
+      }
+      .akhir {
+        padding-top: 12px;
+      }
+      .kategori {
+        margin-top: 16px;
+        font-size: 0.91rem;
+      }
+      .kategori strong {
+        color: var(--warn);
+      }
+      progress {
+        display: block;
+        background: var(--well);
+        accent-color: var(--warn);
+        width: 100%;
+        height: 9px;
+        border: 0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 9px 0;
+      }
+      progress::-webkit-progress-bar {
+        background: var(--well);
+      }
+      progress::-webkit-progress-value {
+        background: var(--warn);
+        border-radius: 10px;
+      }
+      progress::-moz-progress-bar {
+        background: var(--warn);
+      }
+      footer {
+        padding: 22px 0 32px;
+        text-align: center;
+      }
+      @media (max-width: 790px) {
+        main {
+          width: min(100% - 24px, 480px);
+        }
+        .grid {
+          display: block;
+        }
+        article {
+          margin-bottom: 14px;
+        }
+        section {
+          padding: 16px;
+        }
+        header {
+          padding: 12px 2px;
+        }
+        .intro {
+          padding: 16px 0;
+          flex-wrap: wrap;
+        }
+        label {
+          padding: 0 14px;
+          font-size: 0.875rem;
+        }
+        .angka {
+          padding: 18px 16px 0;
+        }
+        .angka strong {
+          font-size: clamp(1.9rem, 10vw, 3rem);
+        }
+        .rincian {
+          padding: 4px 16px;
+        }
+        .tagihan {
+          gap: 8px;
+          font-size: 0.875rem;
+        }
+      }
+      @media (max-width: 460px) {
+        .opsi {
+          width: 100%;
+        }
+        .opsi label {
+          flex: 1;
+        }
+        .intro > .baris {
+          width: 100%;
+        }
+        .angka p {
+          font-size: 0.87rem;
+        }
+      }
+      @media (max-width: 355px) {
+        .tagihan {
+          grid-template-columns: 42px auto;
+        }
+        .tagihan > b {
+          grid-column: 2;
+        }
+        .isi .baris {
+          flex-wrap: wrap;
+          gap: 4px;
+        }
+        .angka p {
+          font-size: 0.8rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="logo">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="currentColor" d="M2 4l9 5q7-3 14 0l9-5v15a16 16 0 0 1-32 0z" />
+            <path
+              d="M9 18q3 4 6 0m6 0q3 4 6 0m-12 6q3 3 6 0"
+              stroke="var(--bg)"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              fill="none"
+            /></svg
+          >sakuvo
+        </div>
+        <label class="tema"
+          ><input id="terang" aria-label="Tema terang atau gelap" type="checkbox" /><span
+            class="gelap"
+            >☼ &nbsp;Terang</span
+          ><span class="terang">☾ &nbsp;Gelap</span></label
+        >
+      </header>
+      <div class="baris intro">
+        <div class="baris">
+          <h1>Beranda</h1>
+          <span class="kecil">Sab, 17 Okt</span>
+        </div>
+        <div class="opsi" role="radiogroup" aria-label="Ruang aktif">
+          <label><input type="radio" name="ruang" checked />Pribadi</label>
+          <label><input type="radio" name="ruang" id="duo" />Bersama</label>
+        </div>
+      </div>
+      <div class="grid sendiri">
+        <article aria-label="Ruang pribadi">
+          <div class="langit">
+            <div class="angka">
+              <p>Aman dipakai sampai 31 Okt</p>
+              <strong>Rp 2.968.500</strong>
+              <p>≈ <b>Rp 197.900 per hari</b> · 15 hari lagi</p>
+            </div>
+            <!-- Ilustrasi statis dari MeongScene di apps/web. -->
+            <!-- prettier-ignore -->
+            <svg viewBox="0 0 358 174" role="img" aria-label="Meong tidur nyenyak di atap. 15 dari 31 jendela menyala, tanda sisa 15 hari." class="block h-auto w-full"><g data-w="malam" opacity="1"><circle cx="322" cy="30" r="21" fill="var(--bulan)"></circle></g><path d="M0,174 V116 h26 v-14 h34 v22 h40 v-30 h22 v18 h46 v-26 h30 v34 h36 v-18 h28 v-16 h30 v28 h44 v-12 h22 V174 Z" fill="var(--jauh)"></path><path d="M12,176 V44 H92 V176 Z" fill="var(--gedung)"></path><path d="M84,176 V44 H92 V176 Z" fill="var(--gedung2)"></path><rect x="9" y="39" width="86" height="6" rx="2" fill="var(--gedung2)"></rect><path d="M26,39 V27 M44,39 V27" stroke="var(--gedung2)" stroke-width="3"></path><rect x="21" y="8" width="28" height="21" rx="5" fill="var(--toren)"></rect><path d="M21,15 h28 M21,21 h28" stroke="var(--gedung2)" stroke-width="1.6" opacity="0.6"></path><path d="M102,176 V74 H164 V176 Z" fill="var(--gedung)"></path><path d="M156,176 V74 H164 V176 Z" fill="var(--gedung2)"></path><rect x="99" y="69" width="68" height="6" rx="2" fill="var(--gedung2)"></rect><path d="M124,69 V48 M115,54 h18 M118,60 h12" stroke="var(--gedung2)" stroke-width="2.4" stroke-linecap="round"></path><path d="M170,176 V80 H214 V176 Z" fill="var(--gedung)"></path><path d="M206,176 V80 H214 V176 Z" fill="var(--gedung2)"></path><rect x="167" y="75" width="50" height="6" rx="2" fill="var(--gedung2)"></rect><rect x="18" y="53" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="36" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="108" y="83" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="126" y="83" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="144" y="83" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="176" y="89" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="194" y="89" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="36" y="72" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="54" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="108" y="102" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="126" y="102" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="144" y="102" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="176" y="108" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="194" y="108" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="36" y="91" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="72" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="108" y="121" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="126" y="121" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="144" y="121" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="176" y="127" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="194" y="127" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="36" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="110" width="10" height="12" rx="2" fill="var(--nyala)"></rect><g data-w="malam"><path d="M222,34 Q222,40 228,40 Q222,40 222,46 Q222,40 216,40 Q222,40 222,34 Z" fill="var(--bintang)"></path><path d="M196,68 Q196,74 202,74 Q196,74 196,80 Q196,74 190,74 Q196,74 196,68 Z" fill="var(--bintang)"></path><path d="M92,14 Q92,20 98,20 Q92,20 92,26 Q92,20 86,20 Q92,20 92,14 Z" fill="var(--bintang)"></path></g><path d="M-6,174 L-6,160 L52,140 L118,168 L118,174 Z" fill="var(--genting4)"></path><path d="M-8,161 L52,140 L122,170" fill="none" stroke="var(--genting2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M212,134 L366,134 L366,178 L172.4,178 Z" fill="var(--genting)"></path><path d="M203.2,146 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M191.5,159 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M179.8,172 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M208,134 H366" stroke="var(--genting2)" stroke-width="7" stroke-linecap="round"></path><path d="M209,132.4 H366" stroke="var(--genting3)" stroke-width="2.4" stroke-linecap="round"></path><g transform="translate(288 131) scale(1 1)"><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="#3b2a24" stroke-width="10" stroke-linecap="round"></path><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="var(--bulu)" stroke-width="5" stroke-linecap="round"></path><path d="M-36,0 Q-40,-32 2,-33 Q40,-32 40,-8 Q40,0 32,0 Z" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12,-31 v7 M20,-29 v7 M28,-25 v6" stroke="var(--bulu2)" stroke-width="2.8" stroke-linecap="round"></path><path d="M-8,0 q0,-8 9,-8 q9,0 9,8 Z" fill="var(--bulu3)" stroke-width="2.4" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(-20 -22) rotate(-7) scale(0.92)"><path d="M-23,-5 L-21,-27 Q-20.5,-29 -19,-28 L-3,-17 Z M23,-5 L21,-27 Q20.5,-29 19,-28 L3,-17 Z" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-19.5,-9 L-18.6,-22 L-9.5,-16 Z M19.5,-9 L18.6,-22 L9.5,-16 Z" fill="#f9b9b0"></path><ellipse rx="25" ry="20" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></ellipse><path d="M0,-18 V-13.5 M-6,-17.4 L-5,-14 M6,-17.4 L5,-14" stroke="var(--bulu2)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M-13.5,0 Q-9,4.5 -4.5,0 M4.5,0 Q9,4.5 13.5,0" stroke="#3b2a24" stroke-width="2.6" stroke-linecap="round" fill="none"></path><ellipse cx="-16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><ellipse cx="16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><path d="M-2.6,4.6 H2.6 L0,7.6 Z" fill="#ee7f94" stroke="#ee7f94" stroke-width="1.4" stroke-linejoin="round"></path><path d="M0,7.8 Q-3.2,11.6 -6,9 M0,7.8 Q3.2,11.6 6,9" stroke="#3b2a24" stroke-width="1.9" stroke-linecap="round" fill="none"></path><path d="M-21,6 L-31,4 M-21,9.5 L-30,11 M21,6 L31,4 M21,9.5 L30,11" stroke="#3b2a24" stroke-width="1.6" stroke-linecap="round" opacity="0.75" fill="none"></path></g></g><path d="M238,70 h9 l-9,10 h9 M252,56 h6 l-6,7 h6" fill="none" stroke="var(--lt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+          <details class="rincian">
+            <summary>Dari mana angka ini?</summary>
+            <div class="isi">
+              <div class="baris"><span>Saldo operasional</span><b>Rp 4.253.500</b></div>
+              <div class="baris"><span>Tagihan belum lunas</span><b>−Rp 1.259.000</b></div>
+              <div class="baris"><span>Sisa anggaran wajib</span><b>−Rp 26.000</b></div>
+              <p class="kecil">
+                Saldo dikurangi tagihan dan sisa anggaran wajib. Hasilnya dibagi 15 hari untuk
+                memperkirakan batas harian.
+              </p>
+            </div>
+          </details>
+        </article>
+        <div>
+          <section>
+            <div class="baris">
+              <h2>Tagihan Oktober</h2>
+              <small>2 tersisa</small>
+            </div>
+            <div class="tagihan">
+              <time datetime="2026-10-21"><b>21</b>Okt</time>
+              <div>Cicilan ponsel<small>Belum dibayar</small></div>
+              <b>Rp 450.000</b>
+            </div>
+            <div class="tagihan">
+              <time datetime="2026-10-24"><b>24</b>Okt</time>
+              <div>Tagihan kartu kredit<small>Belum dibayar</small></div>
+              <b>Rp 809.000</b>
+            </div>
+            <div class="akhir kecil">Tagihan ini sudah mengurangi angka aman.</div>
+          </section>
+          <section>
+            <h2>Anggaran hampir habis</h2>
+            <div class="baris kategori"><span>Langganan</span><strong>85% terpakai</strong></div>
+            <progress
+              max="180000"
+              value="154000"
+              aria-label="Pemakaian anggaran Langganan"
+            ></progress>
+            <details>
+              <summary>Lihat pemakaian</summary>
+              <div class="isi">
+                <div class="baris"><span>Terpakai</span><b>Rp 154.000</b></div>
+                <div class="baris"><span>Anggaran</span><b>Rp 180.000</b></div>
+                <p class="kecil">Sisa anggaran wajib sudah mengurangi angka aman.</p>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div class="grid berdua">
+        <article aria-label="Ruang bersama">
+          <div class="langit">
+            <div class="angka">
+              <p>Aman dipakai bersama sampai 31 Okt</p>
+              <strong>Rp 6.608.000</strong>
+              <p>≈ <b>Rp 440.533 per hari</b> · 15 hari lagi</p>
+            </div>
+            <!-- Ilustrasi statis dari MeongScene di apps/web. -->
+            <!-- prettier-ignore -->
+            <svg viewBox="0 0 358 174" role="img" aria-label="Dua Meong tidur nyenyak di atap. 15 dari 31 jendela menyala, tanda sisa 15 hari." class="block h-auto w-full"><g data-w="malam" opacity="1"><circle cx="322" cy="30" r="21" fill="var(--bulan)"></circle></g><path d="M0,174 V116 h26 v-14 h34 v22 h40 v-30 h22 v18 h46 v-26 h30 v34 h36 v-18 h28 v-16 h30 v28 h44 v-12 h22 V174 Z" fill="var(--jauh)"></path><path d="M12,176 V44 H92 V176 Z" fill="var(--gedung)"></path><path d="M84,176 V44 H92 V176 Z" fill="var(--gedung2)"></path><rect x="9" y="39" width="86" height="6" rx="2" fill="var(--gedung2)"></rect><path d="M26,39 V27 M44,39 V27" stroke="var(--gedung2)" stroke-width="3"></path><rect x="21" y="8" width="28" height="21" rx="5" fill="var(--toren)"></rect><path d="M21,15 h28 M21,21 h28" stroke="var(--gedung2)" stroke-width="1.6" opacity="0.6"></path><path d="M102,176 V74 H164 V176 Z" fill="var(--gedung)"></path><path d="M156,176 V74 H164 V176 Z" fill="var(--gedung2)"></path><rect x="99" y="69" width="68" height="6" rx="2" fill="var(--gedung2)"></rect><path d="M124,69 V48 M115,54 h18 M118,60 h12" stroke="var(--gedung2)" stroke-width="2.4" stroke-linecap="round"></path><path d="M170,176 V80 H214 V176 Z" fill="var(--gedung)"></path><path d="M206,176 V80 H214 V176 Z" fill="var(--gedung2)"></path><rect x="167" y="75" width="50" height="6" rx="2" fill="var(--gedung2)"></rect><rect x="18" y="53" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="36" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="53" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="108" y="83" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="126" y="83" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="144" y="83" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="176" y="89" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="194" y="89" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="36" y="72" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="54" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="72" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="108" y="102" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="126" y="102" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="144" y="102" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="176" y="108" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="194" y="108" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="36" y="91" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="72" y="91" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="108" y="121" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="126" y="121" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="144" y="121" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="176" y="127" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="194" y="127" width="10" height="12" rx="2" fill="var(--nyala)"></rect><rect x="18" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="36" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="54" y="110" width="10" height="12" rx="2" fill="var(--padam)"></rect><rect x="72" y="110" width="10" height="12" rx="2" fill="var(--nyala)"></rect><g data-w="malam"><path d="M222,34 Q222,40 228,40 Q222,40 222,46 Q222,40 216,40 Q222,40 222,34 Z" fill="var(--bintang)"></path><path d="M196,68 Q196,74 202,74 Q196,74 196,80 Q196,74 190,74 Q196,74 196,68 Z" fill="var(--bintang)"></path><path d="M92,14 Q92,20 98,20 Q92,20 92,26 Q92,20 86,20 Q92,20 92,14 Z" fill="var(--bintang)"></path></g><path d="M-6,174 L-6,160 L52,140 L118,168 L118,174 Z" fill="var(--genting4)"></path><path d="M-8,161 L52,140 L122,170" fill="none" stroke="var(--genting2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path><path d="M212,134 L366,134 L366,178 L172.4,178 Z" fill="var(--genting)"></path><path d="M203.2,146 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M191.5,159 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M179.8,172 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 q7,7 14,0 " fill="none" stroke="var(--genting2)" stroke-width="2.2"></path><path d="M208,134 H366" stroke="var(--genting2)" stroke-width="7" stroke-linecap="round"></path><path d="M209,132.4 H366" stroke="var(--genting3)" stroke-width="2.4" stroke-linecap="round"></path><g transform="translate(256 131) scale(0.74 0.74)"><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="#3b2a24" stroke-width="10" stroke-linecap="round"></path><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="var(--bulu-p)" stroke-width="5" stroke-linecap="round"></path><path d="M-36,0 Q-40,-32 2,-33 Q40,-32 40,-8 Q40,0 32,0 Z" fill="var(--bulu-p)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12,-31 v7 M20,-29 v7 M28,-25 v6" stroke="var(--bulu-p2)" stroke-width="2.8" stroke-linecap="round"></path><path d="M-8,0 q0,-8 9,-8 q9,0 9,8 Z" fill="var(--bulu-p3)" stroke-width="2.4" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(-20 -22) rotate(-7) scale(0.92)"><path d="M-23,-5 L-21,-27 Q-20.5,-29 -19,-28 L-3,-17 Z M23,-5 L21,-27 Q20.5,-29 19,-28 L3,-17 Z" fill="var(--bulu-p)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-19.5,-9 L-18.6,-22 L-9.5,-16 Z M19.5,-9 L18.6,-22 L9.5,-16 Z" fill="#f9b9b0"></path><ellipse rx="25" ry="20" fill="var(--bulu-p)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></ellipse><path d="M0,-18 V-13.5 M-6,-17.4 L-5,-14 M6,-17.4 L5,-14" stroke="var(--bulu-p2)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M-13.5,0 Q-9,4.5 -4.5,0 M4.5,0 Q9,4.5 13.5,0" stroke="#3b2a24" stroke-width="2.6" stroke-linecap="round" fill="none"></path><ellipse cx="-16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><ellipse cx="16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><path d="M-2.6,4.6 H2.6 L0,7.6 Z" fill="#ee7f94" stroke="#ee7f94" stroke-width="1.4" stroke-linejoin="round"></path><path d="M0,7.8 Q-3.2,11.6 -6,9 M0,7.8 Q3.2,11.6 6,9" stroke="#3b2a24" stroke-width="1.9" stroke-linecap="round" fill="none"></path><path d="M-21,6 L-31,4 M-21,9.5 L-30,11 M21,6 L31,4 M21,9.5 L30,11" stroke="#3b2a24" stroke-width="1.6" stroke-linecap="round" opacity="0.75" fill="none"></path><path d="M-15,15.5 Q0,25 15,15.5" fill="none" stroke="#3b2a24" stroke-width="7.5" stroke-linecap="round"></path><path d="M-15,15.5 Q0,25 15,15.5" fill="none" stroke="#8f7af0" stroke-width="4" stroke-linecap="round"></path><circle cy="23" r="3.6" fill="#ffd25e" stroke-width="1.8" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></circle></g></g><g transform="translate(326 131) scale(0.74 0.74)"><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="#3b2a24" stroke-width="10" stroke-linecap="round"></path><path d="M34,-9 Q54,-4 50,-22" fill="none" stroke="var(--bulu)" stroke-width="5" stroke-linecap="round"></path><path d="M-36,0 Q-40,-32 2,-33 Q40,-32 40,-8 Q40,0 32,0 Z" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M12,-31 v7 M20,-29 v7 M28,-25 v6" stroke="var(--bulu2)" stroke-width="2.8" stroke-linecap="round"></path><path d="M-8,0 q0,-8 9,-8 q9,0 9,8 Z" fill="var(--bulu3)" stroke-width="2.4" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(-20 -22) rotate(-7) scale(0.92)"><path d="M-23,-5 L-21,-27 Q-20.5,-29 -19,-28 L-3,-17 Z M23,-5 L21,-27 Q20.5,-29 19,-28 L3,-17 Z" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></path><path d="M-19.5,-9 L-18.6,-22 L-9.5,-16 Z M19.5,-9 L18.6,-22 L9.5,-16 Z" fill="#f9b9b0"></path><ellipse rx="25" ry="20" fill="var(--bulu)" stroke-width="3" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></ellipse><path d="M0,-18 V-13.5 M-6,-17.4 L-5,-14 M6,-17.4 L5,-14" stroke="var(--bulu2)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M-13.5,0 Q-9,4.5 -4.5,0 M4.5,0 Q9,4.5 13.5,0" stroke="#3b2a24" stroke-width="2.6" stroke-linecap="round" fill="none"></path><ellipse cx="-16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><ellipse cx="16.5" cy="7.5" rx="4.2" ry="2.6" fill="#f7a1a8"></ellipse><path d="M-2.6,4.6 H2.6 L0,7.6 Z" fill="#ee7f94" stroke="#ee7f94" stroke-width="1.4" stroke-linejoin="round"></path><path d="M0,7.8 Q-3.2,11.6 -6,9 M0,7.8 Q3.2,11.6 6,9" stroke="#3b2a24" stroke-width="1.9" stroke-linecap="round" fill="none"></path><path d="M-21,6 L-31,4 M-21,9.5 L-30,11 M21,6 L31,4 M21,9.5 L30,11" stroke="#3b2a24" stroke-width="1.6" stroke-linecap="round" opacity="0.75" fill="none"></path><path d="M-15,15.5 Q0,25 15,15.5" fill="none" stroke="#3b2a24" stroke-width="7.5" stroke-linecap="round"></path><path d="M-15,15.5 Q0,25 15,15.5" fill="none" stroke="#8f7af0" stroke-width="4" stroke-linecap="round"></path><circle cy="23" r="3.6" fill="#ffd25e" stroke-width="1.8" stroke="#3b2a24" stroke-linecap="round" stroke-linejoin="round"></circle></g></g><path d="M284,76 h9 l-9,10 h9 M298,62 h6 l-6,7 h6" fill="none" stroke="var(--lt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+          <details class="rincian">
+            <summary>Dari mana angka ini?</summary>
+            <div class="isi">
+              <div class="baris"><span>Saldo operasional</span><b>Rp 7.762.000</b></div>
+              <div class="baris"><span>Tagihan belum lunas</span><b>−Rp 1.154.000</b></div>
+              <div class="baris"><span>Sisa anggaran wajib</span><b>−Rp 0</b></div>
+              <p class="kecil">
+                Saldo dikurangi tagihan dan sisa anggaran wajib. Hasilnya dibagi 15 hari untuk
+                memperkirakan batas harian.
+              </p>
+            </div>
+          </details>
+        </article>
+        <div>
+          <section>
+            <div class="baris">
+              <h2>Tagihan Oktober</h2>
+              <small>4 tersisa</small>
+            </div>
+            <div class="tagihan lambat">
+              <time datetime="2026-10-14"><b>14</b>Okt</time>
+              <div>Iuran kebersihan RT<small>Lewat jatuh tempo</small></div>
+              <b>Rp 150.000</b>
+            </div>
+            <div class="tagihan">
+              <time datetime="2026-10-20"><b>20</b>Okt</time>
+              <div>Listrik PLN<small>Belum dibayar</small></div>
+              <b>Rp 485.000</b>
+            </div>
+            <details class="akhir">
+              <summary>Dua tagihan lainnya</summary>
+              <div class="tagihan">
+                <time datetime="2026-10-22"><b>22</b>Okt</time>
+                <div>Internet rumah<small>Belum dibayar</small></div>
+                <b>Rp 380.000</b>
+              </div>
+              <div class="tagihan">
+                <time datetime="2026-10-28"><b>28</b>Okt</time>
+                <div>Air PDAM<small>Belum dibayar</small></div>
+                <b>Rp 139.000</b>
+              </div>
+            </details>
+            <div class="akhir kecil">Tagihan ini sudah mengurangi angka aman.</div>
+          </section>
+          <section>
+            <h2>Anggaran hampir habis</h2>
+            <div class="baris kategori">
+              <span>Makan di Luar</span><strong>85% terpakai</strong>
+            </div>
+            <progress
+              max="1000000"
+              value="852000"
+              aria-label="Pemakaian anggaran Makan di Luar"
+            ></progress>
+            <details>
+              <summary>Lihat pemakaian</summary>
+              <div class="isi">
+                <div class="baris"><span>Terpakai</span><b>Rp 852.000</b></div>
+                <div class="baris"><span>Anggaran</span><b>Rp 1.000.000</b></div>
+                <p class="kecil">Anggaran ini tidak dipotong dari angka aman.</p>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <footer>Data demo · Tidak ada transaksi yang disimpan</footer>
+    </main>
+  </body>
+</html>
