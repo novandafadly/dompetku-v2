@@ -19,7 +19,7 @@ Status: usulan. Belum ada migrasi dan belum ada perubahan perilaku. Menggantikan
 
 ## Warna profil (bulu kucing, migrasi `0156`)
 
-Kolom `app.user_settings.fur` (`jahe`/`abu`/`krem`/`cokelat`, bawaan `jahe`) dan argumen ketiga `p_fur` pada `api.update_user_settings`; nilai asing = `DK400 invalid_argument`. Pemilih berlabel "Warna profil" di kartu "Cara kamu memakai DompetKu" Pengaturan. Detail visual: `docs/design/meong-tema-kucing.md`.
+Kolom `app.user_settings.fur` (`jahe`/`abu`/`krem`/`cokelat`, bawaan `jahe`) dan argumen ketiga `p_fur` pada `api.update_user_settings`; nilai asing = `DK400 invalid_argument`. Pemilih berlabel "Warna Meong" kini ada di halaman Profil (Menu > Profil, `docs/design/profil-bingkai.md`); sebelumnya "Warna profil" di kartu "Cara kamu memakai DompetKu" Pengaturan. Detail visual: `docs/design/meong-tema-kucing.md`.
 
 ## Hapus akun: perilaku (disetujui pemilik 2026-12-12, migrasi `0155`)
 

@@ -20,7 +20,7 @@ export default function Page() {
       <Section title="2. Data yang kami proses">
         <List
           items={[
-            'Akun: nama panggilan, alamat email, kata sandi (disimpan sebagai hash, tidak pernah sebagai teks), kunci sandi (passkey), rahasia autentikasi dua langkah, dan kode pemulihan (disimpan sebagai hash).',
+            'Akun: nama panggilan (bisa kamu ganti sendiri di Menu > Profil; pasangan di ruang Bersama melihatnya), alamat email, kata sandi (disimpan sebagai hash, tidak pernah sebagai teks), kunci sandi (passkey), rahasia autentikasi dua langkah, dan kode pemulihan (disimpan sebagai hash).',
             'Data keuangan yang kamu catat: transaksi (jumlah, tanggal, kategori, catatan), dompet dan saldo, tagihan, anggaran, tujuan tabungan, utang dan piutang beserta nama kontak yang kamu tulis, patungan, trip, aset dan saham, serta foto struk bila kamu mengunggahnya.',
             'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
             'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat dan bertanya lewat WhatsApp. Database DompetKu tidak menyimpan isi pesan: yang tersimpan hanya pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari. Perangkat lunak OpenWA di server yang sama, yang menjembatani WhatsApp, menyimpan teks pesan yang kamu kirim dan balasan bot selama 7 hari sebelum dihapus otomatis. Balasan perintah saldo dan aman, yang memuat angka saldo, lewat jalur yang sama dan ikut tersimpan 7 hari.',

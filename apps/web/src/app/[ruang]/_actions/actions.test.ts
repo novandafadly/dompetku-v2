@@ -579,6 +579,7 @@ describe('gerbang (Review Focus 5)', () => {
         'getSettingsAction',
         'cancelAccountDeletionAction',
         'updateSettingsAction',
+        'updateProfileNameAction',
       ].sort(),
     );
   });

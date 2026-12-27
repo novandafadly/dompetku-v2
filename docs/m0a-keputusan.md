@@ -503,3 +503,14 @@ Atas permintaan pemilik (mockup layar Meong, "Ya, mulai satu PR"). Satu PR draf,
 8. **Toples:** `BudgetItemView`/`BudgetSubItemView` tidak diubah (dipakai Review bulanan). Komponen baru `BudgetJarView`. Sheet "Atur anggaran" adalah formulir ubah (bukan daftar), jadi rincian tidak dipindah ke dalamnya: rincian anggaran tetap sebagai daftar (`Rincian anggaran`) di bawah rak toples, dengan tombol Tambah rincian. Tepat habis (sisa 0) = toples kosong tanpa tulang (belum melewati batas); tulang dan cakar hanya saat lewat. Persen terpakai tetap tertulis.
 9. **Jalur tagihan menggantikan layar Kalender.** Rencana > Tagihan memuat `api.cashflow_calendar` (migrasi 0149, tanpa perubahan) lewat `loadKalender` dan menyusun titik-titik: Lewat jatuh tempo, Hari ini, lalu tiap tanggal bertagihan (satu telapak = satu hari, maks 8 telapak per celah). Baris kalender disambung ke kemunculan lewat `billId + dueOn`, jadi Bayar dan Batalkan lewati memakai komponen yang sama. Perkiraan (belum ada kemunculan) tanpa Bayar, dengan lencana. Lunas, dilewati, tanpa kemunculan, dan di luar jendela 30/60/90 hari tetap punya tempat di kartu "Lunas, dilewati, dan lebih jauh"; arsip, saran langganan, dan tombol tambah tidak berubah. Galat `loadKalender` tidak merusak halaman: jatuh ke daftar kelompok lama. `/rencana/kalender` dialihkan ke `?bagian=tagihan` (rentang dan tema terbawa); gerbang `ruangContext` tetap jalan sebelum redirect.
 10. **Beranda prototipe** (`SafeToSpendCard`) tidak diubah; redesign hanya mode nyata (budget JS prototipe tidak bergeser).
+
+## Profil: nama panggilan (migrasi 0165, 2026-12-27)
+
+Atas permintaan pemilik ("Ya, mulai PR profil"). Satu PR draf; **pemilik yang merge, migrasi baru jalan saat itu.** Ruling agen:
+
+1. **Fungsi baru `api.update_profile_name(p_display_name)`, bukan `api.update_profile` BSD.** Rancangan BSD menimpa `payday_day`; permintaan ini hanya nama, jadi `payday_day` tidak ikut. BSD diperbarui (rancangan lama ditandai tidak pernah dibuat).
+2. **`initial` dihitung di SQL dalam pernyataan yang sama dengan nama** (`upper(left(nama, 1))`, sama dengan provisi). Klien hanya menghitung pratinjau avatar dengan aturan yang sama; hasil server yang dipakai.
+3. **Halaman Profil terpisah dari Pengaturan; Warna Meong pindah ke sana** (tidak ada di dua tempat). Email baca-saja, tidak bisa diubah (ganti email = jalur verifikasi, bukan PR ini).
+4. **Nama pengundang di email undangan** memakai nama profil, bukan `user.name` Better Auth (tidak ikut berubah). `user.name` tidak ditampilkan di tempat lain (sapaan, Bersama, ekspor, WhatsApp, AI membaca `app.profiles`).
+5. **Tanpa event audit** dan tanpa batas laju khusus: tidak menyentuh uang atau akses, hanya baris milik sendiri; dibatasi aturan 40 karakter dan tanpa karakter kontrol.
+6. **Avatar aktivitas `F`** tidak diubah: hanya jalur prototipe (data demo); jalur nyata sudah menurut peran. Mengubahnya akan menambah byte ke Beranda prototipe yang tanpa headroom budget.

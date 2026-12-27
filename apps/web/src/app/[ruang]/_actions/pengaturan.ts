@@ -2,14 +2,16 @@
 
 import type { Fur } from '@/components/ui/meong-fur';
 import type { ActionResult } from '@/features/ledger/types';
+import { profileNameSchema, type ProfileVM } from '@/features/profil/aturan';
 import {
   cancelAccountDeletion,
   getUserSettings,
+  updateProfileName,
   updateUserSettings,
   type AccountClosureVM,
   type UserSettingsVM,
 } from '@/server/ledger/settings';
-import { accountContext, mutate, query } from './context';
+import { accountContext, mutate, parseInput, query } from './context';
 
 /** Server Action Pengaturan (endpoint publik; pola di `context.ts`). Tingkat akun, user dari sesi. */
 
@@ -27,4 +29,13 @@ export async function updateSettingsAction(input: {
 
 export async function cancelAccountDeletionAction(): Promise<ActionResult<AccountClosureVM>> {
   return mutate('cancelAccountDeletionAction', accountContext(), cancelAccountDeletion);
+}
+
+/** Ganti nama panggilan sendiri (halaman Profil). Nama pasangan tidak bisa dijangkau: tanpa id user. */
+export async function updateProfileNameAction(input: {
+  name: string;
+}): Promise<ActionResult<ProfileVM>> {
+  return mutate('updateProfileNameAction', accountContext(), (ctx) =>
+    updateProfileName(ctx, parseInput(profileNameSchema, input)),
+  );
 }

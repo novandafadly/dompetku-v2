@@ -141,11 +141,11 @@ export function AmanCardView({
           <MoneyText value={vm.aman} size="hero" />
         </p>
         {negative ? (
-          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6">
+          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6 laptop:pt-2">
             Kurang untuk sisa periode ini
           </p>
         ) : (
-          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6">
+          <p className="px-4 pt-0.5 text-label font-medium text-(--ls) laptop:px-6 laptop:pt-2">
             {'≈ '}
             <strong className="num font-extrabold text-(--lt)">{formatRupiah(vm.perDay)}</strong>
             {` per hari untuk ${String(vm.daysLeft)} hari`}

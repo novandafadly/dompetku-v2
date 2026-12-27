@@ -48,7 +48,7 @@ const LANGKAH: Langkah[] = [
   {
     art: 'fitur-pengaturan',
     judul: 'Atur sesuai gayamu',
-    isi: 'Di Pengaturan kamu bisa memilih mode ruang, mengganti warna profil (warna kucing ruang Pribadi), dan mengganti kata sandi. Tema terang atau gelap ada di bagian bawah Menu.',
+    isi: 'Di Menu > Profil kamu bisa mengganti nama panggilan dan warna Meong (warna kucing ruang Pribadi). Di Pengaturan ada mode ruang dan kata sandi. Tema terang atau gelap ada di bagian bawah Menu.',
   },
 ];
 

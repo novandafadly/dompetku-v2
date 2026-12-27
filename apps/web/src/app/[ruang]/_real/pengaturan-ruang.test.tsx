@@ -45,6 +45,12 @@ describe('RuangSettingsForm (UX-A05, UI-A04)', () => {
     expect(within(fieldset).getByRole('alert').textContent).toContain('Pasanganmu masih tergabung');
   });
 
+  it('warna Meong tidak lagi di Pengaturan (pindah ke Profil): tidak ada di dua tempat', () => {
+    render(<RuangSettingsForm initial={initial} />);
+    expect(screen.queryByRole('group', { name: /Warna/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Jahe' })).toBeNull();
+  });
+
   it('galat Kas Terpisah tidak masuk ke grup mode', async () => {
     m.updateSettingsAction.mockResolvedValue({ ok: false, error: { code: 'kas_in_use' } });
     const user = userEvent.setup();
