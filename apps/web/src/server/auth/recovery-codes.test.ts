@@ -36,6 +36,9 @@ describe('kode pemulihan', () => {
 
   it('hash pengganti tidak pernah cocok', async () => {
     expect(await verifyRecoveryCode('00000-00000', DUMMY_RECOVERY_HASH)).toBe(false);
+    expect(DUMMY_RECOVERY_HASH).toMatch(
+      /^\$argon2id\$v=19\$m=4096,t=3,p=1\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/,
+    );
   });
 
   it('selalu tepat 10 hash untuk diverifikasi', () => {

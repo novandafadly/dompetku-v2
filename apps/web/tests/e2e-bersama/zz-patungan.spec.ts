@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expectNoSeriousViolations, WCAG_TAGS } from '../e2e/axe';
 import { checkScreen, noHorizontalScroll, spaceOf } from '../e2e-auth/helpers';
 import { adminQuery } from '../e2e-ledger/fixtures';
@@ -77,6 +77,18 @@ async function ledgerState() {
 const card = (page: Page) => main(page).getByRole('region', { name: 'Saldo patungan' });
 
 let balanceBefore: { n: number; f: number };
+
+/**
+ * Klik yang jatuh sebelum hidrasi selesai hilang tanpa jejak (halaman baru dari `goto`): ulangi klik
+ * hanya selama dialog belum ada, sampai dialog tampil. Satu klik yang sudah membuka dialog tidak
+ * diulang, jadi tidak menumpuk.
+ */
+async function clickUntilOpen(button: Locator, dialog: Locator): Promise<void> {
+  await expect(async () => {
+    if ((await dialog.count()) === 0) await button.click({ timeout: 2_000 });
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
 
 test('N mencatat listrik Bersama dari dompet Pribadi (sama rata): saldo turun sekali, toast dari SQL', async ({
   page,
@@ -211,8 +223,11 @@ test('F tidak bisa membatalkan pelunasan yang sudah diterima; N membatalkan pene
   );
 
   await page.goto('/bersama/patungan');
-  await main(page).getByRole('button', { name: 'Batalkan penerimaan dari Farida' }).click();
   const dialog = page.getByRole('alertdialog', { name: 'Batalkan penerimaan?' });
+  await clickUntilOpen(
+    main(page).getByRole('button', { name: 'Batalkan penerimaan dari Farida' }),
+    dialog,
+  );
   await expect(dialog).toContainText('Saldo patungan tidak berubah.');
   await expect(dialog.getByRole('button', { name: 'Kembali' })).toBeFocused();
   const before = await balances();
@@ -226,10 +241,11 @@ test('F tidak bisa membatalkan pelunasan yang sudah diterima; N membatalkan pene
   );
 
   await partnerPage.goto('/bersama/patungan');
-  await main(partnerPage)
-    .getByRole('button', { name: /^Batalkan pelunasan/ })
-    .click();
   const confirm = partnerPage.getByRole('alertdialog', { name: 'Batalkan pelunasan ini?' });
+  await clickUntilOpen(
+    main(partnerPage).getByRole('button', { name: /^Batalkan pelunasan/ }),
+    confirm,
+  );
   await expect(confirm).toContainText('utangmu ke Novanda bertambah lagi');
   await confirm.getByRole('button', { name: 'Batalkan pelunasan' }).click();
   await expect(toasts(partnerPage).getByText('Pelunasan dibatalkan')).toBeVisible();
