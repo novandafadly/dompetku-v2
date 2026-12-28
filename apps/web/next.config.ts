@@ -25,6 +25,10 @@ const config: NextConfig = {
       fallback: [{ source: '/meong/:key.svg', destination: '/meong/label.svg' }],
     });
   },
+  // `/` hanya pintu masuk ke Beranda Pribadi; pengalihan 307 (bukan permanen) karena tujuan bisa berubah.
+  redirects() {
+    return Promise.resolve([{ source: '/', destination: '/pribadi/beranda', permanent: false }]);
+  },
   // CSP bernonce dipasang src/proxy.ts per request; di sini header yang sama untuk semua respons.
   headers() {
     return Promise.resolve([
