@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useState, type ComponentProps } from 'react';
+import { lazy, Suspense, type ComponentProps } from 'react';
 import type { NoSpendButton } from '@/features/beranda/no-spend-button';
 
 /**
@@ -40,28 +40,12 @@ export function CatatStepIsland({ label }: { label: string }) {
   );
 }
 
-const FormBeli = lazy(() => import('./bisa-beli'));
+const Beli = lazy(() => load().then((m) => ({ default: m.BisaBeli })));
 
-export function BisaBeliIsland(props: ComponentProps<typeof FormBeli>) {
-  const [buka, setBuka] = useState(false);
+export function BisaBeliIsland(props: ComponentProps<typeof Beli>) {
   return (
-    <div className="border-t border-border pt-2">
-      <button
-        type="button"
-        aria-expanded={buka}
-        onClick={() => {
-          setBuka(!buka);
-        }}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-label font-bold text-accent-text"
-      >
-        Bisa Beli?
-        <span aria-hidden="true">{buka ? '−' : '+'}</span>
-      </button>
-      {buka ? (
-        <Suspense fallback={<p role="status">Memuat simulasi…</p>}>
-          <FormBeli {...props} />
-        </Suspense>
-      ) : null}
-    </div>
+    <Suspense fallback={null}>
+      <Beli {...props} />
+    </Suspense>
   );
 }
