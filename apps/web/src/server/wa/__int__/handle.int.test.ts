@@ -431,15 +431,24 @@ describe('handleInbound (Postgres sungguhan)', () => {
     expect(rows[0]?.n).toBe(0);
   });
 
+  // Pesan lama harus jatuh sesudah dompet dibuka, termasuk saat tes berjalan pukul 00.xx WIB.
+  async function siapkanDompetLama() {
+    await h.admin.query('update app.accounts set opened_on = app.today() - 7 where id = $1', [
+      nAccount,
+    ]);
+  }
+
   it('pesan 6 hari atau tanpa timestamp tetap diproses', async () => {
     const r = rig();
-    await handleInbound(r.deps, msg('25rb makan siang', { sentAt: Date.now() / 1000 - 3600 }));
+    await siapkanDompetLama();
+    await handleInbound(r.deps, msg('25rb makan siang', { sentAt: Date.now() / 1000 - 6 * 86400 }));
     await handleInbound(r.deps, msg('30rb makan siang', { sentAt: null }));
     expect(await entries()).toHaveLength(2);
   });
 
   it('kirim ulang sesudah baris dedupe dipurge (hari 15) → idempotensi ledger: tetap satu entri [retensi WA]', async () => {
     const r = rig();
+    await siapkanDompetLama();
     const m = msg('25rb makan siang', { sentAt: Date.now() / 1000 - 3600 });
     await handleInbound(r.deps, m);
     await h.admin.query("update app.wa_messages set created_at = now() - interval '15 days'");
