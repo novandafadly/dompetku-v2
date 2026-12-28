@@ -15,7 +15,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Catatan keuangan Pribadi dan Bersama.',
     lang: 'id',
     dir: 'ltr',
-    start_url: '/',
+    // Langsung ke Beranda: `/` hanya dialihkan (next.config) dan tak punya salinan luring.
+    start_url: '/pribadi/beranda',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

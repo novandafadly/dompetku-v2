@@ -175,7 +175,7 @@ test('PWA offline-baca & pembersihan cache wajib saat Keluar', async ({ page, co
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Sedang offline' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Sedang luring' })).toBeVisible();
 
   // 4. Kembali online lalu Keluar → seluruh cache dompetku-pages-* WAJIB kosong.
   // Simpan sesi ownerState dulu lalu pulihkan di finally agar spec sesudahnya (zz-saham, zz-trip)

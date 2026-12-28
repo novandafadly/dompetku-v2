@@ -43,6 +43,7 @@ const DATA_SPECS = [
   /[\\/]zz-transaksi-lingkup\.spec\.ts$/,
   /[\\/]zz-s17\.spec\.ts$/,
   /[\\/]zz-s18\.spec\.ts$/,
+  /[\\/]zz-luring\.spec\.ts$/,
   /[\\/]zz-foto-struk\.spec\.ts$/,
   /[\\/]zz-struk-resize\.spec\.ts$/,
   /[\\/]zz-wa-pengingat\.spec\.ts$/,
