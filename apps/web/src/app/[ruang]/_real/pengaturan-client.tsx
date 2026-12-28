@@ -83,7 +83,6 @@ function FieldError({ message }: { message: string }) {
   );
 }
 
-/** Mode ruang (Sendiri/Berdua) dan saklar Kas Terpisah; simpan langsung, galat dari SQL ditampilkan. (Warna Meong ada di halaman Profil.) */
 const subscribeNever = () => () => undefined;
 
 /** Pintasan `c` untuk Catat (WCAG 2.1.4): disimpan di perangkat ini, seperti tema. */
@@ -111,6 +110,7 @@ export function ShortcutSwitch() {
   );
 }
 
+/** Mode ruang (Sendiri/Berdua) dan saklar Kas Terpisah; simpan langsung, galat dari SQL ditampilkan. (Warna Meong ada di halaman Profil.) */
 export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);

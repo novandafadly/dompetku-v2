@@ -18,9 +18,6 @@ export const buttonVariants: Record<ButtonVariant, string> = {
     'border border-danger bg-danger text-on-danger hover-pointer:brightness-110 active:brightness-95',
 };
 
-/** `btn-off` (globals.css): nonaktif (`disabled`) dan memuat (`aria-disabled`) tampil sama. */
-const disabledStyle = 'btn-off';
-
 export type ButtonSize = 'md' | 'sm' | 'lg';
 
 const sizes: Record<ButtonSize, string> = {
@@ -37,7 +34,7 @@ export function buttonClass(
   size: ButtonSize = 'md',
   extra = '',
 ): string {
-  return `inline-flex min-w-11 items-center justify-center gap-2 rounded-lg font-bold whitespace-nowrap ${sizes[size]} ${focusRing} ${buttonVariants[variant]} ${extra}`;
+  return `inline-flex min-w-11 items-center justify-center gap-2 rounded-lg font-bold whitespace-nowrap ${sizes[size]} ${focusRing} ${buttonVariants[variant]} btn-off ${extra}`;
 }
 
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
@@ -58,22 +55,23 @@ export function Button({
 }: ButtonProps) {
   return (
     // Sedang memuat: `aria-disabled`, bukan `disabled`, supaya fokus papan ketik tetap di tombol
-    // (tombol `disabled` melepas fokus ke body). Selama memuat tombol jadi `type=button` tanpa
-    // onClick: klik dan Enter (kirim implisit) tidak mengirim lagi. Form satu kolom masih bisa
-    // dikirim Enter, jadi kirim ganda juga ditahan di `guardAction` (lib/safe-action.ts).
+    // (tombol `disabled` melepas fokus ke body). Tipe tidak diubah: Enter di form satu kolom
+    // memicu klik tombol kirim bawaan, dan `preventDefault` di sini membatalkan kirimnya.
     <button
-      type={loading ? 'button' : type}
-      aria-disabled={loading ? true : undefined}
-      onClick={loading ? undefined : onClick}
-      className={buttonClass(variant, size, `${disabledStyle} ${className}`)}
+      type={type}
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- `false` harus hilang, bukan jadi "false"
+      aria-disabled={loading || undefined}
+      onClick={
+        loading
+          ? (e) => {
+              e.preventDefault();
+            }
+          : onClick
+      }
+      className={buttonClass(variant, size, className)}
       {...rest}
     >
-      {loading ? (
-        <span
-          aria-hidden="true"
-          className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
-      ) : null}
+      {loading ? <span aria-hidden className="btn-spin" /> : null}
       {children}
     </button>
   );

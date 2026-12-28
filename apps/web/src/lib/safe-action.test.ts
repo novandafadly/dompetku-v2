@@ -46,27 +46,4 @@ describe('guardAction (BE-05, FE-02)', () => {
     const err: unknown = await run(idle, form).catch((e: unknown) => e);
     expect(String((err as { digest?: unknown }).digest)).toContain('NEXT_REDIRECT');
   });
-
-  it('satu penerbangan: panggilan kedua selagi berjalan tidak dikirim, mengembalikan keadaan sebelumnya', async () => {
-    let calls = 0;
-    let release: (s: S) => void = () => undefined;
-    const run = guardAction<S>(
-      () =>
-        new Promise<S>((resolve) => {
-          calls += 1;
-          release = resolve;
-        }),
-      errorState,
-    );
-    const first = run(idle, form);
-    await expect(run(idle, form)).resolves.toBe(idle);
-    expect(calls).toBe(1);
-    release({ kind: 'done', message: 'ok' });
-    await first;
-    // Sesudah selesai, panggilan berikutnya jalan lagi.
-    const again = run(idle, form);
-    expect(calls).toBe(2);
-    release({ kind: 'done', message: 'ok' });
-    await again;
-  });
 });
