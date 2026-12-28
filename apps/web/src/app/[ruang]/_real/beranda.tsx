@@ -39,13 +39,18 @@ import {
 } from '@/features/shell/hrefs';
 import { PageHeader } from '@/features/shell/page-header';
 import type { BerandaData } from '@/server/ledger/beranda';
-import { markNoSpendDayAction } from '../_actions/beranda';
+import { markNoSpendDayAction, simulasiBeliAction } from '../_actions/beranda';
 import { BillsDueCard } from './bills-due-view';
 import { BudgetsNearCard } from './budgets-near-view';
 import { DebtsCard } from './debts-card-view';
 import { SplitCard, SplitCardError } from './split-card-view';
 import { berandaSteps, bersamaView, type BerandaStepState } from './beranda-steps';
-import { CatatIncomeIsland, CatatStepIsland, NoSpendIsland } from './beranda-islands';
+import {
+  BisaBeliIsland,
+  CatatIncomeIsland,
+  CatatStepIsland,
+  NoSpendIsland,
+} from './beranda-islands';
 
 /**
  * Beranda mode nyata (Server Component): kartu utama (`SafeToSpendVM`), S6-B1, checklist,
@@ -251,6 +256,18 @@ export function BerandaReal({
             vm={data.safe}
             periodDays={daysInclusive(data.period.from, data.period.to)}
             holidayNote={!data.period.holidaysKnown && data.period.basis === 'gajian'}
+            simulasi={
+              <BisaBeliIsland
+                key={JSON.stringify([
+                  ruang,
+                  data.safe.until,
+                  data.safe.daysLeft,
+                  data.safe.aman,
+                  data.safe.reason,
+                ])}
+                onSimulasi={simulasiBeliAction.bind(null, ruang)}
+              />
+            }
             incomeAction={<CatatIncomeIsland label={AMAN_HINT.noIncomeLink} />}
           />
           {invite}
