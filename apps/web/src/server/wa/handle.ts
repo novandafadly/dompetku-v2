@@ -228,6 +228,24 @@ interface Run {
   log: WaLog;
   phone: string;
   key: string;
+  /** Tanggal WIB saat pesan dikirim (`data.timestamp`); null bila tidak ada atau tak masuk akal. */
+  sentOn: IsoDate | null;
+}
+
+/** Detik epoch di atas ini terbaca milidetik (tahun 5138+ dalam detik): dianggap tidak diketahui. */
+const MAX_SENT_SECONDS = 1e11;
+const WIB_OFFSET_SECONDS = 7 * 3600;
+
+/**
+ * Tanggal WIB dari `data.timestamp` (detik epoch). Nilai yang bukan detik masuk akal (milidetik,
+ * nol, tak hingga) menjadi null, bukan galat: pemanggil jatuh ke `app.today()`. Zona WIB tetap
+ * (UTC+7, tanpa DST), bukan UTC.
+ */
+export function sentOnWib(sentAt: number | null): IsoDate | null {
+  if (sentAt === null || !Number.isFinite(sentAt) || sentAt <= 0 || sentAt >= MAX_SENT_SECONDS) {
+    return null;
+  }
+  return new Date((sentAt + WIB_OFFSET_SECONDS) * 1000).toISOString().slice(0, 10);
 }
 
 async function reply(r: Run, text: string): Promise<void> {
@@ -440,13 +458,15 @@ async function record(
   }
   const ctx: LedgerCtx = { pools, userId, spaceId };
 
-  // Tanggal dipadukan dengan hari ini DB sebelum dompet/kategori; masa depan ditolak di sini
-  // dengan teks sendiri (ledger menolaknya juga, sebagai `invalid`).
-  let occurredOn: IsoDate | undefined;
-  let dateLabel: string | undefined;
+  // Hari acuan = tanggal WIB pesan dikirim (tidak pernah lewat `app.today()`), supaya pesan yang
+  // telat tiba tengah malam tetap bertanggal hari kirimnya dan "kemarin" berarti kemarin menurut
+  // pengirim. Tanpa `data.timestamp` acuannya hari ini DB. Masa depan ditolak di sini dengan teks
+  // sendiri (ledger menolaknya juga, sebagai `invalid`).
+  const today = await dbToday(ctx);
+  const base = r.sentOn !== null && r.sentOn < today ? r.sentOn : today;
+  let on: IsoDate = base;
   if (p.date !== undefined) {
-    const today = await dbToday(ctx);
-    const res = resolveDate(p.date, today);
+    const res = resolveDate(p.date, base);
     if (!res.ok) {
       await finish(r, userId, 'rejected');
       r.log('rejected', `date_${res.reason}`);
@@ -460,11 +480,12 @@ async function record(
       );
       return;
     }
-    // Selalu dikirim (juga bila = hari ini): tanpa itu tengah malam di antara `dbToday` dan
-    // `createEntry` menggeser entri ke tanggal baru.
-    occurredOn = res.iso;
-    if (res.iso !== today) dateLabel = dayLabel(res.iso, today);
+    on = res.iso;
   }
+  // Selalu dikirim (juga bila = hari ini): tanpa itu tengah malam di antara `dbToday` dan
+  // `createEntry` menggeser entri ke tanggal baru.
+  const occurredOn: IsoDate = on;
+  const dateLabel = on === today ? undefined : dayLabel(on, today);
 
   // "transfer 500rb ke gopay": kata transfer + dompet milik pengirim = pindah uang, bukan pengeluaran.
   // "tf mama 500rb" atau "topup game 50rb" (tanpa dompet sendiri) tetap pengeluaran sah.
@@ -823,7 +844,13 @@ async function run(deps: WaDeps, log: WaLog, msg: InboundMessage): Promise<void>
     log('no_phone');
     return;
   }
-  const r: Run = { deps, log, phone, key: messageKey(msg.messageId) };
+  const r: Run = {
+    deps,
+    log,
+    phone,
+    key: messageKey(msg.messageId),
+    sentOn: sentOnWib(msg.sentAt),
+  };
   try {
     if (!deps.limiter.allow(phone)) {
       await rateNotice(r);

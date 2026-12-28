@@ -600,3 +600,10 @@ Satu PR dari audit aksesibilitas. Aturan login, batas percobaan, dan server tida
 - **AX-05** `scroll-padding-top: calc(4.5rem + env(safe-area-inset-top))`.
 - **AX-06 pintasan `c`.** Diam juga saat ada `role="alertdialog"`. Sakelar "Tekan C untuk mencatat" di Pengaturan (kartu Papan ketik), disimpan di `localStorage` perangkat; skrip kepala (`themeBootScript`) menyalin pilihan ke `<html data-pintasan>`, yang dibaca `shouldOpenCatat` (nol byte JS tambahan di muat awal; kunci dijaga tes).
 - **AX-07** galat "Pilih jenis dompet." ditautkan ke grup radio lewat `aria-invalid` + `aria-describedby` (prop `aria` di `SegmentedControl`).
+
+## Tanggal pesan WhatsApp yang telat tiba (BE-04/OP-06; hanya web, tanpa migrasi/env/VM, 2026-12-28)
+
+- **Hari acuan** = tanggal WIB dari `data.timestamp` (detik epoch, UTC+7 tetap), tidak pernah melewati `app.today()`. Dipakai `resolveDate` ("kemarin", "tgl 28/12") dan sebagai tanggal bawaan; `occurredOn` selalu dikirim ke `createEntry`. Pesan 31 Des 12.10 yang tiba 1 Jan 08.00 tercatat 31 Des, dan "kemarin" menjadi 30 Des.
+- **Label tanggal** di balasan dihitung terhadap `app.today()` nyata dan muncul bila tanggal catatan bukan hari ini (`Kemarin`, `Sel, 30 Des`).
+- **Nilai aneh** (null, nol, negatif, tak hingga, NaN, milidetik di atas 1e11, masa depan) jatuh ke `app.today()` tanpa galat; log `no_timestamp` hanya untuk null (tidak berubah). Bentuk `data.timestamp` di sesi hidup belum terbukti dan log `[wa] no_timestamp` di produksi belum dicek.
+- Tidak berubah: batas umur 7 hari, kunci idempotensi, log, perintah lain. Tanpa `data.timestamp` kirim-ulang lintas tengah malam bisa berakhir `idem_mismatch` (dijawab "mungkin sudah tercatat", tanpa entri ganda); dengan timestamp acuan stabil.
