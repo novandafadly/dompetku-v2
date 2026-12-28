@@ -155,4 +155,57 @@ describe('useBackClose', () => {
     // Hanya satu history.back: entri mati dilewati, tidak ada pembuangan dari timer.
     expect(back).toHaveBeenCalledTimes(1);
   });
+
+  function Stack({
+    dialog,
+    onSheet,
+    onDialog,
+  }: {
+    dialog: boolean;
+    onSheet: () => void;
+    onDialog: () => void;
+  }) {
+    return (
+      <>
+        <Layer open onBack={onSheet} />
+        <Layer open={dialog} onBack={onDialog} />
+      </>
+    );
+  }
+
+  it('dialog di atas sheet ditutup cara lain, lalu kembali: sheet tertutup, bukan halaman ditinggalkan', () => {
+    const onSheet = vi.fn();
+    const onDialog = vi.fn();
+    const view = render(<Stack dialog onSheet={onSheet} onDialog={onDialog} />);
+    view.rerender(<Stack dialog={false} onSheet={onSheet} onDialog={onDialog} />);
+    // Kembali dari entri mati (kedalaman 2) mendarat di entri sheet (kedalaman 1).
+    act(() => {
+      popTo({ __NA: true, tree: 'x', __dkLayer: 1 });
+    });
+    expect(onSheet).not.toHaveBeenCalled();
+    expect(back).toHaveBeenCalledTimes(1); // melompati entri sheet menuju entri halaman
+    act(() => {
+      popTo({ __NA: true, tree: 'x' });
+    });
+    expect(onSheet).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1); // halaman tidak ditinggalkan
+  });
+
+  it('dialog dibuka lagi sesudah ditutup lalu kembali dua kali: dialog, lalu sheet', () => {
+    const onSheet = vi.fn();
+    const onDialog = vi.fn();
+    const view = render(<Stack dialog onSheet={onSheet} onDialog={onDialog} />);
+    view.rerender(<Stack dialog={false} onSheet={onSheet} onDialog={onDialog} />);
+    view.rerender(<Stack dialog onSheet={onSheet} onDialog={onDialog} />);
+    act(() => {
+      popTo({ __NA: true, tree: 'x', __dkLayer: 1 });
+    });
+    expect(onDialog).toHaveBeenCalledTimes(1);
+    expect(onSheet).not.toHaveBeenCalled();
+    act(() => {
+      popTo({ __NA: true, tree: 'x' });
+    });
+    expect(onSheet).toHaveBeenCalledTimes(1);
+    expect(back).not.toHaveBeenCalled();
+  });
 });

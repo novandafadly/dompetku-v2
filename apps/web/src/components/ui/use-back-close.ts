@@ -57,8 +57,12 @@ function onPopState() {
   if (dead !== null) {
     const was = dead;
     dead = null;
-    if (d < was.depth) {
-      skipping = d > 0;
+    // Kembali dari entri mati. Bila masih ada lapisan hidup di bawahnya (dialog di atas sheet
+    // ditutup dengan Batal), mendarat di entri lapisan itu sendiri tidak menutupnya: lompat satu
+    // entri lagi supaya lapisan teratas yang hidup tertutup, bukan halaman ditinggalkan.
+    const top = stack.at(-1);
+    if (d < was.depth && (top === undefined || d >= top.depth)) {
+      skipping = top === undefined && d > 0;
       window.history.back();
       return;
     }

@@ -252,3 +252,56 @@ test('jaringan lambat: saldo sesudah Simpan menjadi yang baru', async ({ page })
   await page.goto('/pribadi/dompet');
   expect(await saldo()).not.toBe(before);
 });
+
+const BILL = 'Tagihan Kembali QX';
+const billSheet = (page: Page) =>
+  page.getByRole('dialog', { name: /^(Tambah tagihan|Ubah tagihan)\s*(Pribadi|Bersama)$/ });
+
+test('sheet Ubah tagihan + dialog Arsipkan: Kembali (Batal) lalu kembali menutup sheet, halaman tetap', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/transaksi');
+  await page.goto('/pribadi/rencana?bagian=tagihan');
+  const main = page.getByRole('main');
+  const add = main.getByRole('button', { name: 'Tambah tagihan' }).first();
+  await expect(async () => {
+    if ((await billSheet(page).count()) === 0) await add.click();
+    await expect(billSheet(page).getByRole('textbox', { name: 'Nama' })).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass();
+  const sheet = billSheet(page);
+  await sheet.getByRole('textbox', { name: 'Nama' }).fill(BILL);
+  await sheet.getByRole('textbox', { name: 'Perkiraan nominal' }).fill('12000');
+  await sheet.getByRole('combobox', { name: 'Kategori' }).selectOption({ index: 1 });
+  await sheet.getByRole('combobox', { name: 'Tanggal tiap bulan' }).selectOption('1');
+  await sheet.getByRole('button', { name: 'Simpan tagihan' }).click();
+  await expect(billSheet(page)).toHaveCount(0);
+  const row = main.locator('[data-bill-row]').filter({ hasText: BILL }).first();
+  await expect(row).toBeVisible();
+  const url = page.url();
+
+  // Buka Ubah tagihan, Arsipkan, lalu Kembali (batal).
+  await row.click();
+  await expect(billSheet(page).getByRole('button', { name: 'Arsipkan tagihan' })).toBeVisible();
+  await billSheet(page).getByRole('button', { name: 'Arsipkan tagihan' }).click();
+  const dialog = page.getByRole('alertdialog', { name: `Arsipkan tagihan ${BILL}?` });
+  await dialog.getByRole('button', { name: 'Kembali' }).click();
+  await expect(dialog).toHaveCount(0);
+  await back(page, 200);
+  await expect(billSheet(page)).toHaveCount(0);
+  expect(page.url()).toBe(url);
+
+  // Dialog dibuka lagi sesudah dibatalkan: kembali dua kali = dialog, lalu sheet.
+  await row.click();
+  await billSheet(page).getByRole('button', { name: 'Arsipkan tagihan' }).click();
+  await dialog.getByRole('button', { name: 'Kembali' }).click();
+  await billSheet(page).getByRole('button', { name: 'Arsipkan tagihan' }).click();
+  await expect(dialog).toBeVisible();
+  await back(page, 200);
+  await expect(dialog).toHaveCount(0);
+  await expect(billSheet(page)).toBeVisible();
+  await back(page, 200);
+  await expect(billSheet(page)).toHaveCount(0);
+  expect(page.url()).toBe(url);
+});
