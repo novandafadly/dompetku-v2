@@ -4,6 +4,9 @@ import { isPrototype } from '@/server/env';
 import { getProfile, getUserSettings } from '@/server/ledger/settings';
 import { ruangContext } from '../_real/context';
 import { ProfilReal } from '../_real/profil';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Profil');
 
 /**
  * Menu → Profil hanya ada di mode nyata (prototipe: 404). Tingkat akun: nama panggilan, email,

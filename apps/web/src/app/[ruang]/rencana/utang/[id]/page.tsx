@@ -7,6 +7,9 @@ import { loadDebtDetail, loadKontak } from '@/server/ledger/utang';
 import { ruangAccounts, ruangContext } from '../../../_real/context';
 import { UtangDetailFailed } from '../../../_real/utang';
 import { UtangDetailHosted } from '../../../_real/utang-section';
+import { titleFor } from '../../../route-title';
+
+export const generateMetadata = titleFor('Detail utang');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

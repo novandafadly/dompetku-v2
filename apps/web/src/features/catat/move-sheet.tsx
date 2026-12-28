@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CategoryIcon } from '@/components/ui/category-icon';
 import { Combobox } from '@/components/ui/combobox';
+import { categoryItems } from './category-items';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { ArrowLeftIcon } from '@/components/ui/icons/arrow-left';
@@ -280,11 +280,7 @@ function MoveSession({
           label="Cari kategori"
           placeholder="Ketik nama kategori"
           emptyText="Tidak ada kategori dengan nama itu."
-          items={all.map((c) => ({
-            value: c.id,
-            label: c.name,
-            icon: <CategoryIcon name={c.name} size={32} />,
-          }))}
+          items={categoryItems(all)}
           onSelect={(id) => {
             setCategoryId(id);
             setPage('form');

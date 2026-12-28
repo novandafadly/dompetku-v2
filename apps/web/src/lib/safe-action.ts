@@ -17,7 +17,14 @@ export function guardAction<S extends { kind: string }>(
   action: (prev: S, form: FormData) => Promise<S>,
   fallback: (message: string) => S,
 ): (prev: S, form: FormData) => Promise<S> {
+  // Satu penerbangan sekaligus: `useActionState` mengantre panggilan kedua (klik ganda, Enter
+  // berulang) dan mengirimnya juga. Tombol memuat memakai `aria-disabled`, bukan `disabled`, jadi
+  // penjagaan kirim ganda ada di sini, terutama untuk masuk dan kode pemulihan yang menghitung
+  // percobaan.
+  let running = false;
   return async (prev, form) => {
+    if (running) return prev;
+    running = true;
     try {
       return await action(prev, form);
     } catch (e) {
@@ -25,6 +32,8 @@ export function guardAction<S extends { kind: string }>(
       return fallback(
         unstable_isUnrecognizedActionError(e) ? ACTION_STALE_MESSAGE : ACTION_NETWORK_MESSAGE,
       );
+    } finally {
+      running = false;
     }
   };
 }

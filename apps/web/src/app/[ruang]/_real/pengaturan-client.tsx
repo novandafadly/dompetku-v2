@@ -2,11 +2,12 @@
 
 import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { useRouter } from 'next/navigation';
-import { useActionState, useState, useTransition } from 'react';
+import { useActionState, useState, useSyncExternalStore, useTransition } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
+import { setShortcutEnabled, shortcutEnabled } from '@/features/shell/shortcut-pref';
 import { cancelAccountDeletionAction, updateSettingsAction } from '../_actions/pengaturan';
 import { MenuBack } from './menu-back';
 import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
@@ -83,6 +84,33 @@ function FieldError({ message }: { message: string }) {
 }
 
 /** Mode ruang (Sendiri/Berdua) dan saklar Kas Terpisah; simpan langsung, galat dari SQL ditampilkan. (Warna Meong ada di halaman Profil.) */
+const subscribeNever = () => () => undefined;
+
+/** Pintasan `c` untuk Catat (WCAG 2.1.4): disimpan di perangkat ini, seperti tema. */
+export function ShortcutSwitch() {
+  const [, bump] = useState(0);
+  // Server dan hidrasi memakai nilai bawaan (menyala); sesudahnya dibaca dari penyimpanan.
+  const on = useSyncExternalStore(subscribeNever, shortcutEnabled, () => true);
+  return (
+    <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={on}
+        onChange={(e) => {
+          setShortcutEnabled(e.target.checked);
+          bump((n) => n + 1);
+        }}
+        className={`size-5 shrink-0 accent-accent ${focusRing}`}
+      />
+      <span className="text-body font-bold text-text">Tekan C untuk mencatat</span>
+      <span className="basis-full pl-8 text-body text-text-soft">
+        Membuka Catat dari papan ketik di halaman mana pun. Berlaku di perangkat ini saja.
+      </span>
+    </label>
+  );
+}
+
 export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);

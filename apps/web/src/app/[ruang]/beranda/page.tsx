@@ -7,6 +7,9 @@ import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { BerandaReal } from '../_real/beranda';
 import { ruangAccounts, ruangContext } from '../_real/context';
 import { BerandaPage } from './view';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Beranda');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

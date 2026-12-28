@@ -7,6 +7,9 @@ import { errorTag } from '@/server/ledger/transaksi';
 import { ruangContext } from '../_real/context';
 import { SampahFailed, SampahReal } from '../_real/sampah';
 import { SampahPage } from './view';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Sampah');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

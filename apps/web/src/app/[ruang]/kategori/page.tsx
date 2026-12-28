@@ -4,6 +4,9 @@ import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { errorTag } from '@/server/ledger/transaksi';
 import { ruangCategories, ruangContext } from '../_real/context';
 import { KategoriFailed, KategoriReal } from '../_real/kategori';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Kategori');
 
 /**
  * Menu → Kategori hanya ada di mode nyata (prototipe tetap "Segera": 404). Gerbang di page

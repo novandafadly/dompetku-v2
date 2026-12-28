@@ -182,6 +182,9 @@ function Form({
           <FieldLabel id={pocketLabel}>Jenis</FieldLabel>
           <SegmentedControl
             labelledBy={pocketLabel}
+            aria={
+              errors.pocket ? { 'aria-invalid': true, 'aria-describedby': pocketError } : undefined
+            }
             items={pockets.map((p) => ({ value: p, label: POCKET_LABEL[p] }))}
             value={pocket}
             onChange={(v) => {

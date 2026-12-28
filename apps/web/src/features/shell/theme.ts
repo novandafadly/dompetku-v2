@@ -8,9 +8,10 @@ export function isThemeChoice(value: unknown): value is ThemeChoice {
 
 /**
  * Dijalankan inline di <head> sebelum cat pertama (tanpa kilasan gelap di ?theme=light).
- * Urutan: ?theme=light|dark, lalu pilihan tersimpan, lalu gelap. Diberi nonce CSP oleh layout (src/proxy.ts).
+ * Sekaligus memindahkan pilihan pintasan papan ketik ke `<html data-pintasan>` (kunci sama dengan
+ * `SHORTCUT_KEY` di shortcut-pref.ts, dijaga tes). Urutan: ?theme=light|dark, lalu pilihan tersimpan, lalu gelap. Diberi nonce CSP oleh layout (src/proxy.ts).
  */
-export const themeBootScript = `(function(){var d=document.documentElement,t=null;try{var p=new URLSearchParams(location.search).get('theme');if(p==='light'||p==='dark')t=p;else{var s=localStorage.getItem('${THEME_KEY}');if(s==='light'||s==='dark'||s==='system')t=s;}}catch(e){}d.dataset.theme=t||'dark';})();`;
+export const themeBootScript = `(function(){var d=document.documentElement,t=null;try{var p=new URLSearchParams(location.search).get('theme');if(p==='light'||p==='dark')t=p;else{var s=localStorage.getItem('${THEME_KEY}');if(s==='light'||s==='dark'||s==='system')t=s;}}catch(e){}d.dataset.theme=t||'dark';try{if(localStorage.getItem('dompetku-pintasan')==='off')d.dataset.pintasan='off';}catch(e){}})();`;
 
 /** Pilihan di Menu: disimpan (bila penyimpanan tersedia) dan langsung ditulis ke <html>. */
 export function applyTheme(choice: ThemeChoice): void {

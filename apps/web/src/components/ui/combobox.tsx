@@ -9,6 +9,14 @@ export interface ComboboxItem {
   value: string;
   label: string;
   icon?: ReactNode;
+  /** Pembeda untuk nama kembar (mis. induk kategori): tampil di bawah nama dan ikut dibacakan. */
+  parent?: string | undefined;
+}
+
+/** Hanya `keywords` (nama) yang dinilai: `value` berisi id (UUID) dan tidak boleh ikut cocok. */
+export function matchLabel(_value: string, search: string, keywords: string[] = []): number {
+  const q = search.trim().toLowerCase();
+  return keywords.some((k) => k.toLowerCase().includes(q)) ? 1 : 0;
 }
 
 /**
@@ -38,6 +46,7 @@ export function Combobox({
   return (
     <Command
       label={label}
+      filter={matchLabel}
       loop
       data-own-escape=""
       onKeyDown={(e) => {
@@ -68,7 +77,8 @@ export function Combobox({
         {items.map((item) => (
           <Command.Item
             key={item.value}
-            value={item.label}
+            value={item.value}
+            keywords={[item.label]}
             onSelect={() => {
               onSelect(item.value);
             }}
@@ -79,7 +89,12 @@ export function Combobox({
                 {item.icon}
               </span>
             ) : null}
-            {item.label}
+            <span className="flex min-w-0 flex-col">
+              {item.label}
+              {item.parent !== undefined ? (
+                <span className="text-caption font-medium text-text-muted">{item.parent}</span>
+              ) : null}
+            </span>
           </Command.Item>
         ))}
       </Command.List>

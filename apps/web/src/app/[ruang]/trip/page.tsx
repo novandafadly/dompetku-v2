@@ -6,6 +6,9 @@ import { errorTag } from '@/server/ledger/transaksi';
 import { loadTrips } from '@/server/ledger/trip';
 import { ruangContext } from '../_real/context';
 import { TripFailed, TripReal } from '../_real/trip';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Trip');
 
 /**
  * Menu → Trip (S15-TR2): mode nyata di Pribadi dan Bersama (prototipe tetap "Segera": 404).

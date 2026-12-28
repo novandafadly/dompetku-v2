@@ -2,6 +2,9 @@ import { notFound } from 'next/navigation';
 import { isPrototype } from '@/server/env';
 import { ruangContext } from '../_real/context';
 import { MulaiReal } from '../_real/mulai';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Mulai');
 
 /**
  * Menu → Panduan hanya ada di mode nyata (prototipe: 404). Isinya statis; gerbang tetap di page

@@ -252,4 +252,18 @@ describe('AddWalletHost (Dompet nyata)', () => {
     await user.click(screen.getByRole('button', { name: 'Simpan dompet' }));
     expect(await screen.findByText('Dompet Trading hanya ada di Pribadi.')).toBeTruthy();
   });
+
+  it('AX-07: jenis kosong ditolak; galat ditautkan ke grup radio lewat aria-invalid + aria-describedby', async () => {
+    const user = userEvent.setup();
+    render(host());
+    await user.click(screen.getByRole('button', { name: 'Tambah dompet' }));
+    await screen.findByRole('dialog', { name: /Tambah dompet/ });
+    await user.type(screen.getByRole('textbox', { name: 'Nama' }), 'Tunai');
+    await user.click(screen.getByRole('button', { name: 'Simpan dompet' }));
+    const group = await screen.findByRole('radiogroup', { name: 'Jenis' });
+    expect(group.getAttribute('aria-invalid')).toBe('true');
+    const id = group.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(id)?.textContent).toContain('Pilih jenis dompet.');
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
 });

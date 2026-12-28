@@ -9,6 +9,9 @@ import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { errorTag } from '@/server/ledger/transaksi';
 import { ruangContext } from '../_real/context';
 import { PatunganFailed, PatunganReal } from '../_real/patungan';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Patungan');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { runInNewContext } from 'node:vm';
+import { afterEach, describe, expect, it } from 'vitest';
 import { isTextField, shouldOpenCatat } from './catat-shortcut';
+import { SHORTCUT_KEY, setShortcutEnabled, shortcutEnabled } from './shortcut-pref';
+import { themeBootScript } from './theme';
 
 function pressC(target: HTMLElement): KeyboardEvent {
   document.body.append(target);
@@ -47,5 +50,50 @@ describe('pintasan c', () => {
     document.body.append(dlg);
     expect(shouldOpenCatat(pressC(document.createElement('button')))).toBe(false);
     dlg.remove();
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(SHORTCUT_KEY);
+    delete document.documentElement.dataset.pintasan;
+    document.querySelectorAll('[role]').forEach((n) => {
+      n.remove();
+    });
+  });
+
+  it('diam saat ada alertdialog terbuka', () => {
+    const d = document.createElement('div');
+    d.setAttribute('role', 'alertdialog');
+    document.body.append(d);
+    const btn = document.createElement('button');
+    expect(shouldOpenCatat(pressC(btn))).toBe(false);
+  });
+
+  it('sakelar Pengaturan mematikan dan menyalakan pintasan', () => {
+    expect(shouldOpenCatat(pressC(document.createElement('button')))).toBe(true);
+    setShortcutEnabled(false);
+    expect(localStorage.getItem(SHORTCUT_KEY)).toBe('off');
+    expect(shortcutEnabled()).toBe(false);
+    expect(shouldOpenCatat(pressC(document.createElement('button')))).toBe(false);
+    setShortcutEnabled(true);
+    expect(localStorage.getItem(SHORTCUT_KEY)).toBeNull();
+    expect(shouldOpenCatat(pressC(document.createElement('button')))).toBe(true);
+  });
+
+  it('kunci di skrip kepala sama dengan SHORTCUT_KEY', () => {
+    expect(themeBootScript).toContain(`'${SHORTCUT_KEY}'`);
+  });
+
+  it('skrip kepala membaca pilihan tersimpan ke <html data-pintasan>', () => {
+    localStorage.setItem(SHORTCUT_KEY, 'off');
+    const html = { dataset: {} as Record<string, string> };
+    runInNewContext(themeBootScript, {
+      document: { documentElement: html },
+      location: { search: '' },
+      URLSearchParams,
+      localStorage: { getItem: (k: string) => (k === SHORTCUT_KEY ? 'off' : null) },
+    });
+    expect(html.dataset.pintasan).toBe('off');
+    document.documentElement.dataset.pintasan = 'off';
+    expect(shouldOpenCatat(pressC(document.createElement('button')))).toBe(false);
   });
 });

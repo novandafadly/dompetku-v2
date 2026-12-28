@@ -14,6 +14,9 @@ import { errorTag } from '@/server/ledger/transaksi';
 import { ruangAccounts, ruangContext } from '../../_real/context';
 import { DompetDetailFailed, DompetDetailReal, HISTORY_PAGE } from '../../_real/dompet-detail';
 import { DompetRiwayatPage } from './view';
+import { titleFor } from '../../route-title';
+
+export const generateMetadata = titleFor('Detail dompet');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

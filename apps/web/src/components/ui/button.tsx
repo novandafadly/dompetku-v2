@@ -18,8 +18,8 @@ export const buttonVariants: Record<ButtonVariant, string> = {
     'border border-danger bg-danger text-on-danger hover-pointer:brightness-110 active:brightness-95',
 };
 
-const disabledStyle =
-  'disabled:border-hairline disabled:bg-surface-2 disabled:text-text-muted disabled:hover-pointer:bg-surface-2';
+/** `btn-off` (globals.css): nonaktif (`disabled`) dan memuat (`aria-disabled`) tampil sama. */
+const disabledStyle = 'btn-off';
 
 export type ButtonSize = 'md' | 'sm' | 'lg';
 
@@ -49,18 +49,22 @@ export type ButtonProps = ComponentPropsWithRef<'button'> & {
 export function Button({
   variant = 'primary',
   size = 'md',
-  loading = false,
-  disabled,
+  loading,
   className = '',
   type = 'button',
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
   return (
+    // Sedang memuat: `aria-disabled`, bukan `disabled`, supaya fokus papan ketik tetap di tombol
+    // (tombol `disabled` melepas fokus ke body). Selama memuat tombol jadi `type=button` tanpa
+    // onClick: klik dan Enter (kirim implisit) tidak mengirim lagi. Form satu kolom masih bisa
+    // dikirim Enter, jadi kirim ganda juga ditahan di `guardAction` (lib/safe-action.ts).
     <button
-      type={type}
-      disabled={disabled === true || loading}
-      aria-busy={loading || undefined}
+      type={loading ? 'button' : type}
+      aria-disabled={loading ? true : undefined}
+      onClick={loading ? undefined : onClick}
       className={buttonClass(variant, size, `${disabledStyle} ${className}`)}
       {...rest}
     >

@@ -32,12 +32,15 @@ export function SegmentedControl({
   onChange,
   label,
   labelledBy,
+  aria,
 }: {
   items: SegmentItem[];
   value: string | null;
   onChange: (value: string) => void;
   label?: string;
   labelledBy?: string;
+  /** Pilihan wajib belum diisi: `aria-invalid` + `aria-describedby` ke elemen galat. */
+  aria?: { 'aria-invalid'?: true; 'aria-describedby'?: string } | undefined;
 }) {
   return (
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- fokus ada di segmen (roving tabindex)
@@ -45,6 +48,7 @@ export function SegmentedControl({
       role="radiogroup"
       aria-label={label}
       aria-labelledby={labelledBy}
+      {...aria}
       onKeyDown={handleRadioArrowKeys}
       className={items.length > 3 ? segmentTrackGrid : segmentTrack}
     >

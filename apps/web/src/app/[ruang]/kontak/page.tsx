@@ -5,6 +5,9 @@ import { errorTag } from '@/server/ledger/transaksi';
 import { loadKontak } from '@/server/ledger/utang';
 import { ruangContext } from '../_real/context';
 import { KontakFailed, KontakReal } from '../_real/kontak';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Kontak');
 
 /**
  * Menu → Kontak (S11-KT1): hanya mode nyata dan ruang Pribadi (prototipe tetap "Segera": 404;

@@ -3,6 +3,9 @@ import { isPrototype } from '@/server/env';
 import { getAccountClosure, getUserSettings } from '@/server/ledger/settings';
 import { ruangContext } from '../_real/context';
 import { PengaturanReal } from '../_real/pengaturan';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Pengaturan');
 
 /**
  * Menu → Pengaturan hanya ada di mode nyata (prototipe: 404). Gerbang di page (`ruangContext` =
