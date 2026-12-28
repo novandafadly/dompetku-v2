@@ -12,6 +12,7 @@ import type {
 const load = () => import('./pengaturan-client');
 const Back = lazy(() => load().then((m) => ({ default: m.PengaturanBack })));
 const Ruang = lazy(() => load().then((m) => ({ default: m.RuangSettingsForm })));
+const Shortcut = lazy(() => load().then((m) => ({ default: m.ShortcutSwitch })));
 const Delete = lazy(() => load().then((m) => ({ default: m.DeleteAccountForm })));
 const Password = lazy(() => load().then((m) => ({ default: m.PasswordForm })));
 
@@ -43,6 +44,14 @@ export function PengaturanDeleteIsland(props: ComponentProps<typeof DeleteAccoun
   return (
     <Suspense fallback={null}>
       <Delete {...props} />
+    </Suspense>
+  );
+}
+
+export function PengaturanShortcutIsland() {
+  return (
+    <Suspense fallback={null}>
+      <Shortcut />
     </Suspense>
   );
 }

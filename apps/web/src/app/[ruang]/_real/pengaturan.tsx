@@ -7,6 +7,7 @@ import {
   PengaturanDeleteIsland,
   PengaturanPasswordIsland,
   PengaturanRuangIsland,
+  PengaturanShortcutIsland,
 } from './pengaturan-islands';
 
 const WIDTH = 'flex flex-col gap-4 tablet:gap-5 laptop:max-w-180 laptop:pt-6';
@@ -31,6 +32,10 @@ export function PengaturanReal({
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Ruang</h2>
         <PengaturanRuangIsland initial={settings} />
+      </div>
+      <div className={CARD}>
+        <h2 className="text-title font-bold text-text">Papan ketik</h2>
+        <PengaturanShortcutIsland />
       </div>
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Kata sandi</h2>

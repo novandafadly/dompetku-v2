@@ -6,6 +6,9 @@ import { loadReview } from '@/server/ledger/review';
 import { errorTag } from '@/server/ledger/transaksi';
 import { ruangContext } from '../../_real/context';
 import { ReviewFailed, ReviewReal } from '../../_real/review';
+import { titleFor } from '../../route-title';
+
+export const generateMetadata = titleFor('Review bulanan');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

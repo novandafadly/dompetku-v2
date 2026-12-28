@@ -11,6 +11,9 @@ import { getUserSettings } from '@/server/ledger/settings';
 import { ruangAccounts, ruangContext } from '../_real/context';
 import { DompetFailed, DompetReal } from '../_real/dompet';
 import { DompetPage } from './view';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Dompet');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

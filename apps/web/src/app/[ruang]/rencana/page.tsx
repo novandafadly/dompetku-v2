@@ -12,6 +12,9 @@ import { TujuanLoading } from '../_real/tujuan';
 import { TujuanSection } from '../_real/tujuan-section';
 import { UtangSection } from '../_real/utang-section';
 import { RencanaPage } from './view';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('Rencana');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

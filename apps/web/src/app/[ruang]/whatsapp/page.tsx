@@ -6,6 +6,9 @@ import { loadWaLink } from '@/server/wa/link';
 import { loadWaReminders } from '@/server/wa/reminders';
 import { ruangContext } from '../_real/context';
 import { WhatsappFailed, WhatsappReal } from '../_real/whatsapp';
+import { titleFor } from '../route-title';
+
+export const generateMetadata = titleFor('WhatsApp');
 
 /**
  * Menu → WhatsApp hanya ada di mode nyata (prototipe: 404, tanpa memuat apa pun dari fitur ini).

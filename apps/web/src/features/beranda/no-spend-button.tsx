@@ -90,10 +90,7 @@ export function NoSpendButton({
         }}
       >
         {busy ? (
-          <span
-            aria-hidden="true"
-            className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
+          <span aria-hidden="true" className="btn-spin" />
         ) : (
           <CheckIcon size={18} weight="bold" />
         )}

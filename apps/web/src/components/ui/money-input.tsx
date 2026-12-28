@@ -214,7 +214,7 @@ export function MoneyInput({
   return (
     <>
       <div
-        className={`flex items-baseline gap-2 border-b-2 px-0.5 pb-1 ${
+        className={`flex items-baseline gap-2 border-b-2 px-0.5 pb-1 mfi ${
           value !== null && value > 0 ? 'border-ruang' : 'border-border focus-within:border-focus'
         }`}
       >

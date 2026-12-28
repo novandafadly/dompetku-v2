@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { EnvelopeSimpleIcon } from '@/components/ui/icons/envelope-simple';
@@ -30,6 +30,13 @@ export function BuatAkunReal({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  // Galat kolom: fokus ke kolom tidak valid pertama (urutan di halaman), bukan tetap di tombol.
+  useEffect(() => {
+    if (state.kind === 'error' && state.field !== undefined) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [state]);
   const fieldError = (f: string) =>
     state.kind === 'error' && state.field === f ? state.message : undefined;
 
@@ -58,7 +65,7 @@ export function BuatAkunReal({
       ) : (
         <AuthText>Akun pertama DompetKu. Kami mengirim tautan konfirmasi ke emailmu.</AuthText>
       )}
-      <form action={action} noValidate className="flex flex-col gap-4">
+      <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
         {invitedEmail ? (
           // Untuk pengelola sandi: akun yang disimpan memakai email undangan.

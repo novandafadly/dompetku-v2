@@ -194,7 +194,7 @@ export function AmanCardView({
           </div>
         )}
         <ProportionBar vm={vm} showObligations={showObligations} />
-        <table className="w-full border-collapse">
+        <table className="w-full border-collapse [&_.num]:whitespace-normal! [&_th]:[overflow-wrap:anywhere]">
           <caption className="sr-only">Rincian aman dipakai</caption>
           <tbody>
             {rows.map((row) => (

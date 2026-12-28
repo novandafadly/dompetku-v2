@@ -3,6 +3,9 @@ import { keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
 import { isPrototype } from '@/server/env';
 import { parseKalenderDays } from '@/server/ledger/kalender';
 import { ruangContext } from '../../_real/context';
+import { titleFor } from '../../route-title';
+
+export const generateMetadata = titleFor('Kalender arus kas');
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

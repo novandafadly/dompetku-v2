@@ -6,6 +6,9 @@ import { errorTag } from '@/server/ledger/transaksi';
 import { loadTripDetail } from '@/server/ledger/trip';
 import { ruangContext, ruangShell } from '../../_real/context';
 import { TripDetailFailed, TripDetailReal } from '../../_real/trip-detail';
+import { titleFor } from '../../route-title';
+
+export const generateMetadata = titleFor('Detail trip');
 
 /**
  * Detail satu trip (`/{ruang}/trip/{id}`, S15-TR5..TR10): mode nyata di kedua ruang (prototipe =

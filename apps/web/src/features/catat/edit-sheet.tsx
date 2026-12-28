@@ -3,8 +3,8 @@
 import { addDays, dayLabel, type IsoDate } from '@dompetku/domain';
 import { lazy, Suspense, useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { CategoryIcon } from '@/components/ui/category-icon';
 import { Combobox } from '@/components/ui/combobox';
+import { categoryItems } from './category-items';
 import { FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ArrowLeftIcon } from '@/components/ui/icons/arrow-left';
@@ -249,11 +249,7 @@ function EditSession({
           label="Cari kategori"
           placeholder="Ketik nama kategori"
           emptyText="Tidak ada kategori dengan nama itu."
-          items={e.allCategories.map((c) => ({
-            value: c.id,
-            label: c.name,
-            icon: <CategoryIcon name={c.name} size={32} />,
-          }))}
+          items={categoryItems(e.allCategories)}
           onSelect={(id) => {
             e.setCategory(id);
             setPage('form');

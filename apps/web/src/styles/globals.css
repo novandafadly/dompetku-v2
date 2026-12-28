@@ -315,10 +315,67 @@
   scrollbar-width: none;
 }
 
+/* Fokus papan ketik tidak boleh tertutup header lengket (WCAG 2.4.11). */
+html {
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+}
+
+/*
+ * Nominal besar di HP tetap terbaca utuh saat huruf peramban dibesarkan (AX-01). Ukuran dasar
+ * (rem) tetap menang sampai angka tidak muat; di bawah itu mengecil menurut lebar layar untuk
+ * panjang terburuk tiap tingkat: <= 13 karakter ("Rp 41.115.500") dan sangat panjang (17,
+ * "Rp 12.345.678.900"; tingkat `display-long`, MoneyText). 4.5rem = padding halaman + kartu,
+ * 0.55em = lebar rata-rata satu karakter angka tabular. Pada 16 px dan 390 px lebar angkanya
+ * tidak mengubah ukuran yang sudah dipakai desain.
+ */
+@media (max-width: 1023px) {
+  .num.text-display {
+    font-size: min(var(--text-display), max(1.125rem, calc((100vw - 4.5rem) / 7.15)));
+  }
+  .num.text-amount {
+    font-size: min(var(--text-amount), max(1.125rem, calc((100vw - 4.5rem) / 7.15)));
+  }
+  .num.text-amount-sm {
+    font-size: min(var(--text-amount-sm), max(1.125rem, calc((100vw - 4.5rem) / 7.15)));
+  }
+  .num.text-display-long {
+    font-size: min(var(--text-display-long), max(1rem, calc((100vw - 4.5rem) / 9.35)));
+  }
+}
+
+/*
+ * Kolom nominal Catat (AX-01): 11 karakter ("99.999.999.999") muat di lebar kotak (cqw) walau huruf
+ * peramban dibesarkan; ukuran dasar tetap rem. Pada 16 px dan 390 px tidak mengubah ukuran desain.
+ */
+@utility mfi {
+  container-type: inline-size;
+}
+.mfi .text-amount {
+  font-size: max(1.25rem, min(var(--text-amount), calc((100cqw - 4.2rem) / 6.8)));
+}
+.mfi .text-amount-sm {
+  font-size: max(1.25rem, min(var(--text-amount-sm), calc((100cqw - 4.2rem) / 6.8)));
+}
+
 @media (max-width: 1023px) {
   html {
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
+}
+
+/* Tombol nonaktif atau sedang memuat (aria-disabled, AX-04): surface-2 + text-muted, hover tidak mengubah. */
+@utility btn-off {
+  &:disabled,
+  &[aria-disabled='true'] {
+    border-color: var(--color-hairline);
+    background-color: var(--color-surface-2) !important;
+    color: var(--color-text-muted);
+  }
+}
+
+/* Spinner tombol memuat. */
+@utility btn-spin {
+  @apply size-4 animate-spin rounded-full border-2 border-current border-t-transparent;
 }
 
 /* Garis 1,5 px: chip terpilih dan tombol judul Catat (warna ruang). */

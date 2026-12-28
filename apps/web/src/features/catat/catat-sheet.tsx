@@ -12,8 +12,8 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { Button } from '@/components/ui/button';
-import { CategoryIcon } from '@/components/ui/category-icon';
 import { Combobox } from '@/components/ui/combobox';
+import { categoryItems } from './category-items';
 import { FieldLabel } from '@/components/ui/field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ArrowLeftIcon } from '@/components/ui/icons/arrow-left';
@@ -473,11 +473,7 @@ function CatatSession({
           label="Cari kategori"
           placeholder="Ketik nama kategori"
           emptyText="Tidak ada kategori dengan nama itu."
-          items={c.allCategories.map((cat) => ({
-            value: cat.id,
-            label: cat.name,
-            icon: <CategoryIcon name={cat.name} size={32} />,
-          }))}
+          items={categoryItems(c.allCategories)}
           onSelect={(id) => {
             c.setCategory(id);
             setPage('form');
