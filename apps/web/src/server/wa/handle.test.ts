@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { REPLY } = await import('./handle');
+const { REPLY, sentOnWib } = await import('./handle');
 
 describe('REPLY.recorded', () => {
   it('pengeluaran: tanpa label jenis', () => {
@@ -48,5 +48,20 @@ describe('balasan nominal ambigu dan transfer', () => {
   });
   it('transfer diarahkan ke app', () => {
     expect(REPLY.transfer).toMatch(/Transfer/);
+  });
+});
+
+describe('sentOnWib (BE-04/OP-06)', () => {
+  const sec = (iso: string) => Date.parse(iso) / 1000;
+  it('tanggal WIB, bukan UTC: 17.00 UTC = 00.00 WIB hari berikutnya', () => {
+    expect(sentOnWib(sec('2025-12-31T16:59:00Z'))).toBe('2025-12-31');
+    expect(sentOnWib(sec('2025-12-31T17:00:00Z'))).toBe('2026-01-01');
+    expect(sentOnWib(sec('2026-01-01T00:01:00+07:00'))).toBe('2026-01-01');
+    expect(sentOnWib(sec('2025-12-31T23:59:00+07:00'))).toBe('2025-12-31');
+  });
+  it('null, nol, negatif, tak hingga, NaN, dan milidetik menjadi null (tanpa galat)', () => {
+    for (const v of [null, 0, -5, Number.POSITIVE_INFINITY, Number.NaN, Date.now(), 1.7e12]) {
+      expect(sentOnWib(v)).toBeNull();
+    }
   });
 });

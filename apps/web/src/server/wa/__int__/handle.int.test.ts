@@ -433,14 +433,14 @@ describe('handleInbound (Postgres sungguhan)', () => {
 
   it('pesan 6 hari atau tanpa timestamp tetap diproses', async () => {
     const r = rig();
-    await handleInbound(r.deps, msg('25rb makan siang', { sentAt: 1_700_000_000 - 6 * 86_400 }));
+    await handleInbound(r.deps, msg('25rb makan siang', { sentAt: Date.now() / 1000 - 3600 }));
     await handleInbound(r.deps, msg('30rb makan siang', { sentAt: null }));
     expect(await entries()).toHaveLength(2);
   });
 
   it('kirim ulang sesudah baris dedupe dipurge (hari 15) → idempotensi ledger: tetap satu entri [retensi WA]', async () => {
     const r = rig();
-    const m = msg('25rb makan siang', { sentAt: 1_700_000_000 });
+    const m = msg('25rb makan siang', { sentAt: Date.now() / 1000 - 3600 });
     await handleInbound(r.deps, m);
     await h.admin.query("update app.wa_messages set created_at = now() - interval '15 days'");
     const purged = await h.admin.query<{ n: number }>('select jobs.purge_wa_messages() as n');
@@ -1269,6 +1269,99 @@ describe('handleInbound: tanggal (Postgres sungguhan)', () => {
     expect(r.sent[0]?.text).toBe(
       `✅ Makan Siang & Minum ${formatRupiah(23_000)} · Pribadi · CIMB · Kemarin · ketik batal untuk membatalkan`,
     );
+  });
+
+  // Pesan telat tiba (BE-04/OP-06): acuan = tanggal WIB `data.timestamp`, tidak pernah lewat hari ini DB.
+  // Detik epoch dari tanggal WIB dan jam:menit (WIB = UTC+7).
+  const wibSec = (iso: string, hh: number, mm: number) =>
+    Date.UTC(
+      Number(iso.slice(0, 4)),
+      Number(iso.slice(5, 7)) - 1,
+      Number(iso.slice(8, 10)),
+      hh - 7,
+      mm,
+    ) / 1000;
+
+  it('terkirim kemarin 23.59 WIB, tiba hari ini: bertanggal kemarin, balasan menyebut Kemarin', async () => {
+    const r = rig();
+    const y = addDays(today(), -1);
+    await handleInbound(r.deps, msg('10rb kopi', { sentAt: wibSec(y, 23, 59) }));
+    const [e] = await entries();
+    expect(e?.occurred_on).toBe(y);
+    expect(r.sent[0]?.text).toContain(' · Kemarin · ');
+  });
+
+  it('terkirim kemarin 00.01 WIB: tetap kemarin (bukan hari sebelumnya)', async () => {
+    const r = rig();
+    const y = addDays(today(), -1);
+    await handleInbound(r.deps, msg('10rb kopi', { sentAt: wibSec(y, 0, 1) }));
+    expect((await entries())[0]?.occurred_on).toBe(y);
+  });
+
+  it('terkirim hari ini 00.01 WIB: hari ini, tanpa label', async () => {
+    const r = rig();
+    const t0 = today();
+    await handleInbound(r.deps, msg('10rb kopi', { sentAt: wibSec(t0, 0, 1) }));
+    expect((await entries())[0]?.occurred_on).toBe(t0);
+    expect(r.sent[0]?.text).not.toContain(' · Kemarin · ');
+    expect(r.sent[0]?.text).toMatch(/Pribadi · CIMB · ketik batal/);
+  });
+
+  it('"kemarin" pada pesan telat = sehari sebelum hari kirim; label terhadap hari ini nyata', async () => {
+    const r = rig();
+    const sent = addDays(today(), -1);
+    await handleInbound(r.deps, msg('makan siang 23rb kemarin', { sentAt: wibSec(sent, 12, 10) }));
+    const d = addDays(today(), -2);
+    expect((await entries())[0]?.occurred_on).toBe(d);
+    expect(r.sent[0]?.text).toContain(` · ${dayLabel(d, today())} · `);
+  });
+
+  it('"tgl D" pada pesan telat dihitung terhadap hari kirim (tgl sesudah hari kirim = masa depan)', async () => {
+    const r = rig();
+    const sent = addDays(today(), -3);
+    const d1 = addDays(sent, -1);
+    await handleInbound(
+      r.deps,
+      msg(`10rb kopi tgl ${String(Number(d1.slice(8, 10)))}/${String(Number(d1.slice(5, 7)))}`, {
+        sentAt: wibSec(sent, 9, 0),
+      }),
+    );
+    expect((await entries())[0]?.occurred_on).toBe(d1);
+    const later = addDays(sent, 1);
+    await handleInbound(
+      r.deps,
+      msg(
+        `10rb teh tgl ${String(Number(later.slice(8, 10)))}/${String(Number(later.slice(5, 7)))}/${later.slice(0, 4)}`,
+        { sentAt: wibSec(sent, 9, 0) },
+      ),
+    );
+    expect(await entries()).toHaveLength(1);
+    expect(r.sent[1]?.text).toBe(REPLY.futureDate);
+  });
+
+  it('timestamp null, di masa depan, atau milidetik: jatuh ke hari ini, tanpa galat', async () => {
+    const r = rig();
+    await handleInbound(r.deps, msg('10rb a', { sentAt: null }));
+    await handleInbound(r.deps, msg('10rb b', { sentAt: wibSec(addDays(today(), 3), 12, 0) }));
+    await handleInbound(r.deps, msg('10rb c', { sentAt: Date.now() }));
+    await handleInbound(r.deps, msg('10rb d', { sentAt: Number.POSITIVE_INFINITY }));
+    const rows = await entries();
+    expect(rows).toHaveLength(4);
+    expect(rows.every((e) => e.occurred_on === today())).toBe(true);
+    expect(r.sent.every((x) => !x.text.includes(' · Kemarin · '))).toBe(true);
+  });
+
+  it('webhook ulang pesan telat sesudah baris dedupe hilang: satu entri, bukan idem_mismatch', async () => {
+    const r = rig();
+    const y = addDays(today(), -1);
+    const m = msg('10rb kopi', { sentAt: wibSec(y, 23, 59) });
+    await handleInbound(r.deps, m);
+    await h.admin.query('delete from app.wa_messages');
+    await handleInbound(r.deps, m);
+    const rows = await entries();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.occurred_on).toBe(y);
+    expect(r.log).not.toHaveBeenCalledWith('rejected', 'idem_mismatch');
   });
 
   it('tanpa tanggal tetap hari ini; "tgl <hari ini>" juga hari ini tanpa label', async () => {
