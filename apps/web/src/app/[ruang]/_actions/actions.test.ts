@@ -38,6 +38,7 @@ const m = vi.hoisted(() => ({
   createCategory: vi.fn(),
   updateCategory: vi.fn(),
   archiveCategory: vi.fn(),
+  simulasiBeli: vi.fn(),
   markNoSpendDay: vi.fn(),
   listAccounts: vi.fn(),
   listCategories: vi.fn(),
@@ -105,6 +106,7 @@ vi.mock('@/server/ledger/reimburse', async (orig) => ({
   setTalanganKas: m.setTalanganKas,
   kasOverview: m.kasOverview,
 }));
+vi.mock('@/server/ledger/bisa-beli', () => ({ simulasiBeli: m.simulasiBeli }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/rencana')>()),
   setBudget: m.setBudget,
@@ -230,6 +232,7 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     wrapper: 'createAccount',
     mutation: true,
   },
+  simulasiBeliAction: { input: { harga: '1,5jt' }, wrapper: 'simulasiBeli', mutation: false },
   markNoSpendDayAction: { wrapper: 'markNoSpendDay', mutation: true },
   moveEntryAction: {
     input: {
@@ -397,6 +400,7 @@ const WRAPPERS = [
   'createCategory',
   'updateCategory',
   'archiveCategory',
+  'simulasiBeli',
   'markNoSpendDay',
   'listAccounts',
   'listCategories',
@@ -454,6 +458,7 @@ beforeEach(() => {
   m.createCategory.mockResolvedValue({ categoryId: A });
   m.updateCategory.mockResolvedValue(undefined);
   m.archiveCategory.mockResolvedValue({ affected: 1 });
+  m.simulasiBeli.mockResolvedValue(null);
   m.markNoSpendDay.mockResolvedValue({ created: true });
   m.listAccounts.mockResolvedValue([]);
   m.listCategories.mockResolvedValue([]);
@@ -1197,6 +1202,23 @@ describe('kategori dan dompet', () => {
 });
 
 describe('beranda', () => {
+  it.each(['', '0', '-1', '1,1', '10000000000001', '1'.repeat(33), 123, null])(
+    'menolak harga %s sebelum kueri simulasi',
+    async (harga) => {
+      await expect(call('simulasiBeliAction', 'pribadi', { harga })).resolves.toEqual({
+        ok: false,
+        error: { code: 'invalid', field: 'harga' },
+      });
+      expect(m.simulasiBeli).not.toHaveBeenCalled();
+    },
+  );
+  it('membaca harga ringkas tanpa menyegarkan atau mencatat transaksi', async () => {
+    await expect(call('simulasiBeliAction')).resolves.toEqual({ ok: true, value: null });
+    expect(m.simulasiBeli).toHaveBeenCalledWith(expect.anything(), 1_500_000);
+    expect(m.refresh).not.toHaveBeenCalled();
+    expect(m.createEntry).not.toHaveBeenCalled();
+  });
+
   it('markNoSpendDayAction mencatat event tanpa_pengeluaran sesudah tanda', async () => {
     m.resolveSpace.mockResolvedValue({ spaceId: SPACE_ID, kind: 'shared' });
     await expect(call('markNoSpendDayAction', 'bersama')).resolves.toEqual({
