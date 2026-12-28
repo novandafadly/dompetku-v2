@@ -3,6 +3,7 @@
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from './button';
+import { useBackClose } from './use-back-close';
 
 /** Dialog konfirmasi untuk aksi yang mengubah uang (role alertdialog, fokus awal di tombol aman). */
 export function ConfirmDialog({
@@ -46,6 +47,9 @@ export function ConfirmDialog({
   /** Pesan galat di dalam dialog (`role="alert"`); muncul = fokus kembali ke tombol aman. */
   alert?: ReactNode;
 }) {
+  useBackClose(open, () => {
+    onOpenChange(false);
+  });
   const cancelRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (alert !== undefined && alert !== null) cancelRef.current?.focus();

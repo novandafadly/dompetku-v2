@@ -327,6 +327,11 @@ function CatatSession({
     onOpenChange(next);
   };
 
+  /** Tombol kembali HP di halaman dalam sheet: kembali ke formulir, bukan menutup sheet. */
+  const backToForm = () => {
+    setPage('form');
+  };
+
   const runFreeText = () => {
     if (saving || freeTextBusy || c.loading) return;
     const trimmed = freeText.trim();
@@ -443,6 +448,7 @@ function CatatSession({
       <Sheet
         open={open}
         onOpenChange={onSheetOpenChange}
+        onBackButton={backToForm}
         title={title}
         titleHidden
         tint={draft.ruang}
@@ -495,6 +501,7 @@ function CatatSession({
       <Sheet
         open={open}
         onOpenChange={onSheetOpenChange}
+        onBackButton={backToForm}
         title={title}
         titleHidden
         tint={draft.ruang}
@@ -552,6 +559,7 @@ function CatatSession({
       <Sheet
         open={open}
         onOpenChange={onSheetOpenChange}
+        onBackButton={backToForm}
         title={title}
         titleHidden
         tint={draft.ruang}
@@ -621,6 +629,7 @@ function CatatSession({
       <Sheet
         open={open}
         onOpenChange={onSheetOpenChange}
+        onBackButton={backToForm}
         title={title}
         titleHidden
         tint={draft.ruang}

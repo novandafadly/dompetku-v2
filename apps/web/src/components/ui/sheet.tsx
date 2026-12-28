@@ -12,6 +12,7 @@ import {
 import { IconButton } from './icon-button';
 import { XIcon } from './icons/x';
 import { SHEET_HANDLE, SHEET_PANEL } from './styles';
+import { useBackClose } from './use-back-close';
 
 /** Tinggi area terlihat (mengecil saat keyboard layar muncul). */
 export function useVisualViewportHeight(active: boolean): number | null {
@@ -48,6 +49,7 @@ export function Sheet({
   compact = false,
   describedBy,
   onClickCapture,
+  onBackButton,
   children,
 }: {
   open: boolean;
@@ -78,9 +80,22 @@ export function Sheet({
   describedBy?: string | undefined;
   /** Klik di dalam sheet (fase capture), mis. untuk telemetri; tidak mengubah perilaku sheet. */
   onClickCapture?: MouseEventHandler<HTMLDivElement> | undefined;
+  /**
+   * Tombol kembali HP: bawaan menutup sheet. Sheet dengan halaman dalam memberi tahu di sini
+   * (mis. kembali ke halaman pertama); sheet tetap terbuka dan kembali berikutnya menutupnya.
+   */
+  onBackButton?: (() => void) | undefined;
   children: ReactNode;
 }) {
   const vvHeight = useVisualViewportHeight(open);
+  useBackClose(
+    open,
+    onBackButton ??
+      (() => {
+        onOpenChange(false);
+      }),
+    onBackButton !== undefined,
+  );
   // Pemicu dikendalikan dari luar (bukan Dialog.Trigger), jadi fokus dikembalikan manual.
   const returnFocusTo = useRef<HTMLElement | null>(null);
   return (

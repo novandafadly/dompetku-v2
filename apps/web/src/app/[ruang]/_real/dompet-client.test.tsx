@@ -187,18 +187,21 @@ describe('AddWalletHost (Dompet nyata)', () => {
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('?tambah=1 membuka sheet sejak awal; menutup membuang parameter dari alamat', async () => {
+  it('?tambah=1 membuka sheet sejak awal; parameter dibuang dari alamat begitu sheet terbuka', async () => {
     const user = userEvent.setup();
     mocks.params.value = 'tambah=1';
-    const replace = vi.spyOn(window.history, 'replaceState');
     window.history.pushState(null, '', '/bersama/dompet?theme=light&tambah=1');
     render(host());
     expect(await screen.findByRole('dialog', { name: /Tambah dompet/ })).toBeTruthy();
+    // Dibuang saat terbuka (bukan saat ditutup): entri lapisan tombol kembali dibuat di alamat bersih.
+    await waitFor(() => {
+      expect(window.location.search).toBe('?theme=light');
+    });
     await user.keyboard('{Escape}');
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    expect(replace).toHaveBeenLastCalledWith(null, '', '/bersama/dompet?theme=light');
+    expect(window.location.search).toBe('?theme=light');
   });
 
   it('alamat berganti ke ?tambah=1 selagi halaman terbuka: sheet terbuka', async () => {
