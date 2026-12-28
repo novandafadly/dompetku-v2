@@ -1,72 +1,116 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Sifat keamanan yang dijaga (tanpa membandingkan waktu dinding, yang peka pada mesin CI sibuk):
+ * - respons tidak menunggu penyedia email: mailer ditahan sampai tes selesai, respons harus sudah
+ *   kembali selagi pengiriman belum selesai;
+ * - jalur email terdaftar dan tidak terdaftar menjalankan jumlah verifikasi/hash yang sama: dihitung
+ *   lewat pembungkus pass-through di sekitar fungsi hash sungguhan.
+ */
+const calls = vi.hoisted(() => ({ hash: 0, verify: 0 }));
+vi.mock('better-auth/crypto', async (orig) => {
+  const actual = await orig<typeof import('better-auth/crypto')>();
+  return {
+    ...actual,
+    hashPassword: (p: string) => {
+      calls.hash += 1;
+      return actual.hashPassword(p);
+    },
+  };
+});
+vi.mock('../recovery-codes', async (orig) => {
+  const actual = await orig<typeof import('../recovery-codes')>();
+  return {
+    ...actual,
+    verifyRecoveryCode: (code: string, hash: string) => {
+      calls.verify += 1;
+      return actual.verifyRecoveryCode(code, hash);
+    },
+  };
+});
+
 import type { Mailer } from '../mailer';
 import { Browser, OWNER, PASSWORD, bootstrapOwner, createHarness, reset } from './harness';
 
-/**
- * Respons tidak boleh menunggu penyedia email (Resend): kalau menunggu, waktu respons
- * membedakan email terdaftar dan owner_email. Mailer lambat 1,5 detik; semua respons harus jauh
- * di bawah itu dan saling berdekatan.
- */
-const SLOW_MS = 1500;
-const slow: Mailer = {
-  send: () => new Promise((resolve) => setTimeout(resolve, SLOW_MS)),
+/** Mailer yang tidak pernah selesai sampai `release()`: respons yang menunggunya akan menggantung. */
+const gate = { settled: 0 };
+const waiters: (() => void)[] = [];
+function release(): void {
+  for (const w of waiters.splice(0)) w();
+}
+const held: Mailer = {
+  send: () =>
+    new Promise<void>((resolve) => {
+      waiters.push(() => {
+        gate.settled += 1;
+        resolve();
+      });
+    }),
 };
-const h = createHarness(slow);
+const h = createHarness(held);
 afterAll(async () => {
-  await new Promise((r) => setTimeout(r, SLOW_MS));
+  release();
   await h.close();
 });
-beforeEach(() => reset(h));
+beforeEach(async () => {
+  await reset(h);
+  calls.hash = 0;
+  calls.verify = 0;
+  gate.settled = 0;
+});
 
-async function timed(fn: () => Promise<unknown>): Promise<number> {
-  const t = performance.now();
-  await fn();
-  return performance.now() - t;
-}
-
-describe('waktu respons seragam', () => {
-  it('lupa kata sandi: email terdaftar dan tidak, tanpa menunggu email', async () => {
+describe('respons seragam (tanpa menunggu email, jumlah hash sama)', () => {
+  it('lupa kata sandi: email terdaftar dan tidak kembali tanpa menunggu pengiriman email', async () => {
     await bootstrapOwner(h);
-    const known = await timed(() =>
-      h.service.requestPasswordReset(new Browser('192.0.2.1').headers(), OWNER),
-    );
-    const unknown = await timed(() =>
-      h.service.requestPasswordReset(new Browser('192.0.2.2').headers(), 'siapa@example.test'),
-    );
+    gate.settled = 0;
+    const known = await h.service.requestPasswordReset(new Browser('192.0.2.1').headers(), OWNER);
+    // Pengiriman sudah dimulai (tercatat) tetapi belum selesai saat respons kembali.
     expect(h.mailer.sent.at(-1)?.subject).toMatch(/Atur ulang/);
-    expect(known).toBeLessThan(SLOW_MS / 2);
-    expect(unknown).toBeLessThan(SLOW_MS / 2);
+    expect(gate.settled).toBe(0);
+    const before = h.mailer.sent.length;
+    const unknown = await h.service.requestPasswordReset(
+      new Browser('192.0.2.2').headers(),
+      'siapa@example.test',
+    );
+    expect(known).toEqual(unknown);
+    expect(h.mailer.sent).toHaveLength(before);
+    expect(gate.settled).toBe(0);
   });
 
   it('akun pertama: owner_email dan email lain sama-sama menghitung hash, tanpa menunggu email', async () => {
-    const other = await timed(() =>
-      h.service.signUpOwner(
-        new Browser('192.0.2.3').headers(),
-        'X',
-        'orang@example.test',
-        PASSWORD,
-      ),
+    const other = await h.service.signUpOwner(
+      new Browser('192.0.2.3').headers(),
+      'X',
+      'orang@example.test',
+      PASSWORD,
     );
-    const owner = await timed(() =>
-      h.service.signUpOwner(new Browser('192.0.2.4').headers(), 'N', OWNER, PASSWORD),
+    // Jalur email lain menjalankan hash kata sandi (bukan langsung kembali) dan tidak menunggu email.
+    expect(calls.hash).toBe(1);
+    expect(gate.settled).toBe(0);
+    const owner = await h.service.signUpOwner(
+      new Browser('192.0.2.4').headers(),
+      'N',
+      OWNER,
+      PASSWORD,
     );
     expect(h.mailer.sent.at(-1)?.subject).toMatch(/Konfirmasi email/);
-    expect(owner).toBeLessThan(SLOW_MS / 2);
-    // Jalur email lain tetap menjalankan hash kata sandi (scrypt), bukan langsung kembali.
-    const hashOnly = await timed(async () =>
-      (await h.service.auth.$context).password.hash(PASSWORD),
-    );
-    expect(other).toBeGreaterThan(hashOnly * 0.5);
+    expect(gate.settled).toBe(0);
+    expect(owner).toEqual(other);
   });
 
   it('kode pemulihan: email terdaftar dan tidak menjalankan jumlah verifikasi yang sama', async () => {
     await bootstrapOwner(h);
-    const runs = async (email: string, ip: string) =>
-      timed(() => h.service.recoverySignIn(new Browser(ip).headers(), email, 'AAAAA-AAAAA'));
-    const known = await runs(OWNER, '192.0.2.10');
-    const unknown = await runs('siapa@example.test', '192.0.2.11');
-    // 10 verifikasi argon2 di kedua jalur: selisih jauh di bawah satu jalur penuh.
-    expect(Math.abs(known - unknown)).toBeLessThan(Math.max(known, unknown) * 0.5);
-    expect(unknown).toBeGreaterThan(200);
+    calls.verify = 0;
+    await h.service.recoverySignIn(new Browser('192.0.2.10').headers(), OWNER, 'AAAAA-AAAAA');
+    const known = calls.verify;
+    calls.verify = 0;
+    await h.service.recoverySignIn(
+      new Browser('192.0.2.11').headers(),
+      'siapa@example.test',
+      'AAAAA-AAAAA',
+    );
+    const unknown = calls.verify;
+    expect(known).toBeGreaterThanOrEqual(10);
+    expect(unknown).toBe(known);
   });
 });
