@@ -109,7 +109,7 @@ describe('SimulasiAnggaranSheet', () => {
     expect(table).toHaveTextContent(/Sisa.*Rp\s*450\.007.*Rp\s*550\.007/);
     expect(table).toHaveTextContent(/Batas per hari.*Rp\s*45\.000.*Rp\s*55\.000/);
     expect(table).toHaveTextContent(/Perkiraan lewat batas.*Rp\s*350\.000.*Rp\s*250\.000/);
-    expect(table).toHaveTextContent(/Aman Dipakai jika Wajib.*Rp\s*1\.200\.000.*Rp\s*1\.100\.000/);
+    expect(table).toHaveTextContent(/Aman Dipakai.*Rp\s*1\.200\.000.*Rp\s*1\.100\.000/);
 
     await user.click(within(dialog).getByRole('button', { name: 'Atur ulang' }));
     expect((input as HTMLInputElement).value).toBe('2.500.000');

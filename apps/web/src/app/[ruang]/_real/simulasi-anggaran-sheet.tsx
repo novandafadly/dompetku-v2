@@ -141,7 +141,7 @@ function HasilTabel({
 
   return (
     <div className="flex flex-col gap-2.5 rounded-xl border border-hairline bg-surface-2 p-3">
-      <table className="w-full border-collapse text-label [&_.num]:whitespace-normal! [&_.num]:[overflow-wrap:anywhere]">
+      <table className="w-full border-collapse text-label max-[359px]:text-caption [&_.num]:whitespace-nowrap!">
         <caption className="sr-only">Perbandingan kondisi sekarang dan hasil simulasi</caption>
         <thead>
           <tr className="border-b border-hairline text-caption font-bold text-text-muted">
@@ -206,7 +206,7 @@ function HasilTabel({
           {snapshot.wajib && snapshot.amanAktual !== null && simulation.amanSimulasi !== null ? (
             <tr>
               <th scope="row" className="py-2 pr-2 text-left font-medium text-text-soft">
-                Aman Dipakai jika Wajib
+                Aman Dipakai
               </th>
               <td className="py-2 px-1.5 text-right text-text-soft">
                 <MoneyText value={snapshot.amanAktual} size="inherit" />

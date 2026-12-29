@@ -167,20 +167,16 @@ const COMPARISON_SQL = `
          and bl.month = p.label_lalu and bl.wajib
     ) is_wajib
   ), cakupan as (
-    -- Bedakan nol yang diketahui dari riwayat yang belum tersedia: ruang sudah mulai mencatat pada
-    -- atau sebelum awal periode lalu (entri hidup atau anggaran periode lalu/sebelumnya), dan
-    -- kategori bukan kategori kustom baru tanpa jejak di/sebelum periode lalu.
+    -- Bedakan nol yang diketahui dari riwayat yang belum tersedia. Ruang cukup bila sudah punya entri
+    -- hidup pada atau sebelum awal periode lalu; anggaran periode lalu BUKAN bukti (anggaran bisa
+    -- dibuat untuk periode yang berjalan di ruang yang baru dibuka). Kategori bukan kategori kustom
+    -- baru: sistem, dibuat sebelum periode lalu, atau punya belanja pada rentang yang sebanding
+    -- (awal periode lalu sepanjang jumlah hari yang dibandingkan).
     select
       (p.n_hari > 0
-       and (
-         exists (
-           select 1 from app.entries e
-            where e.space_id = p.space_id and e.voided_at is null and e.occurred_on <= p.awal_lalu
-         )
-         or exists (
-           select 1 from app.budgets b
-            where b.space_id = p.space_id and b.month <= p.label_lalu
-         )
+       and exists (
+         select 1 from app.entries e
+          where e.space_id = p.space_id and e.voided_at is null and e.occurred_on <= p.awal_lalu
        )
        and (
          p.is_system
@@ -188,11 +184,7 @@ const COMPARISON_SQL = `
          or exists (
            select 1 from app.report_lines r
             where r.space_id = p.space_id and r.root_category_id = p.cat_id
-              and r.report_class = 'expense' and r.occurred_on <= p.akhir_lalu
-         )
-         or exists (
-           select 1 from app.budgets b
-            where b.space_id = p.space_id and b.category_id = p.cat_id and b.month <= p.label_lalu
+              and r.report_class = 'expense' and r.occurred_on <= p.awal_lalu + p.n_hari - 1
          )
        )
       ) tersedia
@@ -376,7 +368,9 @@ function buildSnapshot(
         base.sub_allocated,
         sim.projected_spend,
         sim.perkiraan_lewat,
-        base.aman_aktual,
+        // Aman Dipakai hanya tampil (dan berubah oleh simulasi) untuk anggaran Wajib; untuk yang biasa,
+        // belanja pasangan di kategori lain tidak boleh membuat simulasi dianggap usang.
+        base.wajib ? base.aman_aktual : null,
         comparison,
       ]),
     )

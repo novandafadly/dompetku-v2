@@ -529,6 +529,63 @@ describe('Smart Budget Insight tahap 2: batas per hari, pembanding, dan simulasi
     expect(await loadTujuan(ctx)).toEqual(sebelumTujuan);
   });
 
+  it('regresi: anggaran periode lalu bukan bukti riwayat; pengguna baru tidak mendapat pembanding palsu', async () => {
+    // Ruang dibuka 1 Okt (periode lalu mulai 25 Sep). Anggaran Kopi ada untuk 2026-10 dan 2026-11,
+    // belanja hanya di periode ini: nol periode lalu BUKAN nol yang diketahui.
+    await anggarkan(kopi, 600_000, { month: '2026-10' });
+    await anggarkan(kopi, 600_000);
+    await belanja(kopi, '2026-11-02', 330_000);
+    const baru = must(await muatInsightAnggaran(ctx, { categoryId: kopi }), 'baru');
+    expect(baru.comparison).toBeNull();
+
+    // Ruang lama (entri 25 Sep). Kategori kustom dibuat di tengah periode lalu (10 Okt) dengan anggaran
+    // periode lalu: tanpa jejak belanja sebanding, tetap tanpa pembanding.
+    await bukaRiwayatLama(fx.n, 'pribadi', '2026-09-25');
+    const tengah = await ctxAt(clock.at('2026-10-10T09:00:00+07:00'), fx.n, 'pribadi');
+    const { categoryId: kustom } = await createCategory(tengah, {
+      clientId: randomUUID(),
+      type: 'expense',
+      name: 'Hobi Tengah',
+      icon: 'Star',
+    });
+    await anggarkan(kustom, 200_000, { month: '2026-10' });
+    await anggarkan(kustom, 200_000);
+    await belanja(kustom, '2026-11-03', 100_000);
+    expect((await muatInsightAnggaran(ctx, { categoryId: kustom }))?.comparison).toBeNull();
+  });
+
+  it('versi: belanja pasangan di kategori lain tidak membuat anggaran biasa usang; anggaran Wajib tetap usang', async () => {
+    const bersamaN = await ctxAt(clock.at(TODAY), fx.n, 'bersama');
+    const bersamaF = await ctxAt(clock.at(TODAY), fx.f, 'bersama');
+    const dapur = await categoryNamed(h, bersamaN.spaceId, 'Belanja Dapur');
+    const lain = await categoryNamed(h, bersamaN.spaceId, 'Listrik & Air');
+    await anggarkan(dapur, 500_000, { ruang: bersamaN });
+    const biasa = must(await muatInsightAnggaran(bersamaN, { categoryId: dapur }), 'biasa');
+    await belanja(lain, '2026-11-05', 40_000, { ruang: bersamaF, accountId: fx.ids.kas });
+    const sesudahBiasa = must(
+      await simulasiAnggaran(bersamaN, {
+        categoryId: dapur,
+        nominal: 600_000,
+        versi: biasa.versi,
+      }),
+      'sesudahBiasa',
+    );
+    expect(sesudahBiasa.stale).toBe(false);
+
+    await anggarkan(dapur, 500_000, { ruang: bersamaN, wajib: true });
+    const wajib = must(await muatInsightAnggaran(bersamaN, { categoryId: dapur }), 'wajib');
+    await belanja(lain, '2026-11-05', 40_000, { ruang: bersamaF, accountId: fx.ids.kas });
+    const sesudahWajib = must(
+      await simulasiAnggaran(bersamaN, {
+        categoryId: dapur,
+        nominal: 600_000,
+        versi: wajib.versi,
+      }),
+      'sesudahWajib',
+    );
+    expect(sesudahWajib.stale).toBe(true);
+  });
+
   it('dua pengguna, akses lintas ruang ditolak, perubahan oleh pasangan, dan pergantian periode menghasilkan stale', async () => {
     const bersamaN = await ctxAt(clock.at(TODAY), fx.n, 'bersama');
     const bersamaF = await ctxAt(clock.at(TODAY), fx.f, 'bersama');
