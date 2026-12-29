@@ -52,6 +52,24 @@ Kondisi kode pada `1e3ff9e` melengkapi [audit awal](kesiapan-komersial.md). Impl
 | Sebelum menerima pembayaran    | Terapkan hak paket dan kuota di server. Bandingkan Midtrans dan Xendit untuk QRIS, transfer dan metode berulang. Uji pembayaran sukses, ganda, tertunda, gagal, pembatalan, refund dan akhir masa aktif. Siapkan bukti pembayaran, pajak, bantuan, pemantauan biaya dan peringatan layanan.                                                           |
 | Sebelum menawarkan integrasi   | OpenWA tetap untuk penggunaan internal sesuai keputusan sebelumnya. Evaluasi WhatsApp Business Platform resmi, persetujuan penerima dan biaya sebelum menjualnya. Gunakan harga saham manual sampai hak komersial data dipastikan.                                                                                                                    |
 
+## Bagi pendapatan ([#139](https://github.com/novandafadly/dompetku-v2/issues/139))
+
+Buka **Rencana → Anggaran → Bagi pendapatan**. Masukkan pendapatan bersih untuk periode gajian yang tampil, meskipun belum mencatat pemasukan. Pilih 50/30/20 atau Kustom, lalu tekan **Lihat pembagian**. Gunakan **Lewati** bila ingin langsung mengatur anggaran per kategori.
+
+Contoh pendapatan Rp10 juta dengan data uji
+
+| Pos       | [50/30/20 di Pribadi](../design/sakuvo/template-anggaran.png) | [Kustom di Bersama](../design/sakuvo/kustom.png) |
+| --------- | ------------------------------------------------------------: | -----------------------------------------------: |
+| Kebutuhan |                                                   Rp5.000.000 |                                Rp6.000.000 (60%) |
+| Keinginan |                                                   Rp3.000.000 |                                Rp2.500.000 (25%) |
+| Tabungan  |                                                   Rp2.000.000 |                                Rp1.500.000 (15%) |
+
+Kedua pilihan tersedia di kedua ruang. Persentase harus bulat dengan total 100%. SQL membulatkan tiap pos ke bawah dalam rupiah dan memasukkan sisanya ke pos dengan persentase terbesar. Jika seri, urutannya kebutuhan, keinginan, lalu tabungan.
+
+**Selesai** menutup pratinjau. Pengguna tetap mengatur anggaran lewat toples kategori. Nominal di atas hanya contoh pembagian pendapatan. Pengeluaran aktual, sisa anggaran, cadangan wajib pada Aman Dipakai, dan saldo tujuan tidak berubah. Menutup panel membersihkan input.
+
+Pada uji pengguna, minta mereka memilih pembagian yang cocok dan menjelaskan apakah tabungan sudah berpindah. Pemetaan kategori, pemeriksaan benturan induk dan anak, penerapan setelah konfirmasi, serta saran dari riwayat masih menjadi tahapan lanjutan #139.
+
 ## Eksperimen 90 hari
 
 Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo.
