@@ -13,7 +13,7 @@ export interface KategoriPemetaan {
   riwayat: number | null;
 }
 
-/** Tagihan periode ini per kategori induk yang belum beranggaran (belum dikurangi pilihan). */
+/** Tagihan periode ini per kategori induk. Di tinjauan: hanya selisih yang melebihi anggaran yang berlaku. */
 export interface TagihanPemetaan {
   categoryId: string;
   nama: string;

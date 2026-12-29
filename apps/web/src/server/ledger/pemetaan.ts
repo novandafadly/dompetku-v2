@@ -75,19 +75,17 @@ const kebutuhan = new Set([
 ]);
 const keinginan = new Set(['Kopi & Camilan', 'Hiburan', 'Makan di Luar']);
 
-// Tagihan yang jatuh tempo di periode ini, per kategori induk, untuk induk yang belum beranggaran.
+// Tagihan yang jatuh tempo di periode ini, per kategori induk (belum dikurangi anggarannya).
 // Yang sudah dibayar tetap dihitung (uangnya bagian dari pendapatan periode ini), yang dilewati dan
 // yang tagihannya diarsipkan tidak. Nominal kemunculan yang sudah ada dipakai bila ada, kalau belum
-// nominal tagihan. Induk berbudget tidak dihitung lagi: aturan satu kewajiban (0117) mencegahnya
-// punya tagihan, dan kategori yang baru diberi nominal di pilihan sudah mewakili belanjanya.
+// nominal tagihan. Tagihan dan anggaran biasa boleh ada di induk yang sama (aturan satu kewajiban
+// 0117 hanya menolak anggaran Wajib), jadi periksaTx menghitung selisihnya saja.
 async function tagihanPeriode(
   c: pg.PoolClient,
   ruang: string,
   dari: string,
   sampai: string,
-  rows: z.output<typeof data>[],
 ): Promise<TagihanPemetaan[]> {
-  const berbudget = rows.filter((r) => r.lama !== null).map((r) => r.categoryId);
   const hasil = await c.query(
     `select coalesce(k.parent_id, k.id) as "categoryId", r.name nama,
             sum(case when o.id is null then t.amount else o.amount end)::bigint jumlah
@@ -98,10 +96,9 @@ async function tagihanPeriode(
         t.starts_on, $2::date, least(t.ends_on, $3::date)) d
        left join app.bill_occurrences o on o.space_id = t.space_id and o.bill_id = t.id and o.due_on = d
       where t.space_id = $1 and t.archived_at is null and o.skipped_at is null
-        and not (coalesce(k.parent_id, k.id) = any($4::uuid[]))
       group by coalesce(k.parent_id, k.id), r.name
       order by r.name, coalesce(k.parent_id, k.id)`,
-    [ruang, dari, sampai, berbudget],
+    [ruang, dari, sampai],
   );
   return tagihanData.array().parse(hasil.rows);
 }
@@ -146,7 +143,7 @@ async function daftarTx(c: pg.PoolClient, ctx: LedgerCtx, bulan: string) {
     [ctx.spaceId, p.labelMonth, p.from, p.to],
   );
   const rows = data.array().parse(hasil.rows);
-  const tagihan = await tagihanPeriode(c, ctx.spaceId, p.from, p.to, rows);
+  const tagihan = await tagihanPeriode(c, ctx.spaceId, p.from, p.to);
   const versi = createHash('sha256')
     .update(JSON.stringify([ctx.spaceId, p.labelMonth, p.from, p.to, rows, tagihan]))
     .digest('hex');
@@ -222,8 +219,18 @@ async function periksaTx(c: pg.PoolClient, ctx: LedgerCtx, input: Rencana) {
     ],
   );
   const t = total.parse(hasil.rows[0]);
-  // Kategori yang baru diberi nominal sudah mewakili belanjanya: tagihannya tidak dihitung dua kali.
-  const tagihanLuar = tagihan.filter((x) => !pilihan.has(x.categoryId));
+  // Anggaran yang berlaku (pilihan baru, kalau tidak anggaran lama) sudah dihitung di atas dan
+  // menutup tagihan sebesar nominalnya. Hanya selisih yang kurang yang mengurangi sisa.
+  const lamaPer = new Map(rows.map((k) => [k.categoryId, k.lama ?? 0]));
+  const tagihanLuar = tagihan
+    .map((x) => ({
+      ...x,
+      jumlah: Math.max(
+        0,
+        x.jumlah - (pilihan.get(x.categoryId)?.baru ?? lamaPer.get(x.categoryId) ?? 0),
+      ),
+    }))
+    .filter((x) => x.jumlah > 0);
   const jumlahTagihan = tagihanLuar.reduce((a, x) => a + x.jumlah, 0);
   const sisaTotal = t.sisa - jumlahTagihan;
   const masalah: string[] = [];

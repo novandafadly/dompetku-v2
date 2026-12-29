@@ -281,6 +281,48 @@ describe('Pemetaan anggaran', () => {
       expect((await periksa()).tagihan.total).toBe(485_000);
     });
 
+    it('anggaran di induk yang sama menutup tagihan sebesar nominalnya, hanya selisih yang dihitung', async () => {
+      const hiburan = await categoryNamed(h, ctx.spaceId, 'Hiburan');
+      await tambah('Kontrakan uji', hiburan, 4_000_000);
+      const selisih = async (pilihan: ReturnType<typeof pilih>[]) => {
+        const { versi } = await muatPemetaan(ctx, { month });
+        const r = await periksaPemetaan(
+          ctx,
+          rencana(versi, [pilih(fx.ids.kesehatan, '600rb'), ...pilihan]),
+        );
+        return {
+          hiburan: r.tagihan.baris.find((t) => t.categoryId === hiburan)?.jumlah ?? 0,
+          sisa: r.sisaTotal,
+        };
+      };
+      const tanpa = await selisih([]);
+      expect(tanpa.hiburan).toBe(4_000_000);
+      // Di bawah tagihan: hanya kekurangannya yang tersisa, Belum dialokasikan tidak melonjak.
+      const bawah = await selisih([pilih(hiburan, '100rb', 'keinginan')]);
+      expect(bawah.hiburan).toBe(3_900_000);
+      expect(bawah.sisa).toBe(tanpa.sisa);
+      // Sama dengan atau di atas tagihan: tagihan tidak dihitung lagi, anggaran yang menanggungnya.
+      expect((await selisih([pilih(hiburan, '4jt', 'keinginan')])).hiburan).toBe(0);
+      const atas = await selisih([pilih(hiburan, '5jt', 'keinginan')]);
+      expect(atas.hiburan).toBe(0);
+      expect(atas.sisa).toBe(tanpa.sisa - 1_000_000);
+      // Anggaran lama yang tidak ikut dipilih juga menutup tagihan sebesar nominalnya.
+      await setBudget(ctx, {
+        categoryId: hiburan,
+        month: '2026-11',
+        amount: 100_000,
+        wajib: false,
+      });
+      expect((await selisih([])).hiburan).toBe(3_900_000);
+      await setBudget(ctx, {
+        categoryId: hiburan,
+        month: '2026-11',
+        amount: 6_000_000,
+        wajib: false,
+      });
+      expect((await selisih([])).hiburan).toBe(0);
+    });
+
     it('tagihan yang membuat sisa minus muncul sebagai konflik dan ikut versi', async () => {
       const { versi } = await muatPemetaan(ctx, { month });
       const input = rencana(versi, [pilih(fx.ids.kesehatan, '600rb')]);
