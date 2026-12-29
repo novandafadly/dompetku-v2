@@ -45,6 +45,9 @@ vi.mock('./rencana-islands', () => ({
     </button>
   ),
   BagiPendapatanIsland: () => <button type="button">Bagi pendapatan</button>,
+  SimulasiAnggaranIsland: ({ categoryName }: { categoryName: string }) => (
+    <button type="button">{`Lihat simulasi ${categoryName}`}</button>
+  ),
   CopyBudgetsIsland: () => <button type="button">Salin anggaran periode lalu</button>,
   CopyConflictIsland: () => null,
   BillBodyIsland: ({
@@ -274,19 +277,35 @@ describe('RencanaReal: anggaran rincian (S10-SB1)', () => {
 });
 
 describe('RencanaReal: daftar Anggaran (S9-AN1)', () => {
-  it('perkiraan hanya di tombol toples hampir habis, tanpa kartu atau tombol baru', () => {
-    view(data({ budgets: BUDGETS.map((b) => ({ ...b, perkiraanLewat: 45_000 })) }));
+  it('perkiraan, batas harian, dan tombol saudara Lihat simulasi hanya di toples hampir habis tanpa tombol bersarang', () => {
+    view(
+      data({
+        budgets: BUDGETS.map((b) => ({
+          ...b,
+          perkiraanLewat: 45_000,
+          batasHarian: 15_000,
+          sisaHari: 10,
+        })),
+      }),
+    );
     const bagian = screen.getByRole('region', { name: 'Dianggarkan' });
     const tombol = within(bagian).getAllByRole('button');
-    expect(tombol).toHaveLength(2);
+    // 2 tombol Atur anggaran (k-makan & k-motor) + 1 tombol saudara Lihat simulasi untuk k-makan saja.
+    expect(tombol).toHaveLength(3);
     expect(tombol[0]).toHaveTextContent(/85% terpakai/);
-    expect(tombol[0]).toHaveTextContent(/Perkiraan lewat batas Rp 45.000/);
-    expect(tombol[1]).not.toHaveTextContent(/perkiraan/i);
+    expect(tombol[0]).toHaveTextContent(/Perkiraan lewat batas Rp 45\.000/);
+    expect(tombol[0]).toHaveTextContent(/Batas belanja Rp 15\.000.*\/hari/);
+    expect(tombol[0]).toHaveTextContent(/10 hari termasuk hari ini/);
+    expect(tombol[1]).toHaveTextContent(/Lihat simulasi/);
+    // Pastikan tidak ada tombol bersarang.
+    expect(tombol[0]?.contains(tombol[1] ?? null)).toBe(false);
+    expect(tombol[2]).not.toHaveTextContent(/perkiraan/i);
     expect(screen.queryByRole('region', { name: /perkiraan/i })).toBeNull();
   });
   it('tanpa risiko tambahan, toples tetap seperti semula', () => {
     view(data({ budgets: BUDGETS }));
     expect(screen.queryByText(/Perkiraan lewat batas/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Lihat simulasi/ })).toBeNull();
   });
 
   it('judul periode, kartu total, Dianggarkan (urut persen), Belum dianggarkan, tombol Atur anggaran', () => {

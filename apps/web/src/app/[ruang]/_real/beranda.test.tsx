@@ -9,6 +9,9 @@ afterEach(cleanup);
 
 vi.mock('./beranda-islands', () => ({
   BisaBeliIsland: () => <button type="button">Bisa Beli?</button>,
+  SimulasiAnggaranIsland: ({ categoryName }: { categoryName: string }) => (
+    <button type="button">{`Lihat simulasi ${categoryName}`}</button>
+  ),
   NoSpendIsland: () => <button type="button">Tanpa pengeluaran hari ini</button>,
   CatatStepIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
   CatatIncomeIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,

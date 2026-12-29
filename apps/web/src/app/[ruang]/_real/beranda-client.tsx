@@ -5,6 +5,7 @@ import { ChecklistStepButton } from '@/features/beranda/onboarding-checklist-vie
 import { useOpenCatat, usePreloadCatat } from '@/features/shell/catat';
 
 export { NoSpendButton } from '@/features/beranda/no-spend-button';
+export { SimulasiAnggaranIsland as SimulasiAnggaran } from './simulasi-anggaran-island';
 
 /** Tautan "Catat pemasukan" di catatan kartu Aman: membuka sheet Catat. */
 export function CatatIncomeLink({ label }: { label: string }) {

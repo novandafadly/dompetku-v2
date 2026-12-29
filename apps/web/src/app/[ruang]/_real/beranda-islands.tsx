@@ -41,11 +41,20 @@ export function CatatStepIsland({ label }: { label: string }) {
 }
 
 const Beli = lazy(() => load().then((m) => ({ default: m.BisaBeli })));
+const Simulasi = lazy(() => load().then((m) => ({ default: m.SimulasiAnggaran })));
 
 export function BisaBeliIsland(props: ComponentProps<typeof Beli>) {
   return (
     <Suspense fallback={null}>
       <Beli {...props} />
+    </Suspense>
+  );
+}
+
+export function SimulasiAnggaranIsland(props: ComponentProps<typeof Simulasi>) {
+  return (
+    <Suspense fallback={null}>
+      <Simulasi {...props} />
     </Suspense>
   );
 }

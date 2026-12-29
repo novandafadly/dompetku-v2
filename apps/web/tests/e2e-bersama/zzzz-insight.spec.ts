@@ -11,7 +11,7 @@ type Ruang = Awaited<ReturnType<typeof spaceOf>>;
 async function buatDompet({ uid, sid }: Ruang) {
   const [dompet] = await asUser<{ id: string }>(
     uid,
-    `select api.create_account($1, $2, $3, 'operasional', 'bank', app.today() - 30, 5000000)
+    `select api.create_account($1, $2, $3, 'operasional', 'bank', app.today() - 50, 5000000)
             ->> 'account_id' as id`,
     [randomUUID(), sid, 'Uang belanja ' + randomUUID().slice(0, 6)],
   );
@@ -20,13 +20,24 @@ async function buatDompet({ uid, sid }: Ruang) {
 }
 
 async function isiToples({ uid, sid }: Ruang, dompet: string, nama: string, sekali: boolean) {
-  const [kategori] = await asUser<{ id: string; bulan: string }>(
+  const [kategori] = await asUser<{ id: string; bulan: string; awalLalu: string }>(
     uid,
-    `select api.create_category($1, $2, 'expense', $3, 'Tag', null) ->> 'category_id' as id,
-            label_month::text as bulan from api.pay_period($2)`,
+    `with p as (select label_month from api.pay_period($2))
+     select api.create_category($1, $2, 'expense', $3, 'Tag', null) ->> 'category_id' as id,
+            p.label_month::text as bulan,
+            (select starts_on::text from app.period_of_label($2, (p.label_month - interval '1 month')::date)) as "awalLalu"
+       from p`,
     [randomUUID(), sid, nama],
   );
   if (!kategori?.id) throw new Error('Kategori uji gagal dibuat');
+  // Riwayat di periode lalu agar pembanding N hari pertama dapat diuji di panel simulasi.
+  if (!sekali) {
+    await asUser(
+      uid,
+      `select api.create_entry($1, $2, $3, 'expense', $4::bigint, $5, $6::date + 2)`,
+      [randomUUID(), sid, dompet, 650_000, kategori.id, kategori.awalLalu],
+    );
+  }
   // Dua pola mendekati batas. Hanya pengeluaran pada beberapa hari yang boleh diproyeksikan.
   for (const hari of sekali ? [1] : [5, 4, 3, 2, 1]) {
     await asUser(
@@ -49,7 +60,7 @@ function toples(page: Page, nama: string) {
 }
 
 test(
-  'Perkiraan lewat batas sama di Beranda dan Rencana, tanpa memproyeksikan sewa atau membawa data Pribadi',
+  'Perkiraan lewat batas, batas harian, dan panel simulasi sama di Beranda dan Rencana tanpa membawa data Pribadi',
   { tag: ['@B13'] },
   async ({ page, partnerPage }, info) => {
     test.setTimeout(90_000);
@@ -79,6 +90,7 @@ test(
 
       await page.goto('/pribadi/rencana');
       await expect(toples(page, rahasia).locator('[data-perkiraan]')).toBeVisible();
+      await expect(toples(page, rahasia).locator('[data-batas-harian]')).toBeVisible();
       await expect(page.getByRole('main')).not.toContainText(makan);
 
       let awal: string | undefined;
@@ -89,10 +101,17 @@ test(
         const perkiraan = toples(partnerPage, makan).locator('[data-perkiraan]');
         await expect(perkiraan).toBeVisible();
         await expect(perkiraan).toContainText(/Perkiraan lewat batas\s*Rp\s*\d/);
+        await expect(perkiraan).toContainText(/Batas belanja\s*Rp\s*[\d.]+.*\/hari/);
+        await expect(perkiraan).toContainText(/\d+ hari termasuk hari ini/);
         if (awal === undefined) awal = await perkiraan.innerText();
         else expect(await perkiraan.innerText()).toBe(awal);
+
         await expect(toples(partnerPage, sewa)).toContainText('85% terpakai');
         await expect(toples(partnerPage, sewa).locator('[data-perkiraan]')).toHaveCount(0);
+        await expect(
+          toples(partnerPage, sewa).getByRole('button', { name: /Lihat simulasi/ }),
+        ).toHaveCount(0);
+
         if (process.env.INSIGHT_DIR) {
           await partnerPage.evaluate(() => document.fonts.ready.then(() => true));
           await toples(partnerPage, makan).evaluate((el) => {
@@ -103,7 +122,37 @@ test(
             animations: 'disabled',
           });
         }
+
+        // Buka panel simulasi bersama dari toples Beranda maupun Rencana.
+        const tombolSimulasi = toples(partnerPage, makan).getByRole('button', {
+          name: /Lihat simulasi/,
+        });
+        await expect(tombolSimulasi).toBeVisible();
+        await tombolSimulasi.click();
+
+        const dialog = partnerPage.getByRole('dialog', { name: makan });
+        await expect(dialog).toBeVisible();
+        await expect(dialog).not.toContainText(rahasia);
+        await expect(dialog).toContainText('Dibanding periode lalu');
+        await expect(dialog).toContainText(/Selama \d+ hari pertama/);
+        await expect(dialog).toContainText('Simulasi ini tidak mengubah anggaranmu.');
+        await expect(dialog.getByRole('button', { name: /Terapkan|Simpan/i })).toHaveCount(0);
+
+        const inputNominal = dialog.getByLabel('Coba nominal anggaran');
+        await inputNominal.fill('1.200.000');
+        await dialog.getByRole('button', { name: 'Simulasikan' }).click();
+        const tabel = dialog.getByRole('table');
+        await expect(tabel).toBeVisible();
+        await expect(tabel).toContainText('Rp 1.200.000');
+        await expect(dialog).toContainText('Anggaran biasa tidak mengubah Aman Dipakai.');
+
         await partnerPage.setViewportSize({ width: 320, height: 720 });
+        await noHorizontalScroll(partnerPage);
+        await expectNoSeriousViolations(partnerPage);
+
+        // Tutup dengan keyboard Escape.
+        await partnerPage.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
         await noHorizontalScroll(partnerPage);
         await expect(perkiraan).toBeVisible();
         await expectNoSeriousViolations(partnerPage);

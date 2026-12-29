@@ -24,6 +24,10 @@ export interface BudgetOverviewVM {
   remaining: Rupiah | null;
   /** Hanya untuk induk hampir habis dengan pola berulang. Selisih di atas batas pada akhir periode. */
   perkiraanLewat?: Rupiah;
+  /** Batas belanja per hari dari sisa aktual (`floor(sisa / sisaHari)`), hanya saat ada `perkiraanLewat`. */
+  batasHarian?: Rupiah;
+  /** Sisa hari periode termasuk hari ini (`days_left` dari `api.pay_period`), hanya saat ada `perkiraanLewat`. */
+  sisaHari?: number;
   /** Kategori terarsip yang masih beranggaran di periode ini (UI hanya menawarkan Hapus). */
   archived: boolean;
   /** S10: induknya bila ini rincian (subkategori); `null` = induk. */
@@ -32,6 +36,83 @@ export interface BudgetOverviewVM {
   subAllocated: Rupiah | null;
   /** Rincian: batas atas yang masih boleh diisi (anggaran induk − rincian saudara, SQL); `null` untuk induk. */
   maxAmount: Rupiah | null;
+}
+
+/** Perbandingan pengeluaran aktual N hari penuh pertama terhadap periode gajian tepat sebelumnya. */
+export interface BudgetComparisonVM {
+  /** Jumlah hari penuh pertama yang dibandingkan (`min(hariPenuhKini, panjangPeriodeLalu)`). */
+  days: number;
+  /** Rentang N hari pertama periode aktif (pengeluaran hari ini tidak masuk). */
+  currentFrom: IsoDate;
+  currentTo: IsoDate;
+  currentSpent: Rupiah;
+  /** Rentang N hari pertama periode gajian sebelumnya. */
+  previousFrom: IsoDate;
+  previousTo: IsoDate;
+  previousSpent: Rupiah;
+  /** `currentSpent − previousSpent` dari SQL (positif = naik, negatif = turun, 0 = tetap). */
+  delta: Rupiah;
+}
+
+/** Snapshot satu anggaran induk untuk panel Smart Budget Insight tahap 2 (semua angka dari SQL). */
+export interface BudgetInsightSnapshotVM {
+  /** Sidik jari keadaan saat ini (SHA-256) untuk mendeteksi perubahan saat Simulasikan ditekan. */
+  versi: string;
+  categoryId: string;
+  name: string;
+  wajib: boolean;
+  budget: Rupiah;
+  spent: Rupiah;
+  remaining: Rupiah;
+  pct: number;
+  /** Jumlah alokasi anggaran rincian pada periode aktif (batas minimum nominal induk). */
+  subAllocated: Rupiah;
+  /** Batas belanja per hari aktual = `floor(max(remaining, 0) / daysLeft)`. */
+  dailyLimit: Rupiah;
+  /** Sisa hari termasuk hari ini (`days_left` dari `api.pay_period`). */
+  daysLeft: number;
+  periodFrom: IsoDate;
+  periodTo: IsoDate;
+  periodLabel: string;
+  /** Proyeksi belanja besok s.d. akhir periode (#150); `null` bila syarat #150 tidak terpenuhi. */
+  projectedSpend: Rupiah | null;
+  /** Perkiraan lewat batas saat ini (syarat #150 terpenuhi dan `pct >= 80`); `null` selain itu. */
+  perkiraanLewat: Rupiah | null;
+  /** Aman Dipakai aktual dari `api.safe_to_spend`; `null` bila ruang tanpa dompet operasional aktif. */
+  amanAktual: Rupiah | null;
+  /** Perbandingan N hari penuh pertama dengan periode lalu; `null` bila data pembanding belum memadai. */
+  comparison: BudgetComparisonVM | null;
+}
+
+/** Hasil simulasi satu nominal anggaran induk baru (semua hitungan dari SQL, tanpa menyimpan). */
+export interface BudgetSimulationOutcomeVM {
+  budget: Rupiah;
+  remaining: Rupiah;
+  pct: number;
+  /** Status aktual dengan nominal simulasi: masih bersisa, tepat habis, atau sudah lewat. */
+  status: 'ok' | 'full' | 'over';
+  /** Batas belanja per hari simulasi = `floor(max(remaining, 0) / daysLeft)`; 0 bila sisa <= 0. */
+  dailyLimit: Rupiah;
+  /**
+   * Perkiraan lewat batas terhadap nominal baru memakai `projectedSpend` #150 (walau persen baru
+   * turun di bawah 80%). `null` bila status bukan `'ok'`, tanpa proyeksi, atau sudah tertutup.
+   */
+  perkiraanLewat: Rupiah | null;
+  /** True bila proyeksi belanja sebelumnya sudah tertutup oleh sisa simulasi (`remaining >= projectedSpend`). */
+  covered: boolean;
+  /** Aman Dipakai hasil simulasi (Wajib berubah sesuai selisih cadangan minimal nol; biasa tetap sama). */
+  amanSimulasi: Rupiah | null;
+}
+
+/** Respons aksi simulasi: selalu memuat snapshot terbaru + penanda usang bila data berubah. */
+export interface BudgetSimulationResultVM {
+  snapshot: BudgetInsightSnapshotVM;
+  /** True bila anggaran, pengeluaran, atau periode berubah sejak snapshot `versi` sebelumnya. */
+  stale: boolean;
+  /** Hasil simulasi atas snapshot terbaru; `null` bila `stale` true atau melanggar batas rincian. */
+  simulation: BudgetSimulationOutcomeVM | null;
+  /** Galat domain validasi nominal terhadap snapshot terbaru (mis. di bawah total rincian). */
+  validationError?: 'sub_exceeds_parent';
 }
 
 /** Satu tagihan ruang ini (`api.bill_list`) + nama kategori/dompet ruang yang sama. */

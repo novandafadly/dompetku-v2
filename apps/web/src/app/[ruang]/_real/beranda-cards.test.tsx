@@ -1,11 +1,17 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GaugeIcon } from '@/components/ui/icons/gauge';
 import { WarningIcon } from '@/components/ui/icons/warning';
 import type { BillDueVM, BudgetOverviewVM } from '@/features/rencana/types';
 import { BillsDueCard } from './bills-due-view';
 import { BudgetsNearCard } from './budgets-near-view';
+
+vi.mock('./beranda-islands', () => ({
+  SimulasiAnggaranIsland: ({ categoryName }: { categoryName: string }) => (
+    <button type="button">{`Lihat simulasi ${categoryName}`}</button>
+  ),
+}));
 
 afterEach(cleanup);
 
@@ -157,19 +163,32 @@ describe('BudgetsNearCard (S9-BR2)', () => {
     }
   });
 
-  it('perkiraan ikut toples 80% tanpa kartu tambahan atau pengulangan peringatan', () => {
+  it('perkiraan dan batas harian ikut toples 80% dengan akses Lihat simulasi tanpa kartu tambahan', () => {
     const { container } = render(
       <BudgetsNearCard
         ruang="bersama"
         query=""
-        data={{ hasBudgets: true, items: [budget({ pct: 80, perkiraanLewat: 90_001 })] }}
+        data={{
+          hasBudgets: true,
+          items: [
+            budget({
+              pct: 80,
+              perkiraanLewat: 90_001,
+              batasHarian: 45_000,
+              sisaHari: 10,
+            }),
+          ],
+        }}
       />,
     );
     const kartu = screen.getByRole('region', { name: 'Anggaran hampir habis' });
     expect(screen.getAllByRole('region')).toHaveLength(1);
     const toples = within(kartu).getByRole('listitem');
     expect(toples).toHaveTextContent('80% terpakai');
-    expect(toples).toHaveTextContent(/Perkiraan lewat batas Rp 90.001/);
+    expect(toples).toHaveTextContent(/Perkiraan lewat batas Rp 90\.001/);
+    expect(toples).toHaveTextContent(/Batas belanja Rp 45\.000.*\/hari/);
+    expect(toples).toHaveTextContent(/10 hari termasuk hari ini/);
+    expect(within(toples).getByRole('button', { name: /Lihat simulasi/ })).toBeTruthy();
     expect(container.querySelectorAll('[data-perkiraan]')).toHaveLength(1);
   });
 
