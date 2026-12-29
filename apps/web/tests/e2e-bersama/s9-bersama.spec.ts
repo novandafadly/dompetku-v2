@@ -363,12 +363,16 @@ test(
         `Tagihan ${BILL} dibayar di Bersama · Rp ${digits(BILL_AMOUNT)} dari ${KAS}`,
       ),
     ).toBeVisible();
-    const rows = await adminQuery<{ by: string }>(
-      `select p.display_name as by from app.entries e join app.profiles p on p.user_id = e.created_by
+    const rows = await adminQuery<{ by: string; occ: string }>(
+      `select p.display_name as by, o.id::text as occ
+         from app.entries e
+         join app.profiles p on p.user_id = e.created_by
+         join app.bill_occurrences o on o.space_id = e.space_id and o.entry_id = e.id
         where e.space_id = $1 and e.description = $2 and e.voided_at is null`,
       [sh.sid, BILL],
     );
-    expect(rows).toEqual([{ by: 'Farida' }]);
+    expect(rows.map((r) => r.by)).toEqual(['Farida']);
+    const occ = rows[0]?.occ ?? '';
     // N melihat pembayaran F di Aktivitas (Beranda Bersama dan halaman Aktivitas).
     await page.goto('/bersama/beranda');
     const feed = main(page).getByRole('region', { name: /^Aktivitas/ });
@@ -384,9 +388,9 @@ test(
         .first(),
     ).toContainText('Farida');
     await page.goto('/bersama/rencana?bagian=tagihan');
-    await expect(
-      main(page).locator('[data-bill-row]').filter({ hasText: BILL }).first(),
-    ).toContainText(/Lunas · /);
+    // Baris dipilih lewat id kemunculan yang dibayar, bukan `.first()`: tagihan yang sudah Lunas
+    // pindah ke bawah daftar, dan kemunculan berikutnya yang masuk jendela 30 hari tampil lebih dulu.
+    await expect(main(page).locator(`[data-occ-row="${occ}"]`)).toContainText(/Lunas · /);
   },
 );
 
