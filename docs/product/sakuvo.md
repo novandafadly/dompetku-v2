@@ -66,9 +66,27 @@ Contoh pendapatan Rp10 juta dengan data uji
 
 Kedua pilihan tersedia di kedua ruang. Persentase harus bulat dengan total 100%. SQL membulatkan tiap pos ke bawah dalam rupiah dan memasukkan sisanya ke pos dengan persentase terbesar. Jika seri, urutannya kebutuhan, keinginan, lalu tabungan.
 
-**Selesai** menutup pratinjau. Pengguna tetap mengatur anggaran lewat toples kategori. Nominal di atas hanya contoh pembagian pendapatan. Pengeluaran aktual, sisa anggaran, cadangan wajib pada Aman Dipakai, dan saldo tujuan tidak berubah. Menutup panel membersihkan input.
+**Selesai** menutup pratinjau tanpa menyimpan. Pengguna juga bisa lanjut ke [Petakan kategori](../design/sakuvo/pemetaan.png), lalu [Periksa anggaran](../design/sakuvo/periksa-anggaran.png). Setiap perubahan tetap bisa dibatalkan sampai pengguna memilih **Terapkan anggaran**.
 
-Pada uji pengguna, minta mereka memilih pembagian yang cocok dan menjelaskan apakah tabungan sudah berpindah. Pemetaan kategori, pemeriksaan benturan induk dan anak, penerapan setelah konfirmasi, serta saran dari riwayat masih menjadi tahapan lanjutan #139.
+### Cara menentukan pos
+
+| Kategori yang sudah ada                                                | Saran awal                         |
+| ---------------------------------------------------------------------- | ---------------------------------- |
+| Belanja Dapur, Kesehatan, Transportasi, Sewa Rumah                     | Kebutuhan                          |
+| Makan di Luar, Hiburan, Kopi & Camilan                                 | Keinginan                          |
+| Belanja, Langganan, Perjalanan Dinas dan nama lain yang belum dikenali | Pilih sendiri                      |
+| Sayur & Buah                                                           | Ikut Belanja Dapur sebagai rincian |
+
+Sakuvo memakai pos tersimpan di ruang dan periode aktif terlebih dahulu. Bila belum ada, Sakuvo menyarankan pilihan periode sebelumnya, lalu mencocokkan nama kategori dengan daftar bawaan. Pengguna bisa mengganti saran. Misalnya, langganan internet untuk kerja bisa masuk Kebutuhan dan langganan film bisa masuk Keinginan. Buat dua kategori induk jika perlu anggaran terpisah.
+
+- Saran nominal hanya muncul bila ada pengeluaran di ketiga periode gajian penuh terakhir dan tidak ada jadwal tagihan di kategori tersebut pada periode aktif. **Pakai rata-rata** mengisi nominal yang masih bisa disunting. Sakuvo menampilkan rentang tanggal sumber. Sewa sekali bayar tidak diukur dengan laju harian.
+- Kosongkan pos atau nominal untuk mempertahankan data lama. Anggaran lama yang sudah punya pos tetap masuk hitungan pos tersebut. Yang belum punya pos masuk **Di luar pembagian**, termasuk anggaran arsip. Anggaran induk harus mencakup seluruh rinciannya.
+- Untuk pendapatan Rp10 juta dan target tabungan Rp2 juta, tersedia Rp8 juta untuk belanja. Bila pengguna mengalokasikan Rp6 juta dan masih ada Rp2,3 juta di luar pembagian, Sakuvo meminta koreksi sebesar Rp300 ribu meski kedua pos belanja masih sesuai batas.
+- **Wajib** tetap terpisah dari Kebutuhan. Jika anggaran wajib Kesehatan berubah dari Rp500 ribu menjadi Rp600 ribu dan sudah terpakai Rp100 ribu, cadangan di **Aman Dipakai** menjadi Rp500 ribu. Pengeluaran tetap Rp100 ribu. Tabungan hanya target pembagian. Saldo tujuan dan transaksi tetap sama.
+
+**Terapkan anggaran** menyimpan nominal dan pos untuk kategori induk yang ditinjau dalam satu transaksi. Bila anggota lain sudah mengubah anggaran atau periode berganti, buka ulang Rencana untuk memeriksa data terbaru. Pendapatan dan persentase yang dimasukkan hanya dipakai selama simulasi.
+
+Untuk uji pengguna, minta mereka mengubah satu saran pos, membatalkan percobaan pertama dan menjelaskan efek konfirmasi pada tabungan serta Aman Dipakai.
 
 ## Eksperimen 90 hari
 
