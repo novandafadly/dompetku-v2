@@ -2,7 +2,7 @@
 
 **Arahan pemilik** — Nama produk publik **Sakuvo**, domain tujuan **sakuvo.id**, pasar Indonesia untuk individu dan pasangan, dengan keluarga sebagai peluang lanjutan. Kode tetap proprietari. Kas kantor tetap opsional. Lihat [keputusan pada audit awal](kesiapan-komersial.md).
 
-**Usulan untuk diuji** — Harga, kuota, masa coba, pembagian fitur, target, dan urutan pengembangan di bawah masih bisa berubah. Nama internal DompetKu v2 tetap berlaku di kode. Kepemilikan domain dan ketersediaan merek perlu diperiksa sebelum peluncuran. Perbarui dokumen ini saat ada keputusan baru, sertakan alasan dan tautan ke hasil eksperimen atau PR.
+**Disetujui untuk beta** — Harga, kuota, dan pembagian fitur paket disetujui pemilik pada 29 Desember 2026 untuk masa beta, lalu dikunci sesudah ada data beta. **Usulan untuk diuji** — Target dan urutan pengembangan di bawah masih bisa berubah. Nama internal DompetKu v2 tetap berlaku di kode. Kepemilikan domain dan ketersediaan merek perlu diperiksa sebelum peluncuran. Perbarui dokumen ini saat ada keputusan baru, sertakan alasan dan tautan ke hasil eksperimen atau PR.
 
 ## Janji produk
 
@@ -16,28 +16,40 @@ Untuk pekerja bergaji rutin, jawab “Berapa yang bisa kupakai sampai gajian?”
 
 Freemium tanpa iklan. Harga per langganan dalam rupiah. Satu pembayar Duo membiayai dua akun terpisah. Anggota undangan tidak perlu membayar lagi.
 
-| Fitur                                                    | Free        | Plus        | Duo              |
-| -------------------------------------------------------- | ----------- | ----------- | ---------------- |
-| Bulanan                                                  | Rp0         | Rp19.900    | Rp34.900         |
-| Tahunan                                                  | Rp0         | Rp199.000   | Rp349.000        |
-| Akun                                                     | 1           | 1           | 2                |
-| Catat manual, riwayat, ekspor CSV                        | Tanpa batas | Tanpa batas | Tanpa batas      |
-| Periode gajian, Aman Dipakai, laporan dasar              | Ya          | Ya          | Ya               |
-| Dompet / kategori kustom                                 | 3 / 5       | Tanpa batas | Tanpa batas      |
-| Anggaran / tagihan rutin / utang dan piutang aktif       | 3 / 3 / 3   | Tanpa batas | Tanpa batas      |
-| Tujuan tabungan / trip aktif                             | 1 / 1       | Tanpa batas | Tanpa batas      |
-| Kalender arus kas                                        | 30 hari     | 90 hari     | 90 hari          |
-| Laporan lanjutan, PDF, deteksi langganan                 | —           | Ya          | Ya               |
-| Aset, kekayaan bersih, saham manual                      | —           | Ya          | Ya               |
-| Catat AI / analisis AI per bulan                         | 10 / 1      | 150 / 10    | 300 / 20 bersama |
-| Penyimpanan struk                                        | 25 MB       | 1 GB        | 2 GB bersama     |
-| Ruang, anggaran, tujuan, kontribusi dan patungan bersama | Uji Duo     | Uji Duo     | Ya               |
-| Keamanan akun, akses dan penghapusan data                | Ya          | Ya          | Ya               |
+| Fitur                                                            | Free                           | Plus                         | Duo                  |
+| ---------------------------------------------------------------- | ------------------------------ | ---------------------------- | -------------------- |
+| Bulanan                                                          | Rp0                            | Rp19.900                     | Rp34.900             |
+| Tahunan                                                          | Rp0                            | Rp199.000                    | Rp349.000            |
+| Akun                                                             | 1                              | 1                            | 2                    |
+| Catat manual, riwayat, ekspor CSV                                | Tanpa batas                    | Tanpa batas                  | Tanpa batas          |
+| Aman Dipakai, Bisa Beli, periode gajian                          | Ya                             | Ya                           | Ya                   |
+| Dompet / kategori kustom                                         | 3 / 5                          | Tanpa batas                  | Tanpa batas          |
+| Tagihan rutin                                                    | Tanpa batas                    | Tanpa batas                  | Tanpa batas          |
+| Anggaran Wajib                                                   | Tanpa batas                    | Tanpa batas                  | Tanpa batas          |
+| Anggaran biasa                                                   | 5                              | Tanpa batas                  | Tanpa batas          |
+| Utang dan piutang aktif                                          | 3                              | Tanpa batas                  | Tanpa batas          |
+| Smart Budget Insight                                             | Peringatan                     | Peringatan dan saran         | Peringatan dan saran |
+| Laporan                                                          | Periode ini dan 3 periode lalu | Semua periode, lanjutan, PDF | Sama dengan Plus     |
+| Tujuan tabungan / trip aktif                                     | 1 / 1                          | Tanpa batas                  | Tanpa batas          |
+| Kalender arus kas                                                | 30 hari                        | 90 hari                      | 90 hari              |
+| Deteksi langganan                                                | —                              | Ya                           | Ya                   |
+| Aset, kekayaan bersih, saham manual                              | —                              | Ya                           | Ya                   |
+| Catat AI / analisis AI per bulan                                 | 10 / 1                         | 150 / 10                     | 300 / 20 bersama     |
+| Baca struk per bulan (perkiraan, biaya per struk belum dihitung) | 5                              | 60                           | 120 bersama          |
+| Penyimpanan struk                                                | 25 MB                          | 1 GB                         | 2 GB bersama         |
+| Ruang, anggaran, tujuan, kontribusi dan patungan bersama         | Uji Duo                        | Uji Duo                      | Ya                   |
+| Keamanan akun, akses dan penghapusan data                        | Ya                             | Ya                           | Ya                   |
 
-- Coba Plus 14 hari. Coba Duo 30 hari sejak pasangan menerima undangan. Tanpa kartu dan tanpa penagihan otomatis setelah uji coba. Ingatkan sebelum berakhir. Pulihkan hak paket asal yang masih berlaku.
-- Tawarkan upgrade saat orang mencoba menambah dompet keempat, membuat tujuan kedua, melihat 90 hari, atau mengundang pasangan. Jelaskan batas sebelum mereka mengisi formulir panjang.
+- Aman Dipakai dihitung dari tagihan dan anggaran Wajib, jadi membatasinya membuat angkanya salah. Riwayat transaksi dan ekspor CSV tetap tanpa batas di semua paket.
+- Coba Plus 14 hari, dimulai saat pertama kali menekan fitur Plus, bukan saat daftar. Coba Duo 30 hari sejak pasangan menerima undangan. Tanpa kartu dan tanpa penagihan otomatis setelah uji coba. Ingatkan sebelum berakhir. Pulihkan hak paket asal yang masih berlaku. Tawaran upgrade muncul sekali di momennya dan tidak diulang.
+- Tawarkan upgrade saat orang mencoba menambah dompet keempat, anggaran biasa keenam, tujuan kedua, melihat 90 hari, atau mengundang pasangan. Jelaskan batas sebelum mereka mengisi formulir panjang.
 - Saat turun paket, data lama yang masih berhak diakses tetap dapat dibaca dan diekspor. Batasi penambahan objek di atas kuota. Pencatatan manual tetap tersedia. Keluar dari pasangan, turun paket, dan menghapus akun adalah tiga tindakan berbeda.
-- Sebelum implementasi, putuskan nasib langganan Plus saat masuk Duo, aturan keluar dan mengundang ulang, hak atas riwayat bersama, batas laporan lanjutan, serta pembaruan kuota. Uji biaya AI dan penyimpanan sebelum menjanjikan angka di situs.
+- **Keputusan pemilik, 29 Desember 2026:**
+  - Plus masuk Duo: nilai sisa masa Plus dipotong dari harga Duo.
+  - Pasangan keluar dari Duo: keduanya bisa membaca dan mengekspor riwayat bersama sampai tanggal keluar. Aktivitas sesudahnya tidak terlihat.
+  - Beta: semua fitur gratis, belum ada pembayaran. Gelombang 1 berisi 20 orang (5 pasangan dan 10 pengguna solo). Gelombang 2 menambah 30 orang sesudah masalah gelombang 1 beres.
+  - Diskon penguji: 50% untuk 12 bulan pertama paket tahunan (Plus Rp99.500, Duo Rp174.500), paling banyak 50 orang yang mencatat minimal 14 hari dan mengisi satu survei. Klaim dalam 30 hari sejak paket berbayar dibuka. Perpanjangan memakai harga normal dengan pengingat 30 hari sebelumnya.
+- **Belum diputuskan:** aturan mengundang ulang dan pembaruan kuota. Uji biaya AI dan penyimpanan, termasuk biaya per struk, sebelum menjanjikan angka di situs.
 - Tunda penjualan akses seumur hidup karena biaya berulang. Uji kredit AI tambahan Rp9.900 dan tambahan 2 GB Rp9.900/bulan hanya bila pemakaian mendukung.
 
 ## Kesiapan produk
@@ -95,7 +107,7 @@ Untuk uji pengguna, minta mereka mengubah satu saran pos, membatalkan percobaan 
 Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo.
 
 1. **Hari 1–15** — Uji dua halaman di sakuvo.id dan /berdua. Bandingkan pesan “Aman sampai gajian” dan “Gaji berbeda, tujuan tetap sama” dengan ajakan masuk daftar minat. Sasaran 100 pendaftar. Tanyakan cara terakhir mereka membagi tagihan dan menabung, lalu perlihatkan harga dan ukur pilihan paket.
-2. **Hari 16–45** — Siapkan fondasi layanan dan beta tertutup. Rekrut 50 orang termasuk 15 pasangan. Catat berapa orang membuat transaksi pertama, mengundang pasangan, menerima undangan, dan menyetor ke tujuan bersama. Hindari nominal dan isi catatan dalam analitik.
+2. **Hari 16–45** — Siapkan fondasi layanan dan beta tertutup. Rekrut gelombang 1 sebanyak 20 orang (5 pasangan dan 10 pengguna solo), lalu tambah 30 orang sesudah masalah gelombang 1 beres. Catat berapa orang membuat transaksi pertama, mengundang pasangan, menerima undangan, dan menyetor ke tujuan bersama. Hindari nominal dan isi catatan dalam analitik.
 3. **Hari 46–60** — Tawarkan pembayaran nyata setelah pengujian. Bandingkan minat awal dengan pembelian. Wawancarai yang membatalkan. Uji apakah alasan berlangganan adalah kolaborasi, bantuan mencatat atau laporan.
 4. **Hari 61–90** — Uji kalkulator patungan proporsional dan aman belanja, konten video singkat, rujukan teman dan kemitraan pranikah. Tautkan hasil kalkulator ke rencana di aplikasi atas pilihan pengguna. Sasaran 1.000 pengguna aktif utama dan 30–50 pembayar.
 
@@ -155,5 +167,5 @@ Versi pertama tersedia di ruang yang memiliki dompet operasional aktif. Belum ad
 1. Dua pasangan dan satu pengguna solo dapat mendaftar. Masing-masing hanya melihat ruang yang diizinkan. Pembayar Duo tidak dapat membaca transaksi pribadi pasangannya.
 2. Undangan yang belum diterima tidak memulai masa coba. Penerimaan ulang undangan yang sama tidak membuat masa coba atau tagihan kedua.
 3. Saat Free mencapai tiga dompet, penambahan dompet keempat menawarkan Plus. Pengguna masih dapat mencatat di dompet lama dan mengekspor CSV.
-4. Saat Duo berakhir, kedua pengguna tetap memiliki akun pribadi. Uji hak baca riwayat bersama sesuai keputusan akses. Anggota yang keluar tidak memperoleh aktivitas baru pasangan.
+4. Saat Duo berakhir, kedua pengguna tetap memiliki akun pribadi. Keduanya masih bisa membaca dan mengekspor riwayat bersama sampai tanggal keluar atau berakhirnya Duo. Aktivitas sesudahnya tidak terlihat.
 5. Dua pemberitahuan pembayaran identik hanya mengaktifkan satu periode langganan. Pembayaran tertunda tidak memberi akses berbayar sebelum dikonfirmasi.
