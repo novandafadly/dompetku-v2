@@ -59,7 +59,7 @@ export default async function Page({
 
   let data;
   try {
-    data = await loadRencana(ctx, { shell: ruangShell(ctx) });
+    data = await loadRencana(ctx, { shell: ruangShell(ctx), tanpaPerkiraan: bagian === 'tagihan' });
   } catch (e) {
     rethrowOrNotFound(e);
     console.error('[rencana] gagal memuat', errorTag(e));

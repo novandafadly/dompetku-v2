@@ -157,6 +157,22 @@ describe('BudgetsNearCard (S9-BR2)', () => {
     }
   });
 
+  it('perkiraan ikut toples 80% tanpa kartu tambahan atau pengulangan peringatan', () => {
+    const { container } = render(
+      <BudgetsNearCard
+        ruang="bersama"
+        query=""
+        data={{ hasBudgets: true, items: [budget({ pct: 80, perkiraanLewat: 90_001 })] }}
+      />,
+    );
+    const kartu = screen.getByRole('region', { name: 'Anggaran hampir habis' });
+    expect(screen.getAllByRole('region')).toHaveLength(1);
+    const toples = within(kartu).getByRole('listitem');
+    expect(toples).toHaveTextContent('80% terpakai');
+    expect(toples).toHaveTextContent(/Perkiraan lewat batas Rp 90.001/);
+    expect(container.querySelectorAll('[data-perkiraan]')).toHaveLength(1);
+  });
+
   it('baris baca: nama, persen, sisa; tanpa tombol; Semua ke anggaran', () => {
     render(
       <BudgetsNearCard

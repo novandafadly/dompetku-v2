@@ -76,6 +76,16 @@ export function BudgetJarView({
       {level === 'over' || level === 'full' ? null : (
         <span className="num text-caption font-medium text-text-muted">{`${String(row.pct ?? 0)}% terpakai`}</span>
       )}
+      {level === 'near' && row.perkiraanLewat !== undefined && row.perkiraanLewat > 0 ? (
+        <span
+          data-perkiraan
+          className="flex w-full flex-col items-center rounded-lg bg-warning-tint px-1 py-1.5 text-caption font-semibold text-warning [overflow-wrap:anywhere]"
+        >
+          <span>Perkiraan lewat batas</span>{' '}
+          <MoneyText value={row.perkiraanLewat} size="inherit" className="font-extrabold" />
+          <span className="font-medium">di akhir periode</span>
+        </span>
+      ) : null}
       {/* Angka lengkap untuk pembaca layar (dan Rencana = Laporan): terpakai dari anggaran, sisa. */}
       <span className="sr-only">
         {`Terpakai ${formatRupiah(row.spent)} dari ${formatRupiah(budget)}`}

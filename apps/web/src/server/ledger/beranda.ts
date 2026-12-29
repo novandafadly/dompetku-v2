@@ -155,9 +155,9 @@ async function billsCardTx(
 async function budgetsCardTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
-  labelMonth: IsoDate,
+  period: PeriodVM,
 ): Promise<BerandaBudgetsVM> {
-  const all = await budgetOverviewTx(c, ctx, labelMonth);
+  const all = await budgetOverviewTx(c, ctx, period);
   const budgeted = all.filter((b) => b.budget !== null);
   const items = budgeted
     .filter((b) => b.pct !== null && b.pct >= NEAR_PCT)
@@ -279,9 +279,7 @@ export async function loadBeranda(
           ? null
           : splitRaw;
       const billsDue = await guarded(c, 'bills', () => billsCardTx(c, ctx, hasBills));
-      const budgetsNear = await guarded(c, 'budgets', () =>
-        budgetsCardTx(c, ctx, period.labelMonth),
-      );
+      const budgetsNear = await guarded(c, 'budgets', () => budgetsCardTx(c, ctx, period));
       // S12 K1: satu kueri tambahan, hanya Pribadi; galat = tanpa kartu (kartu sekunder).
       const debtsRaw =
         ctx.kind === 'personal' ? await guarded(c, 'debts', () => debtTotalsTx(c, ctx)) : null;
