@@ -31,6 +31,12 @@ function Hasil({ data }: { data: NonNullable<HasilBeli> }) {
   ];
   return (
     <div className="mt-3 flex flex-col gap-2 rounded-lg bg-surface-2 p-3 text-label">
+      <p
+        data-testid="jawaban-beli"
+        className={`text-body font-extrabold ${kurang > 0 ? 'text-danger' : 'text-text'}`}
+      >
+        {kurang > 0 ? 'Belum bisa' : 'Bisa'}
+      </p>
       <p className="font-bold">
         Sampai {fullDateLabel(sampai)} · {hari} hari
       </p>

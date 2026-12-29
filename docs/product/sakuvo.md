@@ -81,7 +81,7 @@ Uji pada ponsel kelas menengah, tema terang dan gelap. Bandingkan waktu membuka 
 
 ## Bisa Beli? ([#137](https://github.com/novandafadly/dompetku-v2/issues/137))
 
-Di Beranda, buka **Aman dipakai → Bisa Beli?**, isi harga barang, lalu pilih **Simulasikan**. Gunakan untuk belanja tambahan di luar tagihan dan anggaran wajib yang sudah disisihkan. Jika barang sudah termasuk cadangan, memasukkan harganya lagi akan menghitungnya dua kali.
+Di Beranda, buka **Aman dipakai → Bisa Beli?**, isi harga barang, lalu pilih **Simulasikan**. Gunakan untuk belanja tambahan di luar tagihan dan anggaran wajib yang sudah disisihkan. Jika barang sudah termasuk cadangan, memasukkan harganya lagi akan menghitungnya dua kali. Baris pertama hasil menjawab langsung **Bisa** atau **Belum bisa** (belum bisa bila dana tidak cukup), lalu rinciannya. Peringatan dana pas habis, tunggakan, dan laju belanja tetap tampil di bawahnya.
 
 **Contoh demo** dengan sisa 10 hari sampai akhir periode gajian
 

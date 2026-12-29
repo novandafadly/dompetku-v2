@@ -25,6 +25,9 @@ const dasar = {
 describe('Hasil Bisa Beli', () => {
   it('memberi peringatan saat uang tepat habis, lalu membersihkan hasil saat harga diubah', async () => {
     const harga = await coba(dasar);
+    // Jawaban langsung di baris pertama, peringatan tetap tampil.
+    expect(screen.getByRole('status').textContent).toMatch(/^Bisa/);
+    expect(screen.getByTestId('jawaban-beli')).toHaveTextContent(/^Bisa$/);
     expect(screen.getByRole('status')).toHaveTextContent('Dana aman habis');
     fireEvent.change(harga, { target: { value: '1' } });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -39,6 +42,7 @@ describe('Hasil Bisa Beli', () => {
       reason: { kind: 'overdue', count: 2 },
     });
     const hasil = screen.getByRole('status');
+    expect(hasil.textContent).toMatch(/^Belum bisa/);
     expect(hasil).toHaveTextContent(/Kekurangan.*Rp 500.000/);
     expect(hasil).toHaveTextContent('2 tagihan lewat jatuh tempo');
     expect(hasil).not.toHaveTextContent('Sisa per hari');
@@ -53,6 +57,7 @@ describe('Hasil Bisa Beli', () => {
       reason: { kind: 'pace', avgDaily: 120_000 },
     });
     const hasil = screen.getByRole('status');
+    expect(hasil.textContent).toMatch(/^Bisa/);
     expect(hasil).toHaveTextContent(/Sisa per hari.*Rp 100.000/);
     expect(hasil).toHaveTextContent('rata-rata pengeluaran 30 hari terakhir');
   });
