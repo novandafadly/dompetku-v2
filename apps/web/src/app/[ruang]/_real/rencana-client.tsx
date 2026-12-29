@@ -22,6 +22,7 @@ import { restoreFocus } from './focus-title';
 import { voidEntryAction } from '../_actions/entri';
 import { dismissSubscriptionAction } from '../_actions/langganan';
 import {
+  pratinjauAnggaranAction,
   archiveBillAction,
   copyBudgetsAction,
   createBillAction,
@@ -40,6 +41,43 @@ import {
  * pertama dipakai (pointer/fokus di pemicu memuat lebih awal). Server Action `mutate` memanggil
  * `refresh()`, jadi daftar tampil ulang tanpa navigasi.
  */
+
+const TemplateAnggaran = lazy(() => import('./template-anggaran'));
+
+export function BagiPendapatan({ periode }: { periode: string }) {
+  const { ruang, month } = useHost();
+  const [buka, setBuka] = useState(false);
+  function tutup() {
+    setBuka(false);
+  }
+  return (
+    <>
+      <Button
+        variant="text"
+        size="sm"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setBuka(true);
+        }}
+      >
+        Bagi pendapatan
+        <span className="text-meta text-text-soft">50/30/20</span>
+      </Button>
+      {buka ? (
+        <Suspense fallback={<p role="status">Memuat pembagian…</p>}>
+          <TemplateAnggaran
+            key={ruang + month}
+            ruang={ruang}
+            month={month}
+            periode={periode}
+            hitung={pratinjauAnggaranAction.bind(null, ruang)}
+            tutup={tutup}
+          />
+        </Suspense>
+      ) : null}
+    </>
+  );
+}
 
 const loadSheet = () => import('@/features/rencana/budget-sheet');
 const BudgetSheet = lazy(() => loadSheet().then((m) => ({ default: m.BudgetSheet })));

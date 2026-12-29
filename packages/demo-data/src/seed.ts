@@ -1,4 +1,4 @@
-import { addDays, daysInclusive } from '@dompetku/domain';
+import { addDays, addMonths, daysInclusive } from '@dompetku/domain';
 import type { IsoDate, Rupiah } from '@dompetku/domain';
 import type { Account, Bill, Budget, Category, DemoState, Entry, Member, Ruang } from './types';
 
@@ -17,11 +17,6 @@ function mulberry32(seed: number): () => number {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-function monthStart(today: IsoDate, offset: number): IsoDate {
-  const idx = Number(today.slice(0, 4)) * 12 + (Number(today.slice(5, 7)) - 1) + offset;
-  return String(Math.floor(idx / 12)) + '-' + pad((idx % 12) + 1) + '-01';
-}
 
 /** 0 = Minggu. 2000-01-01 jatuh pada hari Sabtu. */
 function weekday(d: IsoDate): number {
@@ -347,8 +342,9 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
   }
 
   const rng = mulberry32(SEED);
-  const start = monthStart(today, -MONTHS_BACK);
-  const thisMonth = monthStart(today, 0);
+  const thisMonth = today.slice(0, 7);
+  const monthStart = (offset: number) => addMonths(thisMonth, offset) + '-01';
+  const start = monthStart(-MONTHS_BACK);
   const entries: Entry[] = [];
   const bills: Bill[] = [];
 
@@ -418,8 +414,7 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
     });
   };
 
-  const lastDay = addDays(today, 0);
-  for (let d = start; d <= lastDay; d = addDays(d, 1)) {
+  for (let d = start; d <= today; d = addDays(d, 1)) {
     const dom = Number(d.slice(8));
     const dow = weekday(d);
     const weekend = dow === 0 || dow === 6;
@@ -541,18 +536,16 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
     for (const r of RECURRING) {
       if (dom !== r.dom) continue;
       const amount = between(r.lo, r.hi, r.step);
-      const current = month === thisMonth.slice(0, 7);
-      if (current && r.lateUnpaid) {
-        bills.push({
-          id: 'b' + String(bills.length + 1),
-          ruang: r.ruang,
-          name: r.name,
-          amount,
-          dueOn: d,
-          posted: false,
-        });
-        continue;
-      }
+      const posted = !(month === thisMonth && r.lateUnpaid);
+      bills.push({
+        id: 'b' + String(bills.length + 1),
+        ruang: r.ruang,
+        name: r.name,
+        amount,
+        dueOn: d,
+        posted,
+      });
+      if (!posted) continue;
       push({
         ruang: r.ruang,
         kind: 'expense',
@@ -563,14 +556,6 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
         amount,
         description: r.name,
         hours: [9, 15],
-      });
-      bills.push({
-        id: 'b' + String(bills.length + 1),
-        ruang: r.ruang,
-        name: r.name,
-        amount,
-        dueOn: d,
-        posted: true,
       });
     }
 
@@ -681,11 +666,9 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
 
   // Tagihan belum dibayar bulan ini yang jatuh tempo setelah hari ini.
   for (const r of RECURRING) {
-    const due = thisMonth.slice(0, 8) + pad(r.dom);
-    if (
-      due > today &&
-      !bills.some((b) => b.ruang === r.ruang && b.name === r.name && b.dueOn === due)
-    ) {
+    // Perulangan harian di atas hanya membuat tagihan sampai hari ini.
+    const due = thisMonth + '-' + pad(r.dom);
+    if (due > today) {
       bills.push({
         id: 'b' + String(bills.length + 1),
         ruang: r.ruang,
@@ -714,7 +697,7 @@ export function createSeed(opts: { today: IsoDate; variant: 'empty' | 'full' }):
 
   const budgets: Budget[] = [];
   for (let off = -2; off <= 0; off += 1) {
-    const month = monthStart(today, off);
+    const month = monthStart(off);
     const mk = (ruang: Ruang, categoryId: string, amount: Rupiah, wajib: boolean) =>
       budgets.push({ ruang, categoryId, month, amount, wajib });
     mk('pribadi', 'cp-makan', 2_000_000, false);

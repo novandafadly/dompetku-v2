@@ -44,6 +44,7 @@ vi.mock('./rencana-islands', () => ({
       Tambah rincian untuk {parentName}
     </button>
   ),
+  BagiPendapatanIsland: () => <button type="button">Bagi pendapatan</button>,
   CopyBudgetsIsland: () => <button type="button">Salin anggaran periode lalu</button>,
   CopyConflictIsland: () => null,
   BillBodyIsland: ({
@@ -461,6 +462,7 @@ describe('RencanaReal: kosong = ajakan (S9-RC0)', () => {
 describe('RencanaReal: segmen dan bagian Tagihan', () => {
   it('segmen tautan dengan aria-current pada bagian aktif; Tagihan membawa ?bagian=tagihan', () => {
     view(data({ budgets: BUDGETS }));
+    expect(screen.getByRole('button', { name: 'Bagi pendapatan' })).toBeVisible();
     const nav = screen.getByRole('navigation', { name: 'Bagian Rencana' });
     const [anggaran, tagihan] = within(nav).getAllByRole('link');
     expect(anggaran).toHaveAttribute('aria-current', 'page');
@@ -481,6 +483,7 @@ describe('RencanaReal: segmen dan bagian Tagihan', () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Bagian Rencana' });
     const [anggaran, tagihan] = within(nav).getAllByRole('link');
+    expect(screen.queryByRole('button', { name: 'Bagi pendapatan' })).toBeNull();
     expect(tagihan).toHaveAttribute('aria-current', 'page');
     expect(anggaran).toHaveAttribute('href', '/bersama/rencana?theme=dark');
     expect(tagihan).toHaveAttribute('href', '/bersama/rencana?theme=dark&bagian=tagihan');

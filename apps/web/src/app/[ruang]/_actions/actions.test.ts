@@ -55,6 +55,10 @@ const m = vi.hoisted(() => ({
   openReimbursables: vi.fn(),
   setTalanganKas: vi.fn(),
   kasOverview: vi.fn(),
+  muatPemetaan: vi.fn(),
+  periksaPemetaan: vi.fn(),
+  terapkanPemetaan: vi.fn(),
+  pratinjauAnggaran: vi.fn(),
   setBudget: vi.fn(),
   deleteBudget: vi.fn(),
   copyBudgets: vi.fn(),
@@ -106,9 +110,16 @@ vi.mock('@/server/ledger/reimburse', async (orig) => ({
   setTalanganKas: m.setTalanganKas,
   kasOverview: m.kasOverview,
 }));
+vi.mock('@/server/ledger/pemetaan', async (orig) => ({
+  ...(await orig<typeof import('@/server/ledger/pemetaan')>()),
+  muatPemetaan: m.muatPemetaan,
+  periksaPemetaan: m.periksaPemetaan,
+  terapkanPemetaan: m.terapkanPemetaan,
+}));
 vi.mock('@/server/ledger/bisa-beli', () => ({ simulasiBeli: m.simulasiBeli }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/rencana')>()),
+  pratinjauAnggaran: m.pratinjauAnggaran,
   setBudget: m.setBudget,
   deleteBudget: m.deleteBudget,
   copyBudgets: m.copyBudgets,
@@ -163,6 +174,15 @@ const ACTIONS: Record<string, AnyAction> = {
   ...(reimburse as unknown as Record<string, AnyAction>),
   ...(rencana as unknown as Record<string, AnyAction>),
   ...(utang as unknown as Record<string, AnyAction>),
+};
+
+const contohAlokasi = { pendapatan: '10jt', kebutuhan: 50, keinginan: 30, tabungan: 20 };
+
+const contohPemetaan = {
+  ...contohAlokasi,
+  month: '2026-11',
+  versi: 'a'.repeat(64),
+  pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '500rb' }],
 };
 
 /** Input sah per action dan wrapper DB pertama yang dipanggilnya. */
@@ -265,6 +285,10 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     mutation: true,
   },
   kasOverviewAction: { wrapper: 'kasOverview', mutation: false },
+  muatPemetaanAction: { input: { month: '2026-11' }, wrapper: 'muatPemetaan', mutation: false },
+  periksaPemetaanAction: { input: contohPemetaan, wrapper: 'periksaPemetaan', mutation: false },
+  terapkanPemetaanAction: { input: contohPemetaan, wrapper: 'terapkanPemetaan', mutation: true },
+  pratinjauAnggaranAction: { input: contohAlokasi, wrapper: 'pratinjauAnggaran', mutation: false },
   setBudgetAction: {
     input: { categoryId: A, month: '2026-11', amount: 2_000_000, wajib: false },
     wrapper: 'setBudget',
@@ -417,6 +441,10 @@ const WRAPPERS = [
   'openReimbursables',
   'setTalanganKas',
   'kasOverview',
+  'muatPemetaan',
+  'periksaPemetaan',
+  'terapkanPemetaan',
+  'pratinjauAnggaran',
   'setBudget',
   'deleteBudget',
   'copyBudgets',
@@ -479,6 +507,15 @@ beforeEach(() => {
   m.loadRuangShell.mockResolvedValue({ accounts: [], categories: [] });
   m.createReimbursement.mockResolvedValue({ entryId: D, remaining: 200_000, replayed: false });
   m.openReimbursables.mockResolvedValue([]);
+  m.muatPemetaan.mockResolvedValue(undefined);
+  m.periksaPemetaan.mockResolvedValue(undefined);
+  m.terapkanPemetaan.mockResolvedValue(undefined);
+  m.pratinjauAnggaran.mockResolvedValue({
+    pendapatan: 10_000_000,
+    kebutuhan: 5_000_000,
+    keinginan: 3_000_000,
+    tabungan: 2_000_000,
+  });
   m.setBudget.mockResolvedValue(undefined);
   m.deleteBudget.mockResolvedValue(undefined);
   m.copyBudgets.mockResolvedValue({
@@ -794,6 +831,71 @@ describe('ruang', () => {
     const [ctx, input] = m.createEntry.mock.calls[0] as [unknown, Record<string, unknown>];
     expect(ctx).toEqual({ pools: POOLS, userId: USER_ID, spaceId: SPACE_ID });
     expect(input).not.toHaveProperty('spaceId');
+  });
+});
+
+it('menolak pemetaan rusak sebelum membaca atau menulis anggaran', async () => {
+  for (const action of ['periksaPemetaanAction', 'terapkanPemetaanAction']) {
+    for (const salah of [
+      { versi: '' },
+      { month: '2026-13' },
+      { pilihan: [] },
+      { pilihan: [...contohPemetaan.pilihan, ...contohPemetaan.pilihan] },
+      { pilihan: [{ categoryId: A, kelompok: 'tabungan', nominal: '100rb' }] },
+      { pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '0' }] },
+    ]) {
+      await expect(call(action, 'pribadi', { ...contohPemetaan, ...salah })).resolves.toMatchObject(
+        { ok: false, error: { code: 'invalid' } },
+      );
+    }
+  }
+  expect(m.periksaPemetaan).not.toHaveBeenCalled();
+  expect(m.terapkanPemetaan).not.toHaveBeenCalled();
+});
+
+describe('Pratinjau anggaran', () => {
+  it('memakai pendapatan manual di ruang hasil resolusi tanpa menyimpan anggaran', async () => {
+    await call('pratinjauAnggaranAction', 'pribadi', { ...contohAlokasi, spaceId: OTHER_SPACE });
+    expect(m.pratinjauAnggaran).toHaveBeenCalledWith(
+      { pools: POOLS, userId: USER_ID, spaceId: SPACE_ID },
+      { ...contohAlokasi, pendapatan: 10_000_000 },
+    );
+    expect(m.setBudget).not.toHaveBeenCalled();
+    expect(m.copyBudgets).not.toHaveBeenCalled();
+    expect(m.createEntry).not.toHaveBeenCalled();
+    expect(m.refresh).not.toHaveBeenCalled();
+  });
+
+  it('menolak pengguna di luar ruang sebelum menghitung', async () => {
+    m.resolveSpace.mockRejectedValue(new SpaceNotFoundError());
+    await expect(call('pratinjauAnggaranAction', 'bersama')).resolves.toEqual({
+      ok: false,
+      error: { code: 'not_found' },
+    });
+    expect(m.pratinjauAnggaran).not.toHaveBeenCalled();
+  });
+
+  it('menolak pendapatan dan persentase tidak sah sebelum kueri', async () => {
+    for (const [perubahan, field] of [
+      [{ pendapatan: '' }, 'pendapatan'],
+      [{ pendapatan: '0' }, 'pendapatan'],
+      [{ pendapatan: '-1' }, 'pendapatan'],
+      [{ pendapatan: '10000000000001' }, 'pendapatan'],
+      [{ pendapatan: 123 }, 'pendapatan'],
+      [{ kebutuhan: -1, keinginan: 81 }, 'kebutuhan'],
+      [{ keinginan: 30.5, tabungan: 19.5 }, 'keinginan'],
+      [{ tabungan: 101 }, 'tabungan'],
+      [{ tabungan: 19 }, 'persentase'],
+      [{ tabungan: 21 }, 'persentase'],
+    ] as const) {
+      await expect(
+        call('pratinjauAnggaranAction', 'pribadi', { ...contohAlokasi, ...perubahan }),
+      ).resolves.toEqual({
+        ok: false,
+        error: { code: 'invalid', field },
+      });
+    }
+    expect(m.pratinjauAnggaran).not.toHaveBeenCalled();
   });
 });
 

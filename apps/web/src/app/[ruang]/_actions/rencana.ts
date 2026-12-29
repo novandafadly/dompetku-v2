@@ -1,5 +1,13 @@
 'use server';
 
+import type { DaftarPemetaan, InputPemetaan, ReviewPemetaan } from '@/features/rencana/pemetaan';
+import {
+  muatPemetaan,
+  periksaPemetaan,
+  terapkanPemetaan,
+  bulanPemetaanSchema,
+  pemetaanSchema,
+} from '@/server/ledger/pemetaan';
 import type { z } from 'zod';
 import type { ActionResult } from '@/features/ledger/types';
 import {
@@ -14,6 +22,8 @@ import {
   occurrenceIdSchema,
   payBill,
   payBillSchema,
+  pratinjauAnggaran,
+  pratinjauAnggaranSchema,
   setBudget,
   setBudgetSchema,
   setOccurrenceSkipped,
@@ -21,7 +31,7 @@ import {
   updateBillSchema,
   type CopyBudgetsValue,
 } from '@/server/ledger/rencana';
-import { actionContext, ledger, mutate, parseInput } from './context';
+import { actionContext, ledger, mutate, parseInput, query } from './context';
 
 /**
  * Server Action Rencana (S9: anggaran dan tagihan; endpoint publik, pola di `context.ts`).
@@ -29,6 +39,45 @@ import { actionContext, ledger, mutate, parseInput } from './context';
  * dimuat ulang tanpa cache data. Galat = kode (`obligation_double`, `already_posted`, …), tanpa
  * nominal; salinan dipilih UI (bingkai S9 "Salinan galat S9").
  */
+
+export type AlokasiAnggaran = Awaited<ReturnType<typeof pratinjauAnggaran>>;
+
+/** Hanya menampilkan alokasi usulan. Tidak menulis atau menyegarkan Rencana. */
+export async function pratinjauAnggaranAction(
+  ruang: unknown,
+  input: unknown,
+): Promise<ActionResult<AlokasiAnggaran>> {
+  return query('pratinjauAnggaranAction', actionContext(ruang), async (ctx) =>
+    pratinjauAnggaran(ledger(ctx), parseInput(pratinjauAnggaranSchema, input)),
+  );
+}
+
+export async function muatPemetaanAction(
+  ruang: unknown,
+  input: { month: string },
+): Promise<ActionResult<DaftarPemetaan>> {
+  return query('muatPemetaanAction', actionContext(ruang), async (ctx) =>
+    muatPemetaan(ledger(ctx), parseInput(bulanPemetaanSchema, input)),
+  );
+}
+
+export async function periksaPemetaanAction(
+  ruang: unknown,
+  input: InputPemetaan,
+): Promise<ActionResult<ReviewPemetaan>> {
+  return query('periksaPemetaanAction', actionContext(ruang), async (ctx) =>
+    periksaPemetaan(ledger(ctx), parseInput(pemetaanSchema, input)),
+  );
+}
+
+export async function terapkanPemetaanAction(
+  ruang: unknown,
+  input: InputPemetaan,
+): Promise<ActionResult<void>> {
+  return mutate('terapkanPemetaanAction', actionContext(ruang), async (ctx) =>
+    terapkanPemetaan(ledger(ctx), parseInput(pemetaanSchema, input)),
+  );
+}
 
 /** Atur anggaran kategori induk untuk label periode `month` (`YYYY-MM`); upsert. */
 export async function setBudgetAction(

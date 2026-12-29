@@ -52,6 +52,44 @@ Kondisi kode pada `1e3ff9e` melengkapi [audit awal](kesiapan-komersial.md). Impl
 | Sebelum menerima pembayaran    | Terapkan hak paket dan kuota di server. Bandingkan Midtrans dan Xendit untuk QRIS, transfer dan metode berulang. Uji pembayaran sukses, ganda, tertunda, gagal, pembatalan, refund dan akhir masa aktif. Siapkan bukti pembayaran, pajak, bantuan, pemantauan biaya dan peringatan layanan.                                                           |
 | Sebelum menawarkan integrasi   | OpenWA tetap untuk penggunaan internal sesuai keputusan sebelumnya. Evaluasi WhatsApp Business Platform resmi, persetujuan penerima dan biaya sebelum menjualnya. Gunakan harga saham manual sampai hak komersial data dipastikan.                                                                                                                    |
 
+## Bagi pendapatan ([#139](https://github.com/novandafadly/dompetku-v2/issues/139))
+
+Buka **Rencana → Anggaran → Bagi pendapatan**. Masukkan pendapatan bersih untuk periode gajian yang tampil, meskipun belum mencatat pemasukan. Pilih 50/30/20 atau Kustom, lalu tekan **Lihat pembagian**. Gunakan **Lewati** bila ingin langsung mengatur anggaran per kategori.
+
+Contoh pendapatan Rp10 juta dengan data uji
+
+| Pos       | [50/30/20 di Pribadi](../design/sakuvo/template-anggaran.png) | [Kustom di Bersama](../design/sakuvo/kustom.png) |
+| --------- | ------------------------------------------------------------: | -----------------------------------------------: |
+| Kebutuhan |                                                   Rp5.000.000 |                                Rp6.000.000 (60%) |
+| Keinginan |                                                   Rp3.000.000 |                                Rp2.500.000 (25%) |
+| Tabungan  |                                                   Rp2.000.000 |                                Rp1.500.000 (15%) |
+
+Kedua pilihan tersedia di kedua ruang. Persentase harus bulat dengan total 100%. SQL membulatkan tiap pos ke bawah dalam rupiah dan memasukkan sisanya ke pos dengan persentase terbesar. Jika seri, urutannya kebutuhan, keinginan, lalu tabungan.
+
+**Selesai** menutup pratinjau tanpa menyimpan. Pengguna juga bisa lanjut ke [Petakan kategori](../design/sakuvo/pemetaan.png), lalu [Periksa anggaran](../design/sakuvo/periksa-anggaran.png). Setiap perubahan tetap bisa dibatalkan sampai pengguna memilih **Terapkan anggaran**.
+
+### Cara menentukan pos
+
+| Kategori yang sudah ada                                                | Saran awal                         |
+| ---------------------------------------------------------------------- | ---------------------------------- |
+| Belanja Dapur, Kesehatan, Transportasi, Sewa Rumah                     | Kebutuhan                          |
+| Makan di Luar, Hiburan, Kopi & Camilan                                 | Keinginan                          |
+| Belanja, Langganan, Perjalanan Dinas dan nama lain yang belum dikenali | Pilih sendiri                      |
+| Sayur & Buah                                                           | Ikut Belanja Dapur sebagai rincian |
+
+Sakuvo memakai pos tersimpan di ruang dan periode aktif terlebih dahulu. Bila belum ada, Sakuvo menyarankan pilihan periode sebelumnya, lalu mencocokkan nama kategori dengan daftar bawaan. Pengguna bisa mengganti saran. Misalnya, langganan internet untuk kerja bisa masuk Kebutuhan dan langganan film bisa masuk Keinginan. Buat dua kategori induk jika perlu anggaran terpisah.
+
+- Saran nominal hanya muncul bila ada pengeluaran di ketiga periode gajian penuh terakhir dan tidak ada jadwal tagihan di kategori tersebut pada periode aktif. **Pakai rata-rata** mengisi nominal yang masih bisa disunting. Sakuvo menampilkan rentang tanggal sumber. Sewa sekali bayar tidak diukur dengan laju harian.
+- Kosongkan pos atau nominal untuk mempertahankan data lama. Anggaran lama yang sudah punya pos tetap masuk hitungan pos tersebut. Yang belum punya pos masuk **Di luar pembagian**, termasuk anggaran arsip. Anggaran induk harus mencakup seluruh rinciannya.
+- Untuk pendapatan Rp10 juta dan target tabungan Rp2 juta, tersedia Rp8 juta untuk belanja. Bila pengguna mengalokasikan Rp6 juta dan masih ada Rp2,3 juta di luar pembagian, Sakuvo meminta koreksi sebesar Rp300 ribu meski kedua pos belanja masih sesuai batas.
+- **Tagihan periode ini** ikut mengurangi **Belum dialokasikan**. Yang dihitung: tagihan aktif yang jatuh tempo di periode gajian berjalan. Tagihan yang sudah dibayar tetap dihitung karena uangnya bagian dari pendapatan periode ini. Yang dilewati atau diarsipkan tidak dihitung. Bila kategori induknya punya anggaran biasa, anggaran itu (nominal baru di pilihan, kalau tidak anggaran lama) menutup tagihan sebesar nominalnya dan hanya selisih yang kurang yang dihitung, jadi tidak ada yang dihitung dua kali dan tidak ada yang hilang. Misalnya tagihan Rp4 juta dengan anggaran Rp100 ribu menambah Rp3,9 juta, sedangkan anggaran Rp4 juta atau lebih tidak menambah apa pun. Periksa anggaran menampilkan baris **Tagihan periode ini** per kategori. Bila sisa jadi minus, Sakuvo meminta koreksi. Perubahan tagihan sejak pratinjau membuat versi berubah dan konfirmasi ditolak sampai pengguna memeriksa ulang.
+- Saat mengetik di **Petakan kategori**, bilah di atas daftar menunjukkan perkiraan sisa Kebutuhan dan Keinginan. Bilah tetap terlihat saat daftar digulir, memakai kata **Lebih** dengan nominalnya bila melewati target, dan dibacakan pembaca layar dengan jeda sekitar satu detik. Angka pasti tetap dari server saat **Periksa anggaran**.
+- **Wajib** tetap terpisah dari Kebutuhan. Jika anggaran wajib Kesehatan berubah dari Rp500 ribu menjadi Rp600 ribu dan sudah terpakai Rp100 ribu, cadangan di **Aman Dipakai** menjadi Rp500 ribu. Pengeluaran tetap Rp100 ribu. Tabungan hanya target pembagian. Saldo tujuan dan transaksi tetap sama.
+
+**Terapkan anggaran** menyimpan nominal dan pos untuk kategori induk yang ditinjau dalam satu transaksi. Bila anggota lain sudah mengubah anggaran atau periode berganti, buka ulang Rencana untuk memeriksa data terbaru. Pendapatan dan persentase yang dimasukkan hanya dipakai selama simulasi.
+
+Untuk uji pengguna, minta mereka mengubah satu saran pos, membatalkan percobaan pertama dan menjelaskan efek konfirmasi pada tabungan serta Aman Dipakai.
+
 ## Eksperimen 90 hari
 
 Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo.

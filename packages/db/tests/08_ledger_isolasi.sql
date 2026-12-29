@@ -15,7 +15,7 @@
 -- dan kanari Bersama (B13).
 -- ID: B1, B2, B5, B6, B11, S6
 begin;
-select plan(271);
+select plan(273);
 select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
 
@@ -234,6 +234,7 @@ from (values
   ('bill_list', format($q$select count(*) from api.bill_list(%L)$q$, :'np')),
   ('bills_due', format($q$select count(*) from api.bills_due(%L)$q$, :'np')),
   ('set_budget', format($q$select api.set_budget(%L, %L, '2026-04-01', 1, true)$q$, :'np', :'ncat')),
+  ('set_mapped_budget', format($q$select api.set_mapped_budget(%L, %L, '2026-04-01', 1, 'kebutuhan', null, null, null)$q$, :'np', :'ncat')),
   ('delete_budget', format($q$select api.delete_budget(%L, %L, '2026-04-01')$q$, :'np', :'ncat')),
   ('copy_budgets', format($q$select count(*) from api.copy_budgets(%L, '2026-04-01', '2026-05-01')$q$, :'np')),
   ('budget_progress', format($q$select count(*) from api.budget_progress(%L, '2026-04-01')$q$, :'np')),
@@ -294,6 +295,7 @@ from (values
   ('bill_list', format($q$select count(*) from api.bill_list(%L)$q$, :'sh')),
   ('bills_due', format($q$select count(*) from api.bills_due(%L)$q$, :'sh')),
   ('set_budget', format($q$select api.set_budget(%L, %L, '2026-04-01', 1)$q$, :'np', :'ncat')),
+  ('set_mapped_budget', format($q$select api.set_mapped_budget(%L, %L, '2026-04-01', 1, 'kebutuhan', null, null, null)$q$, :'np', :'ncat')),
   ('delete_budget', format($q$select api.delete_budget(%L, %L, '2026-04-01')$q$, :'np', :'ncat')),
   ('copy_budgets', format($q$select count(*) from api.copy_budgets(%L, '2026-04-01', '2026-05-01')$q$, :'sh')),
   ('budget_progress', format($q$select count(*) from api.budget_progress(%L, '2026-04-01')$q$, :'sh')),
