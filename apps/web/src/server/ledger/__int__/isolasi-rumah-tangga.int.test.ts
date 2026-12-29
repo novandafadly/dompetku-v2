@@ -206,6 +206,8 @@ async function isi(tag: keyof typeof aktor, persona: Persona, phone: string): Pr
 }
 
 beforeAll(async () => {
+  // Berkas tes sebelumnya tidak membersihkan datanya: mulai dari DB kosong.
+  await wipe(h.admin);
   await bukaBatas();
   const a = await rumahTangga('novanda@example.test', 'Novanda', {
     email: 'farida@example.test',
