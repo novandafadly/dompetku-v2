@@ -8,11 +8,15 @@ import { BerandaReal } from './beranda';
 afterEach(cleanup);
 
 vi.mock('./beranda-islands', () => ({
+  BisaBeliIsland: () => <button type="button">Bisa Beli?</button>,
   NoSpendIsland: () => <button type="button">Tanpa pengeluaran hari ini</button>,
   CatatStepIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
   CatatIncomeIsland: ({ label }: { label: string }) => <button type="button">{label}</button>,
 }));
-vi.mock('../_actions/beranda', () => ({ markNoSpendDayAction: vi.fn() }));
+vi.mock('../_actions/beranda', () => ({
+  markNoSpendDayAction: vi.fn(),
+  simulasiBeliAction: vi.fn(),
+}));
 vi.mock('@/features/shell/page-header', () => ({
   PageHeader: ({ title, action }: { title: string; action?: ReactNode }) => (
     <header>

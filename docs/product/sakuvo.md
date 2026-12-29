@@ -117,17 +117,37 @@ Pertahankan [Panel Malam dan Meong](../../DESIGN.md). Satu kucing di Pribadi dan
 
 Uji pada ponsel kelas menengah, tema terang dan gelap. Bandingkan waktu membuka Catat hingga siap diketik dan waktu dari Simpan hingga konfirmasi pada jaringan seluler. Catat juga kegagalan simpan. Batas JavaScript 162 kB per rute di [ADR 0002](../adr/0002-js-budget.md) menjaga ukuran unduhan. Kecepatan yang dirasakan perlu diukur di perangkat nyata.
 
+## Bisa Beli? ([#137](https://github.com/novandafadly/dompetku-v2/issues/137))
+
+Di Beranda, buka **Aman dipakai → Bisa Beli?**, isi harga barang, lalu pilih **Simulasikan**. Gunakan untuk belanja tambahan di luar tagihan dan anggaran wajib yang sudah disisihkan. Jika barang sudah termasuk cadangan, memasukkan harganya lagi akan menghitungnya dua kali.
+
+**Contoh demo** dengan sisa 10 hari sampai akhir periode gajian
+
+| Komponen               |       Nilai |
+| ---------------------- | ----------: |
+| Saldo operasional      | Rp4.500.000 |
+| Tagihan                | Rp1.200.000 |
+| Sisa anggaran wajib    |   Rp800.000 |
+| Aman sebelum pembelian | Rp2.500.000 |
+| Harga barang           | Rp1.500.000 |
+| Aman setelah pembelian | Rp1.000.000 |
+| Sisa per hari          |   Rp100.000 |
+
+Hasil berlaku untuk ruang aktif dan periode yang dihitung server saat pengguna menekan tombol. Jika dana kurang, tampilkan kekurangannya. Jika dana tepat habis, beri peringatan. Periksa juga tagihan tertunggak. Simulasi tidak mencatat transaksi, mengubah anggaran, atau memindahkan dana tujuan. Menutup panel atau berpindah ruang menghapus simulasi.
+
+Versi pertama tersedia di ruang yang memiliki dompet operasional aktif. Belum ada pembatasan paket. Saat uji pengguna, minta mereka menjelaskan sisa per hari dan apakah pembelian sudah tercatat.
+
 ## Urutan eksperimen fitur
 
 - Jika pengguna berhenti mencatat, uji impor mutasi CSV lebih dahulu, lalu PDF dan OCR struk dengan pemeriksaan duplikat serta konfirmasi. Foto struk terenkripsi sudah ada. Jangan meminta kredensial bank.
 - Jika pasangan aktif tetapi tidak kembali, uji evaluasi bulanan bersama, ringkasan kemajuan dan kesepakatan periode selanjutnya. Coba hadiah Duo setahun Rp349.000 melalui mitra pernikahan.
-- Jika orang sering bertanya soal kemampuan belanja, uji simulasi pembelian dan tanya jawab AI. Hitung nominal di SQL sesuai aturan proyek. AI hanya menjelaskan hasil sesuai izin ruang.
+- Evaluasi pemahaman hasil Bisa Beli? terlebih dahulu. Jika dibutuhkan, uji penjelasan AI secara terpisah. Nominal tetap dihitung di SQL sesuai izin ruang.
 - Setelah retensi terbukti, pertimbangkan dana darurat, THR, KPR, rencana pernikahan, Family hingga lima anggota dan program kesejahteraan finansial karyawan. Uji kelayakan dan privasi setiap segmen secara terpisah.
 
 ## Pembagian pekerjaan paralel yang disarankan
 
-- **Claude Code** menangani perubahan aplikasi, skema, migrasi, identitas, hak paket dan pembayaran. Mulai dari rancangan isolasi rumah tangga dan dampak bagi akun lama.
-- **Codex** bisa menyiapkan eksperimen harga, naskah halaman, kriteria penerimaan dan review PR terpisah. Untuk pekerjaan kode paralel, sepakati antarmuka dan ruang lingkup berkas terlebih dahulu.
+- **Claude Code** menangani fondasi SaaS, skema, migrasi, identitas, hak paket dan pembayaran. Mulai dari [isolasi rumah tangga #131](https://github.com/novandafadly/dompetku-v2/issues/131) dan dampak bagi akun lama.
+- **Codex** mengerjakan Bisa Beli? di Beranda (#137) menggunakan fungsi SQL dan sesi yang sudah ada. Berikutnya, koordinasikan #139 dan halaman publik di [daftar kerja #130](https://github.com/novandafadly/dompetku-v2/issues/130).
 - Catat pemilik tugas, dependensi dan kriteria lulus di issue atau PR. Gunakan cabang terpisah. Saat harga atau kuota berubah, perbarui matriks ini dan uji konsistensi halaman harga, server serta pesan batas paket.
 
 ### Skenario penerimaan pertama
