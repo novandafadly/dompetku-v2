@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadBeranda } from '../beranda';
 import { muatPemetaan, periksaPemetaan, terapkanPemetaan, pemetaanSchema } from '../pemetaan';
-import { createBill, loadRencana, setBudget } from '../rencana';
+import {
+  archiveBill,
+  createBill,
+  loadRencana,
+  payBill,
+  setBudget,
+  setOccurrenceSkipped,
+} from '../rencana';
 import { archiveCategory, createAccount, createEntry } from '../write';
 import { createLedgerHarness, resetLedger } from './harness';
 import {
@@ -67,7 +74,7 @@ describe('Pemetaan anggaran', () => {
       kebutuhan: { target: 5_000_000, dialokasikan: 600_000, sisa: 4_400_000 },
       keinginan: { target: 3_000_000, dialokasikan: 1_000_000, sisa: 2_000_000 },
       diLuar: 2_300_000,
-      sisaTotal: 4_100_000,
+      sisaTotal: 3_615_000,
       tabungan: 2_000_000,
       konflik: [],
     });
@@ -109,7 +116,7 @@ describe('Pemetaan anggaran', () => {
       kebutuhan: { sisa: 0 },
       keinginan: { sisa: 2_000_000 },
       diLuar: 2_300_000,
-      sisaTotal: -300_000,
+      sisaTotal: -785_000,
     });
     await expect(terapkanPemetaan(ctx, gabungan)).rejects.toMatchObject({ code: 'DK409' });
     const besar = rencana(versi, [pilih(fx.ids.kesehatan, '6jt')]);
@@ -217,6 +224,82 @@ describe('Pemetaan anggaran', () => {
       lama: null,
       kelompok: null,
       saran: 'keinginan',
+    });
+  });
+
+  describe('tagihan periode ini', () => {
+    const kunci = (r: Awaited<ReturnType<typeof periksaPemetaan>>) =>
+      r.kebutuhan.sisa + r.keinginan.sisa - r.diLuar - r.tagihan.total;
+    const occurrence = async (billId: string) => {
+      const { rows } = await h.admin.query<{ id: string }>(
+        "select id from app.bill_occurrences where bill_id = $1 and due_on between '2026-10-25' and '2026-11-24'",
+        [billId],
+      );
+      if (rows.length !== 1 || !rows[0]) throw new Error('kemunculan tidak ada');
+      return rows[0].id;
+    };
+    const tambah = async (nama: string, kategori: string, amount: number) =>
+      (
+        await createBill(ctx, {
+          clientId: randomUUID(),
+          name: nama,
+          amount,
+          categoryId: kategori,
+          dayOfMonth: 12,
+          startsOn: '2026-11-01',
+          accountId: fx.ids.bca,
+        })
+      ).billId;
+
+    it('mengurangi Belum dialokasikan sekali per tagihan, lewati dan arsip tidak, bayar tetap', async () => {
+      const periksa = async () => {
+        const { versi } = await muatPemetaan(ctx, { month });
+        return periksaPemetaan(ctx, rencana(versi, [pilih(fx.ids.kesehatan, '600rb')]));
+      };
+      const dasar = await periksa();
+      expect(dasar.tagihan).toEqual({
+        baris: [{ categoryId: fx.ids.tagihanCat, nama: 'Cicilan & Tagihan', jumlah: 485_000 }],
+        total: 485_000,
+      });
+      expect(dasar.sisaTotal).toBe(kunci(dasar));
+      const hiburan2 = await categoryNamed(h, ctx.spaceId, 'Hiburan');
+      const besar = await tambah('Kontrakan uji', hiburan2, 4_000_000);
+      const dua = await periksa();
+      expect(dua.tagihan.total).toBe(4_485_000);
+      expect(dua.tagihan.baris.map((t) => t.nama)).toEqual(['Cicilan & Tagihan', 'Hiburan']);
+      expect(dua.sisaTotal).toBe(dasar.sisaTotal - 4_000_000);
+      // Sudah dibayar tetap dihitung: uangnya bagian dari pendapatan periode ini.
+      await payBill(ctx, { clientId: randomUUID(), occurrenceId: await occurrence(besar) });
+      expect((await periksa()).tagihan.total).toBe(4_485_000);
+      // Dilewati tidak dihitung (tidak ada yang dibayar), batal lewati kembali dihitung.
+      const kecil = await occurrence(fx.ids.bill);
+      await setOccurrenceSkipped(ctx, kecil, true);
+      expect((await periksa()).tagihan.total).toBe(4_000_000);
+      await setOccurrenceSkipped(ctx, kecil, false);
+      // Tagihan diarsipkan tidak dihitung.
+      await archiveBill(ctx, besar);
+      expect((await periksa()).tagihan.total).toBe(485_000);
+    });
+
+    it('tagihan yang membuat sisa minus muncul sebagai konflik dan ikut versi', async () => {
+      const { versi } = await muatPemetaan(ctx, { month });
+      const input = rencana(versi, [pilih(fx.ids.kesehatan, '600rb')]);
+      expect((await periksaPemetaan(ctx, input)).konflik).toEqual([]);
+      const hiburan2 = await categoryNamed(h, ctx.spaceId, 'Hiburan');
+      for (const nama of ['Satu', 'Dua', 'Tiga']) await tambah(nama, hiburan2, 4_000_000);
+      // Versi lama ditolak: tagihan berubah sejak pratinjau.
+      await expect(periksaPemetaan(ctx, input)).rejects.toMatchObject({ code: 'DK409' });
+      const baru = await muatPemetaan(ctx, { month });
+      expect(baru.versi).not.toBe(versi);
+      const review = await periksaPemetaan(
+        ctx,
+        rencana(baru.versi, [pilih(fx.ids.kesehatan, '600rb')]),
+      );
+      expect(review.sisaTotal).toBeLessThan(0);
+      expect(review.konflik.join(' ')).toContain('tagihan periode ini');
+      await expect(
+        terapkanPemetaan(ctx, rencana(baru.versi, [pilih(fx.ids.kesehatan, '600rb')])),
+      ).rejects.toMatchObject({ code: 'DK409' });
     });
   });
 });

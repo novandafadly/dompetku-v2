@@ -98,7 +98,10 @@ test(
     const pos = peta.getByLabel(`Pos ${kategori}`, { exact: true });
     const nominal = peta.getByLabel(`Nominal ${kategori}`, { exact: true });
     await pos.selectOption({ label: 'Kebutuhan' });
+    const sebelumSisa = await peta.getByText(/^Kebutuhan (Sisa|Lebih) /).textContent();
     await nominal.fill('1200000');
+    await expect(peta.getByText(/^Kebutuhan (Sisa|Lebih) /)).not.toHaveText(sebelumSisa ?? '');
+    await expect(peta.getByText(/Perkiraan\. Angka pasti/)).toBeVisible();
     await noHorizontalScroll(page);
     await tangkap(page, 'pemetaan.png');
     await page.setViewportSize({ width: 320, height: 640 });

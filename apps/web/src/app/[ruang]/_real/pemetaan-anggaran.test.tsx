@@ -41,6 +41,7 @@ const review: ReviewPemetaan = {
   kebutuhan: { target: 500_000, dialokasikan: 400_000, sisa: 100_000 },
   keinginan: { target: 300_000, dialokasikan: 0, sisa: 300_000 },
   diLuar: 0,
+  tagihan: { baris: [], total: 0 },
   tabungan: 200_000,
   sisaTotal: 400_000,
   baris: [{ ...makan, baru: 400_000, tujuan: 'kebutuhan' }],
@@ -59,6 +60,7 @@ beforeEach(() => {
       versi: 'awal',
       kategori: [makan, buku],
       sumber: 'September – November 2026',
+      tagihan: [],
     },
   });
   aksi.periksaPemetaanAction.mockResolvedValue({ ok: true, value: review });
@@ -118,6 +120,44 @@ describe('Pemetaan kategori', () => {
     });
     expect(aksi.terapkanPemetaanAction).toHaveBeenCalledWith('bersama', input);
     expect(toast).toHaveBeenCalledOnce();
+  });
+
+  it('menampilkan perkiraan sisa per pos yang ikut berubah saat mengetik', async () => {
+    await buka();
+    await screen.findByLabelText('Nominal Makan');
+    const sisa = () =>
+      (document.querySelector('.sticky')?.textContent ?? '').replaceAll(/\s/g, ' ');
+    // Makan lama 300rb di Kebutuhan, Buku belum diisi: sisa Kebutuhan 200rb, Keinginan 300rb.
+    expect(sisa()).toContain('Kebutuhan Sisa Rp 200.000 · Keinginan Sisa Rp 300.000');
+    isi('Nominal Makan', '600rb');
+    expect(sisa()).toContain('Kebutuhan Lebih Rp 100.000');
+    isi('Nominal Buku', '100rb');
+    expect(sisa()).toContain('Keinginan Sisa Rp 200.000');
+    // Nominal tidak sah tidak dihitung: kembali ke nominal lama.
+    isi('Nominal Buku', 'abc');
+    expect(sisa()).toContain('Keinginan Sisa Rp 300.000');
+    expect(screen.getByRole('status')).toHaveClass('sr-only');
+  });
+
+  it('menampilkan tagihan periode ini di tinjauan', async () => {
+    await buka();
+    await screen.findByLabelText('Nominal Makan');
+    aksi.periksaPemetaanAction.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        ...review,
+        tagihan: {
+          baris: [{ categoryId: 'k', nama: 'Kontrakan', jumlah: 4_000_000 }],
+          total: 4_000_000,
+        },
+        sisaTotal: -3_600_000,
+        konflik: ['Total anggaran, tagihan periode ini, dan target tabungan melebihi pendapatan.'],
+      },
+    });
+    klik('Periksa anggaran');
+    await screen.findByText('Tagihan periode ini Rp 4.000.000');
+    expect(screen.getByText('Kontrakan')).toBeVisible();
+    expect(screen.getByText(/tagihan periode ini, dan target/)).toBeVisible();
   });
 
   it('memblokir benturan, mengembalikan isian saat diedit, dan bisa dibatalkan tanpa tulis', async () => {

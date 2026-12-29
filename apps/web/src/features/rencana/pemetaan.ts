@@ -13,10 +13,18 @@ export interface KategoriPemetaan {
   riwayat: number | null;
 }
 
+/** Tagihan periode ini per kategori induk yang belum beranggaran (belum dikurangi pilihan). */
+export interface TagihanPemetaan {
+  categoryId: string;
+  nama: string;
+  jumlah: number;
+}
+
 export interface DaftarPemetaan {
   versi: string;
   kategori: KategoriPemetaan[];
   sumber: string;
+  tagihan: TagihanPemetaan[];
 }
 
 export interface InputPemetaan {
@@ -35,6 +43,7 @@ export interface ReviewPemetaan {
   keinginan: { target: number; dialokasikan: number; sisa: number };
   tabungan: number;
   diLuar: number;
+  tagihan: { baris: TagihanPemetaan[]; total: number };
   sisaTotal: number;
   konflik: string[];
 }

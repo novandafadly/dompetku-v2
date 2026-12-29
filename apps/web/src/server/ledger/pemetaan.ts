@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import type pg from 'pg';
 import { z } from 'zod';
 import { formatRupiah, parseNominal, shortDateLabel } from '@dompetku/domain';
-import type { DaftarPemetaan, KategoriPemetaan, ReviewPemetaan } from '@/features/rencana/pemetaan';
+import type {
+  DaftarPemetaan,
+  KategoriPemetaan,
+  ReviewPemetaan,
+  TagihanPemetaan,
+} from '@/features/rencana/pemetaan';
 import { payPeriodTx } from './read';
 import { month, pratinjauAnggaranSchema, pratinjauAnggaranTx } from './rencana';
 import { withLedger } from './retry';
@@ -50,6 +55,8 @@ const data = z.object({
   akhir: z.iso.date(),
 });
 
+const tagihanData = z.object({ categoryId: z.uuid(), nama: z.string(), jumlah: rupiah });
+
 function konflik(): never {
   throw Object.assign(new Error('conflict'), { code: 'DK409' });
 }
@@ -67,6 +74,37 @@ const kebutuhan = new Set([
   'Bensin & Parkir',
 ]);
 const keinginan = new Set(['Kopi & Camilan', 'Hiburan', 'Makan di Luar']);
+
+// Tagihan yang jatuh tempo di periode ini, per kategori induk, untuk induk yang belum beranggaran.
+// Yang sudah dibayar tetap dihitung (uangnya bagian dari pendapatan periode ini), yang dilewati dan
+// yang tagihannya diarsipkan tidak. Nominal kemunculan yang sudah ada dipakai bila ada, kalau belum
+// nominal tagihan. Induk berbudget tidak dihitung lagi: aturan satu kewajiban (0117) mencegahnya
+// punya tagihan, dan kategori yang baru diberi nominal di pilihan sudah mewakili belanjanya.
+async function tagihanPeriode(
+  c: pg.PoolClient,
+  ruang: string,
+  dari: string,
+  sampai: string,
+  rows: z.output<typeof data>[],
+): Promise<TagihanPemetaan[]> {
+  const berbudget = rows.filter((r) => r.lama !== null).map((r) => r.categoryId);
+  const hasil = await c.query(
+    `select coalesce(k.parent_id, k.id) as "categoryId", r.name nama,
+            sum(case when o.id is null then t.amount else o.amount end)::bigint jumlah
+       from app.bills t
+       join app.categories k on k.space_id = t.space_id and k.id = t.category_id
+       join app.categories r on r.space_id = k.space_id and r.id = coalesce(k.parent_id, k.id)
+      cross join lateral app.bill_dues(t.repeat_unit, t.repeat_every, t.day_of_month,
+        t.starts_on, $2::date, least(t.ends_on, $3::date)) d
+       left join app.bill_occurrences o on o.space_id = t.space_id and o.bill_id = t.id and o.due_on = d
+      where t.space_id = $1 and t.archived_at is null and o.skipped_at is null
+        and not (coalesce(k.parent_id, k.id) = any($4::uuid[]))
+      group by coalesce(k.parent_id, k.id), r.name
+      order by r.name, coalesce(k.parent_id, k.id)`,
+    [ruang, dari, sampai, berbudget],
+  );
+  return tagihanData.array().parse(hasil.rows);
+}
 
 // Rincian sudah tercakup pada induk. Anggaran arsip tetap mengurangi ruang belanja.
 async function daftarTx(c: pg.PoolClient, ctx: LedgerCtx, bulan: string) {
@@ -108,8 +146,9 @@ async function daftarTx(c: pg.PoolClient, ctx: LedgerCtx, bulan: string) {
     [ctx.spaceId, p.labelMonth, p.from, p.to],
   );
   const rows = data.array().parse(hasil.rows);
+  const tagihan = await tagihanPeriode(c, ctx.spaceId, p.from, p.to, rows);
   const versi = createHash('sha256')
-    .update(JSON.stringify([ctx.spaceId, p.labelMonth, p.from, p.to, rows]))
+    .update(JSON.stringify([ctx.spaceId, p.labelMonth, p.from, p.to, rows, tagihan]))
     .digest('hex');
   const sumber = rows[0]
     ? shortDateLabel(rows[0].awal) + ' – ' + shortDateLabel(rows[0].akhir)
@@ -133,7 +172,7 @@ async function daftarTx(c: pg.PoolClient, ctx: LedgerCtx, bulan: string) {
       riwayat: r.tagihan ? null : r.riwayat,
     });
   }
-  return { daftar: { versi, kategori, sumber }, rows, label: p.labelMonth };
+  return { daftar: { versi, kategori, sumber, tagihan }, rows, tagihan, label: p.labelMonth };
 }
 
 export function muatPemetaan(ctx: LedgerCtx, input: { month: string }): Promise<DaftarPemetaan> {
@@ -154,7 +193,7 @@ const total = z.object({
   sisa: rupiah,
 });
 async function periksaTx(c: pg.PoolClient, ctx: LedgerCtx, input: Rencana) {
-  const { daftar, rows, label } = await daftarTx(c, ctx, input.month);
+  const { daftar, rows, tagihan, label } = await daftarTx(c, ctx, input.month);
   if (daftar.versi !== input.versi) konflik();
   const aktif = new Map(daftar.kategori.map((k) => [k.categoryId, k]));
   const baris = input.pilihan.map((x) => {
@@ -183,12 +222,18 @@ async function periksaTx(c: pg.PoolClient, ctx: LedgerCtx, input: Rencana) {
     ],
   );
   const t = total.parse(hasil.rows[0]);
+  // Kategori yang baru diberi nominal sudah mewakili belanjanya: tagihannya tidak dihitung dua kali.
+  const tagihanLuar = tagihan.filter((x) => !pilihan.has(x.categoryId));
+  const jumlahTagihan = tagihanLuar.reduce((a, x) => a + x.jumlah, 0);
+  const sisaTotal = t.sisa - jumlahTagihan;
   const masalah: string[] = [];
   if (t.sisa_kebutuhan < 0) masalah.push('Kebutuhan melebihi target.');
   if (t.sisa_keinginan < 0) masalah.push('Keinginan melebihi target.');
-  if (t.sisa < 0)
+  if (sisaTotal < 0)
     masalah.push(
-      'Total anggaran dan target tabungan melebihi pendapatan. Periksa juga anggaran di luar pembagian.',
+      jumlahTagihan > 0
+        ? 'Total anggaran, tagihan periode ini, dan target tabungan melebihi pendapatan. Periksa juga anggaran di luar pembagian.'
+        : 'Total anggaran dan target tabungan melebihi pendapatan. Periksa juga anggaran di luar pembagian.',
     );
   for (const k of baris) {
     if (k.baru < k.rincian)
@@ -200,7 +245,8 @@ async function periksaTx(c: pg.PoolClient, ctx: LedgerCtx, input: Rencana) {
     keinginan: { target: target.keinginan, dialokasikan: t.keinginan, sisa: t.sisa_keinginan },
     tabungan: target.tabungan,
     diLuar: t.luar,
-    sisaTotal: t.sisa,
+    tagihan: { baris: tagihanLuar, total: jumlahTagihan },
+    sisaTotal,
     konflik: masalah,
   };
   return { review, label };

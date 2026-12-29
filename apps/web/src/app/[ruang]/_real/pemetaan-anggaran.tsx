@@ -35,6 +35,27 @@ function awal(k: KategoriPemetaan): Isian {
   return { kelompok, nominal: kelompok && k.lama !== null ? String(k.lama) : '' };
 }
 
+const sisaTeks = (n: number) => (n < 0 ? 'Lebih ' + formatRupiah(-n) : 'Sisa ' + formatRupiah(n));
+
+/**
+ * Perkiraan sisa per pos saat mengetik: aturan sama dengan server (pilihan sah menimpa pos dan
+ * nominal lama, sisanya tetap). Angka pasti tetap dari Periksa anggaran.
+ */
+function hitungSisa(daftar: DaftarPemetaan, isian: Record<string, Isian>, hasil: AlokasiAnggaran) {
+  const pakai = { kebutuhan: 0, keinginan: 0 };
+  for (const k of daftar.kategori) {
+    const { kelompok, nominal } = isian[k.categoryId] ?? awal(k);
+    const angka = kelompok && nominal.trim() ? parseNominal(nominal) : null;
+    const sah = kelompok !== '' && angka !== null && angka > 0;
+    const pos = sah ? kelompok : k.kelompok;
+    if (pos) pakai[pos] += sah ? angka : (k.lama ?? 0);
+  }
+  return {
+    kebutuhan: hasil.kebutuhan - pakai.kebutuhan,
+    keinginan: hasil.keinginan - pakai.keinginan,
+  };
+}
+
 function Keterangan({ kategori: k }: { kategori: KategoriPemetaan }) {
   return (
     <p className="text-meta text-text-soft">
@@ -163,6 +184,19 @@ function Ringkasan({ review }: { review: ReviewPemetaan }) {
         <p className="mt-1 text-text-soft">Tidak ada uang yang dipindahkan.</p>
       </div>
       <p className={rowDivider + ' pt-3'}>Di luar pembagian {formatRupiah(review.diLuar)}</p>
+      {review.tagihan.total > 0 ? (
+        <div>
+          <p>Tagihan periode ini {formatRupiah(review.tagihan.total)}</p>
+          <ul className="mt-1 text-meta text-text-soft">
+            {review.tagihan.baris.map((t) => (
+              <li key={t.categoryId} className="flex flex-wrap justify-between gap-x-2">
+                <span>{t.nama}</span>
+                <span className="tabular-nums">{formatRupiah(t.jumlah)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <p className="font-bold">Belum dialokasikan {formatRupiah(review.sisaTotal)}</p>
       <h3 className="text-body font-extrabold">Anggaran lama → baru</h3>
       <ul>
@@ -219,6 +253,17 @@ export default function PemetaanAnggaran({
   const cocok = daftar.kategori.filter((k) =>
     k.nama.toLowerCase().includes(cari.trim().toLowerCase()),
   );
+  const sisa = hitungSisa(daftar, isian, hasil);
+  const sisaKata = `${namaPos.kebutuhan}: ${sisaTeks(sisa.kebutuhan)}. ${namaPos.keinginan}: ${sisaTeks(sisa.keinginan)}.`;
+  const [dibacakan, setDibacakan] = useState(sisaKata);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDibacakan(sisaKata);
+    }, 800);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [sisaKata]);
   const adaRiwayat = daftar.kategori.some((k) => k.riwayat !== null && k.riwayat > 0);
 
   useEffect(() => {
@@ -304,6 +349,18 @@ export default function PemetaanAnggaran({
           <p className="text-label font-bold [overflow-wrap:anywhere]">
             Kebutuhan {formatRupiah(hasil.kebutuhan)} · Keinginan {formatRupiah(hasil.keinginan)}
           </p>
+          <div className="sticky top-0 z-10 -mx-1 rounded-lg bg-surface-2 px-3 py-2 text-meta font-bold [overflow-wrap:anywhere]">
+            <p className="tabular-nums" aria-hidden="true">
+              {namaPos.kebutuhan} {sisaTeks(sisa.kebutuhan)} · {namaPos.keinginan}{' '}
+              {sisaTeks(sisa.keinginan)}
+            </p>
+            <p className="font-medium text-text-soft" aria-hidden="true">
+              Perkiraan. Angka pasti muncul saat Periksa anggaran.
+            </p>
+            <p role="status" className="sr-only">
+              {dibacakan}
+            </p>
+          </div>
           <p className="text-meta text-text-soft">
             Pilih pos dan isi nominal per kategori induk. Pos yang disarankan bisa diubah. Kosongkan
             salah satu untuk mempertahankan anggaran dan pos lama. Tabungan hanya target.
