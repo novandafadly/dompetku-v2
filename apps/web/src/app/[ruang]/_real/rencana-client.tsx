@@ -45,7 +45,7 @@ import {
 const TemplateAnggaran = lazy(() => import('./template-anggaran'));
 
 export function BagiPendapatan({ periode }: { periode: string }) {
-  const { ruang } = useHost();
+  const { ruang, month } = useHost();
   const [buka, setBuka] = useState(false);
   function tutup() {
     setBuka(false);
@@ -66,7 +66,9 @@ export function BagiPendapatan({ periode }: { periode: string }) {
       {buka ? (
         <Suspense fallback={<p role="status">Memuat pembagian…</p>}>
           <TemplateAnggaran
+            key={ruang + month}
             ruang={ruang}
+            month={month}
             periode={periode}
             hitung={pratinjauAnggaranAction.bind(null, ruang)}
             tutup={tutup}
