@@ -31,6 +31,22 @@ const versiLain = (id: string) =>
     [id],
   );
 
+// Sesudah konfirmasi, anggaran induk lain di ruang yang sama yang sudah punya saran pos (mis.
+// "Belanja Dapur" dari spec lain) ikut terisi di dialog dan ikut dikonfirmasi: pos-nya boleh terisi,
+// nominal dan wajibnya tetap. Ruang lain, entri, dan tujuan tidak boleh berubah sama sekali.
+const versiSesudahKonfirmasi = (id: string, sid: string) =>
+  adminQuery(
+    `select
+       (select array_agg(xmin::text order by id) from app.entries) as entri,
+       (select array_agg(xmin::text order by space_id, category_id, month)
+          from app.budgets where space_id <> $2) as anggaran_ruang_lain,
+       (select array_agg(category_id::text || ':' || month::text || ':' || amount::text || ':' || wajib::text
+                         order by category_id, month)
+          from app.budgets where space_id = $2 and category_id <> $1) as nilai_ruang_ini,
+       (select array_agg(xmin::text order by id) from app.goals) as tujuan`,
+    [id, sid],
+  );
+
 async function bukaPemetaan(page: Page) {
   const bagi = page.getByRole('dialog', { name: 'Bagi pendapatan' });
   await expect(async () => {
@@ -75,6 +91,7 @@ test(
       );
     expect(await anggaran()).toEqual([]);
     const awal = await versiLain(id);
+    const awalKonfirmasi = await versiSesudahKonfirmasi(id, sid);
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/bersama/rencana');
     const peta = await bukaPemetaan(page);
@@ -116,7 +133,7 @@ test(
     expect(await anggaran()).toEqual([
       { space_id: sid, bulan: periode.bulan, nominal: '1200000', pos: 'kebutuhan' },
     ]);
-    expect(await versiLain(id)).toEqual(awal);
+    expect(await versiSesudahKonfirmasi(id, sid)).toEqual(awalKonfirmasi);
     await pemilik.goto('/bersama/rencana');
     await expect(toples(pemilik)).toContainText('Rp 1.200.000');
     await page.reload();
