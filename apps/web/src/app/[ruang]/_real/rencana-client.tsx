@@ -43,6 +43,7 @@ import {
  */
 
 const TemplateAnggaran = lazy(() => import('./template-anggaran'));
+export { SimulasiAnggaranIsland as SimulasiAnggaran } from './simulasi-anggaran-island';
 
 export function BagiPendapatan({ periode }: { periode: string }) {
   const { ruang, month } = useHost();

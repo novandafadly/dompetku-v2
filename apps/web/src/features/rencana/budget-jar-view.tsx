@@ -79,11 +79,27 @@ export function BudgetJarView({
       {level === 'near' && row.perkiraanLewat !== undefined && row.perkiraanLewat > 0 ? (
         <span
           data-perkiraan
-          className="flex w-full flex-col items-center rounded-lg bg-warning-tint px-1 py-1.5 text-caption font-semibold text-warning [overflow-wrap:anywhere]"
+          className="flex w-full flex-col items-center gap-1 rounded-lg bg-warning-tint px-1.5 py-1.5 text-caption font-semibold text-warning [overflow-wrap:anywhere]"
         >
-          <span>Perkiraan lewat batas</span>{' '}
-          <MoneyText value={row.perkiraanLewat} size="inherit" className="font-extrabold" />
-          <span className="font-medium">di akhir periode</span>
+          <span>
+            Perkiraan lewat batas{' '}
+            <MoneyText value={row.perkiraanLewat} size="inherit" className="font-extrabold" />{' '}
+            <span className="font-medium">di akhir periode</span>
+          </span>
+          {row.batasHarian !== undefined && row.sisaHari !== undefined && row.sisaHari > 0 ? (
+            <span
+              data-batas-harian
+              className="flex w-full flex-col items-center border-t border-hairline pt-1 text-text"
+            >
+              <span className="font-extrabold">
+                Batas belanja <MoneyText value={row.batasHarian} size="inherit" />
+                /hari
+              </span>
+              <span className="font-medium text-text-soft">
+                {`${String(row.sisaHari)} hari termasuk hari ini`}
+              </span>
+            </span>
+          ) : null}
         </span>
       ) : null}
       {/* Angka lengkap untuk pembaca layar (dan Rencana = Laporan): terpakai dari anggaran, sisa. */}

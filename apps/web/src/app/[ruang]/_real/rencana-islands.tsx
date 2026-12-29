@@ -22,6 +22,7 @@ const PayLazy = lazy(() => load().then((m) => ({ default: m.PayButton })));
 const UnskipLazy = lazy(() => load().then((m) => ({ default: m.UnskipButton })));
 const PromoteSubLazy = lazy(() => load().then((m) => ({ default: m.PromoteSubscriptionButton })));
 const DismissSubLazy = lazy(() => load().then((m) => ({ default: m.DismissSubscriptionButton })));
+const SimulasiLazy = lazy(() => load().then((m) => ({ default: m.SimulasiAnggaran })));
 
 export function RencanaHostIsland(props: ComponentProps<typeof HostLazy>) {
   return (
@@ -123,6 +124,14 @@ export function BagiPendapatanIsland(props: ComponentProps<typeof BagiLazy>) {
   return (
     <Suspense fallback={null}>
       <BagiLazy {...props} />
+    </Suspense>
+  );
+}
+
+export function SimulasiAnggaranIsland(props: ComponentProps<typeof SimulasiLazy>) {
+  return (
+    <Suspense fallback={null}>
+      <SimulasiLazy {...props} />
     </Suspense>
   );
 }

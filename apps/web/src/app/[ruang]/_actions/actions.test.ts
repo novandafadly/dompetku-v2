@@ -58,6 +58,8 @@ const m = vi.hoisted(() => ({
   muatPemetaan: vi.fn(),
   periksaPemetaan: vi.fn(),
   terapkanPemetaan: vi.fn(),
+  muatInsightAnggaran: vi.fn(),
+  simulasiAnggaran: vi.fn(),
   pratinjauAnggaran: vi.fn(),
   setBudget: vi.fn(),
   deleteBudget: vi.fn(),
@@ -115,6 +117,11 @@ vi.mock('@/server/ledger/pemetaan', async (orig) => ({
   muatPemetaan: m.muatPemetaan,
   periksaPemetaan: m.periksaPemetaan,
   terapkanPemetaan: m.terapkanPemetaan,
+}));
+vi.mock('@/server/ledger/simulasi-anggaran', async (orig) => ({
+  ...(await orig<typeof import('@/server/ledger/simulasi-anggaran')>()),
+  muatInsightAnggaran: m.muatInsightAnggaran,
+  simulasiAnggaran: m.simulasiAnggaran,
 }));
 vi.mock('@/server/ledger/bisa-beli', () => ({ simulasiBeli: m.simulasiBeli }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
@@ -288,6 +295,16 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
   muatPemetaanAction: { input: { month: '2026-11' }, wrapper: 'muatPemetaan', mutation: false },
   periksaPemetaanAction: { input: contohPemetaan, wrapper: 'periksaPemetaan', mutation: false },
   terapkanPemetaanAction: { input: contohPemetaan, wrapper: 'terapkanPemetaan', mutation: true },
+  muatInsightAnggaranAction: {
+    input: { categoryId: A },
+    wrapper: 'muatInsightAnggaran',
+    mutation: false,
+  },
+  simulasiAnggaranAction: {
+    input: { categoryId: A, nominal: '2.600.000' },
+    wrapper: 'simulasiAnggaran',
+    mutation: false,
+  },
   pratinjauAnggaranAction: { input: contohAlokasi, wrapper: 'pratinjauAnggaran', mutation: false },
   setBudgetAction: {
     input: { categoryId: A, month: '2026-11', amount: 2_000_000, wajib: false },

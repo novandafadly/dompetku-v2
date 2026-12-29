@@ -26,6 +26,7 @@ import { groupBills, type BillItem } from '@/features/rencana/bills';
 import {
   budgetedRows,
   budgetedSubs,
+  budgetLevel,
   candidateSubs,
   LANGGANAN_COPY,
   periodSubtitle,
@@ -56,6 +57,7 @@ import {
   PromoteSubscriptionIsland,
   RencanaHostIsland,
   SetBudgetIsland,
+  SimulasiAnggaranIsland,
 } from './rencana-islands';
 import { RetryIsland } from './transaksi-islands';
 
@@ -82,6 +84,8 @@ const UNBUDGETED_ROW = `${ROW} min-h-15.5`;
 // Rincian (S10): menjorok 16 px dengan garis kiri 2 px; selebar sisa kartu sampai tepi kanan.
 // Toples (redesign Meong): ubin ketuk berisi gambar, nama, sisa; satu tombol pembuka sheet.
 const JAR_TILE = `flex h-full w-full min-h-11 flex-col items-center rounded-xl border border-hairline bg-surface-2 p-2.5 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
+// Toples dengan tombol saudara "Lihat simulasi": wadah kartu di `<li>` agar bebas tombol bersarang.
+const JAR_TILE_INNER = `flex w-full flex-1 min-h-11 flex-col items-center rounded-t-xl p-2.5 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 const SUB_LIST = 'ml-4 border-l-2 border-hairline';
 const SUB_ROW = `flex w-[calc(100%+1rem)] -mr-4 min-h-16 items-center py-2.5 pr-4 pl-3 hover-pointer:bg-hover active:bg-hover ${focusRing}`;
 const ADD_SUB =
@@ -211,16 +215,40 @@ function Anggaran({ data, ruang, query }: { data: RencanaData; ruang: Ruang; que
           <ListCard title={RENCANA_COPY.budgeted} icon={<CalendarCheckIcon size={18} />}>
             <p className="pb-3 text-meta font-medium text-text-muted">{RENCANA_COPY.jarCaption}</p>
             <ul className="grid grid-cols-3 gap-2 pb-1 max-[26em]:grid-cols-2">
-              {budgeted.map((row) => (
-                <li key={row.categoryId} className="min-w-0">
-                  <BudgetRowIsland categoryId={row.categoryId} className={JAR_TILE}>
-                    <BudgetJarView
-                      row={row}
-                      rincianCount={budgetedSubs(data.subBudgets, row.categoryId).length}
-                    />
-                  </BudgetRowIsland>
-                </li>
-              ))}
+              {budgeted.map((row) => {
+                const hasInsight =
+                  budgetLevel(row) === 'near' &&
+                  row.perkiraanLewat !== undefined &&
+                  row.perkiraanLewat > 0;
+                return (
+                  <li
+                    key={row.categoryId}
+                    className={
+                      hasInsight
+                        ? 'flex min-w-0 flex-col justify-between rounded-xl border border-hairline bg-surface-2'
+                        : 'min-w-0'
+                    }
+                  >
+                    <BudgetRowIsland
+                      categoryId={row.categoryId}
+                      className={hasInsight ? JAR_TILE_INNER : JAR_TILE}
+                    >
+                      <BudgetJarView
+                        row={row}
+                        rincianCount={budgetedSubs(data.subBudgets, row.categoryId).length}
+                      />
+                    </BudgetRowIsland>
+                    {hasInsight ? (
+                      <SimulasiAnggaranIsland
+                        ruang={ruang}
+                        categoryId={row.categoryId}
+                        categoryName={row.name}
+                        className="border-t border-hairline px-2 py-1"
+                      />
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </ListCard>
           {budgeted.some(

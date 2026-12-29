@@ -1,6 +1,7 @@
 'use server';
 
 import type { DaftarPemetaan, InputPemetaan, ReviewPemetaan } from '@/features/rencana/pemetaan';
+import type { BudgetInsightSnapshotVM, BudgetSimulationResultVM } from '@/features/rencana/types';
 import {
   muatPemetaan,
   periksaPemetaan,
@@ -8,6 +9,12 @@ import {
   bulanPemetaanSchema,
   pemetaanSchema,
 } from '@/server/ledger/pemetaan';
+import {
+  muatInsightAnggaran,
+  muatInsightAnggaranSchema,
+  simulasiAnggaran,
+  simulasiAnggaranSchema,
+} from '@/server/ledger/simulasi-anggaran';
 import type { z } from 'zod';
 import type { ActionResult } from '@/features/ledger/types';
 import {
@@ -49,6 +56,26 @@ export async function pratinjauAnggaranAction(
 ): Promise<ActionResult<AlokasiAnggaran>> {
   return query('pratinjauAnggaranAction', actionContext(ruang), async (ctx) =>
     pratinjauAnggaran(ledger(ctx), parseInput(pratinjauAnggaranSchema, input)),
+  );
+}
+
+/** Smart Budget Insight tahap 2: muat batas harian, perbandingan periode lalu, dan bahan simulasi (baca-saja). */
+export async function muatInsightAnggaranAction(
+  ruang: unknown,
+  input: unknown,
+): Promise<ActionResult<BudgetInsightSnapshotVM | null>> {
+  return query('muatInsightAnggaranAction', actionContext(ruang), async (ctx) =>
+    muatInsightAnggaran(ledger(ctx), parseInput(muatInsightAnggaranSchema, input)),
+  );
+}
+
+/** Smart Budget Insight tahap 2: simulasikan nominal anggaran induk baru tanpa menyimpan (baca-saja). */
+export async function simulasiAnggaranAction(
+  ruang: unknown,
+  input: unknown,
+): Promise<ActionResult<BudgetSimulationResultVM | null>> {
+  return query('simulasiAnggaranAction', actionContext(ruang), async (ctx) =>
+    simulasiAnggaran(ledger(ctx), parseInput(simulasiAnggaranSchema, input)),
   );
 }
 

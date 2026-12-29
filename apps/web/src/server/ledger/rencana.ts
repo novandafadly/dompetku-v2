@@ -138,6 +138,8 @@ const budgetRow = z.object({
   sub_allocated: z.number().int().nullable(),
   max_amount: z.number().int().nullable(),
   perkiraan_lewat: z.number().int().positive().nullish(),
+  batas_harian: z.number().int().nonnegative().nullish(),
+  sisa_hari: z.number().int().positive().nullish(),
 });
 
 const copyResult = z.object({
@@ -182,13 +184,14 @@ async function assertRowInSpace(
 // ===== Baca =====
 // Pagar tambahan bagi biaya tetap yang dicatat manual tanpa jadwal tagihan. Belanja yang terikat
 // trip tidak ikut laju harian: trip punya masa sendiri dan tidak berulang.
-const namaBiayaTetap =
+export const namaBiayaTetap =
   '(^|[^[:alpha:]])(sewa|kontrakan|kos|kost|cicilan|tagihan|langganan|iuran|internet)([^[:alpha:]]|$)';
 const anggaranSql = `select b.* from api.budget_overview($1, $2::date) with ordinality as b`;
 
 // Satu snapshot bersama toples. Hanya rincian yang berulang menyumbang laju. Satu hari
 // terbesar per kategori dikeluarkan beserta harinya agar belanja besar tidak diulang.
-// Pengeluaran hari ini sudah mengurangi sisa, jadi proyeksi hanya untuk besok hingga akhir.
+// Pengeluaran hari ini sudah mengurangi sisa, jadi proyeksi hanya untuk besok hingga akhir,
+// sedangkan batas harian membagi sisa aktual dengan sisa hari termasuk hari ini (dibulatkan ke bawah).
 const anggaranBerjalanSql = `
   with anggaran as materialized (${anggaranSql}),
   periode as (select $3::date awal, $4::date akhir, app.today() hari),
@@ -196,7 +199,7 @@ const anggaranBerjalanSql = `
     select b.category_id, b.remaining
       from anggaran b cross join periode p
      where b.parent_id is null and not b.archived and b.pct >= $5 and b.remaining > 0
-       and p.hari - p.awal >= 7 and p.hari < p.akhir
+       and p.hari >= p.awal and p.hari - p.awal >= 7 and p.hari < p.akhir
        and b.name !~* $6
        and not exists (
          select 1 from app.bills t
@@ -234,11 +237,16 @@ const anggaranBerjalanSql = `
        and max(tanggal) filter (where posisi > 1) >= p.hari - 7
   ), selisih as (
     select c.category_id,
-           sum(r.dasar)::bigint * (p.akhir - p.hari) / (p.hari - p.awal - 1) - c.remaining lewat
+           sum(r.dasar)::bigint * (p.akhir - p.hari) / (p.hari - p.awal - 1) - c.remaining lewat,
+           (p.akhir - p.hari + 1)::int sisa_hari
       from calon c join rutin r on r.induk = c.category_id cross join periode p
      group by c.category_id, c.remaining, p.hari, p.awal, p.akhir
   )
-  select b.*, s.lewat perkiraan_lewat
+  select b.*, s.lewat perkiraan_lewat,
+         case when s.lewat > 0 and s.sisa_hari > 0 and b.remaining > 0
+              then (b.remaining / s.sisa_hari)::bigint end batas_harian,
+         case when s.lewat > 0 and s.sisa_hari > 0
+              then s.sisa_hari end sisa_hari
     from anggaran b left join selisih s on s.category_id = b.category_id and s.lewat > 0
    order by b.ordinality`;
 
@@ -278,6 +286,8 @@ export async function budgetOverviewTx(
       subAllocated: r.sub_allocated,
       maxAmount: r.max_amount,
       ...(r.perkiraan_lewat == null ? {} : { perkiraanLewat: r.perkiraan_lewat }),
+      ...(r.batas_harian == null ? {} : { batasHarian: r.batas_harian }),
+      ...(r.sisa_hari == null ? {} : { sisaHari: r.sisa_hari }),
     };
   });
 }
