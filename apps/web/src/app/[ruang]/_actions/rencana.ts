@@ -14,6 +14,8 @@ import {
   occurrenceIdSchema,
   payBill,
   payBillSchema,
+  pratinjauAnggaran,
+  pratinjauAnggaranSchema,
   setBudget,
   setBudgetSchema,
   setOccurrenceSkipped,
@@ -21,7 +23,7 @@ import {
   updateBillSchema,
   type CopyBudgetsValue,
 } from '@/server/ledger/rencana';
-import { actionContext, ledger, mutate, parseInput } from './context';
+import { actionContext, ledger, mutate, parseInput, query } from './context';
 
 /**
  * Server Action Rencana (S9: anggaran dan tagihan; endpoint publik, pola di `context.ts`).
@@ -29,6 +31,18 @@ import { actionContext, ledger, mutate, parseInput } from './context';
  * dimuat ulang tanpa cache data. Galat = kode (`obligation_double`, `already_posted`, …), tanpa
  * nominal; salinan dipilih UI (bingkai S9 "Salinan galat S9").
  */
+
+export type AlokasiAnggaran = Awaited<ReturnType<typeof pratinjauAnggaran>>;
+
+/** Hanya menampilkan alokasi usulan. Tidak menulis atau menyegarkan Rencana. */
+export async function pratinjauAnggaranAction(
+  ruang: unknown,
+  input: unknown,
+): Promise<ActionResult<AlokasiAnggaran>> {
+  return query('pratinjauAnggaranAction', actionContext(ruang), async (ctx) =>
+    pratinjauAnggaran(ledger(ctx), parseInput(pratinjauAnggaranSchema, input)),
+  );
+}
 
 /** Atur anggaran kategori induk untuk label periode `month` (`YYYY-MM`); upsert. */
 export async function setBudgetAction(

@@ -8,9 +8,16 @@ import { loadLaporan } from '../laporan';
 import { exportLaporanCsv } from '../ekspor';
 import { loadReview } from '../review';
 import { spendPaceTx } from '../read';
-import { createBill, payBill, loadRencana, setBudget, setOccurrenceSkipped } from '../rencana';
+import {
+  createBill,
+  payBill,
+  loadRencana,
+  pratinjauAnggaran,
+  setBudget,
+  setOccurrenceSkipped,
+} from '../rencana';
 import { withLedger } from '../retry';
-import { createEntry } from '../write';
+import { archiveCategory, createEntry } from '../write';
 import { createLedgerHarness, memuatNominal, resetLedger } from './harness';
 import { clockEnv, ctxAt, GOLDEN, KANARI, seedS9, TODAY, type Clock, type S9Fixture } from './s9';
 
@@ -221,6 +228,60 @@ describe('Beranda S9 (periode gajian, aman dipakai lengkap)', () => {
       spy.mockRestore();
       log.mockRestore();
     }
+  });
+});
+
+describe('Pratinjau anggaran', () => {
+  const contoh = { pendapatan: 10_000_000, kebutuhan: 50, keinginan: 30, tabungan: 20 };
+
+  it('50/30/20 berulang tidak mengubah anggaran gajian, kategori arsip, atau Aman dipakai', async () => {
+    const ctx = await ctxAt(clock.at(TODAY), fx.n, 'pribadi');
+    await archiveCategory(ctx, { categoryId: fx.ids.kanariCat });
+    const awal = await loadRencana(ctx);
+    const aman = (await loadBeranda(ctx)).safe;
+    expect(awal.period).toMatchObject({ from: '2026-10-23', to: '2026-11-24' });
+    expect(awal.budgets.find((b) => b.categoryId === fx.ids.kanariCat)?.archived).toBe(true);
+    expect(awal.budgets.find((b) => b.categoryId === fx.ids.kesehatan)).toMatchObject({
+      spent: 100_000,
+      remaining: 400_000,
+      wajib: true,
+    });
+    expect(aman.budgetWajibRemaining).toBe(400_000);
+    for (let i = 0; i < 2; i++) {
+      expect(await pratinjauAnggaran(ctx, contoh)).toEqual({
+        pendapatan: 10_000_000,
+        kebutuhan: 5_000_000,
+        keinginan: 3_000_000,
+        tabungan: 2_000_000,
+      });
+    }
+    expect(await loadRencana(ctx)).toEqual(awal);
+    expect((await loadBeranda(ctx)).safe).toEqual(aman);
+  });
+
+  it('pendapatan manual tanpa pemasukan tercatat, sisa rupiah ke porsi terbesar dengan urutan tetap', async () => {
+    const ctx = await ctxAt(clock.at(TODAY), fx.n, 'bersama');
+    expect((await loadLaporan(ctx)).summary.pemasukan).toBe(0);
+    for (const [pendapatan, kebutuhan, keinginan, tabungan, hasil] of [
+      [1, 50, 50, 0, [1, 0, 0]],
+      [103, 0, 50, 50, [0, 52, 51]],
+      [103, 33, 33, 34, [33, 33, 37]],
+      [10_000_000_000_000, 0, 100, 0, [0, 10_000_000_000_000, 0]],
+    ] as const) {
+      expect(await pratinjauAnggaran(ctx, { pendapatan, kebutuhan, keinginan, tabungan })).toEqual({
+        pendapatan,
+        kebutuhan: hasil[0],
+        keinginan: hasil[1],
+        tabungan: hasil[2],
+      });
+    }
+  });
+
+  it('menolak ruang pribadi pasangan meskipun pratinjau hanya menghitung input', async () => {
+    const ctx = await ctxAt(clock.at(TODAY), fx.n, 'pribadi');
+    expect(
+      toLedgerError(await failure(pratinjauAnggaran({ ...ctx, userId: fx.f.id }, contoh))),
+    ).toEqual({ code: 'not_found' });
   });
 });
 

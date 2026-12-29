@@ -1,7 +1,7 @@
 import 'server-only';
 import type pg from 'pg';
 import { z } from 'zod';
-import { addMonths, type IsoDate, type Rupiah } from '@dompetku/domain';
+import { addMonths, parseNominal, type IsoDate, type Rupiah } from '@dompetku/domain';
 import type { AccountVM, CategoryVM } from '@/features/ledger/types';
 import type {
   BillDueVM,
@@ -50,6 +50,15 @@ const dayOfMonth = z.number().int().min(1).max(31);
 /** Periode tagihan (0152): satuan dan kelipatan 1..12 (12 bulan = tahunan). */
 const repeatUnit = z.enum(['week', 'month']);
 const repeatEvery = z.number().int().min(1).max(12);
+
+const persen = z.number().int().min(0).max(100);
+const porsi = z.object({ kebutuhan: persen, keinginan: persen, tabungan: persen });
+const inputAlokasi = porsi
+  .extend({ pendapatan: amount })
+  .refine((v) => v.kebutuhan + v.keinginan + v.tabungan === 100, { path: ['persentase'] });
+export const pratinjauAnggaranSchema = porsi
+  .extend({ pendapatan: z.string().max(32).transform(parseNominal).pipe(amount) })
+  .pipe(inputAlokasi);
 
 export const setBudgetSchema = z.object({
   categoryId: id,
@@ -105,6 +114,15 @@ export const payBillSchema = z.object({
 export const occurrenceIdSchema = z.object({ occurrenceId: id });
 
 // ===== Skema hasil =====
+const bagian = z.number().int().nonnegative();
+const alokasiAnggaran = z.object({
+  pendapatan: amount,
+  kebutuhan: bagian,
+  keinginan: bagian,
+  tabungan: bagian,
+});
+type AlokasiAnggaran = z.output<typeof alokasiAnggaran>;
+
 const budgetRow = z.object({
   category_id: z.guid(),
   name: z.string(),
@@ -442,6 +460,39 @@ export async function loadRencana(
   const s = shell ?? own;
   if (!s) throw new Error('dompet dan kategori Rencana tidak dimuat');
   return { ...rest, accounts: s.accounts, categories: s.categories };
+}
+
+/**
+ * Pratinjau murni dari nominal manual. Bagi ke rupiah utuh, lalu beri seluruh sisa
+ * pembulatan ke porsi terbesar. Jika seri, dahulukan kebutuhan lalu keinginan.
+ * Tidak membaca anggaran maupun transaksi, sehingga tetap dapat dipakai di ruang baru.
+ */
+export async function pratinjauAnggaran(
+  ctx: LedgerCtx,
+  input: z.output<typeof inputAlokasi>,
+): Promise<AlokasiAnggaran> {
+  const v = inputAlokasi.parse(input);
+  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    const { rows } = await c.query<AlokasiAnggaran>(
+      `with dasar as (
+         select $1::bigint as pendapatan,
+                $1::bigint * $2::int / 100 as kebutuhan,
+                $1::bigint * $3::int / 100 as keinginan,
+                $1::bigint * $4::int / 100 as tabungan,
+                case when $2 >= greatest($3, $4) then 1
+                     when $3 >= $4 then 2 else 3 end as terbesar
+       ), alokasi as (
+         select *, pendapatan - kebutuhan - keinginan - tabungan as sisa from dasar
+       )
+       select pendapatan,
+              kebutuhan + case when terbesar = 1 then sisa else 0 end as kebutuhan,
+              keinginan + case when terbesar = 2 then sisa else 0 end as keinginan,
+              tabungan + case when terbesar = 3 then sisa else 0 end as tabungan
+         from alokasi`,
+      [v.pendapatan, v.kebutuhan, v.keinginan, v.tabungan],
+    );
+    return alokasiAnggaran.parse(rows[0]);
+  });
 }
 
 // ===== Tulis: anggaran =====
