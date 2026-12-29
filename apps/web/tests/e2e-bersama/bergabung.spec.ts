@@ -40,6 +40,7 @@ test('Pribadi F baru: checklist 3 langkah tanpa Undang pasangan (S8-O1)', async 
       'Tambahkan dompet operasional untuk melihat berapa yang aman dipakai bulan ini.',
     ),
   ).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Bisa Beli?' })).toHaveCount(0);
   await expect(
     main.getByText('Belum ada transaksi. Catatan pertamamu akan muncul di sini.'),
   ).toBeVisible();

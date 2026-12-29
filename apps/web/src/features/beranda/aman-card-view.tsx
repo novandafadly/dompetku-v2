@@ -92,6 +92,7 @@ export function AmanCardView({
   ruang,
   vm,
   holidayNote,
+  simulasi,
   incomeAction,
   periodDays,
 }: {
@@ -99,6 +100,7 @@ export function AmanCardView({
   vm: SafeToSpendFullVM;
   /** Tombol "Catat pemasukan" (pulau klien dari halaman); kosong = hanya teks. */
   incomeAction?: ReactNode;
+  simulasi?: ReactNode;
   /** Panjang periode gajian dalam hari (satu jendela di gambar = satu hari); bawaan: sisa hari. */
   periodDays?: number;
   /** Data libur tahun akhir periode kosong dan periode memakai gajian (bukan bulan kalender). */
@@ -267,6 +269,7 @@ export function AmanCardView({
             {`Libur nasional ${vm.until.slice(0, 4)} belum diisi; hari gajian dihitung tanpa libur.`}
           </p>
         ) : null}
+        {simulasi}
       </div>
     </section>
   );

@@ -39,3 +39,13 @@ export function CatatStepIsland({ label }: { label: string }) {
     </Suspense>
   );
 }
+
+const Beli = lazy(() => load().then((m) => ({ default: m.BisaBeli })));
+
+export function BisaBeliIsland(props: ComponentProps<typeof Beli>) {
+  return (
+    <Suspense fallback={null}>
+      <Beli {...props} />
+    </Suspense>
+  );
+}
