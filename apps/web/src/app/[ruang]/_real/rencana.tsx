@@ -48,6 +48,7 @@ import { BillRowItem } from './tagihan-row';
 import {
   AddBillIsland,
   AddSubIsland,
+  BagiPendapatanIsland,
   BudgetRowIsland,
   CopyBudgetsIsland,
   CopyConflictIsland,
@@ -504,6 +505,9 @@ export function RencanaReal({
       />
       <div className="flex flex-col gap-3 laptop:max-w-180">
         <Segmen ruang={ruang} bagian={bagian} query={query} />
+        {bagian === 'anggaran' ? (
+          <BagiPendapatanIsland key={ruang + data.period.from} periode={data.period.label} />
+        ) : null}
         {empty ? (
           <EmptyState
             art="meong-semangat"

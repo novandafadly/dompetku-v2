@@ -9,6 +9,7 @@ import { lazy, Suspense, type ComponentProps } from 'react';
  */
 
 const load = () => import('./rencana-client');
+const BagiLazy = lazy(() => load().then((m) => ({ default: m.BagiPendapatan })));
 const HostLazy = lazy(() => load().then((m) => ({ default: m.RencanaHost })));
 const RowLazy = lazy(() => load().then((m) => ({ default: m.BudgetRowTrigger })));
 const SetLazy = lazy(() => load().then((m) => ({ default: m.SetBudgetButton })));
@@ -114,6 +115,14 @@ export function DismissSubscriptionIsland(props: ComponentProps<typeof DismissSu
   return (
     <Suspense fallback={null}>
       <DismissSubLazy {...props} />
+    </Suspense>
+  );
+}
+
+export function BagiPendapatanIsland(props: ComponentProps<typeof BagiLazy>) {
+  return (
+    <Suspense fallback={null}>
+      <BagiLazy {...props} />
     </Suspense>
   );
 }
