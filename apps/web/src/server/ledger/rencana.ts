@@ -2,7 +2,8 @@ import 'server-only';
 import type pg from 'pg';
 import { z } from 'zod';
 import { addMonths, parseNominal, type IsoDate, type Rupiah } from '@dompetku/domain';
-import type { AccountVM, CategoryVM } from '@/features/ledger/types';
+import { NEAR_PCT } from '@/features/rencana/copy';
+import type { AccountVM, CategoryVM, PeriodVM } from '@/features/ledger/types';
 import type {
   BillDueVM,
   BillListVM,
@@ -136,6 +137,7 @@ const budgetRow = z.object({
   parent_id: z.guid().nullable(),
   sub_allocated: z.number().int().nullable(),
   max_amount: z.number().int().nullable(),
+  perkiraan_lewat: z.number().int().positive().nullish(),
 });
 
 const copyResult = z.object({
@@ -178,21 +180,83 @@ async function assertRowInSpace(
 }
 
 // ===== Baca =====
-/** `api.budget_overview` untuk label `labelMonth` (tanggal 1): induk dan rincian, urut induk → rincian. */
+// Pagar tambahan bagi biaya tetap yang dicatat manual tanpa jadwal tagihan.
+const namaBiayaTetap = '(^|[^[:alpha:]])(sewa|kontrakan|kos|kost|cicilan|tagihan)([^[:alpha:]]|$)';
+const anggaranSql = `select b.* from api.budget_overview($1, $2::date) with ordinality as b`;
+
+// Satu snapshot bersama toples. Hanya rincian yang berulang menyumbang laju. Satu hari
+// terbesar per kategori dikeluarkan beserta harinya agar belanja besar tidak diulang.
+// Pengeluaran hari ini sudah mengurangi sisa, jadi proyeksi hanya untuk besok hingga akhir.
+const anggaranBerjalanSql = `
+  with anggaran as materialized (${anggaranSql}),
+  periode as (select $3::date awal, $4::date akhir, app.today() hari),
+  calon as materialized (
+    select b.category_id, b.remaining
+      from anggaran b cross join periode p
+     where b.parent_id is null and not b.archived and b.pct >= $5 and b.remaining > 0
+       and p.hari - p.awal >= 7 and p.hari < p.akhir
+       and b.name !~* $6
+       and not exists (
+         select 1 from app.bills t
+         join app.categories k on k.space_id = t.space_id and k.id = t.category_id
+         cross join lateral app.bill_dues(t.repeat_unit, t.repeat_every, t.day_of_month,
+           t.starts_on, p.awal, least(t.ends_on, p.akhir)) d
+         where t.space_id = $1 and t.archived_at is null
+           and coalesce(k.parent_id, k.id) = b.category_id
+       )
+  ), harian as (
+    select r.root_category_id induk, r.category_id kategori, r.occurred_on tanggal,
+           (-sum(r.amount))::bigint jumlah
+      from calon c cross join periode p
+      join app.report_lines r on r.space_id = $1 and r.root_category_id = c.category_id
+        and r.occurred_on >= p.awal and r.occurred_on < p.hari
+      join app.categories k on k.space_id = r.space_id and k.id = r.category_id
+     where exists (select 1 from calon)
+       and r.report_class = 'expense' and k.archived_at is null
+       and k.name !~* $6
+       and not exists (select 1 from app.bill_occurrences o
+                        where o.space_id = r.space_id and o.entry_id = r.entry_id)
+     group by r.root_category_id, r.category_id, r.occurred_on
+    having sum(r.amount) < 0
+  ), urutan as (
+    select h.*, row_number() over (partition by induk, kategori order by jumlah desc, tanggal) posisi
+      from harian h
+  ), rutin as (
+    select induk, sum(jumlah) filter (where posisi > 1) dasar
+      from urutan cross join periode p
+     group by induk, kategori, p.hari
+    having count(*) >= 3 and max(jumlah) <= sum(jumlah) / 2
+       and max(tanggal) filter (where posisi > 1) >= p.hari - 7
+  ), selisih as (
+    select c.category_id,
+           sum(r.dasar)::bigint * (p.akhir - p.hari) / (p.hari - p.awal - 1) - c.remaining lewat
+      from calon c join rutin r on r.induk = c.category_id cross join periode p
+     group by c.category_id, c.remaining, p.hari, p.awal, p.akhir
+  )
+  select b.*, s.lewat perkiraan_lewat
+    from anggaran b left join selisih s on s.category_id = b.category_id and s.lewat > 0
+   order by b.ordinality`;
+
+/** Kirim periode aktif untuk perkiraan. Review dan salin periode lalu cukup memakai label. */
 export async function budgetOverviewTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
-  labelMonth: IsoDate,
+  period: IsoDate | PeriodVM,
 ): Promise<BudgetOverviewVM[]> {
-  const { rows } = await c.query<Record<string, unknown>>(
-    `select b.category_id, b.name, b.icon, b.budget, b.wajib, b.spent, b.pct, b.remaining,
-            b.archived, b.parent_id, b.sub_allocated, b.max_amount
-       from api.budget_overview(p_space_id => $1, p_month => $2::date) with ordinality
-            as b (category_id, name, icon, budget, wajib, spent, pct, remaining, archived,
-                  parent_id, sub_allocated, max_amount, n)
-      order by b.n`,
-    [ctx.spaceId, labelMonth],
-  );
+  const { rows } =
+    typeof period === 'string'
+      ? await c.query<Record<string, unknown>>(anggaranSql + ' order by b.ordinality', [
+          ctx.spaceId,
+          period,
+        ])
+      : await c.query<Record<string, unknown>>(anggaranBerjalanSql, [
+          ctx.spaceId,
+          period.labelMonth,
+          period.from,
+          period.to,
+          NEAR_PCT,
+          namaBiayaTetap,
+        ]);
   return rows.map((raw) => {
     const r = budgetRow.parse(raw);
     return {
@@ -208,6 +272,7 @@ export async function budgetOverviewTx(
       parentId: r.parent_id,
       subAllocated: r.sub_allocated,
       maxAmount: r.max_amount,
+      ...(r.perkiraan_lewat == null ? {} : { perkiraanLewat: r.perkiraan_lewat }),
     };
   });
 }
@@ -416,13 +481,17 @@ function previousOf(labelMonth: IsoDate, rows: BudgetOverviewVM[]): PreviousBudg
  */
 export async function loadRencana(
   ctx: LedgerCtx,
-  opts: { shell?: Promise<RuangShellData> } = {},
+  opts: { shell?: Promise<RuangShellData>; tanpaPerkiraan?: boolean } = {},
 ): Promise<RencanaData> {
   const given = opts.shell;
   const [read, shell] = await Promise.all([
     withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
       const period = await payPeriodTx(c, ctx);
-      const overview = await budgetOverviewTx(c, ctx, period.labelMonth);
+      const overview = await budgetOverviewTx(
+        c,
+        ctx,
+        opts.tanpaPerkiraan ? period.labelMonth : period,
+      );
       const budgets = overview.filter((b) => b.parentId === null);
       const subBudgets = overview.filter((b) => b.parentId !== null);
       const totals = await budgetTotalsTx(c, ctx, period.labelMonth);

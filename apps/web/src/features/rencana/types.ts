@@ -22,6 +22,8 @@ export interface BudgetOverviewVM {
   pct: number | null;
   /** budget − spent, negatif bila lewat; `null` bila belum dianggarkan. */
   remaining: Rupiah | null;
+  /** Hanya untuk induk hampir habis dengan pola berulang. Selisih di atas batas pada akhir periode. */
+  perkiraanLewat?: Rupiah;
   /** Kategori terarsip yang masih beranggaran di periode ini (UI hanya menawarkan Hapus). */
   archived: boolean;
   /** S10: induknya bila ini rincian (subkategori); `null` = induk. */
