@@ -36,6 +36,17 @@ Jawaban pemilik: (a) tenggang 30 hari: ya; (b) entri Bersama dipertahankan denga
 
 Catatan implementasi: email dan nama baru dianonimkan di akhir tenggang (bukan saat permintaan), karena akun harus tetap bisa masuk untuk membatalkan. Selama tenggang, sesi dan WhatsApp sudah dicabut dan layout menampilkan banner dengan tautan batal. Slot batas pengguna (`user_limit`) tidak dibebaskan oleh akun anonim.
 
+### Penghapusan tuntas (migrasi `0167`, PR 2 rancangan #131)
+
+Job `jobs.purge_closed_accounts()` (01:29 WIB) sebelumnya gagal seluruhnya bila satu akun punya saham bertransaksi, talangan yang sudah diganti, atau dua subkategori kembar di induk berbeda, dan satu akun gagal menggagalkan semua. Sekarang:
+
+- `private.purge_space_rows(ruang)` menghapus isi satu ruang sesuai urutan FK (konteks `split_ctx`/`stock_ctx` dipasang di awal dan dibuang di akhir, entri penggantian talangan dan subkategori dihapus lebih dulu, termasuk `entry_tombstones` dan `price_refresh_requests`). Baris `app.spaces` dan `app.space_members` tetap. `purge_personal_space` tetap menolak ruang selain Pribadi.
+- Tiap akun diproses dalam blok `begin … exception` sendiri. Akun yang gagal tidak ditandai selesai dan dicoba lagi besok; log hanya memuat SQLSTATE; job tidak `raise` di akhir. Sebelum email dianonimkan, email di `app.invitations` (dipakai, dicabut, dikirim ulang) diganti `hapus-<id>@dompetku.invalid`; kuota AI, batas laju, dan permintaan harga akun dibuang.
+- Ruang Bersama dikosongkan lewat `private.purge_dead_shared` hanya bila SEMUA anggotanya sudah berstatus `anonymized_at` (termasuk pengguna mode Sendiri yang Bersamanya tanpa anggota lain). Selama salah satu anggota masih ada, Bersama utuh.
+- `private.dq_run`: DQ04b menerima satu kaki setoran yang tersisa di Bersama bila pembuatnya akun terhapus (kaki yang hilang milik akun aktif tetap pelanggaran); DQ23 (error) menandai penutupan akun yang lewat jadwal lebih dari 24 jam dan belum selesai; DQ07 memanggil `app.today()` sekali per kueri; DQ24 (error) menghitung kegagalan job malam di bawah.
+- Job malam `materialize_bills` (per tagihan) dan `net_worth_snapshot` (per ruang) memakai blok galat yang sama supaya satu rumah tangga yang rusak tidak menghentikan yang lain. Jumlah kegagalan tinggal di `app.settings` (`gagal_materialize_bills`, `gagal_net_worth_snapshot`), ditulis ulang tiap run dan dihapus saat run bersih; DQ24 hanya menjumlahkannya. Pilihan ini menghindari tabel atau kolom baru, tidak memicu untuk ruang baru atau ruang akun terhapus, dan otomatis hijau begitu penyebab hilang.
+- Di luar cakupan: pemilik (`owner_email`) tetap tidak bisa menghapus akun; keluar dari Bersama atau mengarsipkan dalam masa tenggang; cadangan DB menyimpan data lama sampai kedaluwarsa.
+
 ## Urutan kerja
 
 1. PR ini (tanpa migrasi): halaman Pengaturan, ganti kata sandi, tautan ekspor, tes, menu aktif.

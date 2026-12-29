@@ -112,7 +112,7 @@ select set_eq($$
         'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
         'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
         'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
-        'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.closure_audit', 'private.is_owner_account'],
+        'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.purge_space_rows', 'private.purge_dead_shared', 'private.closure_audit', 'private.is_owner_account'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
 select set_eq($$
