@@ -54,6 +54,9 @@ const m = vi.hoisted(() => ({
   openReimbursables: vi.fn(),
   setTalanganKas: vi.fn(),
   kasOverview: vi.fn(),
+  muatPemetaan: vi.fn(),
+  periksaPemetaan: vi.fn(),
+  terapkanPemetaan: vi.fn(),
   pratinjauAnggaran: vi.fn(),
   setBudget: vi.fn(),
   deleteBudget: vi.fn(),
@@ -105,6 +108,12 @@ vi.mock('@/server/ledger/reimburse', async (orig) => ({
   openReimbursables: m.openReimbursables,
   setTalanganKas: m.setTalanganKas,
   kasOverview: m.kasOverview,
+}));
+vi.mock('@/server/ledger/pemetaan', async (orig) => ({
+  ...(await orig<typeof import('@/server/ledger/pemetaan')>()),
+  muatPemetaan: m.muatPemetaan,
+  periksaPemetaan: m.periksaPemetaan,
+  terapkanPemetaan: m.terapkanPemetaan,
 }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/rencana')>()),
@@ -166,6 +175,13 @@ const ACTIONS: Record<string, AnyAction> = {
 };
 
 const contohAlokasi = { pendapatan: '10jt', kebutuhan: 50, keinginan: 30, tabungan: 20 };
+
+const contohPemetaan = {
+  ...contohAlokasi,
+  month: '2026-11',
+  versi: 'a'.repeat(64),
+  pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '500rb' }],
+};
 
 /** Input sah per action dan wrapper DB pertama yang dipanggilnya. */
 const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation: boolean }> = {
@@ -266,6 +282,9 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     mutation: true,
   },
   kasOverviewAction: { wrapper: 'kasOverview', mutation: false },
+  muatPemetaanAction: { input: { month: '2026-11' }, wrapper: 'muatPemetaan', mutation: false },
+  periksaPemetaanAction: { input: contohPemetaan, wrapper: 'periksaPemetaan', mutation: false },
+  terapkanPemetaanAction: { input: contohPemetaan, wrapper: 'terapkanPemetaan', mutation: true },
   pratinjauAnggaranAction: { input: contohAlokasi, wrapper: 'pratinjauAnggaran', mutation: false },
   setBudgetAction: {
     input: { categoryId: A, month: '2026-11', amount: 2_000_000, wajib: false },
@@ -418,6 +437,9 @@ const WRAPPERS = [
   'openReimbursables',
   'setTalanganKas',
   'kasOverview',
+  'muatPemetaan',
+  'periksaPemetaan',
+  'terapkanPemetaan',
   'pratinjauAnggaran',
   'setBudget',
   'deleteBudget',
@@ -480,6 +502,9 @@ beforeEach(() => {
   m.loadRuangShell.mockResolvedValue({ accounts: [], categories: [] });
   m.createReimbursement.mockResolvedValue({ entryId: D, remaining: 200_000, replayed: false });
   m.openReimbursables.mockResolvedValue([]);
+  m.muatPemetaan.mockResolvedValue(undefined);
+  m.periksaPemetaan.mockResolvedValue(undefined);
+  m.terapkanPemetaan.mockResolvedValue(undefined);
   m.pratinjauAnggaran.mockResolvedValue({
     pendapatan: 10_000_000,
     kebutuhan: 5_000_000,
@@ -802,6 +827,25 @@ describe('ruang', () => {
     expect(ctx).toEqual({ pools: POOLS, userId: USER_ID, spaceId: SPACE_ID });
     expect(input).not.toHaveProperty('spaceId');
   });
+});
+
+it('menolak pemetaan rusak sebelum membaca atau menulis anggaran', async () => {
+  for (const action of ['periksaPemetaanAction', 'terapkanPemetaanAction']) {
+    for (const salah of [
+      { versi: '' },
+      { month: '2026-13' },
+      { pilihan: [] },
+      { pilihan: [...contohPemetaan.pilihan, ...contohPemetaan.pilihan] },
+      { pilihan: [{ categoryId: A, kelompok: 'tabungan', nominal: '100rb' }] },
+      { pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '0' }] },
+    ]) {
+      await expect(call(action, 'pribadi', { ...contohPemetaan, ...salah })).resolves.toMatchObject(
+        { ok: false, error: { code: 'invalid' } },
+      );
+    }
+  }
+  expect(m.periksaPemetaan).not.toHaveBeenCalled();
+  expect(m.terapkanPemetaan).not.toHaveBeenCalled();
 });
 
 describe('Pratinjau anggaran', () => {

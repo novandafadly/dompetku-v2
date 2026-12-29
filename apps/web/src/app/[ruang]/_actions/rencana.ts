@@ -1,5 +1,13 @@
 'use server';
 
+import type { DaftarPemetaan, InputPemetaan, ReviewPemetaan } from '@/features/rencana/pemetaan';
+import {
+  muatPemetaan,
+  periksaPemetaan,
+  terapkanPemetaan,
+  bulanPemetaanSchema,
+  pemetaanSchema,
+} from '@/server/ledger/pemetaan';
 import type { z } from 'zod';
 import type { ActionResult } from '@/features/ledger/types';
 import {
@@ -41,6 +49,33 @@ export async function pratinjauAnggaranAction(
 ): Promise<ActionResult<AlokasiAnggaran>> {
   return query('pratinjauAnggaranAction', actionContext(ruang), async (ctx) =>
     pratinjauAnggaran(ledger(ctx), parseInput(pratinjauAnggaranSchema, input)),
+  );
+}
+
+export async function muatPemetaanAction(
+  ruang: unknown,
+  input: { month: string },
+): Promise<ActionResult<DaftarPemetaan>> {
+  return query('muatPemetaanAction', actionContext(ruang), async (ctx) =>
+    muatPemetaan(ledger(ctx), parseInput(bulanPemetaanSchema, input)),
+  );
+}
+
+export async function periksaPemetaanAction(
+  ruang: unknown,
+  input: InputPemetaan,
+): Promise<ActionResult<ReviewPemetaan>> {
+  return query('periksaPemetaanAction', actionContext(ruang), async (ctx) =>
+    periksaPemetaan(ledger(ctx), parseInput(pemetaanSchema, input)),
+  );
+}
+
+export async function terapkanPemetaanAction(
+  ruang: unknown,
+  input: InputPemetaan,
+): Promise<ActionResult<void>> {
+  return mutate('terapkanPemetaanAction', actionContext(ruang), async (ctx) =>
+    terapkanPemetaan(ledger(ctx), parseInput(pemetaanSchema, input)),
   );
 }
 
