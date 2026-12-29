@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadBeranda } from '../beranda';
 import { createBill, loadRencana, setBudget } from '../rencana';
+import { createTrip } from '../trip';
 import { archiveCategory, createEntry, voidEntry } from '../write';
 import { createLedgerHarness, resetLedger } from './harness';
 import {
@@ -176,5 +177,37 @@ describe('Perkiraan pada peringatan hampir habis', () => {
       { categoryId: induk, spent: 330_000, perkiraanLewat: 179_230 },
     ]);
     expect(data.subBudgets.some((b) => b.perkiraanLewat !== undefined)).toBe(false);
+  });
+  it('biaya bulanan di kategori langganan tidak diproyeksikan sebagai belanja harian', async () => {
+    const langganan = await categoryNamed(h, ctx.spaceId, 'Langganan');
+    await anggarkan(langganan, 200_000);
+    await belanja(langganan, '2026-10-26', 54_000);
+    await belanja(langganan, '2026-10-30', 59_000);
+    await belanja(langganan, '2026-11-03', 55_000);
+    expect(await cari(ctx, langganan)).toMatchObject({ pct: 84, remaining: 32_000 });
+    expect((await cari(ctx, langganan)).perkiraanLewat).toBeUndefined();
+  });
+  it('belanja yang terikat trip tidak diproyeksikan sesudah trip selesai', async () => {
+    const hiburan = await categoryNamed(h, ctx.spaceId, 'Hiburan');
+    const { tripId } = await createTrip(ctx, {
+      clientId: randomUUID(),
+      name: 'Liburan',
+      startsOn: '2026-10-30',
+      endsOn: '2026-11-02',
+    });
+    await anggarkan(hiburan, 1_500_000);
+    for (const d of ['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02']) {
+      await createEntry(ctx, {
+        clientId: randomUUID(),
+        kind: 'expense',
+        categoryId: hiburan,
+        accountId: fx.ids.bca,
+        occurredOn: d,
+        amount: 320_000,
+        tripId,
+      });
+    }
+    expect(await cari(ctx, hiburan)).toMatchObject({ remaining: 220_000 });
+    expect((await cari(ctx, hiburan)).perkiraanLewat).toBeUndefined();
   });
 });

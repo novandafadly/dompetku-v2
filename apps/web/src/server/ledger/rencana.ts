@@ -180,8 +180,10 @@ async function assertRowInSpace(
 }
 
 // ===== Baca =====
-// Pagar tambahan bagi biaya tetap yang dicatat manual tanpa jadwal tagihan.
-const namaBiayaTetap = '(^|[^[:alpha:]])(sewa|kontrakan|kos|kost|cicilan|tagihan)([^[:alpha:]]|$)';
+// Pagar tambahan bagi biaya tetap yang dicatat manual tanpa jadwal tagihan. Belanja yang terikat
+// trip tidak ikut laju harian: trip punya masa sendiri dan tidak berulang.
+const namaBiayaTetap =
+  '(^|[^[:alpha:]])(sewa|kontrakan|kos|kost|cicilan|tagihan|langganan|iuran|internet)([^[:alpha:]]|$)';
 const anggaranSql = `select b.* from api.budget_overview($1, $2::date) with ordinality as b`;
 
 // Satu snapshot bersama toples. Hanya rincian yang berulang menyumbang laju. Satu hari
@@ -216,6 +218,9 @@ const anggaranBerjalanSql = `
        and k.name !~* $6
        and not exists (select 1 from app.bill_occurrences o
                         where o.space_id = r.space_id and o.entry_id = r.entry_id)
+       and not exists (select 1 from app.entries e
+                        where e.space_id = r.space_id and e.id = r.entry_id
+                          and e.trip_id is not null)
      group by r.root_category_id, r.category_id, r.occurred_on
     having sum(r.amount) < 0
   ), urutan as (
