@@ -38,7 +38,7 @@ const id = z.uuid();
  * Label periode `YYYY-MM` dan tanggal dalam rentang wajar (2000–2099): tahun ekstrem ditolak Zod
  * sebelum DB (bukan galat non-DK400 dari `::date`, catatan review Task 8).
  */
-const month = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
+export const month = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
 const amount = z
   .number()
   .int()
@@ -472,9 +472,15 @@ export async function pratinjauAnggaran(
   input: z.output<typeof inputAlokasi>,
 ): Promise<AlokasiAnggaran> {
   const v = inputAlokasi.parse(input);
-  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
-    const { rows } = await c.query<AlokasiAnggaran>(
-      `with dasar as (
+  return withLedger(ctx.pools, ctx.userId, ctx.spaceId, (c) => pratinjauAnggaranTx(c, v));
+}
+
+export async function pratinjauAnggaranTx(
+  c: pg.PoolClient,
+  v: z.output<typeof inputAlokasi>,
+): Promise<AlokasiAnggaran> {
+  const { rows } = await c.query<AlokasiAnggaran>(
+    `with dasar as (
          select $1::bigint as pendapatan,
                 $1::bigint * $2::int / 100 as kebutuhan,
                 $1::bigint * $3::int / 100 as keinginan,
@@ -489,10 +495,9 @@ export async function pratinjauAnggaran(
               keinginan + case when terbesar = 2 then sisa else 0 end as keinginan,
               tabungan + case when terbesar = 3 then sisa else 0 end as tabungan
          from alokasi`,
-      [v.pendapatan, v.kebutuhan, v.keinginan, v.tabungan],
-    );
-    return alokasiAnggaran.parse(rows[0]);
-  });
+    [v.pendapatan, v.kebutuhan, v.keinginan, v.tabungan],
+  );
+  return alokasiAnggaran.parse(rows[0]);
 }
 
 // ===== Tulis: anggaran =====

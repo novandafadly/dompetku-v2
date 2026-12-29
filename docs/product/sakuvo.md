@@ -66,9 +66,29 @@ Contoh pendapatan Rp10 juta dengan data uji
 
 Kedua pilihan tersedia di kedua ruang. Persentase harus bulat dengan total 100%. SQL membulatkan tiap pos ke bawah dalam rupiah dan memasukkan sisanya ke pos dengan persentase terbesar. Jika seri, urutannya kebutuhan, keinginan, lalu tabungan.
 
-**Selesai** menutup pratinjau. Pengguna tetap mengatur anggaran lewat toples kategori. Nominal di atas hanya contoh pembagian pendapatan. Pengeluaran aktual, sisa anggaran, cadangan wajib pada Aman Dipakai, dan saldo tujuan tidak berubah. Menutup panel membersihkan input.
+**Selesai** menutup pratinjau tanpa menyimpan. Pengguna juga bisa lanjut ke [Petakan kategori](../design/sakuvo/pemetaan.png), lalu [Periksa anggaran](../design/sakuvo/periksa-anggaran.png). Setiap perubahan tetap bisa dibatalkan sampai pengguna memilih **Terapkan anggaran**.
 
-Pada uji pengguna, minta mereka memilih pembagian yang cocok dan menjelaskan apakah tabungan sudah berpindah. Pemetaan kategori, pemeriksaan benturan induk dan anak, penerapan setelah konfirmasi, serta saran dari riwayat masih menjadi tahapan lanjutan #139.
+### Cara menentukan pos
+
+| Kategori yang sudah ada                                                | Saran awal                         |
+| ---------------------------------------------------------------------- | ---------------------------------- |
+| Belanja Dapur, Kesehatan, Transportasi, Sewa Rumah                     | Kebutuhan                          |
+| Makan di Luar, Hiburan, Kopi & Camilan                                 | Keinginan                          |
+| Belanja, Langganan, Perjalanan Dinas dan nama lain yang belum dikenali | Pilih sendiri                      |
+| Sayur & Buah                                                           | Ikut Belanja Dapur sebagai rincian |
+
+Sakuvo memakai pos tersimpan di ruang dan periode aktif terlebih dahulu. Bila belum ada, Sakuvo menyarankan pilihan periode sebelumnya, lalu mencocokkan nama kategori dengan daftar bawaan. Pengguna bisa mengganti saran. Misalnya, langganan internet untuk kerja bisa masuk Kebutuhan dan langganan film bisa masuk Keinginan. Buat dua kategori induk jika perlu anggaran terpisah.
+
+- Saran nominal hanya muncul bila ada pengeluaran di ketiga periode gajian penuh terakhir dan tidak ada jadwal tagihan di kategori tersebut pada periode aktif. **Pakai rata-rata** mengisi nominal yang masih bisa disunting. Sakuvo menampilkan rentang tanggal sumber. Sewa sekali bayar tidak diukur dengan laju harian.
+- Kosongkan pos atau nominal untuk mempertahankan data lama. Anggaran lama yang sudah punya pos tetap masuk hitungan pos tersebut. Yang belum punya pos masuk **Di luar pembagian**, termasuk anggaran arsip. Anggaran induk harus mencakup seluruh rinciannya.
+- Untuk pendapatan Rp10 juta dan target tabungan Rp2 juta, tersedia Rp8 juta untuk belanja. Bila pengguna mengalokasikan Rp6 juta dan masih ada Rp2,3 juta di luar pembagian, Sakuvo meminta koreksi sebesar Rp300 ribu meski kedua pos belanja masih sesuai batas.
+- **Tagihan periode ini** ikut mengurangi **Belum dialokasikan**. Yang dihitung: tagihan aktif yang jatuh tempo di periode gajian berjalan. Tagihan yang sudah dibayar tetap dihitung karena uangnya bagian dari pendapatan periode ini. Yang dilewati atau diarsipkan tidak dihitung. Bila kategori induknya punya anggaran biasa, anggaran itu (nominal baru di pilihan, kalau tidak anggaran lama) menutup tagihan sebesar nominalnya dan hanya selisih yang kurang yang dihitung, jadi tidak ada yang dihitung dua kali dan tidak ada yang hilang. Misalnya tagihan Rp4 juta dengan anggaran Rp100 ribu menambah Rp3,9 juta, sedangkan anggaran Rp4 juta atau lebih tidak menambah apa pun. Periksa anggaran menampilkan baris **Tagihan periode ini** per kategori. Bila sisa jadi minus, Sakuvo meminta koreksi. Perubahan tagihan sejak pratinjau membuat versi berubah dan konfirmasi ditolak sampai pengguna memeriksa ulang.
+- Saat mengetik di **Petakan kategori**, bilah di atas daftar menunjukkan perkiraan sisa Kebutuhan dan Keinginan. Bilah tetap terlihat saat daftar digulir, memakai kata **Lebih** dengan nominalnya bila melewati target, dan dibacakan pembaca layar dengan jeda sekitar satu detik. Angka pasti tetap dari server saat **Periksa anggaran**.
+- **Wajib** tetap terpisah dari Kebutuhan. Jika anggaran wajib Kesehatan berubah dari Rp500 ribu menjadi Rp600 ribu dan sudah terpakai Rp100 ribu, cadangan di **Aman Dipakai** menjadi Rp500 ribu. Pengeluaran tetap Rp100 ribu. Tabungan hanya target pembagian. Saldo tujuan dan transaksi tetap sama.
+
+**Terapkan anggaran** menyimpan nominal dan pos untuk kategori induk yang ditinjau dalam satu transaksi. Bila anggota lain sudah mengubah anggaran atau periode berganti, buka ulang Rencana untuk memeriksa data terbaru. Pendapatan dan persentase yang dimasukkan hanya dipakai selama simulasi.
+
+Untuk uji pengguna, minta mereka mengubah satu saran pos, membatalkan percobaan pertama dan menjelaskan efek konfirmasi pada tabungan serta Aman Dipakai.
 
 ## Eksperimen 90 hari
 
@@ -97,17 +117,37 @@ Pertahankan [Panel Malam dan Meong](../../DESIGN.md). Satu kucing di Pribadi dan
 
 Uji pada ponsel kelas menengah, tema terang dan gelap. Bandingkan waktu membuka Catat hingga siap diketik dan waktu dari Simpan hingga konfirmasi pada jaringan seluler. Catat juga kegagalan simpan. Batas JavaScript 162 kB per rute di [ADR 0002](../adr/0002-js-budget.md) menjaga ukuran unduhan. Kecepatan yang dirasakan perlu diukur di perangkat nyata.
 
+## Bisa Beli? ([#137](https://github.com/novandafadly/dompetku-v2/issues/137))
+
+Di Beranda, buka **Aman dipakai → Bisa Beli?**, isi harga barang, lalu pilih **Simulasikan**. Gunakan untuk belanja tambahan di luar tagihan dan anggaran wajib yang sudah disisihkan. Jika barang sudah termasuk cadangan, memasukkan harganya lagi akan menghitungnya dua kali.
+
+**Contoh demo** dengan sisa 10 hari sampai akhir periode gajian
+
+| Komponen               |       Nilai |
+| ---------------------- | ----------: |
+| Saldo operasional      | Rp4.500.000 |
+| Tagihan                | Rp1.200.000 |
+| Sisa anggaran wajib    |   Rp800.000 |
+| Aman sebelum pembelian | Rp2.500.000 |
+| Harga barang           | Rp1.500.000 |
+| Aman setelah pembelian | Rp1.000.000 |
+| Sisa per hari          |   Rp100.000 |
+
+Hasil berlaku untuk ruang aktif dan periode yang dihitung server saat pengguna menekan tombol. Jika dana kurang, tampilkan kekurangannya. Jika dana tepat habis, beri peringatan. Periksa juga tagihan tertunggak. Simulasi tidak mencatat transaksi, mengubah anggaran, atau memindahkan dana tujuan. Menutup panel atau berpindah ruang menghapus simulasi.
+
+Versi pertama tersedia di ruang yang memiliki dompet operasional aktif. Belum ada pembatasan paket. Saat uji pengguna, minta mereka menjelaskan sisa per hari dan apakah pembelian sudah tercatat.
+
 ## Urutan eksperimen fitur
 
 - Jika pengguna berhenti mencatat, uji impor mutasi CSV lebih dahulu, lalu PDF dan OCR struk dengan pemeriksaan duplikat serta konfirmasi. Foto struk terenkripsi sudah ada. Jangan meminta kredensial bank.
 - Jika pasangan aktif tetapi tidak kembali, uji evaluasi bulanan bersama, ringkasan kemajuan dan kesepakatan periode selanjutnya. Coba hadiah Duo setahun Rp349.000 melalui mitra pernikahan.
-- Jika orang sering bertanya soal kemampuan belanja, uji simulasi pembelian dan tanya jawab AI. Hitung nominal di SQL sesuai aturan proyek. AI hanya menjelaskan hasil sesuai izin ruang.
+- Evaluasi pemahaman hasil Bisa Beli? terlebih dahulu. Jika dibutuhkan, uji penjelasan AI secara terpisah. Nominal tetap dihitung di SQL sesuai izin ruang.
 - Setelah retensi terbukti, pertimbangkan dana darurat, THR, KPR, rencana pernikahan, Family hingga lima anggota dan program kesejahteraan finansial karyawan. Uji kelayakan dan privasi setiap segmen secara terpisah.
 
 ## Pembagian pekerjaan paralel yang disarankan
 
-- **Claude Code** menangani perubahan aplikasi, skema, migrasi, identitas, hak paket dan pembayaran. Mulai dari rancangan isolasi rumah tangga dan dampak bagi akun lama.
-- **Codex** bisa menyiapkan eksperimen harga, naskah halaman, kriteria penerimaan dan review PR terpisah. Untuk pekerjaan kode paralel, sepakati antarmuka dan ruang lingkup berkas terlebih dahulu.
+- **Claude Code** menangani fondasi SaaS, skema, migrasi, identitas, hak paket dan pembayaran. Mulai dari [isolasi rumah tangga #131](https://github.com/novandafadly/dompetku-v2/issues/131) dan dampak bagi akun lama.
+- **Codex** mengerjakan Bisa Beli? di Beranda (#137) menggunakan fungsi SQL dan sesi yang sudah ada. Berikutnya, koordinasikan #139 dan halaman publik di [daftar kerja #130](https://github.com/novandafadly/dompetku-v2/issues/130).
 - Catat pemilik tugas, dependensi dan kriteria lulus di issue atau PR. Gunakan cabang terpisah. Saat harga atau kuota berubah, perbarui matriks ini dan uji konsistensi halaman harga, server serta pesan batas paket.
 
 ### Skenario penerimaan pertama

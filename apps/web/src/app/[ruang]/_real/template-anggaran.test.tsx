@@ -13,7 +13,13 @@ function buka() {
   const hitung = vi.fn().mockResolvedValue({ ok: true, value: hasil });
   const tutup = vi.fn();
   render(
-    <TemplateAnggaran ruang="pribadi" periode="25 Nov – 22 Des" hitung={hitung} tutup={tutup} />,
+    <TemplateAnggaran
+      ruang="pribadi"
+      month="2026-12"
+      periode="25 Nov – 22 Des"
+      hitung={hitung}
+      tutup={tutup}
+    />,
   );
   const isi = (nama: string, value: string) =>
     fireEvent.change(screen.getByLabelText(nama), { target: { value } });

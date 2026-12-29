@@ -38,6 +38,7 @@ const m = vi.hoisted(() => ({
   createCategory: vi.fn(),
   updateCategory: vi.fn(),
   archiveCategory: vi.fn(),
+  simulasiBeli: vi.fn(),
   markNoSpendDay: vi.fn(),
   listAccounts: vi.fn(),
   listCategories: vi.fn(),
@@ -54,6 +55,9 @@ const m = vi.hoisted(() => ({
   openReimbursables: vi.fn(),
   setTalanganKas: vi.fn(),
   kasOverview: vi.fn(),
+  muatPemetaan: vi.fn(),
+  periksaPemetaan: vi.fn(),
+  terapkanPemetaan: vi.fn(),
   pratinjauAnggaran: vi.fn(),
   setBudget: vi.fn(),
   deleteBudget: vi.fn(),
@@ -106,6 +110,13 @@ vi.mock('@/server/ledger/reimburse', async (orig) => ({
   setTalanganKas: m.setTalanganKas,
   kasOverview: m.kasOverview,
 }));
+vi.mock('@/server/ledger/pemetaan', async (orig) => ({
+  ...(await orig<typeof import('@/server/ledger/pemetaan')>()),
+  muatPemetaan: m.muatPemetaan,
+  periksaPemetaan: m.periksaPemetaan,
+  terapkanPemetaan: m.terapkanPemetaan,
+}));
+vi.mock('@/server/ledger/bisa-beli', () => ({ simulasiBeli: m.simulasiBeli }));
 vi.mock('@/server/ledger/rencana', async (orig) => ({
   ...(await orig<typeof import('@/server/ledger/rencana')>()),
   pratinjauAnggaran: m.pratinjauAnggaran,
@@ -166,6 +177,13 @@ const ACTIONS: Record<string, AnyAction> = {
 };
 
 const contohAlokasi = { pendapatan: '10jt', kebutuhan: 50, keinginan: 30, tabungan: 20 };
+
+const contohPemetaan = {
+  ...contohAlokasi,
+  month: '2026-11',
+  versi: 'a'.repeat(64),
+  pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '500rb' }],
+};
 
 /** Input sah per action dan wrapper DB pertama yang dipanggilnya. */
 const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation: boolean }> = {
@@ -234,6 +252,7 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     wrapper: 'createAccount',
     mutation: true,
   },
+  simulasiBeliAction: { input: { harga: '1,5jt' }, wrapper: 'simulasiBeli', mutation: false },
   markNoSpendDayAction: { wrapper: 'markNoSpendDay', mutation: true },
   moveEntryAction: {
     input: {
@@ -266,6 +285,9 @@ const CASES: Record<string, { input?: unknown; wrapper: keyof typeof m; mutation
     mutation: true,
   },
   kasOverviewAction: { wrapper: 'kasOverview', mutation: false },
+  muatPemetaanAction: { input: { month: '2026-11' }, wrapper: 'muatPemetaan', mutation: false },
+  periksaPemetaanAction: { input: contohPemetaan, wrapper: 'periksaPemetaan', mutation: false },
+  terapkanPemetaanAction: { input: contohPemetaan, wrapper: 'terapkanPemetaan', mutation: true },
   pratinjauAnggaranAction: { input: contohAlokasi, wrapper: 'pratinjauAnggaran', mutation: false },
   setBudgetAction: {
     input: { categoryId: A, month: '2026-11', amount: 2_000_000, wajib: false },
@@ -402,6 +424,7 @@ const WRAPPERS = [
   'createCategory',
   'updateCategory',
   'archiveCategory',
+  'simulasiBeli',
   'markNoSpendDay',
   'listAccounts',
   'listCategories',
@@ -418,6 +441,9 @@ const WRAPPERS = [
   'openReimbursables',
   'setTalanganKas',
   'kasOverview',
+  'muatPemetaan',
+  'periksaPemetaan',
+  'terapkanPemetaan',
   'pratinjauAnggaran',
   'setBudget',
   'deleteBudget',
@@ -460,6 +486,7 @@ beforeEach(() => {
   m.createCategory.mockResolvedValue({ categoryId: A });
   m.updateCategory.mockResolvedValue(undefined);
   m.archiveCategory.mockResolvedValue({ affected: 1 });
+  m.simulasiBeli.mockResolvedValue(null);
   m.markNoSpendDay.mockResolvedValue({ created: true });
   m.listAccounts.mockResolvedValue([]);
   m.listCategories.mockResolvedValue([]);
@@ -480,6 +507,9 @@ beforeEach(() => {
   m.loadRuangShell.mockResolvedValue({ accounts: [], categories: [] });
   m.createReimbursement.mockResolvedValue({ entryId: D, remaining: 200_000, replayed: false });
   m.openReimbursables.mockResolvedValue([]);
+  m.muatPemetaan.mockResolvedValue(undefined);
+  m.periksaPemetaan.mockResolvedValue(undefined);
+  m.terapkanPemetaan.mockResolvedValue(undefined);
   m.pratinjauAnggaran.mockResolvedValue({
     pendapatan: 10_000_000,
     kebutuhan: 5_000_000,
@@ -802,6 +832,25 @@ describe('ruang', () => {
     expect(ctx).toEqual({ pools: POOLS, userId: USER_ID, spaceId: SPACE_ID });
     expect(input).not.toHaveProperty('spaceId');
   });
+});
+
+it('menolak pemetaan rusak sebelum membaca atau menulis anggaran', async () => {
+  for (const action of ['periksaPemetaanAction', 'terapkanPemetaanAction']) {
+    for (const salah of [
+      { versi: '' },
+      { month: '2026-13' },
+      { pilihan: [] },
+      { pilihan: [...contohPemetaan.pilihan, ...contohPemetaan.pilihan] },
+      { pilihan: [{ categoryId: A, kelompok: 'tabungan', nominal: '100rb' }] },
+      { pilihan: [{ categoryId: A, kelompok: 'kebutuhan', nominal: '0' }] },
+    ]) {
+      await expect(call(action, 'pribadi', { ...contohPemetaan, ...salah })).resolves.toMatchObject(
+        { ok: false, error: { code: 'invalid' } },
+      );
+    }
+  }
+  expect(m.periksaPemetaan).not.toHaveBeenCalled();
+  expect(m.terapkanPemetaan).not.toHaveBeenCalled();
 });
 
 describe('Pratinjau anggaran', () => {
@@ -1255,6 +1304,23 @@ describe('kategori dan dompet', () => {
 });
 
 describe('beranda', () => {
+  it.each(['', '0', '-1', '1,1', '10000000000001', '1'.repeat(33), 123, null])(
+    'menolak harga %s sebelum kueri simulasi',
+    async (harga) => {
+      await expect(call('simulasiBeliAction', 'pribadi', { harga })).resolves.toEqual({
+        ok: false,
+        error: { code: 'invalid', field: 'harga' },
+      });
+      expect(m.simulasiBeli).not.toHaveBeenCalled();
+    },
+  );
+  it('membaca harga ringkas tanpa menyegarkan atau mencatat transaksi', async () => {
+    await expect(call('simulasiBeliAction')).resolves.toEqual({ ok: true, value: null });
+    expect(m.simulasiBeli).toHaveBeenCalledWith(expect.anything(), 1_500_000);
+    expect(m.refresh).not.toHaveBeenCalled();
+    expect(m.createEntry).not.toHaveBeenCalled();
+  });
+
   it('markNoSpendDayAction mencatat event tanpa_pengeluaran sesudah tanda', async () => {
     m.resolveSpace.mockResolvedValue({ spaceId: SPACE_ID, kind: 'shared' });
     await expect(call('markNoSpendDayAction', 'bersama')).resolves.toEqual({
