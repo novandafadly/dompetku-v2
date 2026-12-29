@@ -274,6 +274,21 @@ describe('RencanaReal: anggaran rincian (S10-SB1)', () => {
 });
 
 describe('RencanaReal: daftar Anggaran (S9-AN1)', () => {
+  it('perkiraan hanya di tombol toples hampir habis, tanpa kartu atau tombol baru', () => {
+    view(data({ budgets: BUDGETS.map((b) => ({ ...b, perkiraanLewat: 45_000 })) }));
+    const bagian = screen.getByRole('region', { name: 'Dianggarkan' });
+    const tombol = within(bagian).getAllByRole('button');
+    expect(tombol).toHaveLength(2);
+    expect(tombol[0]).toHaveTextContent(/85% terpakai/);
+    expect(tombol[0]).toHaveTextContent(/Perkiraan lewat batas Rp 45.000/);
+    expect(tombol[1]).not.toHaveTextContent(/perkiraan/i);
+    expect(screen.queryByRole('region', { name: /perkiraan/i })).toBeNull();
+  });
+  it('tanpa risiko tambahan, toples tetap seperti semula', () => {
+    view(data({ budgets: BUDGETS }));
+    expect(screen.queryByText(/Perkiraan lewat batas/)).toBeNull();
+  });
+
   it('judul periode, kartu total, Dianggarkan (urut persen), Belum dianggarkan, tombol Atur anggaran', () => {
     view(
       data({
