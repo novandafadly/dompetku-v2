@@ -27,6 +27,9 @@ describe('JOBS', () => {
       ['wa_bills', '0 8 * * *', 'Asia/Jakarta', 'jobs'],
       ['wa_nudge', '30 19 * * *', 'Asia/Jakarta', 'jobs'],
       ['wa_outbox_check', '50 20 * * *', 'Asia/Jakarta', 'jobs'],
+      ['bill_reminders_enqueue', '0,30 0-1,5-23 * * *', 'Asia/Jakarta', 'jobs'],
+      ['bill_reminders_dispatch', '5,35 0-1,5-23 * * *', 'Asia/Jakarta', 'jobs'],
+      ['purge_reminders', '28 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
       ['price_intraday', '30 9,14 * * 1-5', 'Asia/Jakarta', 'jobs'],
@@ -67,6 +70,31 @@ describe('JOBS', () => {
     });
     expect(next('0 8 * * *', '2026-11-03T00:59:00Z')).toEqual(['2026-11-03T01:00:00.000Z']);
     expect(next('50 20 * * *', '2026-11-03T13:49:00Z')).toEqual(['2026-11-03T13:50:00.000Z']);
+  });
+
+  it('pengingat pintar (0168): penjadwalan terpisah dari pengiriman, melewati 02:00–04:59 WIB, dan retensi 01:28 WIB', () => {
+    expect(jobDef('bill_reminders_enqueue')).toMatchObject({
+      kind: 'count',
+      sql: 'select jobs.enqueue_bill_h1_reminders() as n',
+    });
+    expect(jobDef('bill_reminders_dispatch')).toMatchObject({
+      kind: 'count',
+      sql: 'select jobs.dispatch_in_app_reminders() as n',
+    });
+    expect(jobDef('purge_reminders')).toMatchObject({
+      kind: 'count',
+      sql: 'select jobs.purge_reminder_deliveries() as n',
+    });
+    // Dari 01:30 WIB (18:30Z), jadwal berikutnya meloncat ke 05:00 WIB (22:00Z), bebas backup 02:00–04:00 WIB.
+    expect(next('0,30 0-1,5-23 * * *', '2026-11-03T18:29:00Z', 2)).toEqual([
+      '2026-11-03T18:30:00.000Z',
+      '2026-11-03T22:00:00.000Z',
+    ]);
+    expect(next('5,35 0-1,5-23 * * *', '2026-11-03T18:34:00Z', 2)).toEqual([
+      '2026-11-03T18:35:00.000Z',
+      '2026-11-03T22:05:00.000Z',
+    ]);
+    expect(next('28 1 * * *', '2026-11-04T17:00:00Z')).toEqual(['2026-11-04T18:28:00.000Z']);
   });
 
   it('purge_wa_messages harian 01:27 WIB (K7 S10), jam di dalam jendela 01:00–01:30, sebelum backup 02:00', () => {
@@ -128,6 +156,13 @@ describe('JOBS', () => {
     for (const j of JOBS) {
       if (j.kind === 'price') continue; // siang/sore WIB atau tiap menit tanpa pekerjaan berat, diuji di atas
       if (j.name === 'wa_bills' || j.name === 'wa_nudge' || j.name === 'wa_outbox_check') continue; // 08:00, 19:30, 20:50 WIB, diuji di atas
+      if (j.name === 'bill_reminders_enqueue' || j.name === 'bill_reminders_dispatch') {
+        for (const at of next(j.cron, '2026-11-01T00:00:00Z', 96)) {
+          const wib = (new Date(at).getUTCHours() + 7) % 24;
+          expect(wib < 2 || wib >= 5, `${j.name} ${at}`).toBe(true);
+        }
+        continue;
+      }
       for (const at of next(j.cron, '2026-11-01T00:00:00Z', 14)) {
         // Jam WIB = UTC + 7; semua job selesai sebelum 02:00 (statement_timeout 60 s).
         const d = new Date(at);

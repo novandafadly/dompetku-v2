@@ -100,6 +100,23 @@ select is(tests.owner_val(null, $$select count(*) from app.stock_prices sp where
           'harga: harga tidak ditulis ke ruang yang tidak memegang kode itu');
 select is(tests.owner_val(null, $$select count(distinct space_id) from app.stock_prices where on_date = '2026-03-19' and ticker = 'BBCA'$$), '5', 'harga: kelima ruang Pribadi pemegang BBCA masing-masing mendapat satu baris harga sendiri');
 
+-- ===== enqueue_bill_h1_reminders & dispatch_in_app_reminders (0168) =====
+select tests.clock_at('2026-03-19 10:00+07');
+select tests.owner_exec(null, $$delete from app.reminder_deliveries$$);
+select pg_temp.racun('reminder_deliveries', 'user_id', tests.n());
+select lives_ok($$select tests.worker_val(null, 'select jobs.enqueue_bill_h1_reminders()')$$,
+          'pengingat H-1: job penjadwalan selesai walau satu pengguna bermasalah');
+select is(tests.owner_val(null, format($$select count(*) from app.reminder_deliveries where user_id = %L$$, tests.n())), '0',
+          'pengingat H-1: pengguna bermasalah (N) tidak mendapat antrean');
+select is(tests.owner_val(null, format($$select count(distinct user_id) from app.reminder_deliveries where channel = 'in_app' and user_id in (%L, %L, %L, %L)$$,
+          tests.f(), pg_temp.p(), pg_temp.q(), pg_temp.s())), '4',
+          'pengingat H-1: rumah tangga lain dan pasangan tetap mendapat antrean in_app');
+select pg_temp.cabut('reminder_deliveries');
+select cmp_ok(tests.worker_val(null, 'select jobs.enqueue_bill_h1_reminders()')::int, '>=', 1,
+          'pengingat H-1: sesudah gangguan hilang, N terisi pada run berikutnya');
+select is(tests.worker_val(null, 'select jobs.dispatch_in_app_reminders()')::int, 5,
+          'pengingat H-1: dispatch mengirim ke semua 5 pengguna di 3 rumah tangga');
+
 -- Pemulihan batas: tidak ada yang bocor keluar transaksi (ditegaskan lagi oleh 65_batas_dua_orang.sql).
 select * from finish();
 rollback;

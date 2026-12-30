@@ -43,6 +43,7 @@ import { markNoSpendDayAction, simulasiBeliAction } from '../_actions/beranda';
 import { BillsDueCard } from './bills-due-view';
 import { BudgetsNearCard } from './budgets-near-view';
 import { DebtsCard } from './debts-card-view';
+import { PengingatTagihanCard } from './pengingat-tagihan-view';
 import { SplitCard, SplitCardError } from './split-card-view';
 import { berandaSteps, bersamaView, type BerandaStepState } from './beranda-steps';
 import {
@@ -244,9 +245,21 @@ export function BerandaReal({
   // kolom kiri = Aman + S6-B1 + checklist + Kontribusi; kolom kanan = Tagihan 7 hari + Anggaran
   // hampir habis + Aktivitas + Terakhir (urutan DOM tetap, lewat penempatan kolom grid).
   const leftBottom = checklist !== null || kontribusi !== null || patungan !== null;
+  const pengingat =
+    (data.reminders && data.reminders.length > 0) || (data.remindersHidden ?? 0) > 0 ? (
+      <div className="mb-3 tablet:mb-4 laptop:max-w-250">
+        <PengingatTagihanCard
+          ruang={ruang}
+          query={query}
+          items={data.reminders ?? []}
+          hidden={data.remindersHidden ?? 0}
+        />
+      </div>
+    ) : null;
   return (
     <>
       {header}
+      {pengingat}
       <div className="grid grid-cols-1 gap-3 tablet:gap-4 laptop:max-w-250 laptop:grid-cols-beranda laptop:items-start laptop:gap-x-5 laptop:gap-y-4">
         <div
           className={`flex flex-col gap-3 tablet:gap-4 laptop:col-start-1 laptop:row-start-1 ${leftBottom ? '' : 'laptop:row-span-2'}`}

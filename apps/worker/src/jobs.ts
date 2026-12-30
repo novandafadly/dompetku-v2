@@ -20,6 +20,9 @@ export type JobName =
   | 'wa_bills'
   | 'wa_nudge'
   | 'wa_outbox_check'
+  | 'bill_reminders_enqueue'
+  | 'bill_reminders_dispatch'
+  | 'purge_reminders'
   | 'net_worth_snapshot'
   | 'price_refresh'
   | 'price_intraday'
@@ -142,6 +145,35 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: 'select jobs.wa_outbox_check() as n',
+  },
+  {
+    // Pengingat pintar (0168): penjadwalan tagihan H-1 tiap 30 menit (di luar jendela backup/restore
+    // 02:00–04:59 WIB) agar melayani WIB/WITA/WIT serta transisi jam tenang per pengguna.
+    name: 'bill_reminders_enqueue',
+    cron: '0,30 0-1,5-23 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.enqueue_bill_h1_reminders() as n',
+  },
+  {
+    // Pengingat pintar (0168): pengiriman dalam aplikasi, 5 menit sesudah penjadwalan; memeriksa
+    // ulang tagihan, keanggotaan ruang, tutup akun, jam tenang, dan frekuensi maksimal.
+    name: 'bill_reminders_dispatch',
+    cron: '5,35 0-1,5-23 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.dispatch_in_app_reminders() as n',
+  },
+  {
+    // Pengingat pintar (0168): retensi 30 hari baris pengiriman; 01:28 WIB sebelum backup 02:00.
+    name: 'purge_reminders',
+    cron: '28 1 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.purge_reminder_deliveries() as n',
   },
   {
     // S14 (K10): snapshot kekayaan bersih H−1 + hari kotor (maks 400 hari), idempoten.

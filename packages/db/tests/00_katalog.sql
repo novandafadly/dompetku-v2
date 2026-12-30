@@ -68,7 +68,8 @@ select set_eq($$
         'restore_trip', 'set_entries_trip', 'dismiss_subscription', 'consume_ai_quota',
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
         'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
-        'wa_outbox_finish', 'commit_csv_import', 'void_csv_import'],
+        'wa_outbox_finish', 'update_reminder_prefs', 'update_reminder_channel_pref',
+        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'commit_csv_import', 'void_csv_import'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -83,7 +84,8 @@ select set_eq($$
         'goal_shares', 'preview_goal_shares', 'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
-        'get_wa_reminder_prefs', 'wa_reminder_bills', 'list_csv_imports', 'find_csv_import_by_hash'],
+        'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
+        'list_csv_imports', 'find_csv_import_by_hash'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -112,6 +114,8 @@ select set_eq($$
         'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
         'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
         'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
+        'private.bump_reminder_metric', 'jobs.enqueue_bill_h1_reminders',
+        'jobs.dispatch_in_app_reminders', 'jobs.purge_reminder_deliveries',
         'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.purge_space_rows', 'private.purge_dead_shared', 'private.closure_audit', 'private.is_owner_account'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
@@ -289,6 +293,19 @@ select set_eq($$
     ('dompetku_api', 'app.wa_reminder_prefs', 'UPDATE'),
     ('dompetku_api', 'app.wa_outbox', 'SELECT'),
     ('dompetku_api', 'app.wa_outbox', 'UPDATE'),
+    -- Pengingat pintar (0168): web baca baris sendiri; api tulis preferensi/kanal & ubah status pengiriman; auditor baca metrik harian.
+    ('dompetku_web', 'app.reminder_prefs', 'SELECT'),
+    ('dompetku_web', 'app.reminder_channel_prefs', 'SELECT'),
+    ('dompetku_web', 'app.reminder_deliveries', 'SELECT'),
+    ('dompetku_api', 'app.reminder_prefs', 'SELECT'),
+    ('dompetku_api', 'app.reminder_prefs', 'INSERT'),
+    ('dompetku_api', 'app.reminder_prefs', 'UPDATE'),
+    ('dompetku_api', 'app.reminder_channel_prefs', 'SELECT'),
+    ('dompetku_api', 'app.reminder_channel_prefs', 'INSERT'),
+    ('dompetku_api', 'app.reminder_channel_prefs', 'UPDATE'),
+    ('dompetku_api', 'app.reminder_deliveries', 'SELECT'),
+    ('dompetku_api', 'app.reminder_deliveries', 'UPDATE'),
+    ('dompetku_auditor', 'app.reminder_metrics_daily', 'SELECT'),
     -- Smart Import CSV (0169): pola ruang; web & auditor baca, api tulis lewat fungsi.
     ('dompetku_web', 'app.import_batches', 'SELECT'),
     ('dompetku_web', 'app.import_batch_items', 'SELECT'),
@@ -495,7 +512,10 @@ select set_eq($$
                                    'dismiss_subscription', 'consume_ai_quota', 'request_price_refresh',
                                    'add_entry_attachment', 'delete_entry_attachment', 'rate_limit_consume',
                                    'rate_limit_release', 'update_wa_reminder_prefs',
-                                   'wa_outbox_finish', 'commit_csv_import', 'void_csv_import']) f
+                                   'wa_outbox_finish', 'update_reminder_prefs',
+                                   'update_reminder_channel_pref', 'dismiss_in_app_reminder',
+                                   'reminder_claim', 'reminder_finish',
+                                   'commit_csv_import', 'void_csv_import']) f
      union all
      select 'dompetku_api', 'api.wa_outbox_claim'
      union all
@@ -514,6 +534,7 @@ select set_eq($$
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
+                      'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
                       'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
@@ -529,7 +550,8 @@ select set_eq($$
                       'check_goal', 'stock_cost_removed', 'price_verdict', 'stock_check',
                       'stock_account', 'stock_cash_account', 'stock_entry', 'stock_assert_after',
                       'stock_holding', 'lock_stock_trade', 'lock_trip', 'check_trip', 'lock_trip_share',
-                      'assert_trip_taggable', 'assert_entries_trip']) f
+                      'assert_trip_taggable', 'assert_entries_trip', 'next_active_window',
+                      'bump_reminder_metric']) f
 
      union all
      select 'dompetku_auditor', f from unnest(array['private.dq_run', 'jobs.dq_reconcile']) f
@@ -550,7 +572,8 @@ select set_eq($$
                       'purge_audit', 'purge_voided', 'purge_idempotency', 'dq_reconcile',
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
                       'price_request_claim', 'price_request_finish', 'price_request_pending',
-                      'net_worth_snapshot', 'purge_closed_accounts', 'wa_enqueue_reminders', 'wa_outbox_check']) f
+                      'net_worth_snapshot', 'purge_closed_accounts', 'wa_enqueue_reminders', 'wa_outbox_check',
+                      'enqueue_bill_h1_reminders', 'dispatch_in_app_reminders', 'purge_reminder_deliveries']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,
   'matriks EXECUTE fungsi');

@@ -196,6 +196,16 @@ begin
   perform tests.owner_exec(null, format($q$update app.wa_outbox set status = 'sending', attempts = 1, claimed_at = app.now()
     where user_id = %L$q$, p_o));
 
+  -- Pengingat pintar (0168): preferensi, persetujuan kanal, antrean H-1 in_app (delivered) + email (sending).
+  perform tests.clock_at('2026-03-19 10:00+07');
+  perform tests.web_val(p_o, $q$select api.update_reminder_prefs(p_timezone => 'Asia/Jakarta')$q$);
+  perform tests.web_val(p_o, $q$select api.update_reminder_channel_pref('email', true, false, true)$q$);
+  perform tests.worker_val(null, $q$select jobs.enqueue_bill_h1_reminders()$q$);
+  perform tests.worker_val(null, $q$select jobs.dispatch_in_app_reminders()$q$);
+  perform tests.owner_exec(null, format($q$update app.reminder_deliveries set status = 'sending', attempts = 1, claimed_at = app.now()
+    where user_id = %L and channel = 'email'$q$, p_o));
+  perform tests.clock_at('2026-03-20 10:00+07');
+
   -- Pengaturan, kuota AI, batas laju, dan contoh impor CSV (0169).
   perform tests.web_val(p_o, $q$select api.update_user_settings('berdua', true)$q$);
   perform tests.web_val(p_o, $q$select api.consume_ai_quota('parse')$q$);
@@ -289,6 +299,8 @@ begin
   perform pg_temp.put(p_actor, 'entry_talangan', format($q$select id from app.entries where space_id = %L and description = %L || ' talangan'$q$, sp, m));
   perform pg_temp.put(p_actor, 'tag', format('select %L', p_tag));
   perform pg_temp.put(p_actor, 'outbox', format($q$select id from app.wa_outbox where user_id = %L order by id limit 1$q$, p_uid));
+  perform pg_temp.put(p_actor, 'delivery_in_app', format($q$select id from app.reminder_deliveries where user_id = %L and channel = 'in_app' and status = 'delivered' order by id limit 1$q$, p_uid));
+  perform pg_temp.put(p_actor, 'delivery_sending', format($q$select id from app.reminder_deliveries where user_id = %L and channel = 'email' and status = 'sending' order by id limit 1$q$, p_uid));
   perform pg_temp.put(p_actor, 'import_batch', format($q$select id from app.import_batches where space_id = %L order by id limit 1$q$, sp));
   perform pg_temp.put(p_actor, 'invitation', format($q$select i.id from app.invitations i join app.spaces s on s.household_id = i.household_id and s.kind = 'shared'
     where s.id = %L and i.used_at is null and i.revoked_at is null limit 1$q$, sh));
@@ -310,6 +322,7 @@ insert into argmap values
   ('p_attachment_id', 'attachment'), ('p_trade_id', 'trade'), ('p_invitation_id', 'invitation'),
   ('p_to_user', 'partner'), ('p_expected_plan', 'plan'), ('p_share_version', 'plan'),
   ('p_before_entry', 'entry'), ('p_before_id', 'split'), ('p_id', 'outbox'),
+  ('p_delivery_id', 'delivery_in_app'),
   ('p_batch_id', 'import_batch');
 
 -- Nilai bawaan argumen non-id menurut nama, lalu menurut tipe. Hanya ada untuk membuat panggilan SAH;
@@ -493,6 +506,17 @@ insert into ovr values
   ('update_category', 'p_parent_id', 'null::uuid'), ('update_user_settings', 'p_kas_terpisah_aktif', 'null::boolean'),
   ('set_mapped_budget', 'p_category_id', 'key:category_free'),
   ('wa_finish_message', 'p_status', $$'recorded'$$), ('wa_outbox_finish', 'p_status', $$'skipped'$$),
+  ('reminder_claim', 'p_channel', $$'email'$$),
+  ('reminder_finish', 'p_id', 'key:delivery_sending'),
+  ('reminder_finish', 'p_status', $$'skipped'$$),
+  ('reminder_finish', 'p_code', $$'disabled'$$),
+  ('update_reminder_prefs', 'p_timezone', $$'Asia/Jakarta'$$),
+  ('update_reminder_prefs', 'p_quiet_start', $$time '21:00'$$),
+  ('update_reminder_prefs', 'p_quiet_end', $$time '08:00'$$),
+  ('update_reminder_prefs', 'p_max_per_day', '3'),
+  ('update_reminder_channel_pref', 'p_channel', $$'email'$$),
+  ('update_reminder_channel_pref', 'p_enabled', 'true'),
+  ('update_reminder_channel_pref', 'p_consent', 'true'),
   ('commit_csv_import', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-baru-{tag}', 'UTF8')), 'hex')$$),
   ('commit_csv_import', 'p_source_format', $$'synthetic'$$),
   ('commit_csv_import', 'p_items', $$'[{"row_number":2,"kind":"income","amount":1000,"occurred_on":"2026-03-10","category_id":null,"description":"CSV uji"}]'::jsonb$$),
