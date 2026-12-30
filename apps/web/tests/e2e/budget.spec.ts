@@ -16,6 +16,7 @@ const detailId =
   )?.id ?? '';
 
 for (const path of [
+  '/sakuvo',
   '/pribadi/beranda',
   '/pribadi/transaksi',
   `/pribadi/transaksi/${detailId}`,
