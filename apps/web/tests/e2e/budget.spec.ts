@@ -29,6 +29,7 @@ for (const path of [
   '/pribadi/rencana',
   // Laporan (S9 Task 13): prototipe = keadaan jujur ringan; JS nyata diukur di e2e:ledger.
   '/pribadi/laporan',
+  '/berdua',
 ]) {
   test(`JS muat dingin ${path} ≤ ${String(BUDGET_KB)} kB`, async ({ browser }) => {
     // Konteks baru = cache kosong.
