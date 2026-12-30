@@ -515,8 +515,8 @@ export async function loadRencana(
       const bills = await billListTx(c, ctx);
       const due = await billsDueTx(c, ctx);
       const upcoming = await billsUpcomingTx(c, ctx);
-      const detectedSubs = await detectSubscriptionsWithTotalsTx(c, ctx);
       const today = await todayTx(c);
+      const detectedSubs = await detectSubscriptionsWithTotalsTx(c, ctx, today);
       let own: { accounts: AccountVM[]; categories: CategoryVM[] } | null = null;
       if (given === undefined) {
         own = {

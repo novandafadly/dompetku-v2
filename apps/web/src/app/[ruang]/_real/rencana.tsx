@@ -456,6 +456,7 @@ function SaranLangganan({
                   categoryId: s.categoryId,
                   accountId: s.accountId,
                   repeatValue: s.cadence === 'yearly' ? 'month:12' : 'month:1',
+                  startsOn: s.startsOn,
                 }}
               />
               <DismissSubscriptionIsland name={s.name} amount={s.amount} />

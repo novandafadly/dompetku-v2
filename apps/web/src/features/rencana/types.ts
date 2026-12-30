@@ -198,6 +198,11 @@ export interface SubscriptionSuggestionVM {
   previousAmount: Rupiah | null;
   /** Selisih kenaikan (`amount - previousAmount`, SQL bigint); `null` bila harga tetap. */
   priceDiff: Rupiah | null;
+  /**
+   * Tanggal Mulai bawaan bila dijadikan tagihan: ulang tahun berikutnya dari transaksi terakhir untuk
+   * langganan tahunan (`yearlyAnniversary`); `null` untuk bulanan (bawaan sheet = hari ini).
+   */
+  startsOn: IsoDate | null;
 }
 
 /** Total perkiraan langganan terdeteksi yang belum jadi tagihan (SQL bigint, 0171). */

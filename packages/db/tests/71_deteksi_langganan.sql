@@ -5,9 +5,11 @@
 -- 4. Total perkiraan per bulan dan per tahun (SQL bigint) hanya dari saran terdeteksi yang belum jadi tagihan.
 -- 5. Belanja biasa berulang (mis. makan siang, kopi, atau > 1x per bulan) tidak muncul sebagai langganan.
 -- 6. Sudah jadi tagihan aktif, sudah diabaikan pada harga sama, data kosong, dan isolasi ruang (B13).
+-- 7. Putaran review PR #157: angka polos dipertahankan, paket 30 harian, tiga nominal dalam 180 hari,
+--    harga naik palsu, saringan belanja (bulanan/tahunan/unlimited/abonemen, bukan "air"), abaikan lama.
 -- Jam tiruan 2027-03-10 10:00 WIB; seluruh data fiktif.
 begin;
-select plan(24);
+select plan(34);
 select tests.fixture();
 select tests.clock_at('2027-03-10 10:00+07');
 
@@ -120,8 +122,8 @@ select pg_temp.spend(tests.n(), :'np', :'bca', 22000, '2027-02-10', 'Harga Acak'
 select pg_temp.spend(tests.n(), :'np', :'bca', 23000, '2027-03-06', 'Harga Acak');
 
 -- 4d. Nama sedikit beda (nomor referensi, tanggal, tanda baca) -> 1 langganan.
-select pg_temp.spend(tests.n(), :'np', :'bca', 75000, '2027-01-18', 'Awan Data #INV-202701');
-select pg_temp.spend(tests.n(), :'np', :'bca', 75000, '2027-02-18', 'Awan Data - Feb 2027 (Ref: 9912)');
+select pg_temp.spend(tests.n(), :'np', :'bca', 75000, '2027-01-04', 'Awan Data #INV-202701');
+select pg_temp.spend(tests.n(), :'np', :'bca', 75000, '2027-02-04', 'Awan Data - Feb 2027 (Ref: 9912)');
 select pg_temp.spend(tests.n(), :'np', :'bca', 75000, '2027-03-04', 'AWAN DATA 04/03/2027');
 
 -- 4e. Layanan berbeda tidak boleh digabung.
@@ -223,6 +225,77 @@ select is(pg_temp.subs_detail(tests.f(), :'sh'), 'cloud bersama:monthly:120000:-
   'Farida melihat saran ruang Bersama sendiri tanpa data Pribadi N');
 select is(pg_temp.subs_totals(tests.f(), :'sh'), '120000:1440000',
   'total ruang Bersama hanya menghitung langganan Bersama');
+
+-- ===== 8. Putaran review PR #157 (ruang Pribadi Farida, data terpisah dari Pribadi N) =====
+select tests.clock_at('2027-03-10 10:00+07');
+select tests.space_id(tests.f(), 'personal') as fp \gset
+select tests.account(tests.f(), :'fp', 'Dompet Uji Farida', 'operasional', 100000000, '2024-01-01') as fw \gset
+
+-- 8a. Kunci nama: angka polos dipertahankan; tanggal berbulan, bulan, tahun, dan kode bertanda tetap dibuang.
+select is(pg_temp.sub_key('Pulsa Pascabayar 08121111'), 'pulsa pascabayar 08121111',
+  'nomor telepon (>= 4 digit) dipertahankan di kunci nama');
+select ok(pg_temp.sub_key('Pulsa Pascabayar 08121111') <> pg_temp.sub_key('Pulsa Pascabayar 08562222'),
+  'dua nomor berbeda = dua kunci berbeda');
+select is(pg_temp.sub_key('Paket Data 30 Hari'), 'paket data 30 hari', 'angka 1-2 digit polos dipertahankan');
+select is(pg_temp.sub_key('Awan Data 12 Jan 2027'), 'awan data', 'tanggal berbulan "12 Jan 2027" dibuang');
+select is(pg_temp.sub_key('Awan Data 12 Jan'), 'awan data', 'tanggal berbulan "12 Jan" dibuang');
+select is(pg_temp.sub_key('Awan Data No. 1234 TRX-8812'), 'awan data', 'kode dengan penanda (No, TRX) tetap dibuang');
+
+-- 8b. Data: dua nomor pulsa (nominal sama, 4 bulan), paket 30 harian (dua transaksi di Januari), harga naik 30 harian,
+--     tiga nominal (promo sekali, tetap 3x, naik 2x), naik tepat 2x lipat.
+select pg_temp.spend(tests.f(), :'fp', :'fw', 100000, d::date, 'Pulsa Pascabayar 08121111')
+  from unnest(array['2026-12-05','2027-01-05','2027-02-05','2027-03-05']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', 100000, d::date, 'Pulsa Pascabayar 08562222')
+  from unnest(array['2026-12-05','2027-01-05','2027-02-05','2027-03-05']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', 45000, d::date, 'Paket Data 30 Hari')
+  from unnest(array['2026-12-02','2027-01-01','2027-01-31','2027-03-02']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Paket Naik 30 Hari')
+  from (values (40000, '2026-12-03'), (40000, '2027-01-02'), (48000, '2027-02-01'), (48000, '2027-03-03')) v(a, d);
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Layanan Promo')
+  from (values (10000, '2026-10-05'), (54000, '2026-11-05'), (54000, '2026-12-05'), (54000, '2027-01-05'),
+               (65000, '2027-02-05'), (65000, '2027-03-05')) v(a, d);
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Naik Dua Kali')
+  from (values (50000, '2027-01-05'), (50000, '2027-02-05'), (100000, '2027-03-05')) v(a, d);
+-- Bukan langganan: harga naik palsu (jarak 80 hari, 6x lipat), naik lebih dari 2x, nominal acak bergantian.
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Kado Teman')
+  from (values (50000, '2026-10-01'), (50000, '2026-12-20'), (300000, '2027-02-20')) v(a, d);
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Naik Terlalu Tinggi')
+  from (values (50000, '2027-01-05'), (50000, '2027-02-05'), (120000, '2027-03-05')) v(a, d);
+select pg_temp.spend(tests.f(), :'fp', :'fw', a, d::date, 'Nominal Acak')
+  from (values (20000, '2026-12-04'), (25000, '2027-01-04'), (20000, '2027-02-04'), (25000, '2027-03-04')) v(a, d);
+-- Saringan belanja: pengecualian bulanan/unlimited meloloskan; "air" dan "belanja bulanan" tetap tersaring.
+select pg_temp.spend(tests.f(), :'fp', :'fw', 300000, d::date, 'Parkir bulanan kantor')
+  from unnest(array['2027-01-04','2027-02-04','2027-03-04']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', 49000, d::date, 'Grab Unlimited')
+  from unnest(array['2027-01-06','2027-02-06','2027-03-06']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', 60000, d::date, 'Air mineral galon')
+  from unnest(array['2027-01-08','2027-02-08','2027-03-08']) d;
+select pg_temp.spend(tests.f(), :'fp', :'fw', 500000, d::date, 'Belanja bulanan')
+  from unnest(array['2027-01-09','2027-02-09','2027-03-09']) d;
+
+select is(pg_temp.subs_detail(tests.f(), :'fp'),
+  'grab unlimited:monthly:49000:-:-:3:6,'
+  || 'layanan promo:monthly:65000:54000:11000:5:5,'
+  || 'naik dua kali:monthly:100000:50000:50000:3:5,'
+  || 'paket data 30 hari:monthly:45000:-:-:3:2,'
+  || 'paket naik 30 hari:monthly:48000:40000:8000:4:3,'
+  || 'parkir bulanan kantor:monthly:300000:-:-:3:4,'
+  || 'pulsa pascabayar 08121111:monthly:100000:-:-:4:5,'
+  || 'pulsa pascabayar 08562222:monthly:100000:-:-:4:5',
+  'dua nomor pulsa tetap dua saran; paket 30 harian lolos; tiga nominal: harga naik dari blok sebelumnya; saringan belanja');
+select is(pg_temp.subs_totals(tests.f(), :'fp'), '807000:9684000',
+  'total perkiraan Farida dari SQL bigint hanya dari saran yang muncul');
+select ok(pg_temp.subs_detail(tests.f(), :'fp') !~ 'kado|terlalu|acak|air mineral|belanja',
+  'harga naik palsu (jarak 80 hari, > 2x lipat), nominal acak, air galon, dan belanja bulanan tersaring');
+
+-- 8c. Abaikan lama tetap berlaku: kunci lama (huruf kecil mentah, dengan bulan-tahun) dan kunci yang sama dengan nama.
+select tests.owner_exec(null, format(
+  $q$insert into app.subscription_dismissals (space_id, desc_key, amount, dismissed_by)
+     values (%L, 'paket data 30 hari - feb 2027', 45000, %L), (%L, 'pulsa pascabayar 08562222', 100000, %L)$q$,
+  :'fp', tests.f(), :'fp', tests.f()));
+select ok(pg_temp.subs_detail(tests.f(), :'fp') !~ 'paket data 30 hari|08562222'
+          and pg_temp.subs_detail(tests.f(), :'fp') ~ '08121111',
+  'abaikan lama (kunci huruf kecil mentah, bulan-tahun, nomor) tetap menyembunyikan saran yang sama saja');
 
 select * from finish();
 rollback;

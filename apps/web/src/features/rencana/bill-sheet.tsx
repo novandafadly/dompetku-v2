@@ -182,6 +182,8 @@ export interface BillPrefill {
   categoryId?: string | null | undefined;
   accountId?: string | null | undefined;
   repeatValue?: (typeof REPEAT_OPTIONS)[number]['value'] | undefined;
+  /** Tanggal Mulai bawaan (tahunan: ulang tahun berikutnya dari bayar terakhir); kosong = hari ini. */
+  startsOn?: IsoDate | null | undefined;
 }
 
 interface FormProps {
@@ -227,7 +229,7 @@ function Form(p: FormProps) {
   const [repeat, setRepeat] = useState<string>(prefill?.repeatValue ?? REPEAT_OPTIONS[0].value);
   const picked = REPEAT_OPTIONS.find((o) => o.value === repeat) ?? REPEAT_OPTIONS[0];
   const weekly = (bill?.repeatUnit ?? picked.unit) === 'week';
-  const [startsOn, setStartsOn] = useState<string>(bill?.startsOn ?? p.today);
+  const [startsOn, setStartsOn] = useState<string>(bill?.startsOn ?? prefill?.startsOn ?? p.today);
   const [endsOn, setEndsOn] = useState<string>(bill?.endsOn ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [galat, setGalat] = useState<Galat | null>(null);

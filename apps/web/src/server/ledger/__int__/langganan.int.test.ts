@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { yearlyAnniversary } from '@/features/rencana/bills';
 import { dismissSubscription } from '../langganan';
 import { createBill, loadRencana } from '../rencana';
 import { listCategories } from '../read';
@@ -40,6 +41,12 @@ function monthsAgoDay(
   const d = new Date(Date.UTC(y ?? 2026, (m ?? 1) - 1 - back, 1));
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10) as `${number}-${number}-${number}`;
+}
+
+function daysAgo(isoToday: string, n: number): `${number}-${number}-${number}` {
+  const d = new Date(`${isoToday}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - n);
   return d.toISOString().slice(0, 10) as `${number}-${number}-${number}`;
 }
 
@@ -122,18 +129,18 @@ describe('Deteksi langganan otomatis (migrasi 0171) — integrasi Postgres', () 
       });
 
     // 1. Harga naik: 2 bulan tetap Rp54.000 lalu naik jadi Rp65.000 (selisih +Rp11.000).
-    await spend(nPribadi, bca, catN, 54_000, monthsAgoDay(today, 2, 10), 'Streaming Biru');
-    await spend(nPribadi, bca, catN, 54_000, monthsAgoDay(today, 1, 10), 'Streaming Biru');
+    await spend(nPribadi, bca, catN, 54_000, daysAgo(today, 62), 'Streaming Biru');
+    await spend(nPribadi, bca, catN, 54_000, daysAgo(today, 31), 'Streaming Biru');
     await spend(nPribadi, bca, catN, 65_000, today, 'Streaming Biru');
 
     // 2. Nama sedikit beda (nomor referensi, bulan/tahun, tanda baca) -> 1 langganan.
-    await spend(nPribadi, bca, catN, 75_000, monthsAgoDay(today, 2, 12), 'Awan Data #INV-202610');
+    await spend(nPribadi, bca, catN, 75_000, daysAgo(today, 62), 'Awan Data #INV-202610');
     await spend(
       nPribadi,
       bca,
       catN,
       75_000,
-      monthsAgoDay(today, 1, 12),
+      daysAgo(today, 31),
       'Awan Data - Nov 2026 (Ref: 9912)',
     );
     await spend(nPribadi, bca, catN, 75_000, today, 'AWAN DATA 12/2026');
@@ -202,7 +209,10 @@ describe('Deteksi langganan otomatis (migrasi 0171) — integrasi Postgres', () 
       priceDiff: null,
       cadence: 'yearly',
       months: 2,
+      startsOn: yearlyAnniversary(today, today),
     });
+    expect(byName.get('Domain Fiktif 2026')?.startsOn?.localeCompare(today)).toBe(1);
+    expect(byName.get('Streaming Biru')?.startsOn).toBeNull();
 
     // Total perkiraan (tanpa Internet Rumah 350k dan tanpa KANARI-FARIDA 99k):
     // Tahunan = (65.000 + 75.000) * 12 + 240.000 = 1.680.000 + 240.000 = 1.920.000

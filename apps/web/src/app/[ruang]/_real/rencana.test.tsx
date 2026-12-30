@@ -81,11 +81,16 @@ vi.mock('./rencana-islands', () => ({
   PromoteSubscriptionIsland: ({
     prefill,
   }: {
-    prefill: { name: string; repeatValue?: string | undefined };
+    prefill: {
+      name: string;
+      repeatValue?: string | undefined;
+      startsOn?: string | null | undefined;
+    };
   }) => (
     <button
       type="button"
       data-repeat={prefill.repeatValue}
+      data-starts-on={prefill.startsOn ?? ''}
       aria-label={`Jadikan tagihan ${prefill.name}`}
     >
       Jadikan tagihan
@@ -892,6 +897,7 @@ describe('RencanaReal: Saran langganan (0171)', () => {
             cadence: 'monthly',
             previousAmount: 54_000,
             priceDiff: 11_000,
+            startsOn: null,
           },
           {
             name: 'Domain Fiktif 2026',
@@ -904,6 +910,7 @@ describe('RencanaReal: Saran langganan (0171)', () => {
             cadence: 'yearly',
             previousAmount: null,
             priceDiff: null,
+            startsOn: '2027-11-02',
           },
         ],
         subscriptionTotals: { monthly: 85_000, yearly: 1_020_000 },
@@ -929,6 +936,12 @@ describe('RencanaReal: Saran langganan (0171)', () => {
     expect(
       within(card).getByRole('button', { name: 'Jadikan tagihan Domain Fiktif 2026' }),
     ).toHaveAttribute('data-repeat', 'month:12');
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Domain Fiktif 2026' }),
+    ).toHaveAttribute('data-starts-on', '2027-11-02');
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Streaming Biru' }),
+    ).toHaveAttribute('data-starts-on', '');
   });
 
   it('tidak menampilkan kartu Saran langganan bila daftar kosong', () => {

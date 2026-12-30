@@ -63,7 +63,7 @@ test('Deteksi langganan: Jadikan tagihan (prefill BillSheet) dan Abaikan permane
     [SUB_DISMISS, 49_000],
   ] as const) {
     for (const back of [2, 1, 0]) {
-      const dt = back === 0 ? today : monthsAgoDay(today, back, 10);
+      const dt = back === 0 ? today : wibOffset(-back * 31);
       await asUser(
         uid,
         `select api.create_entry($1, $2, $3, 'expense', $4::bigint, $5, $6::date, $7)`,
@@ -140,13 +140,13 @@ test('Deteksi langganan 0171: harga naik, nama beda, tahunan, belanja biasa ters
     ]);
 
   // 1. Harga naik: 54.000 x 2 bulan -> 65.000 (+11.000).
-  await addExp(54_000, monthsAgoDay(today, 2, 10), 'Streaming Biru');
-  await addExp(54_000, monthsAgoDay(today, 1, 10), 'Streaming Biru');
+  await addExp(54_000, wibOffset(-62), 'Streaming Biru');
+  await addExp(54_000, wibOffset(-31), 'Streaming Biru');
   await addExp(65_000, today, 'Streaming Biru');
 
   // 2. Nama sedikit beda -> satu langganan.
-  await addExp(75_000, monthsAgoDay(today, 2, 12), 'Awan Data #INV-01');
-  await addExp(75_000, monthsAgoDay(today, 1, 12), 'Awan Data (Ref: 9912)');
+  await addExp(75_000, wibOffset(-62), 'Awan Data #INV-01');
+  await addExp(75_000, wibOffset(-31), 'Awan Data (Ref: 9912)');
   await addExp(75_000, today, 'AWAN DATA 03/2026');
 
   // 3. Tahunan: 2 kali berjarak 12 bulan.
@@ -191,6 +191,14 @@ test('Deteksi langganan 0171: harga naik, nama beda, tahunan, belanja biasa ters
     await expect(dialog).toBeVisible({ timeout: 2_000 });
   }).toPass();
   await expect(dialog.getByLabel('Ulangi')).toHaveValue('month:12');
+  // Tahunan mulai di ulang tahun berikutnya (transaksi terakhir hari ini + 12 bulan), bukan hari ini.
+  const [ty, tm, td] = today.split('-').map(Number);
+  const nextYear = (ty ?? 2026) + 1;
+  const lastDay = new Date(Date.UTC(nextYear, tm ?? 1, 0)).getUTCDate();
+  const anniversary = `${String(nextYear)}-${String(tm).padStart(2, '0')}-${String(
+    Math.min(td ?? 1, lastDay),
+  ).padStart(2, '0')}`;
+  await expect(dialog.getByLabel(/Mulai/i)).toHaveValue(anniversary);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });

@@ -1,6 +1,8 @@
 import 'server-only';
 import type pg from 'pg';
 import { z } from 'zod';
+import type { IsoDate } from '@dompetku/domain';
+import { yearlyAnniversary } from '@/features/rencana/bills';
 import type { SubscriptionSuggestionVM, SubscriptionTotalsVM } from '@/features/rencana/types';
 import { withLedger } from './retry';
 import type { LedgerCtx } from './write';
@@ -44,6 +46,7 @@ export interface DetectedSubscriptionsResult {
 export async function detectSubscriptionsWithTotalsTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
+  today: IsoDate,
 ): Promise<DetectedSubscriptionsResult> {
   const { rows } = await c.query<Record<string, unknown>>(
     `select s.name, s.amount, s.months, to_char(s.last_on, 'YYYY-MM-DD') as last_on,
@@ -68,6 +71,7 @@ export async function detectSubscriptionsWithTotalsTx(
       cadence: r.cadence,
       previousAmount: r.previous_amount,
       priceDiff: r.price_diff,
+      startsOn: r.cadence === 'yearly' ? yearlyAnniversary(r.last_on, today) : null,
     })),
     totals:
       first === undefined
@@ -79,8 +83,9 @@ export async function detectSubscriptionsWithTotalsTx(
 export async function detectSubscriptionsTx(
   c: pg.PoolClient,
   ctx: LedgerCtx,
+  today: IsoDate,
 ): Promise<SubscriptionSuggestionVM[]> {
-  const res = await detectSubscriptionsWithTotalsTx(c, ctx);
+  const res = await detectSubscriptionsWithTotalsTx(c, ctx, today);
   return res.items;
 }
 
