@@ -6,7 +6,7 @@ Pengunjung dari halaman utama dan Berdua dapat meminta kabar beta tanpa punya ak
 
 [Formulir ponsel](../design/sakuvo/beta-form-mobile.png) · [Formulir desktop](../design/sakuvo/beta-form-desktop.png) · [Konfirmasi kode](../design/sakuvo/beta-kode.png) · [Ajakan di Berdua](../design/sakuvo/beta-ajakan-mobile.png)
 
-Pratinjau ajakan memakai gabungan lokal dengan halaman promosi di #159 dan #161. Formulir `/beta` dapat diuji sendiri.
+Pratinjau diambil ulang (2026-12-30) dari gabungan #161, #162 dan PR ini; formulir menampilkan pilihan Sendiri/Berdua. Formulir `/beta` dapat diuji sendiri.
 
 ## Sebelum menerima data
 
