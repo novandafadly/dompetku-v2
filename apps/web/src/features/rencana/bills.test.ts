@@ -8,6 +8,7 @@ import {
   repeatLabel,
   rowAction,
   weekdayLong,
+  yearlyAnniversary,
 } from './bills';
 import type { BillDueVM, BillListVM } from './types';
 
@@ -170,5 +171,23 @@ describe('periode tagihan (0152)', () => {
     expect(weekdayLong('2027-01-03')).toBe('Minggu');
     expect(weekdayLong('2027-01-04')).toBe('Senin');
     expect(weekdayLong('2027-01-09')).toBe('Sabtu');
+  });
+});
+
+describe('yearlyAnniversary (deteksi langganan tahunan)', () => {
+  it('= transaksi terakhir + 12 bulan bila masih di depan', () => {
+    expect(yearlyAnniversary('2026-11-02', '2026-12-30')).toBe('2027-11-02');
+  });
+  it('sudah lewat -> hari ini', () => {
+    expect(yearlyAnniversary('2025-03-10', '2026-12-30')).toBe('2026-12-30');
+  });
+  it('sama dengan hari ini tetap dipakai', () => {
+    expect(yearlyAnniversary('2025-12-30', '2026-12-30')).toBe('2026-12-30');
+  });
+  it('29 Feb ke tahun biasa jadi 28 Feb, ke tahun kabisat tetap 29 Feb', () => {
+    expect(yearlyAnniversary('2027-02-28', '2027-03-01')).toBe('2028-02-28');
+    expect(yearlyAnniversary('2028-02-29', '2028-03-01')).toBe('2029-02-28');
+    expect(yearlyAnniversary('2024-02-29', '2024-03-01')).toBe('2025-02-28');
+    expect(yearlyAnniversary('2028-02-29', '2031-12-31')).toBe('2031-12-31');
   });
 });

@@ -253,7 +253,7 @@ describe('S16 integrasi — kalender arus kas, deteksi langganan, ekspor PDF', (
 
     // 3 bulan berbeda dengan nominal sama persis (54.000) -> terdeteksi.
     for (const back of [2, 1, 0]) {
-      const dt = back === 0 ? today : monthsAgoDay(today, back, 10);
+      const dt = back === 0 ? today : daysAgo(today, back * 31);
       await createEntry(nPribadi, {
         clientId: randomUUID(),
         accountId: bcaId,
