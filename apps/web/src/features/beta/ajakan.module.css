@@ -1,0 +1,29 @@
+.pita {
+  background: var(--bersama-tint);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pita a {
+  display: flex;
+  width: fit-content;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: auto;
+  gap: 10px;
+  padding: 6px;
+}
+.pita a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.pita span:first-child {
+  color: var(--bersama);
+  padding-right: 10px;
+  border-right: 1px solid var(--border);
+}
+.pita a:hover {
+  color: var(--accent);
+}

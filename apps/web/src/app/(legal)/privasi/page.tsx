@@ -20,6 +20,8 @@ export default function Page() {
       <Section title="2. Data yang kami proses">
         <List
           items={[
+            'Daftar tunggu beta Sakuvo: kami menggunakan email untuk kode konfirmasi, kabar dan undangan beta sesuai persetujuanmu. Saat kamu meminta kode, kami menyimpan sidik alamat dan kode untuk membatasi pengiriman. Kode berlaku 30 menit. Sidik dihapus pada aktivitas daftar tunggu berikutnya setelah satu jam.',
+            'Setelah konfirmasi kami menyimpan alamat email, halaman asal, waktu persetujuan dan konfirmasi serta versi persetujuan sampai kamu berhenti atau beta berakhir. Untuk menarik persetujuan, pilih Berhenti di /beta lalu konfirmasikan kode. Alamat dihapus dari daftar aktif tanpa mengubah akun aplikasi.',
             'Akun: nama panggilan (bisa kamu ganti sendiri di Menu > Profil; pasangan di ruang Bersama melihatnya), alamat email, kata sandi (disimpan sebagai hash, tidak pernah sebagai teks), kunci sandi (passkey), rahasia autentikasi dua langkah, dan kode pemulihan (disimpan sebagai hash).',
             'Data keuangan yang kamu catat: transaksi (jumlah, tanggal, kategori, catatan), dompet dan saldo, tagihan, anggaran, tujuan tabungan, utang dan piutang beserta nama kontak yang kamu tulis, patungan, trip, aset dan saham, serta foto struk bila kamu mengunggahnya. Foto digambar ulang di browsermu sebelum dikirim, jadi lokasi GPS dan jenis ponsel di dalam foto tidak ikut tersimpan.',
             'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
@@ -47,7 +49,7 @@ export default function Page() {
         <List
           items={[
             'Hosting: server aplikasi dan basis data berjalan di infrastruktur Oracle Cloud (OCI), cadangan di Object Storage OCI wilayah Batam, Indonesia.',
-            'Email: pengiriman email verifikasi dan pemulihan lewat Resend. Resend menerima alamat email tujuan dan isi email transaksional.',
+            'Email: pengiriman email verifikasi, pemulihan dan daftar tunggu beta lewat Resend. Resend menerima alamat email tujuan dan isi email transaksional.',
             'Pemeriksaan kata sandi bocor: saat membuat kata sandi, 5 karakter awal hash SHA-1 dikirim ke layanan Have I Been Pwned (k-anonymity); kata sandi tidak pernah dikirim.',
             'Catat lewat WhatsApp: memakai perangkat lunak OpenWA yang tidak resmi dari WhatsApp. Pesanmu dan balasan bot, termasuk angka saldo yang kamu tanyakan, melewati WhatsApp dan server kami. Fitur ini opsional, dan akun WhatsApp pemakai maupun bot dapat dibatasi oleh WhatsApp. Gunakan atas kesadaran risiko itu.',
             'Fitur AI (Ketik cepat, Baca struk dari foto, dan Analisis AI), hanya bila kamu memakainya dan dinyalakan pemilik: teks yang kamu ketik untuk Ketik cepat, foto struk yang kamu pilih untuk Baca struk (hanya saat kamu menekan tombol Baca struk; foto digambar ulang di browsermu tanpa data lokasi atau metadata kamera, lalu dikirim sekali ke penyedia dan tidak disimpan oleh kami untuk keperluan itu; selain gambar, hanya tanggal hari ini dan nama kategori pengeluaran ruang itu yang menyertainya), atau angka ringkasan periode (total pemasukan, pengeluaran, dan kategori teratas, tanpa catatan transaksi, nama kontak, atau nama dompet) untuk Analisis AI, dikirim ke penyedia model (Google Gemini atau Anthropic Claude) untuk diproses. Hasil selalu perlu kamu konfirmasi sebelum tersimpan.',
