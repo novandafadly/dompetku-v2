@@ -194,7 +194,16 @@ export function TransaksiReal({
               dengan filter.
             </p>
           ) : null}
-          <SampahLink href={buildSectionHref(ruang, 'sampah', query)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <SampahLink href={buildSectionHref(ruang, 'sampah', query)} />
+            <Link
+              href={buildSectionHref(ruang, 'impor-csv', query)}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-label font-bold text-accent-text hover-pointer:bg-hover active:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              Impor CSV
+            </Link>
+          </div>
         </div>
       }
       summary={

@@ -643,6 +643,11 @@ describe('gerbang (Review Focus 5)', () => {
         'cancelAccountDeletionAction',
         'updateSettingsAction',
         'updateProfileNameAction',
+        'previewCsvImportAction',
+        'summarizeCsvSelectionAction',
+        'commitCsvImportAction',
+        'voidCsvImportAction',
+        'listCsvImportsAction',
       ].sort(),
     );
   });

@@ -69,7 +69,7 @@ select set_eq($$
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
         'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
         'wa_outbox_finish', 'update_reminder_prefs', 'update_reminder_channel_pref',
-        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish'],
+        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'commit_csv_import', 'void_csv_import', 'csv_import_plan'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -84,7 +84,8 @@ select set_eq($$
         'goal_shares', 'preview_goal_shares', 'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
-        'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders'],
+        'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
+        'list_csv_imports', 'find_csv_import_by_hash'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -305,6 +306,16 @@ select set_eq($$
     ('dompetku_api', 'app.reminder_deliveries', 'SELECT'),
     ('dompetku_api', 'app.reminder_deliveries', 'UPDATE'),
     ('dompetku_auditor', 'app.reminder_metrics_daily', 'SELECT'),
+    -- Smart Import CSV (0169): pola ruang; web & auditor baca, api tulis lewat fungsi.
+    ('dompetku_web', 'app.import_batches', 'SELECT'),
+    ('dompetku_web', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batches', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'INSERT'),
+    ('dompetku_api', 'app.import_batches', 'UPDATE'),
+    ('dompetku_api', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batch_items', 'INSERT'),
     -- S11 (0130): kontak dan utang (pola ruang; api tulis tanpa DELETE), view sisa (security_invoker).
     ('dompetku_web', 'app.contacts', 'SELECT'),
     ('dompetku_web', 'app.debts', 'SELECT'),
@@ -503,7 +514,8 @@ select set_eq($$
                                    'rate_limit_release', 'update_wa_reminder_prefs',
                                    'wa_outbox_finish', 'update_reminder_prefs',
                                    'update_reminder_channel_pref', 'dismiss_in_app_reminder',
-                                   'reminder_claim', 'reminder_finish']) f
+                                   'reminder_claim', 'reminder_finish',
+                                   'commit_csv_import', 'void_csv_import', 'csv_import_plan']) f
      union all
      select 'dompetku_api', 'api.wa_outbox_claim'
      union all
@@ -522,7 +534,8 @@ select set_eq($$
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
-                      'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders']) f
+                      'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
+                      'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',

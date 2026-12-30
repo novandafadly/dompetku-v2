@@ -6,7 +6,8 @@ import { InfoIcon } from '@/components/ui/icons/info';
 import { EmptyState, ErrorState, LoadingRegion, Skeleton } from '@/components/ui/state';
 import { card, focusRing } from '@/components/ui/styles';
 import type { AccountVM, Ruang } from '@/features/ledger/types';
-import { buildAccountHref, buildAddWalletHref } from '@/features/shell/hrefs';
+import { buildAccountHref } from '@/features/shell/hrefs';
+import { buildAddWalletHref } from '@/features/shell/hrefs-real';
 import { PageHeader } from '@/features/shell/page-header';
 import { TUJUAN_COPY as C } from '@/features/tujuan/copy';
 import {

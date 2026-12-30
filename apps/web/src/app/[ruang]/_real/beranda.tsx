@@ -30,13 +30,8 @@ import {
   signedAmountVM,
 } from '@/features/ledger/present';
 import type { Ruang } from '@/features/ledger/types';
-import {
-  buildAddWalletHref,
-  buildAktivitasHref,
-  buildAuthHref,
-  buildEntryHref,
-  buildHref,
-} from '@/features/shell/hrefs';
+import { buildAuthHref, buildEntryHref, buildHref } from '@/features/shell/hrefs';
+import { buildAddWalletHref, buildAktivitasHref } from '@/features/shell/hrefs-real';
 import { PageHeader } from '@/features/shell/page-header';
 import type { BerandaData } from '@/server/ledger/beranda';
 import { markNoSpendDayAction, simulasiBeliAction } from '../_actions/beranda';
