@@ -927,7 +927,17 @@ export class AuthService {
     }
   }
 
+  /** Bukan pengelola = daftar kosong (layar dan aksi sudah memberi 404 lewat `adminOverview`). */
   async adminListInvites(userId: string): Promise<BetaInviteRow[]> {
+    try {
+      return await this.listInvitesRaw(userId);
+    } catch (e) {
+      if (domainError(e)) return [];
+      throw e;
+    }
+  }
+
+  private listInvitesRaw(userId: string): Promise<BetaInviteRow[]> {
     return withUser(this.pools.app, userId, async (c) => {
       const r = await c.query<{
         id: string;

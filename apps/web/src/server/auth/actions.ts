@@ -8,6 +8,7 @@ import { LOGIN_FAILED, TOTP_ALREADY } from '@/features/auth/login-copy';
 import { getDisplayName } from '@/server/ledger/settings';
 import { applySetCookie, authService, requestHeaders, requireUser } from './next';
 import { waitText } from './wait-text';
+import { SEND_LIMITED } from './send-limit';
 import type { HouseholdChoice } from './service';
 
 /**
@@ -427,9 +428,6 @@ async function inviterName(userId: string, signupName: string): Promise<string> 
   const display = await getDisplayName({ pools: authService().pools, userId });
   return display ?? signupName;
 }
-
-export const SEND_LIMITED =
-  'Terlalu banyak email undangan terkirim. Tunggu beberapa jam sebelum mengirim lagi.';
 
 export async function createInvitationAction(_: FormState, form: FormData): Promise<FormState> {
   const state = await requireUser('full');

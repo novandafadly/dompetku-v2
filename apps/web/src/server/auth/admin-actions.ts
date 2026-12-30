@@ -3,7 +3,8 @@
 import { notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { authService, requestHeaders, requireUser } from './next';
-import { SEND_LIMITED, type FormState } from './actions';
+import type { FormState } from './actions';
+import { SEND_LIMITED } from './send-limit';
 
 /**
  * Server Action layar pengelola (`/pengelola`). Setiap aksi memeriksa pengelola layanan di DB
