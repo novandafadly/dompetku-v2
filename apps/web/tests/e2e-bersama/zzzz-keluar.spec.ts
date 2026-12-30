@@ -16,7 +16,7 @@ test.describe.serial('Keluar dari Bersama', () => {
     await partnerPage.goto('/pribadi/pengaturan');
     await partnerPage.getByRole('button', { name: 'Keluar dari Bersama' }).click();
     await expect(partnerPage.getByText('Yang akan terjadi pada arsip')).toBeVisible();
-    await expect(partnerPage.getByText(/patungan belum lunas/i)).toBeVisible();
+    await expect(partnerPage.getByText(/patungan (yang )?belum lunas/i)).toBeVisible();
     await checkScreen(partnerPage);
     await partnerPage.getByRole('button', { name: 'Ya, keluar dari Bersama' }).click();
     await expect(
