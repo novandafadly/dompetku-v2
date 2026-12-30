@@ -56,7 +56,7 @@ select set_eq($$
         'create_account', 'create_entry', 'create_transfer', 'update_entry', 'void_entry',
         'restore_entry', 'purge_entry', 'reconcile_balance', 'archive_account',
         'create_category', 'update_category', 'archive_category', 'mark_no_spend_day',
-        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_signup_grant', 'set_payday_rule', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
+        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_beta_invite', 'revoke_beta_invite', 'resend_beta_invite', 'beta_invite_peek', 'redeem_beta_invite', 'admin_signup_overview', 'admin_list_signup_invites', 'admin_set_signup_mode', 'admin_set_max_accounts', 'payday_rule_info', 'set_payday_rule', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
         'post_bill_occurrence', 'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
         'delete_budget', 'copy_budgets', 'wa_create_link_code', 'wa_confirm_link',
         'wa_resolve_sender', 'wa_unlink', 'create_contact', 'rename_contact', 'archive_contact',
@@ -106,7 +106,7 @@ select set_eq($$
     and n.nspname in ('app', 'api', 'private', 'jobs', 'audit', 'auth') $$,
   array['app.my_space_ids', 'app.space_roster', 'app.review_together_since', 'app.review_sendiri_mode', 'audit.log',
         'jobs.purge_audit', 'jobs.purge_unfinished_users', 'jobs.purge_voided',
-        'jobs.purge_idempotency', 'jobs.purge_wa_messages', 'jobs.purge_beta_waitlist',
+        'jobs.purge_idempotency', 'jobs.purge_wa_messages', 'jobs.purge_beta_invites', 'jobs.purge_beta_waitlist',
         'private.provision_user', 'private.tg_space_member_guard', 'private.tg_user_admission',
         'private.purge_entries', 'private.assert_entry_shape', 'private.assert_space_transfer_pair',
         'private.tg_entry_shape', 'private.tg_category_depth', 'private.tg_obligation_xor',
@@ -120,6 +120,7 @@ select set_eq($$
         'jobs.dispatch_in_app_reminders', 'jobs.purge_reminder_deliveries',
         'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.purge_space_rows', 'private.purge_dead_shared', 'private.closure_audit', 'private.is_owner_account',
         'private.is_service_admin', 'private.live_account_count', 'private.signup_cap', 'private.wa_enabled_for_user',
+        'private.signup_mode', 'private.reserved_seats', 'private.user_email', 'private.write_setting', 'private.email_registered', 'private.admin_audit', 'private.may_set_payday',
         'private.price_feed_enabled_for_space', 'private.tg_wa_link_code_gate', 'private.tg_wa_outbox_gate', 'private.tg_stock_price_gate'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
@@ -498,7 +499,7 @@ select set_eq($$
      union all
      select r, f from unnest(array['dompetku_web', 'dompetku_api', 'dompetku_auditor']) r,
                       unnest(array['app.my_space_ids', 'app.space_roster', 'app.assert_member',
-                                   'app.report_class', 'app.category_keywords', 'app.subscription_key', 'app.payday_rule_for']) f
+                                   'app.report_class', 'app.category_keywords', 'app.subscription_key', 'app.payday_rule_for', 'app.label_start']) f
      union all
      select r, f from unnest(array['dompetku_web', 'dompetku_api']) r,
                       unnest(array['app.effective_payday', 'app.pay_period',
@@ -515,7 +516,7 @@ select set_eq($$
                                    'restore_entry', 'purge_entry', 'reconcile_balance',
                                    'archive_account', 'create_category', 'update_category',
                                    'archive_category', 'mark_no_spend_day',
-                                   'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_signup_grant', 'set_payday_rule', 'move_entry_to_space',
+                                   'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_beta_invite', 'revoke_beta_invite', 'resend_beta_invite', 'beta_invite_peek', 'redeem_beta_invite', 'admin_signup_overview', 'admin_list_signup_invites', 'admin_set_signup_mode', 'admin_set_max_accounts', 'payday_rule_info', 'set_payday_rule', 'move_entry_to_space',
                                    'request_account_deletion', 'cancel_account_deletion', 'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
                                    'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
                                    'delete_budget', 'copy_budgets', 'wa_create_link_code',
@@ -576,6 +577,8 @@ select set_eq($$
                       'stock_holding', 'lock_stock_trade', 'lock_trip', 'check_trip', 'lock_trip_share',
                       'assert_trip_taggable', 'assert_entries_trip', 'next_active_window',
                       'bump_reminder_metric', 'is_service_admin', 'wa_enabled_for_user',
+                      'signup_mode', 'reserved_seats', 'user_email', 'write_setting', 'email_registered', 'admin_audit', 'may_set_payday',
+                      'signup_cap', 'live_account_count',
                       'price_feed_enabled_for_space']) f
 
      union all
@@ -598,7 +601,7 @@ select set_eq($$
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
                       'price_request_claim', 'price_request_finish', 'price_request_pending',
                       'net_worth_snapshot', 'purge_closed_accounts', 'wa_enqueue_reminders', 'wa_outbox_check',
-                      'enqueue_bill_h1_reminders', 'dispatch_in_app_reminders', 'purge_reminder_deliveries', 'purge_beta_waitlist']) f
+                      'enqueue_bill_h1_reminders', 'dispatch_in_app_reminders', 'purge_reminder_deliveries', 'purge_beta_invites', 'purge_beta_waitlist']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,
   'matriks EXECUTE fungsi');
@@ -818,7 +821,8 @@ union all select 'system', ev from sys where ev in (select ev from allowed);
 select set_eq($$ select ev from audit_ev where k = 'system' $$,
   array['space_member_change', 'unfinished_user_purged', 'entry_purged', 'purge_voided',
         'deploy', 'db_manual_access', 'wa_linked', 'wa_unlinked',
-        'account_deletion_requested', 'account_deletion_cancelled', 'account_closed'],
+        'account_deletion_requested', 'account_deletion_cancelled', 'account_closed',
+        'beta_invite_created', 'beta_invite_revoked', 'signup_mode_changed', 'signup_cap_changed'],
   'event sistem terdeteksi dari fungsi DEFINER/owner + skrip host');
 select is_empty($$
   select ev from audit_ev where k = 'system'

@@ -3,6 +3,7 @@
 import { lazy, Suspense, type ComponentProps } from 'react';
 import type {
   DeleteAccountForm as DeleteAccountFormType,
+  PaydayForm as PaydayFormType,
   PengaturanBack,
   ReminderSettingsForm as ReminderSettingsFormType,
   RuangSettingsForm as RuangSettingsFormType,
@@ -16,6 +17,7 @@ const Ruang = lazy(() => load().then((m) => ({ default: m.RuangSettingsForm })))
 const Pengingat = lazy(() => load().then((m) => ({ default: m.ReminderSettingsForm })));
 const Shortcut = lazy(() => load().then((m) => ({ default: m.ShortcutSwitch })));
 const Delete = lazy(() => load().then((m) => ({ default: m.DeleteAccountForm })));
+const Payday = lazy(() => load().then((m) => ({ default: m.PaydayForm })));
 const Password = lazy(() => load().then((m) => ({ default: m.PasswordForm })));
 
 export function PengaturanBackIsland(props: ComponentProps<typeof PengaturanBack>) {
@@ -62,6 +64,14 @@ export function PengaturanShortcutIsland() {
   return (
     <Suspense fallback={null}>
       <Shortcut />
+    </Suspense>
+  );
+}
+
+export function PengaturanPaydayIsland(props: ComponentProps<typeof PaydayFormType>) {
+  return (
+    <Suspense fallback={null}>
+      <Payday {...props} />
     </Suspense>
   );
 }

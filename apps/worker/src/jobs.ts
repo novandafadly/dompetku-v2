@@ -18,6 +18,7 @@ export type JobName =
   | 'materialize_bills'
   | 'purge_wa_messages'
   | 'purge_closed_accounts'
+  | 'purge_beta_invites'
   | 'wa_bills'
   | 'wa_nudge'
   | 'wa_outbox_check'
@@ -176,6 +177,16 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: 'select jobs.dispatch_in_app_reminders() as n',
+  },
+  {
+    // Undangan beta (0173): email undangan yang tidak dipakai dianonimkan 30 hari sesudah kedaluwarsa
+    // atau dicabut. 01:26 WIB, di dalam jendela sebelum backup 02:00.
+    name: 'purge_beta_invites',
+    cron: '26 1 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.purge_beta_invites() as n',
   },
   {
     // Pengingat pintar (0168): retensi 30 hari baris pengiriman; 01:28 WIB sebelum backup 02:00.

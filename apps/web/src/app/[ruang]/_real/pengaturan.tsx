@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import type { Ruang } from '@/features/ledger/types';
 import type { ReminderPrefsVM } from '@/features/pengaturan/pengingat-aturan';
-import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
+import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
 import { buildSectionHref } from '@/features/shell/hrefs';
 import {
   PengaturanBackIsland,
   PengaturanDeleteIsland,
+  PengaturanPaydayIsland,
   PengaturanPasswordIsland,
   PengaturanPengingatIsland,
   PengaturanRuangIsland,
@@ -21,11 +22,16 @@ export function PengaturanReal({
   settings,
   closure,
   reminders,
+  payday,
+  admin = false,
 }: {
   ruang: Ruang;
   settings: UserSettingsVM;
   closure: AccountClosureVM;
   reminders?: ReminderPrefsVM | undefined;
+  payday?: PaydayInfoVM | undefined;
+  /** Akun pengelola layanan: tautan ke layar Pengelola. */
+  admin?: boolean;
 }) {
   return (
     <section className={WIDTH}>
@@ -37,6 +43,12 @@ export function PengaturanReal({
         <h2 className="text-title font-bold text-text">Ruang</h2>
         <PengaturanRuangIsland initial={settings} />
       </div>
+      {payday ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Tanggal gajian</h2>
+          <PengaturanPaydayIsland ruang={ruang} initial={payday} />
+        </div>
+      ) : null}
       {reminders ? (
         <div className={CARD}>
           <h2 className="text-title font-bold text-text">Pengingat</h2>
@@ -67,6 +79,18 @@ export function PengaturanReal({
           Buka Laporan untuk ekspor
         </Link>
       </div>
+      {admin ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Pengelola</h2>
+          <p className="text-body text-text-soft">Undangan beta, tempat, dan pendaftaran.</p>
+          <Link
+            href="/pengelola"
+            className="self-start text-body font-bold text-accent-text hover-pointer:underline"
+          >
+            Buka layar Pengelola
+          </Link>
+        </div>
+      ) : null}
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Hapus akun</h2>
         <PengaturanDeleteIsland closure={closure} />

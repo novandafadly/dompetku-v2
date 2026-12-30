@@ -60,4 +60,11 @@ describe('halaman hukum', () => {
     expect(text).toContain('paling lambat 6 bulan sesudah konfirmasi terakhir');
     expect(text).toContain('sudah dipakai membuat akun');
   });
+
+  it('Privasi menyebut retensi email undangan: 30 hari sesudah kedaluwarsa atau dicabut, dan saat akun dihapus', () => {
+    const { container } = render(<Privasi />);
+    const text = container.textContent;
+    expect(text).toContain('kehilangan alamat emailnya 30 hari sesudahnya');
+    expect(text).toContain('ikut diganti saat akunmu dihapus');
+  });
 });

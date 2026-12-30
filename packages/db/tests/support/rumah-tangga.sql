@@ -5,7 +5,8 @@
 -- Batas dua orang per Bersama dan batas akun tetap berlaku di kode produksi. Fixture ini hanya memakai
 -- mekanisme resmi 0172, tanpa melonggarkan fungsi atau indeks:
 --   1. app.settings signup_mode = 'undangan' dan max_accounts dinaikkan (pengaturan, bukan perubahan kode),
---   2. rumah tangga baru dibuat lewat izin (api.create_signup_grant oleh pengelola = N) lalu bootstrap_owner,
+--   2. rumah tangga baru dibuat lewat undangan beta (api.create_beta_invite oleh pengelola = N) lalu
+--      api.redeem_beta_invite (Berdua),
 --   3. pasangan lewat api.create_invitation / accept_invitation seperti biasa,
 --   4. WhatsApp dan harga otomatis rumah tangga uji dinyalakan (bawaan rumah tangga baru mati) karena
 --      tes isolasi memerlukan fitur itu berisi data; perilaku matinya diuji di 65_batas_dua_orang.sql.
@@ -39,11 +40,14 @@ declare
   v_email text := lower(p_owner_name) || '@example.test';
   v_pemail text := lower(p_partner_name) || '@example.test';
   v_tok bytea := pg_catalog.sha256(convert_to('tok-' || p_partner_name, 'UTF8'));
+  v_btok bytea := pg_catalog.sha256(convert_to('beta-' || p_owner_name, 'UTF8'));
 begin
-  -- Izin rumah tangga baru dari pengelola layanan (Novanda, owner_email instalasi).
-  perform tests.web_exec(tests.n(), format($q$select api.create_signup_grant(%L)$q$, v_email));
+  -- Undangan beta dari pengelola layanan (Novanda, owner_email instalasi), lalu pemilik mendaftar dan
+  -- membuat rumah tangganya (Berdua).
+  perform tests.web_exec(tests.n(), format($q$select api.create_beta_invite(%L, %L::bytea, 2::smallint)$q$, v_email, v_btok));
   perform tests.signup(p_owner, v_email, true, true);
-  perform tests.web_exec(p_owner, format($q$select api.bootstrap_owner(%L)$q$, p_owner_name));
+  perform tests.web_exec(p_owner, format($q$select api.redeem_beta_invite(%L::bytea, %L, null, 2::smallint)$q$, v_btok, p_owner_name));
+  perform set_config('app.grant_token_hash', '', true);
   perform tests.owner_exec(null, format($q$update app.households set wa_enabled = true, price_feed_enabled = true
     where id = (select household_id from app.spaces where kind = 'personal' and owner_user_id = %L)$q$, p_owner));
   if p_partner is not null then

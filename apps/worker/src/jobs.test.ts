@@ -30,6 +30,7 @@ describe('JOBS', () => {
       ['wa_outbox_check', '50 20 * * *', 'Asia/Jakarta', 'jobs'],
       ['bill_reminders_enqueue', '0,30 0-1,5-23 * * *', 'Asia/Jakarta', 'jobs'],
       ['bill_reminders_dispatch', '5,35 0-1,5-23 * * *', 'Asia/Jakarta', 'jobs'],
+      ['purge_beta_invites', '26 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_reminders', '28 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['net_worth_snapshot', '10 0 * * *', 'Asia/Jakarta', 'jobs'],
       ['price_refresh', '30 16,19 * * 1-5', 'Asia/Jakarta', 'jobs'],
@@ -102,6 +103,12 @@ describe('JOBS', () => {
     const j = JOBS.find((x) => x.name === 'purge_beta_waitlist');
     expect(j).toMatchObject({ kind: 'count', sql: 'select jobs.purge_beta_waitlist() as n' });
     expect(next('24 1 * * *', '2026-11-03T18:00:00Z')).toEqual(['2026-11-03T18:24:00.000Z']);
+  });
+
+  it('purge_beta_invites harian 01:26 WIB (0173), di dalam jendela 01:00–01:30 sebelum backup 02:00', () => {
+    const j = JOBS.find((x) => x.name === 'purge_beta_invites');
+    expect(j).toMatchObject({ kind: 'count', sql: 'select jobs.purge_beta_invites() as n' });
+    expect(next('26 1 * * *', '2026-11-03T18:00:00Z')).toEqual(['2026-11-03T18:26:00.000Z']);
   });
 
   it('purge_wa_messages harian 01:27 WIB (K7 S10), jam di dalam jendela 01:00–01:30, sebelum backup 02:00', () => {

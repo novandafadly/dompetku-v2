@@ -638,6 +638,8 @@ describe('gerbang (Review Focus 5)', () => {
         'unlinkWa',
         'setWaReminders',
         'getSettingsAction',
+        'getPaydayInfoAction',
+        'setPaydayRuleAction',
         'getReminderPrefsAction',
         'updateReminderPrefsAction',
         'updateReminderChannelPrefAction',

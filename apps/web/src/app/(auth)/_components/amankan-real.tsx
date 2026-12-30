@@ -24,10 +24,17 @@ import {
   type TotpSetupState,
 } from '@/server/auth/actions';
 import { CodeField } from './code-field';
+import { HouseholdFields } from './household-fields';
 import { Notice } from './notice';
 import { createCredential } from './passkey';
 
 export type SecuringStep = 'verifikasi-email' | 'faktor' | 'pemulihan';
+
+/** Undangan beta yang menunggu akun ini: pilihan awal dan apakah Berdua masih muat. */
+export interface BetaChoice {
+  seats: 1 | 2;
+  pairPossible: boolean;
+}
 
 const IDLE: FormState = { kind: 'idle' };
 const resendVerificationGuarded = guardAction(resendVerificationAction, errorState);
@@ -255,7 +262,7 @@ function Factor({ recovery }: { recovery: boolean }) {
   );
 }
 
-function RecoveryCodes() {
+function RecoveryCodes({ beta }: { beta: BetaChoice | null }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [creating, startCreate] = useTransition();
   const [state, finish, finishing] = useActionState(finishSecuringGuarded, IDLE);
@@ -306,6 +313,9 @@ function RecoveryCodes() {
             {copied ? 'Tersalin' : 'Salin semua kode'}
           </Button>
           <form action={finish} className="flex flex-col gap-4">
+            {beta ? (
+              <HouseholdFields initialSeats={beta.seats} pairPossible={beta.pairPossible} />
+            ) : null}
             <label
               htmlFor={checkId}
               className="flex min-h-11 cursor-pointer items-start gap-3 text-body font-medium text-text"
@@ -338,12 +348,14 @@ export function AmankanReal({
   step,
   email,
   recovery,
+  beta = null,
 }: {
   step: SecuringStep;
   email: string;
   recovery: boolean;
+  beta?: BetaChoice | null;
 }) {
   if (step === 'verifikasi-email') return <VerifyEmail email={email} />;
   if (step === 'faktor') return <Factor recovery={recovery} />;
-  return <RecoveryCodes />;
+  return <RecoveryCodes beta={beta} />;
 }
