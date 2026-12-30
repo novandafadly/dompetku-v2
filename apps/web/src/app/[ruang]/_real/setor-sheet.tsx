@@ -3,7 +3,8 @@
 import type { IsoDate } from '@dompetku/domain';
 import { useRouter } from 'next/navigation';
 import { CatatSheet } from '@/features/catat/catat-sheet';
-import { buildAddWalletHref, RUANG_LABEL } from '@/features/shell/hrefs';
+import { RUANG_LABEL } from '@/features/shell/hrefs';
+import { buildAddWalletHref } from '@/features/shell/hrefs-real';
 import { useNav } from '@/features/shell/nav-provider';
 import { realCatatSource } from './catat-source-real';
 import { useSessionValue } from './catat-real';

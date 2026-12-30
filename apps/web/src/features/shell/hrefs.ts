@@ -64,11 +64,6 @@ export function buildHref(
   return `/${ruang}/${tab}${q}` as Route;
 }
 
-/** Dompet ruang itu dengan sheet Tambah dompet terbuka (`?tambah=1`), query yang dibawa tetap ada. */
-export function buildAddWalletHref(ruang: Ruang, query: string): Route {
-  return `/${ruang}/dompet${query === '' ? '?' : `${query}&`}tambah=1` as Route;
-}
-
 export function buildEntryHref(
   ruang: Ruang,
   id: string,
@@ -86,11 +81,6 @@ export function buildAccountHref(ruang: Ruang, id: string, query: string): Route
 /** Layar ruang di luar tab: `/{ruang}/sampah`, `/{ruang}/kategori` (rutenya menyusul). */
 export function buildSectionHref(ruang: Ruang, section: Section, query: string): Route {
   return `/${ruang}/${section}${query}` as Route;
-}
-
-/** Halaman Aktivitas Bersama (S8, K5): hanya ruang Bersama, di luar tab. */
-export function buildAktivitasHref(query: string): Route {
-  return `/bersama/aktivitas${query}` as Route;
 }
 
 export const AUTH_PAGES = ['masuk', 'amankan', 'undang', 'terima-undangan', 'buat-akun'] as const;
