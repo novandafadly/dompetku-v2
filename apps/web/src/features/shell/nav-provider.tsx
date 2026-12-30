@@ -122,16 +122,7 @@ function NavProviderInner({
  * `today` dari server (todayWIB). Setelah hidrasi, prototipe memakai `?today=` atau jam klien.
  * `prototype` ditentukan server: klien tidak bisa membaca env runtime.
  */
-export function NavProvider(props: Parameters<typeof NavigasiAplikasi>[0]) {
-  // Suspense dengan fallback kosong menyembunyikan HTML sampai hidrasi.
-  // Pengunjung /berdua bisa mencoba porsi dan membuka tanya jawab tanpa JS.
-  if (usePathname() === '/berdua') {
-    return <NavProviderInner {...props} prototype={props.prototype ?? false} />;
-  }
-  return <NavigasiAplikasi {...props} />;
-}
-
-function NavigasiAplikasi({
+export function NavProvider({
   today,
   prototype = false,
   children,
@@ -140,15 +131,16 @@ function NavigasiAplikasi({
   prototype?: boolean;
   children: ReactNode;
 }) {
-  // Beranda publik harus terbaca tanpa JS. Suspense dengan fallback kosong akan
-  // menyembunyikan HTML sampai hidrasi. Host publik menulis ulang / ke /sakuvo.
+  // Halaman publik harus terbaca dan bisa dipakai tanpa JS (porsi dan tanya jawab di /berdua):
+  // Suspense dengan fallback kosong akan menyembunyikan HTML sampai hidrasi. Host publik menulis
+  // ulang / ke /sakuvo.
   const pathname = usePathname();
   const isi = (
     <NavProviderInner today={today} prototype={prototype}>
       {children}
     </NavProviderInner>
   );
-  return pathname === '/sakuvo' || pathname === '/' ? (
+  return pathname === '/sakuvo' || pathname === '/' || pathname === '/berdua' ? (
     isi
   ) : (
     <Suspense fallback={null}>{isi}</Suspense>
