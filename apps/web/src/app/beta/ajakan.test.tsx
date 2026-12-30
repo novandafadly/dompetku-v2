@@ -10,7 +10,7 @@ beforeEach(() => {
   vi.stubEnv('DATABASE_URL', 'tes');
   vi.stubEnv('BETTER_AUTH_URL', 'https://sakuvo.id');
   vi.stubEnv('RESEND_API_KEY', 'tes');
-  vi.stubEnv('BETTER_AUTH_SECRET', 'hanya-pengujian-lokal-123456789abcdef');
+  vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32));
 });
 afterEach(() => vi.unstubAllEnvs());
 

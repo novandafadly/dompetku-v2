@@ -11,3 +11,7 @@ cac624f5cc598e65a3987fe7d293e85754d27983:apps/web/src/server/wa/__fixtures__/mes
 cac624f5cc598e65a3987fe7d293e85754d27983:apps/web/src/server/wa/__fixtures__/message-private.json:generic-api-key:5
 cac624f5cc598e65a3987fe7d293e85754d27983:apps/web/src/server/wa/__fixtures__/message-group.json:generic-api-key:5
 820cfb056da26bcd299de76a1d4fac910ebb1f74:apps/web/src/server/wa/__fixtures__/message-lid-senderphone.json:generic-api-key:5
+# Dua nilai BETTER_AUTH_SECRET tiruan dari vi.stubEnv untuk uji konfigurasi daftar minat.
+# Hanya dua baris historis ini. Tes sekarang membangkitkan teks pengisi sepanjang 32 karakter.
+d19f6ca87d8099946d2802e1d4b4d2671961008a:apps/web/src/app/beta/ajakan.test.tsx:generic-api-key:13
+d2cc25e1dcf984191035d934ca77246f4054de53:apps/web/src/app/api/beta/route.test.ts:generic-api-key:42

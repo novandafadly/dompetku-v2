@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.stubEnv('SAKUVO_BETA_URL', origin);
   vi.stubEnv('SAKUVO_BETA_PAUSED', '');
   vi.stubEnv('RESEND_API_KEY', 'tes');
-  vi.stubEnv('BETTER_AUTH_SECRET', 'hanya-pengujian-lokal-123456789abcdef');
+  vi.stubEnv('BETTER_AUTH_SECRET', 'x'.repeat(32));
 });
 afterEach(() => {
   vi.unstubAllEnvs();
