@@ -9,8 +9,7 @@ Rancangan: artifact "Review berdua" (disetujui pemilik 2026-12-30). Keputusan ag
 
 ## Sebelum merge
 
-1. **WAJIB:** `private.purge_space_rows` di `0170` disusun dari versi `0168`. PR #156 (`0169`) juga mengganti fungsi itu. Sesudah #156 masuk `main`, gabungkan `main` ke branch ini lalu susun ulang fungsi itu (dan blok `down`) dari versi `0169`. Tanpa itu tabel impor CSV tidak ikut dibersihkan saat akun dihapus.
-2. Buka PR draf sesudah langkah 1; jalankan ulang pgTAP (`67_hapus_akun_tuntas`).
+`main` (termasuk `0169` dan `0171`) sudah digabung; `private.purge_space_rows` di `0170` = versi `0169` + dua tabel kesepakatan.
 
 ## Sesudah merge
 
