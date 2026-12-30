@@ -13,7 +13,7 @@ Branch `claude/keluar-bersama` (dari `claude/daftar-undangan`, PR #162: merge #1
 - Pekerjaan terjadwal (tagihan, snapshot kekayaan, harga, pengingat, purge) melewati arsip; `/pengelola` menampilkan "Email sudah dihapus" untuk undangan beta yang dianonimkan.
 
 ## Bukti
-pgTAP `73_keluar_bersama.sql`, `74_keluar_bersama_akun.sql` (kontrol negatif: mematikan trigger `accounts` membuat 6 asersi gagal), katalog, `test:int` `keluar.int.test.ts` (balapan keluar-vs-keluar dan keluar-vs-catat), e2e `zzzz-keluar.spec.ts` (390 px; harus berjalan TERAKHIR di suite bersama karena memisahkan pasangan uji).
+pgTAP `73_keluar_bersama.sql`, `74_keluar_bersama_akun.sql` (kontrol negatif: mematikan trigger `accounts` membuat 6 asersi gagal), katalog, `test:int` `keluar.int.test.ts` (balapan keluar-vs-keluar dan keluar-vs-catat), e2e `zzzzzz-keluar.spec.ts` (390 px; harus berjalan TERAKHIR di suite bersama karena memisahkan pasangan uji).
 
 ## Belum terbukti / terbuka
 - Gabung dengan akun yang sudah ada diuji di pgTAP, tidak di e2e (butuh akun kedua yang sudah aman).

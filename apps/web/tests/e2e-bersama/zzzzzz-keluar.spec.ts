@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { OWNER, PARTNER } from './global-setup';
 
 /**
- * Keluar dari Bersama (0175), layar 390 px. Spec ini JALAN TERAKHIR di suite (nama berakhiran `zzzz`):
+ * Keluar dari Bersama (0175), layar 390 px. Spec ini JALAN TERAKHIR di suite (nama berawalan `zzzzzz`):
  * ia memisahkan pasangan uji, jadi spec lain tidak boleh berjalan sesudahnya. F keluar lewat Pengaturan
  * (ringkasan akibat dulu, baru konfirmasi), N melihat kartu Beranda dan membuka arsip (hanya baca,
  * ekspor), lalu mencatat di Bersama baru yang kosong.
