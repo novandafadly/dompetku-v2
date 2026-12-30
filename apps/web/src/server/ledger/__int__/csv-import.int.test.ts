@@ -633,6 +633,21 @@ describe.skipIf(SKIP)('Smart Import CSV (Issue #136) — integrasi Postgres', ()
         amount: i.amount,
       })),
     });
+    // Proyeksi memakai titik awal dari SQL: baris sebelum tanggal buka lama tidak mengubah saldo sekarang.
+    expect(summary.projectedBalance).toBe(970_000);
+    const prev = await previewCsvImport(s.ctxN, {
+      accountId: s.wMainId,
+      fileHash: await computeCsvHash('riwayat-lama'),
+      sourceFormat: 'synthetic',
+      rows: items.map((i) => ({
+        rowNumber: i.rowNumber,
+        occurredOn: i.occurredOn,
+        description: i.description,
+        kind: i.kind,
+        amount: i.amount,
+      })),
+    });
+    expect(prev.summary.projectedBalance).toBe(970_000);
     expect(summary.plan).toMatchObject({
       openingStatus: 'adjust',
       openedOnBefore: TODAY,
@@ -650,6 +665,9 @@ describe.skipIf(SKIP)('Smart Import CSV (Issue #136) — integrasi Postgres', ()
     expect(c.openedOnAfter).toBe(old1);
     // Baris lama tidak mengubah saldo sekarang; hanya baris sejak tanggal buka lama (hari ini).
     expect(await balanceOf(s.ctxN, s.wMainId)).toBe(970_000);
+    // Proyeksi sebelum Simpan = saldo nyata sesudah commit, untuk kedua ringkasan.
+    expect(summary.projectedBalance).toBe(await balanceOf(s.ctxN, s.wMainId));
+    expect(prev.summary.projectedBalance).toBe(await balanceOf(s.ctxN, s.wMainId));
 
     await voidCsvImport(s.ctxN, { batchId: c.batchId });
     expect(await balanceOf(s.ctxN, s.wMainId)).toBe(1_000_000);

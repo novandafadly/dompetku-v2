@@ -37,7 +37,7 @@ create table app.import_batches (
   opening_entry_id      uuid references app.entries (id) on delete restrict,
   opening_before        bigint check (opening_before is null or opening_before >= 0),
   opening_after         bigint check (opening_after is null or opening_after >= 0),
-  opening_version_after int,
+  opened_on_after       date,
   opening_created       boolean not null default false,
   unique (space_id, client_id),
   check ((status = 'committed' and voided_at is null and voided_by is null)
@@ -376,7 +376,6 @@ declare
   v_acc        app.accounts;
   v_new_open   bigint;
   v_open_id    uuid;
-  v_open_ver   int;
   v_open_made  boolean := false;
   v_old_on     date;
   v_new_on     date;
@@ -509,21 +508,18 @@ begin
       perform private.write_history(v_open_id, 'create', v_uid);
       v_open_made := true;
     end if;
-    if v_open_id is not null then
-      select e.version into v_open_ver from app.entries e where e.id = v_open_id;
-    end if;
   end if;
 
   insert into app.import_batches
     (space_id, account_id, created_by, client_id, file_hash, source_format, row_count, status, created_at,
-     opened_on_before, opening_entry_id, opening_before, opening_after, opening_version_after, opening_created)
+     opened_on_before, opening_entry_id, opening_before, opening_after, opened_on_after, opening_created)
   values
     (p_space_id, p_account_id, v_uid, p_client_id, p_file_hash, p_source_format, v_len, 'committed', v_now,
      case when v_plan ->> 'opening_status' = 'adjust' then v_old_on end,
      v_open_id,
      case when v_plan ->> 'opening_status' = 'adjust' then (v_plan ->> 'opening_before')::bigint end,
      case when v_plan ->> 'opening_status' = 'adjust' then v_new_open end,
-     v_open_ver, v_open_made)
+     case when v_plan ->> 'opening_status' = 'adjust' then v_new_on end, v_open_made)
   returning id into v_batch_id;
 
   -- Proses pemasukan dulu pada tanggal yang sama agar saldo sementara tidak gagal oleh urutan baris CSV.
@@ -710,11 +706,23 @@ begin
     ) then
       raise exception using errcode = 'DK409', message = 'import_opening_in_use';
     end if;
+    if (select ac.opened_on from app.accounts ac where ac.id = v_batch.account_id)
+       is distinct from v_batch.opened_on_after then
+      raise exception using errcode = 'DK409', message = 'import_opening_in_use';
+    end if;
     if v_batch.opening_entry_id is not null then
       select * into v_e from app.entries e where e.id = v_batch.opening_entry_id for update;
       select l.amount into v_cur_amt from app.entry_lines l where l.entry_id = v_e.id and l.role = 'main';
-      if v_e.version <> v_batch.opening_version_after
-         and not (v_batch.opening_after = 0 and v_e.voided_at is not null) then
+      -- Bandingkan keadaan saldo awal (bukan nomor versi): batal impor yang lebih baru mengembalikan
+      -- keadaan persis seperti sesudah impor ini, jadi urutan batal A-B tidak terkunci; perubahan manual
+      -- (nominal, tanggal, batal) tetap ditolak.
+      if v_batch.opening_after = 0 and not v_batch.opening_created then
+        if v_e.voided_at is null then
+          raise exception using errcode = 'DK409', message = 'import_opening_in_use';
+        end if;
+      elsif v_e.voided_at is not null
+            or v_cur_amt is distinct from v_batch.opening_after
+            or v_e.occurred_on <> v_batch.opened_on_after then
         raise exception using errcode = 'DK409', message = 'import_opening_in_use';
       end if;
       if v_batch.opening_created then

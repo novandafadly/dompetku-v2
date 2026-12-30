@@ -64,6 +64,7 @@ const listRowSchema = z.object({
 });
 
 const planSchema = z.object({
+  start_balance: z.number().int(),
   opening_status: z.enum(['unchanged', 'adjust', 'negative']),
   opened_on_before: z.string(),
   opened_on_after: z.string(),
@@ -360,6 +361,29 @@ export async function previewCsvImport(
 
     // 9. Hitungan uang pratinjau WAJIB di SQL (bigint), bukan TypeScript.
     const included = candidates.filter((item) => item.defaultIncluded);
+    // Titik awal proyeksi dari SQL: bila baris lama memundurkan tanggal buka dompet, baris sebelum
+    // tanggal buka lama tidak mengubah saldo sekarang (`start_balance`), jadi bukan saldo sekarang polos.
+    let startBalance = targetWallet.balance;
+    if (included.length > 0) {
+      const { rows: planRows } = await c.query<{ r: unknown }>(
+        'select api.csv_import_plan(p_space_id => $1, p_account_id => $2, p_items => $3::jsonb) as r',
+        [
+          ctx.spaceId,
+          targetWallet.id,
+          JSON.stringify(
+            included.map((item) => ({
+              row_number: item.rowNumber,
+              kind: item.kind,
+              occurred_on: item.occurredOn,
+              amount: item.amount,
+              counter_account_id: null,
+              direction: null,
+            })),
+          ),
+        ],
+      );
+      startBalance = planSchema.parse(planRows[0]?.r).start_balance;
+    }
     const { rows: sumRows } = await c.query<Record<string, unknown>>(
       `with items as (
          select k, amt
@@ -375,11 +399,7 @@ export async function previewCsvImport(
               (total_credit - total_debit)::bigint as net_change,
               ($1::bigint + total_credit - total_debit)::bigint as projected_balance
          from agg`,
-      [
-        targetWallet.balance,
-        included.map((item) => item.kind),
-        included.map((item) => item.amount),
-      ],
+      [startBalance, included.map((item) => item.kind), included.map((item) => item.amount)],
     );
     const m = moneySummarySchema.parse(sumRows[0]);
 
@@ -428,6 +448,27 @@ export async function summarizeCsvSelection(
     const acc = accRows[0];
     if (!acc) throw new NotInSpaceError();
 
+    // Rencana dari SQL: tanggal buka dan saldo awal baru, baris yang membuat saldo minus, sisi lawan
+    // transfer yang sudah tercatat. Angka yang dilihat pengguna sebelum Simpan = yang dijalankan.
+    const { rows: planRows } = await c.query<{ r: unknown }>(
+      'select api.csv_import_plan(p_space_id => $1, p_account_id => $2, p_items => $3::jsonb) as r',
+      [
+        ctx.spaceId,
+        v.accountId,
+        JSON.stringify(
+          v.items.map((item) => ({
+            row_number: item.rowNumber,
+            kind: item.kind,
+            occurred_on: item.occurredOn,
+            amount: item.amount,
+            counter_account_id: item.counterAccountId ?? null,
+            direction: item.direction ?? null,
+          })),
+        ),
+      ],
+    );
+    const pl = planSchema.parse(planRows[0]?.r);
+
     const effKinds = v.items.map((item) => {
       if (item.kind === 'transfer') {
         return item.direction === 'in' ? 'income' : 'expense';
@@ -450,30 +491,9 @@ export async function summarizeCsvSelection(
               (total_credit - total_debit)::bigint as net_change,
               ($1::bigint + total_credit - total_debit)::bigint as projected_balance
          from agg`,
-      [acc.balance, effKinds, v.items.map((item) => item.amount)],
+      [pl.start_balance, effKinds, v.items.map((item) => item.amount)],
     );
     const m = moneySummarySchema.parse(sumRows[0]);
-
-    // Rencana dari SQL: tanggal buka dan saldo awal baru, baris yang membuat saldo minus, sisi lawan
-    // transfer yang sudah tercatat. Angka yang dilihat pengguna sebelum Simpan = yang dijalankan.
-    const { rows: planRows } = await c.query<{ r: unknown }>(
-      'select api.csv_import_plan(p_space_id => $1, p_account_id => $2, p_items => $3::jsonb) as r',
-      [
-        ctx.spaceId,
-        v.accountId,
-        JSON.stringify(
-          v.items.map((item) => ({
-            row_number: item.rowNumber,
-            kind: item.kind,
-            occurred_on: item.occurredOn,
-            amount: item.amount,
-            counter_account_id: item.counterAccountId ?? null,
-            direction: item.direction ?? null,
-          })),
-        ),
-      ],
-    );
-    const pl = planSchema.parse(planRows[0]?.r);
     return {
       plan: {
         openingStatus: pl.opening_status,

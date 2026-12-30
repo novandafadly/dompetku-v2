@@ -174,6 +174,45 @@ select is(pg_temp.err(tests.n(), format(
   $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, %L, 'synthetic', %L::jsonb, false)$q$,
   :'np', :'w2', repeat('a', 64), :'items9')), 'DK422:import_date_invalid:', 'simpan ditolak: tanggal tidak sah');
 
+-- ===== 10. Dua impor yang sama-sama memundurkan tanggal buka: batal berurutan B lalu A =====
+select tests.account(tests.n(), :'np', 'Dompet Seri', 'operasional', 1000000, '2026-05-01') as ws,
+       tests.account(tests.n(), :'np', 'Dompet Manual', 'operasional', 1000000, '2026-05-01') as wm \gset
+select jsonb_build_array(pg_temp.item(2, 'expense', 50000, '2026-04-20', :'c_exp'))::text as ita \gset
+select jsonb_build_array(pg_temp.item(2, 'expense', 70000, '2026-04-05', :'c_exp'))::text as itb \gset
+select pg_temp.call(tests.n(), format(
+  $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, %L, 'synthetic', %L::jsonb, false)$q$,
+  :'np', :'ws', repeat('d', 64), :'ita')) as ra \gset
+select pg_temp.call(tests.n(), format(
+  $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, %L, 'synthetic', %L::jsonb, false)$q$,
+  :'np', :'ws', repeat('e', 64), :'itb')) as rb \gset
+select is(pg_temp.opening(:'ws'), 1120000::bigint, 'A lalu B: saldo awal 1.120.000');
+select is(pg_temp.opened(:'ws'), '2026-04-05', 'A lalu B: dibuka 5 Apr');
+select is(pg_temp.err(tests.n(), format('select api.void_csv_import(%L::uuid)', (:'ra'::jsonb ->> 'batch_id'))),
+  'DK409:import_opening_in_use:', 'batal A lebih dulu ditolak selama B masih aktif');
+select pg_temp.call(tests.n(), format('select api.void_csv_import(%L::uuid)', (:'rb'::jsonb ->> 'batch_id'))) as vb \gset
+select is(pg_temp.opening(:'ws'), 1050000::bigint, 'batal B: kembali seperti sesudah A (1.050.000)');
+select is(pg_temp.opened(:'ws'), '2026-04-20', 'batal B: dibuka 20 Apr');
+select pg_temp.call(tests.n(), format('select api.void_csv_import(%L::uuid)', (:'ra'::jsonb ->> 'batch_id'))) as va \gset
+select is(:'va'::jsonb ->> 'status', 'voided', 'batal A sesudah batal B berhasil');
+select is(pg_temp.opening(:'ws'), 1000000::bigint, 'batal A: saldo awal kembali 1.000.000');
+select is(pg_temp.opened(:'ws'), '2026-05-01', 'batal A: tanggal buka semula');
+select is(pg_temp.bal(:'ws'), 1000000::bigint, 'batal A: saldo 1.000.000');
+
+-- Saldo awal diubah manual sesudah impor: batal tetap ditolak.
+select pg_temp.call(tests.n(), format(
+  $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, %L, 'synthetic', %L::jsonb, false)$q$,
+  :'np', :'wm', repeat('f', 64), :'ita')) as rm \gset
+select tests.owner_val(null, format($q$select e.id::text from app.entries e join app.entry_lines l on l.entry_id = e.id
+  where e.kind = 'opening_balance' and e.voided_at is null and l.account_id = %L$q$, :'wm')) as m_open \gset
+select tests.owner_val(null, format($q$select version::text from app.entries where id = %L$q$, :'m_open')) as m_ver \gset
+select pg_temp.call(tests.n(), format(
+  $q$select api.update_entry(p_client_id => gen_random_uuid(), p_entry_id => %L::uuid, p_expected_version => %s, p_account_id => %L::uuid, p_amount => 1111111::bigint, p_category_id => null, p_occurred_on => '2026-04-20'::date, p_description => null, p_reimbursable => false)$q$,
+  :'m_open', :'m_ver', :'wm')) as m_upd \gset
+select is(pg_temp.opening(:'wm'), 1111111::bigint, 'saldo awal diubah manual');
+select is(pg_temp.err(tests.n(), format('select api.void_csv_import(%L::uuid)', (:'rm'::jsonb ->> 'batch_id'))),
+  'DK409:import_opening_in_use:', 'saldo awal diubah manual: batal impor tetap ditolak');
+
+
 -- ===== 9. purge_space_rows: versi 0168 + dua tabel impor, tanpa to_regclass/execute =====
 select tests.owner_val(null, $q$select pg_get_functiondef('private.purge_space_rows(uuid)'::regprocedure)$q$) as purge_def \gset
 select ok(:'purge_def' !~ 'to_regclass' and :'purge_def' !~ 'using p_space_id',
