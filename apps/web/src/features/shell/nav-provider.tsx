@@ -131,15 +131,16 @@ export function NavProvider({
   prototype?: boolean;
   children: ReactNode;
 }) {
-  // Beranda publik harus terbaca tanpa JS. Suspense dengan fallback kosong akan
-  // menyembunyikan HTML sampai hidrasi. Host publik menulis ulang / ke /sakuvo.
+  // Halaman publik harus terbaca dan bisa dipakai tanpa JS (porsi dan tanya jawab di /berdua):
+  // Suspense dengan fallback kosong akan menyembunyikan HTML sampai hidrasi. Host publik menulis
+  // ulang / ke /sakuvo.
   const pathname = usePathname();
   const isi = (
     <NavProviderInner today={today} prototype={prototype}>
       {children}
     </NavProviderInner>
   );
-  return pathname === '/sakuvo' || pathname === '/' ? (
+  return pathname === '/sakuvo' || pathname === '/' || pathname === '/berdua' ? (
     isi
   ) : (
     <Suspense fallback={null}>{isi}</Suspense>
