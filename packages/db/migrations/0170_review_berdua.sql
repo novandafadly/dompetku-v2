@@ -11,7 +11,7 @@
 --   dan periode (indeks unik parsial). Pengaju tidak bisa menyetujui usulannya sendiri (CHECK + fungsi).
 -- - app.space_agreement_parts: nominal per orang (NULL = dikosongkan), tanpa UPDATE/DELETE.
 -- - Fungsi baca (INVOKER): api.review_money, api.review_category_changes, api.space_agreement,
---   api.review_prompt. Hanya membaca ruang yang diminta; semua hitungan uang di SQL.
+--   api.review_prompt, api.shared_money_change. Hanya membaca ruang yang diminta; semua hitungan uang di SQL.
 --   Uang bersama = dompet operasional + tabungan; dompet sistem patungan dan aset tidak ikut.
 --   awal + setoran + pemasukan - belanja - diambil + lainnya = akhir.
 -- - Fungsi tulis (DEFINER milik dompetku_api): api.propose_agreement, api.approve_agreement. Membawa versi
@@ -186,6 +186,20 @@ begin
   return v;
 end $$;
 
+-- Perubahan uang bersama (saldo dompet operasional + tabungan) dalam satu rentang tanggal; dipakai Laporan
+-- Bersama ("Uang bersama naik/turun"). Rumus sama dengan akhir - awal pada api.review_money.
+create function api.shared_money_change(p_space_id uuid, p_from date, p_to date) returns bigint
+language plpgsql stable set search_path = '' as $$
+begin
+  perform app.assert_member(p_space_id);
+  if (select s.kind from app.spaces s where s.id = p_space_id) <> 'shared' then
+    raise exception using errcode = 'DK422', message = 'agreement_shared_only';
+  end if;
+  return (select coalesce(sum(r.amount), 0)::bigint from app.report_lines r
+           where r.space_id = p_space_id and r.pocket in ('operasional', 'tabungan')
+             and r.occurred_on between p_from and p_to);
+end $$;
+
 -- Paling banyak 3 kategori induk dengan selisih rupiah terbesar terhadap periode sebelumnya. Kelas =
 -- pengeluaran Laporan (patungan ikut; biaya transfer dan tanpa kategori tidak). Sama dengan Tren Laporan:
 -- tanpa hasil bila periode pembanding kosong atau memuat catatan tertua ruang (data awal bisa sebagian).
@@ -300,7 +314,7 @@ begin
     'open', case when v_open.id is not null then jsonb_build_object(
               'id', v_open.id, 'note', v_open.note, 'proposed_by', v_open.proposed_by,
               'mine', v_open.proposed_by = v_uid) end,
-    'prefill_note', coalesce(v_open.note, v_agreed.note),
+    'prefill_note', case when v_open.id is not null then v_open.note else v_agreed.note end,
     'my_remaining', (select greatest(m.agreed - m.setoran, 0) from m where m.user_id = v_uid),
     'members', (select coalesce(jsonb_agg(jsonb_build_object(
                   'user_id', m.user_id, 'name', m.display_name, 'is_me', m.user_id = v_uid,
@@ -1402,6 +1416,7 @@ drop function api.review_prompt(uuid);
 drop function api.space_agreement(uuid, date);
 drop function api.review_category_changes(uuid, date);
 drop function api.review_money(uuid, date);
+drop function api.shared_money_change(uuid, date, date);
 drop function app.review_together_since(uuid);
 drop table app.space_agreement_parts;
 drop table app.space_agreements;

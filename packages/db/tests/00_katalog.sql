@@ -85,7 +85,7 @@ select set_eq($$
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
         'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt'],
+        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -533,7 +533,7 @@ select set_eq($$
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
                       'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt']) f
+                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed', 'lock_agreements',
                       'check_agreement_period',

@@ -620,7 +620,7 @@ describe('gerbang (Review Focus 5)', () => {
     }
     // WhatsApp = tingkat akun (`accountContext()`, tanpa ruang); perilakunya diuji di `wa.test.ts`.
     // Patungan (S12) hanya Bersama: gerbang dan penolakan Pribadi diuji di `patungan.test.ts`.
-    // Tujuan (S13): `tujuan.test.ts`. Aset (S14): `aset.test.ts`. Saham (S14): `saham.test.ts`. Trip (S15): `trip.test.ts`. Langganan (S16): `langganan.test.ts`. Catat teks bebas (S17): `catat-ai.test.ts`. Analisis AI (S18): `analisis.test.ts`. Pengaturan (0154, tingkat akun): `settings.int.test.ts` di write.int.
+    // Tujuan (S13): `tujuan.test.ts`. Aset (S14): `aset.test.ts`. Saham (S14): `saham.test.ts`. Trip (S15): `trip.test.ts`. Langganan (S16): `langganan.test.ts`. Catat teks bebas (S17): `catat-ai.test.ts`. Analisis AI (S18): `analisis.test.ts`. Review berdua (0170): `review.test.ts`. Pengaturan (0154, tingkat akun): `settings.int.test.ts` di write.int.
     expect(seen.sort()).toEqual(
       [
         ...NAMES,
@@ -629,6 +629,8 @@ describe('gerbang (Review Focus 5)', () => {
         ...ASET_ACTIONS,
         ...SAHAM_ACTIONS,
         ...TRIP_ACTIONS,
+        'proposeAgreementAction',
+        'approveAgreementAction',
         'dismissSubscriptionAction',
         'parseFreeTextAction',
         'runAnalysisAction',

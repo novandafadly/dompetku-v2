@@ -1,4 +1,7 @@
 import 'server-only';
+import type { ContributionAgreementVM } from '@/features/bersama/types';
+import type { Agreement, ReviewPrompt } from '@/features/review-berdua/types';
+import { agreementTx, reviewPromptTx } from './review-berdua';
 import { todayWIB, type IsoDate } from '@dompetku/domain';
 import type {
   AccountVM,
@@ -80,6 +83,11 @@ export interface BerandaData {
   reminders?: InAppBillReminderVM[];
   /** Pengingat yang tidak tampil karena batas harian, tagihannya masih terbuka. */
   remindersHidden?: number;
+  /**
+   * Hanya Pribadi: Review berdua siap (periode yang baru selesai, `YYYY-MM-DD` hari 1). Hanya
+   * penanda; tanpa nominal atau catatan.
+   */
+  reviewReady?: IsoDate | null;
 }
 
 export interface BerandaBillsVM {
@@ -116,6 +124,10 @@ export interface BerandaBersama {
    * solo). `'error'` = gagal dimuat (savepoint): kartu galat, Beranda tetap.
    */
   split?: SplitBalanceVM | 'error' | null;
+  /** Kesepakatan setoran periode berjalan yang berlaku (0170); `null` = belum ada. */
+  agreement?: ContributionAgreementVM | null;
+  /** Ajakan Review berdua (0170): 10 hari pertama periode, hilang sesudah sepakat. */
+  review?: ReviewPrompt | null;
 }
 
 const RECENT = 5;
@@ -230,6 +242,40 @@ async function bersamaTx(
   };
 }
 
+/** Pribadi: periode Review berdua yang siap di ruang Bersama milik user (tanggal saja). */
+async function sharedReviewReadyTx(c: pg.PoolClient): Promise<IsoDate | null> {
+  const { rows } = await c.query<{ id: string }>(
+    `select s.id from app.spaces s
+       join app.space_members m on m.space_id = s.id and m.user_id = app.current_user_id()
+      where s.kind = 'shared'
+      limit 1`,
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) return null;
+  const prompt = await reviewPromptTx(c, id);
+  return prompt.ready ? prompt.labelMonth : null;
+}
+
+/** Kartu Bersama dari bacaan review: kesepakatan yang berlaku dan ajakan. */
+function bersamaReview(
+  read: { prompt: ReviewPrompt; agreement: Agreement } | IsoDate | null,
+): Pick<BerandaBersama, 'agreement' | 'review'> {
+  if (read === null || typeof read === 'string') return {};
+  const { agreement, prompt } = read;
+  return {
+    ...(prompt.ready ? { review: prompt } : {}),
+    ...(!agreement.together || agreement.agreed === null
+      ? {}
+      : {
+          agreement: {
+            approvedOn: agreement.agreed.approvedOn,
+            myRemaining: agreement.myRemaining,
+            parts: Object.fromEntries(agreement.members.map((m) => [m.userId, m.agreed])),
+          },
+        }),
+  };
+}
+
 /**
  * Semua bacaan Beranda BERURUTAN di satu `withLedger` (satu koneksi pool per muat, bukan satu per
  * kueri; 40001/40P01 mengulang seluruh blok). `accounts`: dompet ruang ini yang sudah dimuat untuk
@@ -271,6 +317,16 @@ export async function loadBeranda(
               labelMonth: period.labelMonth,
             })
           : { partner: null, activity: null, contributions: null };
+      // 0170: ajakan review dan kesepakatan (kartu sekunder; galat = tanpa keduanya).
+      const reviewRaw =
+        bersama && bersama.members >= 2
+          ? await guarded(c, 'review', async () => ({
+              prompt: await reviewPromptTx(c, ctx.spaceId),
+              agreement: await agreementTx(c, ctx, period.labelMonth),
+            }))
+          : ctx.kind === 'personal'
+            ? await guarded(c, 'review', () => sharedReviewReadyTx(c))
+            : null;
       const splitRaw =
         bersama && bersama.members >= 2
           ? await guarded(c, 'splits', () => sharedBalanceTx(c, ctx))
@@ -313,6 +369,7 @@ export async function loadBeranda(
         debts,
         reminders,
         remindersHidden,
+        review: reviewRaw === 'error' ? null : reviewRaw,
       };
     }),
     given ?? null,
@@ -327,6 +384,7 @@ export async function loadBeranda(
       empty: !hasOperasional && !anyEntry,
       ...read.extra,
       ...(read.split === null ? {} : { split: read.split }),
+      ...bersamaReview(read.review),
     };
   }
   return {
@@ -343,5 +401,6 @@ export async function loadBeranda(
     debts: read.debts,
     reminders: read.reminders,
     remindersHidden: read.remindersHidden,
+    ...(typeof read.review === 'string' ? { reviewReady: read.review } : {}),
   };
 }

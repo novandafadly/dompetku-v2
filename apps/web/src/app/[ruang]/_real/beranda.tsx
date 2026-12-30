@@ -19,6 +19,7 @@ import {
   ContributionCardError,
   ContributionCardView,
 } from '@/features/bersama/contribution-card-view';
+import { ReviewPromptCard, ReviewPromptLine } from '@/features/review-berdua/prompt-card';
 import { RecentEntriesView, type RecentRow } from '@/features/beranda/recent-entries-view';
 import { AmanCardView } from '@/features/beranda/aman-card-view';
 import { AMAN_HINT } from '@/features/beranda/aman-hints';
@@ -153,7 +154,19 @@ export function BerandaReal({
   else if (b?.split != null) patungan = <SplitCard vm={b.split} query={query} />;
   let kontribusi: ReactNode = null;
   if (b?.contributions === 'error') kontribusi = <ContributionCardError retryHref={retryHref} />;
-  else if (b?.contributions != null) kontribusi = <ContributionCardView vm={b.contributions} />;
+  else if (b?.contributions != null)
+    kontribusi = <ContributionCardView vm={b.contributions} agreement={b.agreement} />;
+  // 0170: ajakan Review berdua. Bersama = kartu; Pribadi = satu baris tanpa angka.
+  const ajakan = b?.review?.ready ? (
+    <ReviewPromptCard
+      query={query}
+      labelMonth={b.review.labelMonth}
+      from={b.review.from}
+      to={b.review.to}
+    />
+  ) : ruang === 'pribadi' && data.reviewReady ? (
+    <ReviewPromptLine query={query} labelMonth={data.reviewReady} />
+  ) : null;
 
   const rows: RecentRow[] = data.recent.map((e) => {
     const { value, kind } = signedAmountVM(e);
@@ -229,6 +242,7 @@ export function BerandaReal({
             }
           />
           {invite}
+          {ajakan}
           {checklist}
           {patungan}
           {utang}
@@ -260,6 +274,7 @@ export function BerandaReal({
     <>
       {header}
       {pengingat}
+      {ajakan === null ? null : <div className="mb-3 tablet:mb-4 laptop:max-w-250">{ajakan}</div>}
       <div className="grid grid-cols-1 gap-3 tablet:gap-4 laptop:max-w-250 laptop:grid-cols-beranda laptop:items-start laptop:gap-x-5 laptop:gap-y-4">
         <div
           className={`flex flex-col gap-3 tablet:gap-4 laptop:col-start-1 laptop:row-start-1 ${leftBottom ? '' : 'laptop:row-span-2'}`}

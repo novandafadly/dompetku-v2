@@ -526,6 +526,7 @@ insert into ovr values
   ('update_reminder_channel_pref', 'p_consent', 'true'),
   ('review_money', 'p_space_id', 'key:shared'), ('review_category_changes', 'p_space_id', 'key:shared'),
   ('space_agreement', 'p_space_id', 'key:shared'), ('review_prompt', 'p_space_id', 'key:shared'),
+  ('shared_money_change', 'p_space_id', 'key:shared'),
   ('propose_agreement', 'p_space_id', 'key:shared'),
   ('propose_agreement', 'p_parts', $$'[{"user_id": "{user}", "amount": 1000}, {"user_id": "{partner}", "amount": null}]'::jsonb$$);
 

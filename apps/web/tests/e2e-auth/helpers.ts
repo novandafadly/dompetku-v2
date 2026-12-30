@@ -110,6 +110,8 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     delete from app.bill_occurrences;
     delete from app.bills;
     delete from app.budgets;
+    delete from app.space_agreement_parts;
+    delete from app.space_agreements;
     delete from app.goal_share_parts;
     delete from app.goal_share_plans;
     delete from app.goals;

@@ -96,6 +96,11 @@ const RULES = new Set<LedgerErrorCode>([
   'trip_archived',
   'trip_entry_invalid',
   'trip_limit',
+  // 0170: Review berdua; DK409 agreement_changed dipetakan di toLedgerError.
+  'agreement_not_together',
+  'agreement_own_proposal',
+  'agreement_period',
+  'agreement_shared_only',
 ]);
 
 /**
@@ -153,6 +158,8 @@ export function toLedgerError(e: unknown): LedgerError | null {
       case 'DK409':
         // S13: tujuan aktif kedua pada dompet yang sama punya teks sendiri; DK409 lain = bentrok versi.
         if (d.message === 'goal_shares_changed') return { code: 'goal_shares_changed' };
+        // 0170: usulan/kesepakatan yang dilihat klien sudah berganti.
+        if (d.message === 'agreement_changed') return { code: 'agreement_changed' };
         // 0164: versi tujuan yang dilihat klien sudah berlalu (pasangan/tab lain mengubahnya lebih dulu).
         if (d.message === 'goal_changed') return { code: 'goal_changed' };
         return { code: d.message === 'goal_exists' ? 'goal_exists' : 'conflict' };

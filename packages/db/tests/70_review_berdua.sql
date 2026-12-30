@@ -2,7 +2,7 @@
 -- ajakan, keadaan berdua, dan DQ25. Periode gajian tanggal 25; hari ini 28 Des 2026, jadi periode berjalan
 -- berlabel Januari 2027 dan yang baru selesai Desember 2026.
 begin;
-select plan(45);
+select plan(47);
 select tests.fixture();
 select tests.clock_at('2026-12-28 10:00+07');
 select tests.owner_exec(null, 'update app.households set payday_rule = 25');
@@ -73,6 +73,9 @@ select is((:'m'::jsonb ->> 'closing')::bigint,
           + (:'m'::jsonb ->> 'income')::bigint - (:'m'::jsonb ->> 'spending')::bigint + (:'m'::jsonb ->> 'other')::bigint,
           'awal + setoran + pemasukan - belanja - diambil + lainnya = akhir');
 select is((:'m'::jsonb ->> 'closing')::bigint, 7926500::bigint, 'akhir periode Desember');
+select is(pg_temp.j(tests.n(), format($q$select to_jsonb(api.shared_money_change(%L, '2026-11-25', '2026-12-22'))$q$, :'sh')),
+          to_jsonb((:'m'::jsonb ->> 'closing')::bigint - (:'m'::jsonb ->> 'opening')::bigint),
+          'perubahan uang bersama = akhir - awal');
 select is((select string_agg((x ->> 'name') || ':' || (x ->> 'setoran') || ':' || (x ->> 'diambil') || ':' || (x ->> 'split_paid'),
                              ' ' order by x ->> 'name') from jsonb_array_elements(:'m'::jsonb -> 'members') x),
           'Farida:2500000:0:420000 Novanda:3000000:200000:0', 'setoran, diambil, belanja dari dompet pribadi per orang');
@@ -123,7 +126,7 @@ select is(pg_temp.err(tests.n(), format($q$select api.approve_agreement(%L)$q$, 
   'pengaju tidak bisa menyetujui sendiri');
 select is(pg_temp.propose(tests.f(), pg_temp.parts('1', '1'), null), 'DK409:agreement_changed:',
   'dua usulan bersamaan: yang kedua (belum melihat usulan) ditolak');
-select is(pg_temp.propose(tests.f(), pg_temp.parts('3000000', '2000000'), null, :'p1'), 'ok', 'Farida mengubah usulan');
+select is(pg_temp.propose(tests.f(), pg_temp.parts('3000000', '2000000'), 'Batas 1 juta', :'p1'), 'ok', 'Farida mengubah usulan');
 select pg_temp.open_id() as p2 \gset
 select is(pg_temp.err(tests.n(), format($q$select api.approve_agreement(%L)$q$, :'p1')), 'DK409:agreement_changed:',
   'menyetujui usulan yang sudah diganti = DK409');
@@ -142,6 +145,8 @@ select is(pg_temp.propose(tests.n(), pg_temp.parts('null', 'null'), null, null, 
 select is((select pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01') -> 'agreed' -> 'id'$q$, :'sh'))),
   to_jsonb(:'p2'::uuid), 'kesepakatan lama tetap berlaku selama usulan baru belum disetujui');
 select pg_temp.open_id() as p3 \gset
+select is(pg_temp.j(tests.f(), format($q$select api.space_agreement(%L, '2027-01-01') -> 'prefill_note'$q$, :'sh')), 'null'::jsonb,
+  'catatan yang dikosongkan di usulan tidak muncul lagi dari kesepakatan lama');
 select is(pg_temp.err(tests.f(), format($q$select api.approve_agreement(%L)$q$, :'p3')), 'ok', 'Farida menyetujui yang baru');
 select is(tests.owner_val(null, format($q$select ended_reason from app.space_agreements where id = %L$q$, :'p2')), 'superseded',
   'kesepakatan lama berakhir, tidak ditimpa');

@@ -383,6 +383,12 @@ export type LedgerErrorCode =
   | 'trip_archived'
   | 'trip_entry_invalid'
   | 'trip_limit'
+  // 0170: Review berdua (kesepakatan setoran). DK404 agreement_not_found = not_found.
+  | 'agreement_changed'
+  | 'agreement_not_together'
+  | 'agreement_own_proposal'
+  | 'agreement_period'
+  | 'agreement_shared_only'
   | 'not_found'
   | 'invalid'
   | 'network'
