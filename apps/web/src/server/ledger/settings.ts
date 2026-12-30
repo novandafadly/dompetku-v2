@@ -93,6 +93,66 @@ export async function updateProfileName(
   });
 }
 
+/** Tanggal gajian satu ruang (0173). Tanggal berupa ISO `YYYY-MM-DD`; dihitung SQL. */
+export interface PaydayInfoVM {
+  rule: number | null;
+  /** Anggota ruang boleh mengubah (aturan satu tempat di SQL: `private.may_set_payday`). */
+  canChange: boolean;
+  /** Tanpa anggaran/tagihan: perubahan berlaku langsung. */
+  immediate: boolean;
+  pending: { rule: number | null; effectiveLabel: string; firstPayday: string } | null;
+  period: { startsOn: string; endsOn: string };
+}
+
+const paydayInfoSchema = z.object({
+  rule: z.number().int().nullable(),
+  can_change: z.boolean(),
+  immediate: z.boolean(),
+  pending: z
+    .object({
+      rule: z.number().int().nullable(),
+      effective_label: z.string(),
+      first_payday: z.string(),
+    })
+    .nullable(),
+  period: z.object({ starts_on: z.string(), ends_on: z.string() }),
+});
+
+export async function getPaydayInfo(ctx: SettingsCtx & { spaceId: string }): Promise<PaydayInfoVM> {
+  return withUser(ctx.pools.app, ctx.userId, async (c) => {
+    const { rows } = await c.query<{ r: unknown }>('select api.payday_rule_info($1) as r', [
+      ctx.spaceId,
+    ]);
+    const r = paydayInfoSchema.parse(rows[0]?.r);
+    return {
+      rule: r.rule,
+      canChange: r.can_change,
+      immediate: r.immediate,
+      pending: r.pending
+        ? {
+            rule: r.pending.rule,
+            effectiveLabel: r.pending.effective_label,
+            firstPayday: r.pending.first_payday,
+          }
+        : null,
+      period: { startsOn: r.period.starts_on, endsOn: r.period.ends_on },
+    };
+  });
+}
+
+const setPaydaySchema = z.object({ rule: z.number().int().min(1).max(31).nullable() });
+
+export async function setPaydayRule(
+  ctx: SettingsCtx & { spaceId: string },
+  input: z.input<typeof setPaydaySchema>,
+): Promise<PaydayInfoVM> {
+  const v = setPaydaySchema.parse(input);
+  await withUser(ctx.pools.app, ctx.userId, (c) =>
+    c.query('select api.set_payday_rule($1, $2::smallint)', [ctx.spaceId, v.rule]),
+  );
+  return getPaydayInfo(ctx);
+}
+
 export interface AccountClosureVM {
   status: 'none' | 'pending' | 'cancelled';
   /** Tanggal ISO (UTC) penghapusan permanen; null bila tidak ada permintaan aktif. */

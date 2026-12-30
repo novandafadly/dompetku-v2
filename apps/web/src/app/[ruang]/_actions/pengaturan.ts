@@ -1,5 +1,6 @@
 'use server';
 
+import { z } from 'zod';
 import type { Fur } from '@/components/ui/meong-fur';
 import type { ActionResult } from '@/features/ledger/types';
 import {
@@ -17,13 +18,16 @@ import {
 } from '@/server/ledger/reminders';
 import {
   cancelAccountDeletion,
+  getPaydayInfo,
   getUserSettings,
+  setPaydayRule,
   updateProfileName,
   updateUserSettings,
   type AccountClosureVM,
+  type PaydayInfoVM,
   type UserSettingsVM,
 } from '@/server/ledger/settings';
-import { accountContext, mutate, parseInput, query } from './context';
+import { accountContext, actionContext, mutate, parseInput, query } from './context';
 
 /** Server Action Pengaturan (endpoint publik; pola di `context.ts`). Tingkat akun, user dari sesi. */
 
@@ -77,5 +81,21 @@ export async function updateProfileNameAction(input: {
 }): Promise<ActionResult<ProfileVM>> {
   return mutate('updateProfileNameAction', accountContext(), (ctx) =>
     updateProfileName(ctx, parseInput(profileNameSchema, input)),
+  );
+}
+
+const paydayInput = z.object({ rule: z.number().int().min(1).max(31).nullable() });
+
+/** Tanggal gajian ruang ini (`ruang` dari klien di-resolve ke ruang milik user di server). */
+export async function getPaydayInfoAction(ruang: unknown): Promise<ActionResult<PaydayInfoVM>> {
+  return query('getPaydayInfoAction', actionContext(ruang), getPaydayInfo);
+}
+
+export async function setPaydayRuleAction(
+  ruang: unknown,
+  input: unknown,
+): Promise<ActionResult<PaydayInfoVM>> {
+  return mutate('setPaydayRuleAction', actionContext(ruang), (ctx) =>
+    setPaydayRule(ctx, parseInput(paydayInput, input)),
   );
 }

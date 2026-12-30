@@ -76,7 +76,7 @@ create temp table rel_global (rel text primary key, alasan text not null);
 insert into rel_global values
   ('holidays', 'kalender libur publik (RLS read_all), sama untuk semua rumah tangga'),
   ('settings', 'konfigurasi sistem (env, export_max_rows, owner_email, signup_mode, max_accounts), hak SELECT per kolom, bukan data rumah tangga'),
-  ('signup_grants', 'izin rumah tangga baru: RLS admin_only (hanya pengelola layanan lewat api.create_signup_grant), tanpa kunci rumah tangga; diuji di 65_batas_dua_orang.sql');
+  ('signup_grants', 'undangan beta (izin rumah tangga baru): RLS admin_only, atau cocok GUC hash token milik fungsi DEFINER (beta_invite_peek/redeem); tanpa kunci rumah tangga; diuji di 65_batas_dua_orang.sql dan 70_undangan_beta.sql');
 select is((select string_agg(rel, ',' order by rel) from rel where kelas = 'global' and rel not in (select rel from rel_global)), null,
           'setiap relasi tanpa kunci rumah tangga terdaftar sebagai pengecualian bersalasan');
 
@@ -244,7 +244,13 @@ insert into bukti_lain values
   ('invitation_peek', 'berbasis token undangan; diuji di 02_undangan.sql'),
   ('bootstrap_owner', 'hanya sekali untuk instalasi; diuji di 01_pendaftaran.sql'),
   ('cancel_account_deletion', 'hanya untuk akun dalam masa tenggang; diuji di 54_hapus_akun.sql'),
-  ('create_signup_grant', 'hanya pengelola layanan dengan email nyata; diuji di 65_batas_dua_orang.sql'),
+  ('create_beta_invite', 'hanya pengelola layanan dengan email nyata dan hash token; diuji di 65_batas_dua_orang.sql dan 70_undangan_beta.sql'),
+  ('revoke_beta_invite', 'hanya pengelola layanan, id undangan nyata; diuji di 70_undangan_beta.sql'),
+  ('resend_beta_invite', 'hanya pengelola layanan, id dan hash token nyata; diuji di 70_undangan_beta.sql'),
+  ('beta_invite_peek', 'berbasis token undangan beta (hash rahasia, bukan id); diuji di 70_undangan_beta.sql'),
+  ('redeem_beta_invite', 'berbasis token undangan beta, akun sesuai email undangan; diuji di 70_undangan_beta.sql'),
+  ('admin_set_signup_mode', 'hanya pengelola layanan, nilai mode nyata; diuji di 70_undangan_beta.sql'),
+  ('admin_set_max_accounts', 'hanya pengelola layanan, angka batas nyata; diuji di 70_undangan_beta.sql'),
   ('create_invitation', 'rumah tangga penuh = user_limit, solo sudah punya undangan terbuka (invitations_one_open); diuji di 02_undangan.sql');
 
 select diag('fungsi: ' || (select count(*) from hasil where jenis = 'silang') || ' panggilan silang, '
@@ -282,7 +288,8 @@ insert into tanpa_sesi_sah values
   ('invitation_peek', 'dibuka dengan token undangan sebelum punya akun; hasil tanpa token valid kosong atau ditolak, diuji di 02_undangan.sql'),
   ('decline_invitation', 'token undangan, sebelum punya akun'),
   ('accept_invitation', 'token undangan, sebelum punya akun'),
-  ('bootstrap_owner', 'dijaga mode pendaftaran, owner_email (instalasi kosong) atau izin rumah tangga dari pengelola, dan batas akun');
+  ('bootstrap_owner', 'dijaga mode pendaftaran, owner_email (instalasi kosong) atau izin rumah tangga dari pengelola, dan batas akun'),
+  ('beta_invite_peek', 'dibuka dengan token undangan beta sebelum punya akun; tanpa token valid ditolak (invitation_not_found), diuji di 70_undangan_beta.sql');
 select is((select string_agg(fn || ' => ' || left(res, 80), '; ' order by fn) from tanpa_sesi
             where res like 'ok:%' and res not in ('ok:', 'ok:[]', 'ok:null', 'ok:[null]') and fn not in (select fn from tanpa_sesi_sah)), null,
           'tanpa sesi: semua fungsi api.* ditolak atau kosong (kecuali token undangan, bersalasan)');

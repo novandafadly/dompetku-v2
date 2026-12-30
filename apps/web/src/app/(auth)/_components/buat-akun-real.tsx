@@ -21,9 +21,12 @@ const signUpGuarded = guardAction(signUpAction, errorState);
  */
 export function BuatAkunReal({
   token,
+  beta = '',
   invitedEmail,
 }: {
   token: string;
+  /** Token undangan beta (/gabung): akun dibuat dari undangan, rumah tangga dibuat di langkah akhir. */
+  beta?: string;
   invitedEmail: string | null;
 }) {
   const [state, action, pending] = useActionState(signUpGuarded, IDLE);
@@ -67,6 +70,7 @@ export function BuatAkunReal({
       )}
       <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="beta" value={beta} />
         {invitedEmail ? (
           // Untuk pengelola sandi: akun yang disimpan memakai email undangan.
           <input type="hidden" name="username" autoComplete="username" value={invitedEmail} />
@@ -91,7 +95,11 @@ export function BuatAkunReal({
           value={name}
           onChange={setName}
           error={fieldError('name')}
-          hint="Tampil di ruang Bersama, mis. di “dicatat oleh”."
+          hint={
+            beta !== ''
+              ? 'Dipakai untuk menyapamu dan, kalau berdua, tampil di “dicatat oleh”.'
+              : 'Tampil di ruang Bersama, mis. di “dicatat oleh”.'
+          }
         />
         <PasswordField
           label="Kata sandi baru"

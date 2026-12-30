@@ -30,8 +30,8 @@ import { createLedgerHarness, type Persona } from './harness';
  * memakai satu rumah tangga). Tiga rumah tangga yang tidak saling kenal: A = N + F, B = P + Q, C = S.
  *
  * Tanpa melonggarkan kode atau indeks (0172): pendaftaran dibuka lewat pengaturan resmi (`signup_mode` =
- * 'undangan', `max_accounts` dinaikkan), rumah tangga baru lewat izin pengelola
- * (`api.create_signup_grant` oleh Novanda), dan WhatsApp/harga otomatis rumah tangga uji dinyalakan
+ * 'undangan', `max_accounts` dinaikkan), rumah tangga baru lewat undangan beta pengelola
+ * (`api.create_beta_invite` oleh Novanda, dipakai lewat `api.redeem_beta_invite`), dan WhatsApp/harga otomatis rumah tangga uji dinyalakan
  * (bawaan rumah tangga baru mati; perilaku matinya diuji di pgTAP `65_batas_dua_orang`).
  *
  * Dibuktikan: (4) URL/aksi web dengan id rumah tangga lain = tidak ditemukan dan DB tidak berubah;
@@ -63,7 +63,7 @@ async function signUp(email: string, name: string): Promise<Persona> {
 }
 
 /**
- * Pemilik rumah tangga baru lewat izin pengelola (`granter` = Novanda), lalu pasangan opsional lewat undangan.
+ * Pemilik rumah tangga baru lewat undangan beta pengelola (`granter` = Novanda), lalu pasangan opsional lewat undangan.
  * Rumah tangga pertama (granter null) = owner_email di database kosong.
  */
 async function rumahTangga(
@@ -72,9 +72,10 @@ async function rumahTangga(
   partner?: { email: string; name: string },
   granter: Persona | null = null,
 ): Promise<{ owner: Persona; partner: Persona | null }> {
+  const betaHash = createHash('sha256').update(randomBytes(32)).digest();
   if (granter) {
     await withUser(h.pools.app, granter.id, (c) =>
-      c.query('select api.create_signup_grant(p_email => $1)', [ownerEmail]),
+      c.query('select api.create_beta_invite($1, $2, 2::smallint)', [ownerEmail, betaHash]),
     );
   } else {
     await h.admin.query(
@@ -85,7 +86,9 @@ async function rumahTangga(
   }
   const owner = await signUp(ownerEmail, ownerName);
   await withUser(h.pools.app, owner.id, (c) =>
-    c.query('select api.bootstrap_owner(p_display_name => $1)', [owner.name]),
+    granter
+      ? c.query('select api.redeem_beta_invite($1, $2, null, 2::smallint)', [betaHash, owner.name])
+      : c.query('select api.bootstrap_owner(p_display_name => $1)', [owner.name]),
   );
   await h.admin.query(
     `update app.households set wa_enabled = true, price_feed_enabled = true

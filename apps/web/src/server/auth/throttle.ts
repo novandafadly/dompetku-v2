@@ -16,7 +16,8 @@ export type ThrottleKind =
   | 'signup'
   | 'rl-undangan'
   | 'rl-passkey'
-  | 'rl-verifikasi';
+  | 'rl-verifikasi'
+  | 'rl-kirim';
 
 export function delaySeconds(failures: number): number {
   if (failures >= 20) return 60 * 60;

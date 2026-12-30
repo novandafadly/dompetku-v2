@@ -46,3 +46,10 @@ export const TOO_MANY_INVITE_TRIES = {
     'Tautan undangan dari jaringan ini dibuka terlalu sering. Tunggu 10 menit, lalu buka lagi tautan dari email.',
   action: { href: '/masuk' as Route, label: 'Ke halaman Masuk' },
 };
+
+export const INVALID_BETA = {
+  title: 'Undangan ini tidak berlaku',
+  description:
+    'Tautan sudah dipakai, dicabut, atau lewat 7 hari. Minta undangan baru ke yang mengundangmu.',
+  action: { href: '/masuk' as Route, label: 'Ke halaman Masuk' },
+};

@@ -11,11 +11,14 @@ import type { ReminderPrefsVM, ReminderTimezone } from '@/features/pengaturan/pe
 import { setShortcutEnabled, shortcutEnabled } from '@/features/shell/shortcut-pref';
 import {
   cancelAccountDeletionAction,
+  setPaydayRuleAction,
   updateReminderPrefsAction,
   updateSettingsAction,
 } from '../_actions/pengaturan';
+import { SelectField } from '@/components/ui/form-parts';
+import type { Ruang } from '@/features/ledger/types';
 import { MenuBack } from './menu-back';
-import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
+import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
 
 const IDLE: FormState = { kind: 'idle' };
@@ -481,6 +484,102 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
         <p role="status" className="text-body font-medium text-text">
           {status}
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+const PAYDAY_ERROR_COPY: Record<string, string> = {
+  invalid: 'Pilih tanggal antara 1 dan 31, atau kosongkan.',
+};
+
+function ruleText(rule: number | null): string {
+  return rule === null ? 'bulan kalender' : `tanggal ${String(rule)}`;
+}
+
+/**
+ * Tanggal gajian ruang ini (0173). Bebas saat ruang belum punya anggaran atau tagihan; sesudahnya
+ * berlaku mulai periode berikutnya supaya anggaran dan tagihan yang sudah ada tidak bergeser. Teks
+ * menyebut kapan berlaku; tanggalnya dihitung SQL.
+ */
+export function PaydayForm({ ruang, initial }: { ruang: Ruang; initial: PaydayInfoVM }) {
+  const router = useRouter();
+  const [info, setInfo] = useState(initial);
+  const [value, setValue] = useState(info.rule === null ? '' : String(info.rule));
+  const [result, setResult] = useState<
+    { kind: 'ok'; message: string } | { kind: 'error'; message: string } | null
+  >(null);
+  const [pending, start] = useTransition();
+  function save() {
+    setResult(null);
+    start(async () => {
+      const rule = value === '' ? null : Number(value);
+      const res = await setPaydayRuleAction(ruang, { rule });
+      if (!res.ok) {
+        setResult({
+          kind: 'error',
+          message: PAYDAY_ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.',
+        });
+        return;
+      }
+      setInfo(res.value);
+      setResult({
+        kind: 'ok',
+        message: res.value.pending
+          ? `Tersimpan. Berlaku mulai periode yang dimulai ${fullDateLabel(res.value.pending.firstPayday)}.`
+          : 'Tersimpan. Berlaku sekarang.',
+      });
+      router.refresh();
+    });
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-body text-text-soft">
+        Sekarang: <strong className="text-text">{ruleText(info.rule)}</strong>. Periode berjalan{' '}
+        {fullDateLabel(info.period.startsOn)} sampai {fullDateLabel(info.period.endsOn)}.
+      </p>
+      {info.pending ? (
+        <p className="text-body text-text-soft">
+          Menunggu: {ruleText(info.pending.rule)}, mulai periode{' '}
+          {fullDateLabel(info.pending.firstPayday)}.
+        </p>
+      ) : null}
+      {info.canChange ? (
+        <>
+          <SelectField
+            label="Tanggal gajian"
+            value={value}
+            onChange={setValue}
+            busy={pending}
+            hint={
+              info.immediate
+                ? 'Berlaku langsung: ruang ini belum punya anggaran atau tagihan.'
+                : 'Berlaku mulai periode berikutnya, supaya anggaran dan tagihan yang ada tidak bergeser.'
+            }
+          >
+            <option value="">Tanpa tanggal (bulan kalender)</option>
+            {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
+              <option key={d} value={d}>
+                Tanggal {d}
+              </option>
+            ))}
+          </SelectField>
+          {result?.kind === 'error' ? <FieldError message={result.message} /> : null}
+          {result?.kind === 'ok' ? (
+            <p role="status" className="text-body font-medium text-text">
+              {result.message}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            size="lg"
+            loading={pending}
+            disabled={value === (info.rule === null ? '' : String(info.rule))}
+            onClick={save}
+          >
+            Simpan tanggal gajian
+          </Button>
+        </>
       ) : null}
     </div>
   );

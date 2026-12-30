@@ -636,3 +636,16 @@ Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/supe
 - **Rumah tangga yang ada dan rumah tangga pertama instalasi kosong** menyala WhatsApp dan harga otomatis, `founding` benar. Rumah tangga baru mati untuk keduanya.
 - **Tanggal gajian per ruang** disimpan di `app.spaces.payday_rule` dengan tabel perubahan per label (`app.space_payday_changes`); `households.payday_rule` dibiarkan untuk web lama.
 - **Terbuka untuk pemilik:** siapa yang boleh mengubah tanggal gajian Bersama (kini anggota ruang mana pun).
+
+## Daftar dan undangan (migrasi `0173`, branch `claude/daftar-undangan`, 2026-12-30)
+
+Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/superpowers/handoff/daftar-undangan.md`):
+
+- **Email penerima undangan beta dianggap terverifikasi lewat tautan terkirim**, sama dengan undangan pasangan: `signUpBeta` membuat akun dengan `emailVerified = true` dan email selalu dari undangan (tamu tidak mengetik email), sehingga email akun tidak bisa berbeda dari email undangan.
+- **`api.create_signup_grant` (0172) dihapus**, diganti `api.create_beta_invite` (token ber-hash, sekali pakai, 7 hari, 1 atau 2 tempat). Tidak ada kode produksi yang memanggilnya; hanya tes.
+- **Batas kirim email undangan (CY-08):** 10 per jam per pengirim dan 3 per 24 jam per penerima (kunci `rl-kirim` di `auth.login_throttle`), dipakai bersama oleh undangan beta, undangan pasangan, dan kirim ulang. Kirim ulang memeriksa batas sebelum memutar token.
+- **Siapa yang boleh mengubah tanggal gajian** dipusatkan di `private.may_set_payday`; bawaan: anggota mana pun ruang itu (perilaku 0172). Menunggu jawaban pemilik; mengubahnya satu fungsi.
+- **Tanggal gajian berubah berlaku mulai periode berikutnya** bila ruang sudah punya anggaran atau tagihan, langsung bila belum (`api.payday_rule_info.immediate`).
+- **Periode yang dibalik (31→1, 31→2):** awal label L = max(awal mentah, awal label L-1 + 1 hari) bila aturan berubah di L-1, sehingga tidak ada periode kosong atau terbalik. Aturan konstan identik dengan 0116.
+- **Kursi Berdua tidak punya jalur lepas** selain pasangan bergabung atau sunting database; `households.partner_seat_reserved` tetap sampai itu. Terbuka untuk pemilik.
+- **Layar pengelola** ada di `/pengelola` (bukan di bawah `/[ruang]`, karena tanpa data keuangan); akun biasa melihat halaman 404 yang sama dengan rute tidak ada.
