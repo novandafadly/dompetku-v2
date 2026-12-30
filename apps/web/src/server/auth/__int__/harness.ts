@@ -104,6 +104,8 @@ export async function wipe(admin: pg.Pool): Promise<void> {
     delete from app.rate_hits;
     delete from app.ai_usage;
     delete from app.budgets;
+    delete from app.space_agreement_parts;
+    delete from app.space_agreements;
     delete from app.goal_share_parts;
     delete from app.goal_share_plans;
     delete from app.goals;

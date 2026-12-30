@@ -1,5 +1,5 @@
-import { formatRupiah, monthName, spokenRupiah } from '@dompetku/domain';
-import type { CSSProperties, ReactNode } from 'react';
+import { monthName, type Rupiah } from '@dompetku/domain';
+import type { ReactNode } from 'react';
 import { ArrowDownIcon } from '@/components/ui/icons/arrow-down';
 import { CircleIcon } from '@/components/ui/icons/circle';
 import { InfoIcon } from '@/components/ui/icons/info';
@@ -9,36 +9,8 @@ import { MoneyText } from '@/components/ui/money-text';
 import { SpaceTag } from '@/components/ui/space-tag';
 import { heroCard } from '@/components/ui/styles';
 import type { Ruang } from '@/features/ledger/types';
-import { bigNumberEm } from './present';
+import { BigAmount } from './big-amount';
 import type { LaporanPeriodVM, LaporanSummaryVM } from './types';
-
-/**
- * Angka besar Pengeluaran: `Rp` kecil + digit yang mengecil agar satu baris (SPEC §7). Ukuran =
- * `min(44px, (lebar kartu − 30px) / em)`; `em` dihitung server dari jumlah digit dan titik. Kartu
- * adalah container (`container-type: inline-size`) sehingga `cqw` mengukur kartu, bukan layar.
- */
-function BigAmount({ value }: { value: number }) {
-  const digits = formatRupiah(value).replace(/^Rp\s/, '');
-  const style = {
-    '--em': String(bigNumberEm(digits)),
-  } as CSSProperties;
-  return (
-    <p className="num flex items-baseline gap-1.5 whitespace-nowrap">
-      <span aria-hidden="true" className="text-headline font-bold text-text-muted">
-        Rp
-      </span>
-      <span
-        aria-hidden="true"
-        data-testid="laporan-angka-besar"
-        className="laporan-angka leading-none font-extrabold"
-        style={style}
-      >
-        {digits}
-      </span>
-      <span className="sr-only">{spokenRupiah(value, 'expense')}</span>
-    </p>
-  );
-}
 
 function LedgerRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -107,6 +79,7 @@ export function SummaryCardView({
   summary,
   title,
   labelledBy,
+  uangBersama,
 }: {
   ruang: Ruang;
   period: LaporanPeriodVM;
@@ -114,6 +87,11 @@ export function SummaryCardView({
   /** Nama periode (`Oktober 2026`). */
   title: string;
   labelledBy: string;
+  /**
+   * Ruang Bersama: perubahan saldo uang bersama periode ini (SQL). Menggantikan baris Selisih
+   * ("Defisit" hampir selalu muncul karena setoran bukan pemasukan).
+   */
+  uangBersama?: Rupiah | undefined;
 }) {
   const sel = summary.selisih;
   const notes = buildNotes(period, summary);
@@ -146,30 +124,46 @@ export function SummaryCardView({
             className="font-bold"
           />
         </LedgerRow>
-        <LedgerRow
-          label={
-            <span className="flex items-center gap-1.5 font-extrabold">
-              {sel > 0 ? (
-                <PlusCircleIcon size={14} weight="fill" className="text-income" />
-              ) : sel < 0 ? (
-                <MinusCircleIcon size={14} weight="fill" className="text-danger" />
-              ) : (
-                <CircleIcon size={14} className="text-text-soft" />
-              )}
-              <span>Selisih</span>
-              <span className="font-bold">
-                {sel > 0 ? 'Surplus' : sel < 0 ? 'Defisit' : 'Seimbang'}
+        {uangBersama === undefined ? (
+          <LedgerRow
+            label={
+              <span className="flex items-center gap-1.5 font-extrabold">
+                {sel > 0 ? (
+                  <PlusCircleIcon size={14} weight="fill" className="text-income" />
+                ) : sel < 0 ? (
+                  <MinusCircleIcon size={14} weight="fill" className="text-danger" />
+                ) : (
+                  <CircleIcon size={14} className="text-text-soft" />
+                )}
+                <span>Selisih</span>
+                <span className="font-bold">
+                  {sel > 0 ? 'Surplus' : sel < 0 ? 'Defisit' : 'Seimbang'}
+                </span>
               </span>
-            </span>
-          }
-        >
-          <MoneyText
-            value={sel}
-            kind={sel > 0 ? 'income' : 'neutral'}
-            size="inherit"
-            className={`font-extrabold ${sel < 0 ? 'text-danger' : ''}`}
-          />
-        </LedgerRow>
+            }
+          >
+            <MoneyText
+              value={sel}
+              kind={sel > 0 ? 'income' : 'neutral'}
+              size="inherit"
+              className={`font-extrabold ${sel < 0 ? 'text-danger' : ''}`}
+            />
+          </LedgerRow>
+        ) : (
+          <LedgerRow
+            label={
+              <span className="font-extrabold">
+                {uangBersama > 0
+                  ? 'Uang bersama naik'
+                  : uangBersama < 0
+                    ? 'Uang bersama turun'
+                    : 'Uang bersama tetap'}
+              </span>
+            }
+          >
+            <MoneyText value={Math.abs(uangBersama)} size="inherit" className="font-extrabold" />
+          </LedgerRow>
+        )}
       </dl>
       {notes.length > 0 ? <div className="flex flex-col gap-1.5">{notes}</div> : null}
     </section>

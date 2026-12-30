@@ -392,6 +392,12 @@ export type LedgerErrorCode =
   | 'import_balance_negative'
   | 'import_counter_not_open'
   | 'import_date_invalid'
+  // 0170: Review berdua (kesepakatan setoran). DK404 agreement_not_found = not_found.
+  | 'agreement_changed'
+  | 'agreement_not_together'
+  | 'agreement_own_proposal'
+  | 'agreement_period'
+  | 'agreement_shared_only'
   | 'not_found'
   | 'invalid'
   | 'network'

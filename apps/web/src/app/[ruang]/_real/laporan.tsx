@@ -114,6 +114,7 @@ export function LaporanReal({
                   ruang={ruang}
                   period={period}
                   summary={summary}
+                  uangBersama={data.uangBersama}
                   title={title}
                   labelledBy="lp-ringkasan"
                 />

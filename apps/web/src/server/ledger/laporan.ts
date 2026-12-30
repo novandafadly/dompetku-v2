@@ -36,6 +36,8 @@ import type { LedgerCtx } from './write';
 export interface LaporanData {
   period: LaporanPeriodVM;
   summary: LaporanSummaryVM;
+  /** Hanya Bersama: perubahan saldo uang bersama periode ini (SQL). */
+  uangBersama?: number;
   classes: ExcludedVM[];
   categories: CategorySummaryVM[];
   /** `null` di basis kalender (anggaran milik periode gajian). */
@@ -310,7 +312,13 @@ export async function loadLaporan(
     const trend = trimLeadingEmpty(await trendTx(c, ctx, `${current}-01`, TREND_COUNT, basis));
 
     let contributions = null;
+    let uangBersama: number | undefined;
     if (ctx.kind === 'shared') {
+      const { rows } = await c.query<{ r: string }>(
+        `select api.shared_money_change(p_space_id => $1, p_from => $2::date, p_to => $3::date) as r`,
+        [ctx.spaceId, row.from, row.to],
+      );
+      uangBersama = Number(rows[0]?.r);
       const roster = await rosterTx(c, ctx);
       if (roster.length >= 2) {
         contributions = await contributionsTx(
@@ -325,6 +333,7 @@ export async function loadLaporan(
     return {
       period: periodOf(row, viewed, current, basis),
       summary: summaryOf(row, prevRow),
+      ...(uangBersama === undefined ? {} : { uangBersama }),
       classes,
       categories,
       budgets,

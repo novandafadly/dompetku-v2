@@ -95,6 +95,10 @@ create function pg_temp.ent(p_uid uuid, p_space uuid, p_acc uuid, p_amount bigin
     %L, %L::date, %L)$q$, p_space, p_acc, p_kind, p_amount, p_cat, p_on, p_desc)) ->> 'entry_id')::uuid
 $$;
 
+create function pg_temp.porsi(a uuid, b uuid) returns text language sql immutable as $$
+  select format('[{"user_id": "%s", "amount": 300000}, {"user_id": "%s", "amount": 200000}]', a, b)
+$$;
+
 -- Isi satu rumah tangga. Setiap teks yang bisa bocor memuat penanda RAHASIA-<tag>, supaya tes
 -- bisa mencarinya di hasil panggilan. Pasangan boleh NULL (rumah tangga solo).
 create function pg_temp.seed(p_o uuid, p_r uuid, p_tag text, p_shared boolean default true) returns void language plpgsql as $$
@@ -105,7 +109,7 @@ declare
   mb text := 'BERSAMA-' || p_tag;
   b1 uuid; b2 uuid; tab uuid; kas uuid; emas uuid; sek uuid; tr uuid; sacc uuid;
   c_makan uuid; c_listrik uuid; e1 uuid; e2 uuid; e3 uuid; ct uuid; g uuid; gs uuid; sp_id uuid;
-  e4 uuid; pa uuid;
+  e4 uuid; pa uuid; ag uuid;
 begin
   c_makan := tests.owner_val(null, format($q$select id from app.categories where space_id = %L and name = 'Belanja'$q$, sp))::uuid;
   c_listrik := tests.owner_val(null, format($q$select id from app.categories where space_id = %L and name = 'Listrik & Air'$q$, sh))::uuid;
@@ -233,6 +237,12 @@ begin
     perform tests.web_val(p_r, format($q$select api.settle_split(gen_random_uuid(), %L, %L, 10000, '2026-03-18')$q$, sh, pa));
     perform tests.web_val(p_o, format($q$select api.void_split(gen_random_uuid(), (api.create_split(gen_random_uuid(), %L, %L, 50000, %L,
       '2026-03-18', %L, null, false) ->> 'split_id')::uuid)$q$, sh, b1, c_listrik, 'Listrik batal ' || mb));
+    -- Review berdua (0170): satu kesepakatan berlaku (usul pemilik, setuju pasangan) dan satu usulan terbuka.
+    ag := (pg_temp.j(p_o, format($q$select api.propose_agreement(%L, '2026-03-01', %L::jsonb, %L)$q$,
+      sh, pg_temp.porsi(p_o, p_r), 'Sepakat ' || mb)) ->> 'agreement_id')::uuid;
+    perform tests.web_val(p_r, format($q$select api.approve_agreement(%L)$q$, ag));
+    perform tests.web_val(p_r, format($q$select api.propose_agreement(%L, '2026-03-01', %L::jsonb, %L, null::uuid, %L)$q$,
+      sh, pg_temp.porsi(p_o, p_r), 'Usulan ' || mb, ag));
   end if;
 end $$;
 
@@ -288,6 +298,8 @@ begin
   perform pg_temp.put(p_actor, 'trip_archived', format($q$select id from app.trips where space_id = %L and name = 'Trip arsip ' || %L$q$, sp, m));
   perform pg_temp.put(p_actor, 'attachment', format($q$select id from app.entry_attachments where space_id = %L limit 1$q$, sp));
   perform pg_temp.put(p_actor, 'trade', format($q$select id from app.stock_trades where space_id = %L and voided_at is null order by created_at limit 1$q$, sp));
+  perform pg_temp.put(p_actor, 'agreement', format($q$select id from app.space_agreements where space_id = %L and approved_at is null and ended_at is null$q$, sh));
+  perform pg_temp.put(p_actor, 'agreement_agreed', format($q$select id from app.space_agreements where space_id = %L and approved_at is not null and ended_at is null$q$, sh));
   perform pg_temp.put(p_actor, 'split', format($q$select id from app.splits where space_id = %L and voided_at is null limit 1$q$, sh));
   perform pg_temp.put(p_actor, 'settlement', format($q$select id from app.settlements where space_id = %L and voided_at is null and received_entry_id is null limit 1$q$, sh));
   perform pg_temp.put(p_actor, 'settlement_received', format($q$select id from app.settlements where space_id = %L and voided_at is null and received_entry_id is not null limit 1$q$, sh));
@@ -323,6 +335,7 @@ insert into argmap values
   ('p_to_user', 'partner'), ('p_expected_plan', 'plan'), ('p_share_version', 'plan'),
   ('p_before_entry', 'entry'), ('p_before_id', 'split'), ('p_id', 'outbox'),
   ('p_delivery_id', 'delivery_in_app'),
+  ('p_agreement_id', 'agreement'), ('p_expected_open', 'agreement'), ('p_expected_agreed', 'agreement_agreed'),
   ('p_batch_id', 'import_batch');
 
 -- Nilai bawaan argumen non-id menurut nama, lalu menurut tipe. Hanya ada untuk membuat panggilan SAH;
@@ -517,6 +530,11 @@ insert into ovr values
   ('update_reminder_channel_pref', 'p_channel', $$'email'$$),
   ('update_reminder_channel_pref', 'p_enabled', 'true'),
   ('update_reminder_channel_pref', 'p_consent', 'true'),
+  ('review_money', 'p_space_id', 'key:shared'), ('review_category_changes', 'p_space_id', 'key:shared'),
+  ('space_agreement', 'p_space_id', 'key:shared'), ('review_prompt', 'p_space_id', 'key:shared'),
+  ('shared_money_change', 'p_space_id', 'key:shared'),
+  ('propose_agreement', 'p_space_id', 'key:shared'),
+  ('propose_agreement', 'p_parts', $$'[{"user_id": "{user}", "amount": 1000}, {"user_id": "{partner}", "amount": null}]'::jsonb$$),
   ('commit_csv_import', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-baru-{tag}', 'UTF8')), 'hex')$$),
   ('commit_csv_import', 'p_source_format', $$'synthetic'$$),
   ('commit_csv_import', 'p_items', $$'[{"row_number":2,"kind":"income","amount":1000,"occurred_on":"2026-03-10","category_id":null,"description":"CSV uji"}]'::jsonb$$),

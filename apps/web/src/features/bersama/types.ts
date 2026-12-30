@@ -89,3 +89,12 @@ export interface ContributionVM {
   /** Semua setoran dan pengambilan nol: kartu menampilkan `EmptyLine` (S8-K1). */
   allZero: boolean;
 }
+
+/** Kesepakatan setoran periode berjalan untuk kartu Kontribusi (0170; semua rupiah dari SQL). */
+export interface ContributionAgreementVM {
+  approvedOn: IsoDate;
+  /** Sisa bagian PEMANGGIL; `null` = tidak ada angka untuknya. */
+  myRemaining: number | null;
+  /** Setoran yang disepakati per user id; `null` = tidak diisi. */
+  parts: Record<string, number | null>;
+}

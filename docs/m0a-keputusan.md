@@ -616,3 +616,13 @@ Bukti: 9 run CI gagal dalam 10 hari (`gh run list`), dipisah antara bug nyata sa
 - **Labil, diperbaiki.** `zz-patungan.spec.ts` "F tidak bisa membatalkan pelunasan…" (run 51587227944, `main` `40b2e58`, job `auth-bersama`): alertdialog tidak muncul dalam 5 dtk. Klik jatuh sebelum hidrasi sesudah `goto` dan hilang. Pembantu `clickUntilOpen` mengulang klik hanya selama dialog belum ada. Tanpa `retries`, skip, atau timeout lebih besar pada pernyataan.
 - **Bug nyata saat itu, bukan labil** (gagal deterministik di branch itu; tidak dijalankan ulang): `budget.spec` Beranda/Transaksi melewati 162 kB dan gagal juga pada retry (runs 52139650773, 51809923879); `zz-foto-struk` dan `zz-tujuanz-porsi` melanggar mode ketat locator (dua elemen); `pool.int`/`rencana.int` golden berubah bentuk (run 51779694359); `laporan.spec` (runs 51373480256, 51358235463) di branch fitur sebelum merge.
 - **Belum terbukti labil, tidak diubah.** `utang.spec` "Bersama: … rute utang 404" dan `zz-patungan` "Pribadi tanpa jejak" (run 51809923879, job `auth-bersama` dan `auth-ledger`) gagal sekali pada `heading 404` dalam 5 dtk di job CI padat; tidak terulang lokal dan akar belum ditemukan.
+
+## Review berdua (migrasi `0170`, branch `claude/review-berdua`, 2026-12-30)
+
+Rancangan disetujui pemilik (6 keputusan). Keputusan agen untuk hal yang tidak diatur rancangan:
+
+- **Cek DQ baru bernomor DQ25** (DQ23/DQ24 sudah dipakai `0167`).
+- **"Berdua"** = tepat dua anggota, tidak ada yang sudah dianonimkan, tidak ada yang memakai mode Sendiri. Masa tenggang hapus akun tidak mengubah apa pun (layar tidak membocorkannya).
+- **Perbandingan kategori disembunyikan** bila periode pembanding kosong atau memuat catatan tertua ruang (aturan yang sama dengan Tren Laporan).
+- **Catatan kesepakatan** maksimal 200 huruf. Usulan hanya untuk periode berjalan atau berikutnya.
+- **"Uang bersama naik/turun" di Laporan Bersama** memakai perubahan saldo uang bersama (`api.shared_money_change`), bukan pemasukan dikurangi pengeluaran, supaya katanya benar. Berlaku untuk semua ruang Bersama, juga solo.

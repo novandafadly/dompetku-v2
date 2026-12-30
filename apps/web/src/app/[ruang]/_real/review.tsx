@@ -39,10 +39,13 @@ export function ReviewReal({
   ruang,
   query,
   data,
+  note = null,
 }: {
   ruang: Ruang;
   query: string;
   data: ReviewData;
+  /** Penjelasan pendek mengapa layar ini yang tampil (mis. mode Sendiri). */
+  note?: string | null;
 }) {
   const { period, summary } = data;
   const title = period.label.split(' · ')[0] ?? period.label;
@@ -67,6 +70,9 @@ export function ReviewReal({
           showBasis={false}
           hrefFor={({ periode }) => reviewHref(ruang, query, periode)}
         />
+        {note === null ? null : (
+          <p className="text-label font-medium break-words text-text-soft">{note}</p>
+        )}
         {empty ? (
           <EmptyState
             art="fitur-laporan"

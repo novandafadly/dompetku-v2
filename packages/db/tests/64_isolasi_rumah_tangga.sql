@@ -85,7 +85,8 @@ select is((select string_agg(rel, ',' order by rel) from rel where kelas = 'glob
 create temp table kosong_sah (rel text, actor text, alasan text not null, primary key (rel, actor));
 insert into kosong_sah
 select r, 'S', 'rumah tangga solo: tidak ada pasangan untuk patungan, pelunasan, saldo antar-anggota atau pembagian tujuan'
-  from unnest(array['splits', 'split_shares', 'settlements', 'member_balances', 'goal_share_plans', 'goal_share_parts']) r;
+  from unnest(array['splits', 'split_shares', 'settlements', 'member_balances', 'goal_share_plans', 'goal_share_parts',
+                    'space_agreements', 'space_agreement_parts']) r;
 
 -- Rumah tangga tiap aktor (untuk kelas household).
 create temp table rt as
