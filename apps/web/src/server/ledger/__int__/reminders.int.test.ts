@@ -78,7 +78,6 @@ describe('pengingat pintar H-1 di aplikasi (Issue #138)', () => {
         pocket: 'operasional',
         walletType: 'bank',
         openingBalance: 5_000_000,
-        openedOn: '2027-01-01',
       },
     );
     return res.accountId;
@@ -130,7 +129,7 @@ describe('pengingat pintar H-1 di aplikasi (Issue #138)', () => {
       timezone: 'Asia/Jakarta',
       quietStart: '21:00',
       quietEnd: '08:00',
-      maxPerDay: 3,
+      maxPerDay: 10,
       showAmounts: true,
       inAppBillsH1: true,
       channels: {
@@ -163,6 +162,38 @@ describe('pengingat pintar H-1 di aplikasi (Issue #138)', () => {
     expect(afterConsent.channels.email.showSensitiveDetails).toBe(false);
     expect(afterConsent.channels.email.consentedAt).not.toBeNull();
     expect(afterConsent.channels.web_push.enabled).toBe(false);
+  });
+
+  it('update_bill tidak menggandakan pengingat, daysUntil mengikuti hari lokal, dan yang tersembunyi dilaporkan', async () => {
+    const t0 = '2027-06-09T02:00:00Z'; // 09:00 WIB
+    const t1 = '2027-06-10T02:00:00Z'; // 10 Jun 09:00 WIB, hari jatuh tempo
+    const p0 = clk.at(t0);
+    const p1 = clk.at(t1);
+    await createWallet(p0, n.id, np, 'BCA N');
+    const bill = await createBill(p0, n.id, np, 'Listrik Ulang', 150000, 10);
+    await runJobAt(t0, "jobs.materialize_bills('2027-06-30')");
+    expect(await runJobAt(t0, 'jobs.enqueue_bill_h1_reminders()')).toBe(1);
+    expect(await runJobAt(t0, 'jobs.dispatch_in_app_reminders()')).toBe(1);
+
+    // update_bill membuat ulang kemunculan terbuka: occurrence_id berganti, pengingat tetap satu.
+    await withUser(p0.app, n.id, async (c) => {
+      await c.query(
+        `select api.update_bill($1, 'Listrik Ulang', 160000, (select category_id from app.bills where id = $1), 10::smallint, null::uuid, null::date)`,
+        [bill],
+      );
+    });
+    await runJobAt(t0, "jobs.materialize_bills('2027-06-30')");
+    await runJobAt(t0, 'jobs.enqueue_bill_h1_reminders()');
+    const list = await listInAppReminders({ pools: p0, userId: n.id });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ amount: 160000, daysUntil: 1 });
+    const { rows } = await h.admin.query<{ n: string }>(
+      'select count(*) as n from app.reminder_deliveries where bill_id = $1',
+      [bill],
+    );
+    expect(Number(rows[0]?.n)).toBe(1);
+    const sameDay = await listInAppReminders({ pools: p1, userId: n.id });
+    expect(sameDay[0]).toMatchObject({ daysUntil: 0 });
   });
 
   it('jam simulasi WIB vs WITA, jam tenang, pemisahan jadwal-kirim, isolasi Beranda, dan opsi sembunyikan nominal', async () => {

@@ -292,6 +292,8 @@ const REMINDER_ERROR_COPY: Record<string, string> = {
   invalid_max_per_day: 'Frekuensi maksimal harus antara 1 sampai 20 per hari.',
 };
 
+const MAX_PER_DAY_OPTIONS = Array.from({ length: 20 }, (_, i) => i + 1);
+
 const TIMEZONE_OPTIONS: readonly { id: ReminderTimezone; label: string }[] = [
   { id: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
   { id: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
@@ -302,6 +304,10 @@ const TIMEZONE_OPTIONS: readonly { id: ReminderTimezone; label: string }[] = [
 export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
+  // Jam tenang diketik lewat draf lokal dan baru disimpan saat fokus keluar, supaya isian tidak
+  // dikirim (dan dikunci) di tengah pengetikan.
+  const [quietStart, setQuietStart] = useState(initial.quietStart);
+  const [quietEnd, setQuietEnd] = useState(initial.quietEnd);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -320,17 +326,38 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
       const res = await updateReminderPrefsAction(patch);
       if (res.ok) {
         setValue(res.value);
+        setQuietStart(res.value.quietStart);
+        setQuietEnd(res.value.quietEnd);
         setStatus('Preferensi pengingat tersimpan.');
         router.refresh();
       } else {
+        setQuietStart(value.quietStart);
+        setQuietEnd(value.quietEnd);
         setError(REMINDER_ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.');
       }
     });
   }
 
+  /** Simpan jam tenang dari nilai lokal saat blur; kosong atau tidak berubah = tidak menyimpan. */
+  function commitQuiet(start: string, end: string) {
+    if (!start || !end) {
+      setQuietStart(value.quietStart);
+      setQuietEnd(value.quietEnd);
+      return;
+    }
+    if (start === value.quietStart && end === value.quietEnd) return;
+    if (start === end) {
+      setError(REMINDER_ERROR_COPY.invalid_quiet_hours ?? null);
+      setQuietStart(value.quietStart);
+      setQuietEnd(value.quietEnd);
+      return;
+    }
+    save({ quietStart: start, quietEnd: end });
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
+      <label className="flex min-h-11 flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border border-hairline p-3">
         <input
           type="checkbox"
           role="switch"
@@ -339,16 +366,18 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
           onChange={(e) => {
             save({ inAppBillsH1: e.target.checked });
           }}
-          className={`size-5 shrink-0 accent-accent ${focusRing}`}
+          className={`mt-0.5 size-5 shrink-0 accent-accent ${focusRing}`}
         />
-        <span className="text-body font-bold text-text">Pengingat tagihan H-1 di aplikasi</span>
+        <span className="min-w-0 flex-1 text-body font-bold text-text">
+          Pengingat tagihan H-1 di aplikasi
+        </span>
         <span className="basis-full pl-8 text-body text-text-soft">
           Tampilkan pengingat sehari sebelum tagihan jatuh tempo. Tagihan yang sudah lunas,
           dilewati, dibatalkan, atau dipindah tanggal tidak diingatkan lagi.
         </span>
       </label>
 
-      <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
+      <label className="flex min-h-11 flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border border-hairline p-3">
         <input
           type="checkbox"
           role="switch"
@@ -357,9 +386,11 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
           onChange={(e) => {
             save({ showAmounts: e.target.checked });
           }}
-          className={`size-5 shrink-0 accent-accent ${focusRing}`}
+          className={`mt-0.5 size-5 shrink-0 accent-accent ${focusRing}`}
         />
-        <span className="text-body font-bold text-text">Tampilkan nominal di pengingat</span>
+        <span className="min-w-0 flex-1 text-body font-bold text-text">
+          Tampilkan nominal di pengingat
+        </span>
         <span className="basis-full pl-8 text-body text-text-soft">
           Matikan bila ingin menyembunyikan angka nominal pada pengingat dalam aplikasi.
         </span>
@@ -386,18 +417,20 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
 
         <label className="flex flex-col gap-1.5">
           <span className="text-body font-semibold text-text">Maksimal pengingat per hari</span>
-          <input
-            type="number"
-            min={1}
-            max={20}
+          <select
             value={value.maxPerDay}
             disabled={pending}
             onChange={(e) => {
-              const n = Number(e.target.value);
-              if (Number.isInteger(n) && n >= 1 && n <= 20) save({ maxPerDay: n });
+              save({ maxPerDay: Number(e.target.value) });
             }}
             className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
-          />
+          >
+            {MAX_PER_DAY_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n} per hari
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 
@@ -406,10 +439,12 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
           <span className="text-body font-semibold text-text">Jam tenang mulai</span>
           <input
             type="time"
-            value={value.quietStart}
-            disabled={pending}
+            value={quietStart}
             onChange={(e) => {
-              if (e.target.value) save({ quietStart: e.target.value, quietEnd: value.quietEnd });
+              setQuietStart(e.target.value);
+            }}
+            onBlur={() => {
+              commitQuiet(quietStart, quietEnd);
             }}
             className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
           />
@@ -419,10 +454,12 @@ export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) 
           <span className="text-body font-semibold text-text">Jam tenang selesai</span>
           <input
             type="time"
-            value={value.quietEnd}
-            disabled={pending}
+            value={quietEnd}
             onChange={(e) => {
-              if (e.target.value) save({ quietStart: value.quietStart, quietEnd: e.target.value });
+              setQuietEnd(e.target.value);
+            }}
+            onBlur={() => {
+              commitQuiet(quietStart, quietEnd);
             }}
             className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
           />

@@ -20,7 +20,7 @@ create table app.reminder_prefs (
                     check (timezone in ('Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura')),
   quiet_start     time not null default time '21:00',
   quiet_end       time not null default time '08:00',
-  max_per_day     smallint not null default 3 check (max_per_day between 1 and 20),
+  max_per_day     smallint not null default 10 check (max_per_day between 1 and 20),
   show_amounts    boolean not null default true,
   in_app_bills_h1 boolean not null default true,
   updated_at      timestamptz not null default now(),
@@ -59,7 +59,9 @@ create table app.reminder_deliveries (
   delivered_at  timestamptz,
   dismissed_at  timestamptz,
   created_at    timestamptz not null default now(),
-  unique (user_id, channel, kind, occurrence_id, due_on)
+  -- Satu pengingat per (penerima, kanal, jenis, tagihan, tanggal): update_bill membuat ulang kemunculan
+  -- (occurrence_id berganti), jadi kunci kejadian memakai bill_id + due_on; occurrence_id hanya penunjuk terbaru.
+  unique (user_id, channel, kind, bill_id, due_on)
 );
 
 create index reminder_deliveries_due_idx
@@ -205,7 +207,7 @@ begin
   select coalesce(p.timezone, 'Asia/Jakarta'),
          coalesce(p.quiet_start, time '21:00'),
          coalesce(p.quiet_end, time '08:00'),
-         coalesce(p.max_per_day, 3::smallint),
+         coalesce(p.max_per_day, 10::smallint),
          coalesce(p.show_amounts, true),
          coalesce(p.in_app_bills_h1, true),
          jsonb_build_object(
@@ -271,7 +273,7 @@ begin
   v_tz    := coalesce(p_timezone, v_cur.timezone, 'Asia/Jakarta');
   v_qs    := coalesce(p_quiet_start, v_cur.quiet_start, time '21:00');
   v_qe    := coalesce(p_quiet_end, v_cur.quiet_end, time '08:00');
-  v_max   := coalesce(p_max_per_day::smallint, v_cur.max_per_day, 3::smallint);
+  v_max   := coalesce(p_max_per_day::smallint, v_cur.max_per_day, 10::smallint);
   v_amt   := coalesce(p_show_amounts, v_cur.show_amounts, true);
   v_inapp := coalesce(p_in_app_bills_h1, v_cur.in_app_bills_h1, true);
 
@@ -402,7 +404,8 @@ returns table (
   name          text,
   amount        bigint,
   due_on        date,
-  delivered_at  timestamptz
+  delivered_at  timestamptz,
+  days_until    int
 )
 language plpgsql stable set search_path = '' as $$
 declare
@@ -410,6 +413,7 @@ declare
   v_now   timestamptz := app.now();
   v_inapp boolean := true;
   v_amt   boolean := true;
+  v_tz    text := 'Asia/Jakarta';
   v_mode  text := 'berdua';
 begin
   if v_uid is null then
@@ -422,8 +426,9 @@ begin
   if exists (select 1 from app.account_closures c where c.user_id = v_uid and c.cancelled_at is null) then
     return;
   end if;
-  select coalesce(p.in_app_bills_h1, true), coalesce(p.show_amounts, true)
-    into v_inapp, v_amt
+  select coalesce(p.in_app_bills_h1, true), coalesce(p.show_amounts, true),
+         coalesce(p.timezone, 'Asia/Jakarta')
+    into v_inapp, v_amt, v_tz
     from (select 1) x
     left join app.reminder_prefs p on p.user_id = v_uid;
   if not v_inapp then
@@ -432,17 +437,19 @@ begin
   select coalesce((select u.space_mode from app.user_settings u where u.user_id = v_uid), 'berdua')
     into v_mode;
 
+  -- Tagihan dicocokkan lewat bill_id + due_on (kunci kejadian), bukan occurrence_id: update_bill membuat
+  -- ulang kemunculan terbuka. days_until = selisih hari kalender terhadap hari lokal pengguna.
   return query
-  select d.id, d.space_id, sp.kind::text, d.bill_id, d.occurrence_id,
+  select d.id, d.space_id, sp.kind::text, d.bill_id, s.id,
          s.name,
          case when v_amt then s.amount else null::bigint end,
          s.due_on,
-         d.delivered_at
+         d.delivered_at,
+         (s.due_on - (v_now at time zone v_tz)::date)::int
     from app.reminder_deliveries d
     join app.spaces sp on sp.id = d.space_id and sp.id = any (app.my_space_ids())
     join app.bill_schedule s
-      on s.id = d.occurrence_id
-     and s.bill_id = d.bill_id
+      on s.bill_id = d.bill_id
      and s.space_id = d.space_id
      and s.due_on = d.due_on
    where d.user_id = v_uid
@@ -460,6 +467,59 @@ begin
 end $$;
 revoke all on function api.list_in_app_reminders(uuid) from public;
 grant execute on function api.list_in_app_reminders(uuid) to dompetku_web;
+
+-- Jumlah pengingat yang tidak tampil karena batas harian (freq_cap) tetapi tagihannya masih terbuka
+-- dan belum lewat jatuh tempo, supaya kartu Beranda tidak menyembunyikan tagihan tanpa tanda.
+create function api.hidden_in_app_reminders(p_space_id uuid default null)
+returns int
+language plpgsql stable set search_path = '' as $$
+declare
+  v_uid   uuid := app.current_user_id();
+  v_now   timestamptz := app.now();
+  v_inapp boolean := true;
+  v_tz    text := 'Asia/Jakarta';
+  v_mode  text := 'berdua';
+  v_n     int;
+begin
+  if v_uid is null then
+    raise exception using errcode = 'DK401', message = 'unauthenticated';
+  end if;
+  if p_space_id is not null then
+    perform app.assert_member(p_space_id);
+  end if;
+  if exists (select 1 from app.account_closures c where c.user_id = v_uid and c.cancelled_at is null) then
+    return 0;
+  end if;
+  select coalesce(p.in_app_bills_h1, true), coalesce(p.timezone, 'Asia/Jakarta')
+    into v_inapp, v_tz
+    from (select 1) x
+    left join app.reminder_prefs p on p.user_id = v_uid;
+  if not v_inapp then
+    return 0;
+  end if;
+  select coalesce((select u.space_mode from app.user_settings u where u.user_id = v_uid), 'berdua')
+    into v_mode;
+  select count(*)::int into v_n
+    from app.reminder_deliveries d
+    join app.spaces sp on sp.id = d.space_id and sp.id = any (app.my_space_ids())
+    join app.bill_schedule s
+      on s.bill_id = d.bill_id and s.space_id = d.space_id and s.due_on = d.due_on
+   where d.user_id = v_uid
+     and d.channel = 'in_app'
+     and d.kind = 'bill_h1'
+     and d.status = 'skipped'
+     and d.last_code = 'freq_cap'
+     and d.dismissed_at is null
+     and d.due_on >= (v_now at time zone v_tz)::date
+     and not s.bill_archived
+     and not s.posted
+     and s.skipped_at is null
+     and (v_mode <> 'sendiri' or sp.kind <> 'shared')
+     and (p_space_id is null or d.space_id = p_space_id);
+  return v_n;
+end $$;
+revoke all on function api.hidden_in_app_reminders(uuid) from public;
+grant execute on function api.hidden_in_app_reminders(uuid) to dompetku_web;
 
 create function api.dismiss_in_app_reminder(p_delivery_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -711,7 +771,7 @@ begin
          order by s.kind, s.id
       loop
         foreach v_ch in array v_channels loop
-          insert into app.reminder_deliveries
+          insert into app.reminder_deliveries as d
             (user_id, space_id, channel, kind, bill_id, occurrence_id, due_on,
              local_date, deliver_after, expires_at, status, created_at)
           select v_u.user_id, v_sp.id, v_ch, 'bill_h1', b.bill_id, b.occurrence_id, b.due_on,
@@ -721,7 +781,26 @@ begin
              and not b.skipped
              and b.due_on = v_target_due
            order by b.due_on, b.name, b.occurrence_id
-          on conflict (user_id, channel, kind, occurrence_id, due_on) do nothing;
+          on conflict (user_id, channel, kind, bill_id, due_on) do update
+             set occurrence_id = excluded.occurrence_id,
+                 status        = case when d.status = 'skipped' and d.delivered_at is null
+                                       and d.last_code is distinct from 'freq_cap'
+                                      then 'queued' else d.status end,
+                 last_code     = case when d.status = 'skipped' and d.delivered_at is null
+                                       and d.last_code is distinct from 'freq_cap'
+                                      then null else d.last_code end,
+                 local_date    = case when d.status = 'skipped' and d.delivered_at is null
+                                       and d.last_code is distinct from 'freq_cap'
+                                      then excluded.local_date else d.local_date end,
+                 deliver_after = case when d.status = 'skipped' and d.delivered_at is null
+                                       and d.last_code is distinct from 'freq_cap'
+                                      then excluded.deliver_after else d.deliver_after end,
+                 expires_at    = case when d.status = 'skipped' and d.delivered_at is null
+                                       and d.last_code is distinct from 'freq_cap'
+                                      then excluded.expires_at else d.expires_at end
+           where d.occurrence_id is distinct from excluded.occurrence_id
+              or (d.status = 'skipped' and d.delivered_at is null
+                  and d.last_code is distinct from 'freq_cap');
           get diagnostics v_ins = row_count;
           v_n := v_n + v_ins;
         end loop;
@@ -796,7 +875,7 @@ begin
       select coalesce(p.timezone, 'Asia/Jakarta'),
              coalesce(p.quiet_start, time '21:00'),
              coalesce(p.quiet_end, time '08:00'),
-             coalesce(p.max_per_day, 3::smallint),
+             coalesce(p.max_per_day, 10::smallint),
              coalesce(p.in_app_bills_h1, true)
         into v_tz, v_qs, v_qe, v_max, v_inapp
         from (select 1) x
@@ -851,11 +930,11 @@ begin
       end if;
 
       -- 6. Cek ulang status tagihan: lunas, dilewati, dibatalkan/arsip, atau dipindah tanggal
-      select s.bill_archived, s.posted, s.skipped_at, s.due_on
+      select s.id, s.bill_archived, s.posted, s.skipped_at, s.due_on
         into v_bill
         from app.bill_schedule s
-       where s.id = v_r.occurrence_id
-         and s.bill_id = v_r.bill_id
+       where s.bill_id = v_r.bill_id
+         and s.due_on = v_r.due_on
          and s.space_id = v_r.space_id;
 
       if not found or v_bill.bill_archived or v_bill.due_on <> v_r.due_on then
@@ -876,6 +955,8 @@ begin
       update app.reminder_deliveries
          set status = 'delivered',
              delivered_at = v_now,
+             local_date = v_local_today,
+             occurrence_id = v_bill.id,
              attempts = attempts + 1,
              last_code = null
        where id = v_r.id;
@@ -932,9 +1013,8 @@ begin
    where p.user_id = v_uid and (p.bills_enabled or p.nudge_enabled);
   update app.wa_outbox o set status = 'skipped', last_code = 'unlinked'
    where o.user_id = v_uid and o.status = 'queued';
-  -- 0168: hentikan pengingat pintar dan batalkan antrean tertunda.
-  update app.reminder_prefs p set in_app_bills_h1 = false, updated_at = app.now()
-   where p.user_id = v_uid and p.in_app_bills_h1;
+  -- 0168: cabut kanal luar dan batalkan antrean tertunda. Pilihan in_app_bills_h1 dibiarkan: akun dalam
+  -- masa tenggang sudah dikecualikan (account_closures) dan pembatalan tidak perlu menyalakannya lagi.
   update app.reminder_channel_prefs c set enabled = false, revoked_at = app.now(), updated_at = app.now()
    where c.user_id = v_uid and c.enabled;
   update app.reminder_deliveries d set status = 'skipped', last_code = 'account_closing'
@@ -955,6 +1035,9 @@ begin
   delete from app.splits        where space_id = p_space_id;
   delete from app.reminder_deliveries where space_id = p_space_id;
   delete from app.bill_occurrences where space_id = p_space_id;
+  -- entry_lines, entry_history, entry_attachments ikut terhapus lewat ON DELETE CASCADE; trigger
+  -- append-only mengizinkan DELETE selama dompetku.purge = on. Entri penggantian dihapus lebih dulu
+  -- karena menunjuk entri talangan (reimburses_entry_id wajib terisi pada kind reimbursement).
   delete from app.entries       where space_id = p_space_id and reimburses_entry_id is not null;
   delete from app.entries       where space_id = p_space_id;
   delete from app.stock_trades  where space_id = p_space_id;
@@ -975,6 +1058,8 @@ begin
   delete from app.nw_dirty      where space_id = p_space_id;
   delete from app.subscription_dismissals where space_id = p_space_id;
   delete from app.price_refresh_requests where space_id = p_space_id;
+  -- Subkategori dihapus lebih dulu: dua subkategori sama nama di bawah induk berbeda akan bertemu di
+  -- tingkat atas bila parent_id dikosongkan.
   delete from app.categories    where space_id = p_space_id and parent_id is not null;
   delete from app.categories    where space_id = p_space_id;
   delete from app.accounts      where space_id = p_space_id;
@@ -1004,6 +1089,7 @@ begin
       if v_sp is not null then
         perform private.purge_personal_space(v_sp);
       end if;
+      -- 0164: porsi setoran Tujuan Bersama yang memuat orang ini berakhir (versi tidak dihapus, dicatat berakhir).
       update app.goal_share_plans p
          set ended_at = app.now(), ended_by = null, ended_reason = 'account_closed'
        where p.ended_at is null
@@ -1022,6 +1108,8 @@ begin
       delete from app.ai_usage where user_id = v_c.user_id;
       delete from app.rate_hits where user_id = v_c.user_id;
       delete from app.price_refresh_requests where requested_by = v_c.user_id;
+      -- Email undangan diganti SEBELUM auth."user" dianonimkan: email lamanya masih dibutuhkan untuk
+      -- mencari undangan yang dicabut atau dikirim ulang (tanpa used_by).
       update app.invitations i
          set email = 'hapus-' || i.id::text || '@dompetku.invalid'
        where i.used_by = v_c.user_id
@@ -1044,6 +1132,8 @@ begin
       update app.account_closures set anonymized_at = app.now() where user_id = v_c.user_id;
       perform private.closure_audit(v_c.user_id, 'account_closed');
       perform private.purge_dead_shared(v_c.user_id);
+      -- Trigger bertunda (bentuk entri, penjaga aset) diperiksa di sini, bukan saat commit: galatnya
+      -- harus membatalkan akun ini saja.
       set constraints all immediate;
       set constraints all deferred;
       v_n := v_n + 1;
@@ -1219,6 +1309,7 @@ drop function jobs.enqueue_bill_h1_reminders();
 drop function api.reminder_finish(uuid, text, text);
 drop function api.reminder_claim(text, int);
 drop function api.dismiss_in_app_reminder(uuid);
+drop function api.hidden_in_app_reminders(uuid);
 drop function api.list_in_app_reminders(uuid);
 drop function api.update_reminder_channel_pref(text, boolean, boolean, boolean);
 drop function api.update_reminder_prefs(text, time, time, int, boolean, boolean);

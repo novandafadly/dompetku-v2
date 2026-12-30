@@ -41,6 +41,7 @@ interface DeliveryRow {
   amount: string | null;
   due_on: string;
   delivered_at: string;
+  days_until: number;
 }
 
 function hhmm(raw: string): string {
@@ -67,7 +68,7 @@ function mapPrefs(row?: PrefRow): ReminderPrefsVM {
       timezone: 'Asia/Jakarta',
       quietStart: '21:00',
       quietEnd: '08:00',
-      maxPerDay: 3,
+      maxPerDay: 10,
       showAmounts: true,
       inAppBillsH1: true,
       channels: {
@@ -101,6 +102,7 @@ function mapDelivery(r: DeliveryRow): InAppBillReminderVM {
     amount: r.amount === null ? null : Number(r.amount),
     dueOn: r.due_on,
     deliveredAt: r.delivered_at,
+    daysUntil: r.days_until,
   };
 }
 
@@ -183,11 +185,23 @@ export async function listInAppRemindersTx(
 ): Promise<InAppBillReminderVM[]> {
   const { rows } = await c.query<DeliveryRow>(
     `select delivery_id, space_id, space_kind, bill_id, occurrence_id,
-            name, amount::text, due_on::text, delivered_at::text
+            name, amount::text, due_on::text, delivered_at::text, days_until
        from api.list_in_app_reminders($1::uuid)`,
     [spaceId],
   );
   return rows.map(mapDelivery);
+}
+
+/** Jumlah pengingat yang tersembunyi batas harian tetapi tagihannya belum lewat (di dalam `withUser`). */
+export async function hiddenInAppRemindersTx(
+  c: pg.PoolClient,
+  spaceId: string | null = null,
+): Promise<number> {
+  const { rows } = await c.query<{ n: number }>(
+    'select api.hidden_in_app_reminders($1::uuid) as n',
+    [spaceId],
+  );
+  return rows[0]?.n ?? 0;
 }
 
 /** Daftar pengingat H-1 aktif dalam aplikasi; cek ulang tagihan & keanggotaan dilakukan SQL. */

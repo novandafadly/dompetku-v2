@@ -28,7 +28,7 @@ import {
   todayStatusTx,
 } from './read';
 import { sharedBalanceTx } from './patungan';
-import { listInAppRemindersTx } from './reminders';
+import { hiddenInAppRemindersTx, listInAppRemindersTx } from './reminders';
 import { billsDueTx, budgetOverviewTx } from './rencana';
 import { withLedger } from './retry';
 import { debtTotalsTx } from './utang';
@@ -78,6 +78,8 @@ export interface BerandaData {
   debts: DebtCardVM | null;
   /** Pengingat tagihan H-1 dalam aplikasi untuk ruang ini saja (Issue #138). */
   reminders?: InAppBillReminderVM[];
+  /** Pengingat yang tidak tampil karena batas harian, tagihannya masih terbuka. */
+  remindersHidden?: number;
 }
 
 export interface BerandaBillsVM {
@@ -289,10 +291,12 @@ export async function loadBeranda(
         ctx.kind === 'personal' ? await guarded(c, 'debts', () => debtTotalsTx(c, ctx)) : null;
       const debts = debtsRaw === 'error' ? null : debtsRaw;
       // Issue #138: pengingat tagihan H-1 dalam aplikasi untuk ruang ini saja (savepoint).
-      const remindersRaw = await guarded(c, 'reminders', () =>
-        listInAppRemindersTx(c, ctx.spaceId),
-      );
-      const reminders = remindersRaw === 'error' ? [] : remindersRaw;
+      const remindersRaw = await guarded(c, 'reminders', async () => ({
+        items: await listInAppRemindersTx(c, ctx.spaceId),
+        hidden: await hiddenInAppRemindersTx(c, ctx.spaceId),
+      }));
+      const reminders = remindersRaw === 'error' ? [] : remindersRaw.items;
+      const remindersHidden = remindersRaw === 'error' ? 0 : remindersRaw.hidden;
       return {
         period,
         safe,
@@ -308,6 +312,7 @@ export async function loadBeranda(
         budgetsNear,
         debts,
         reminders,
+        remindersHidden,
       };
     }),
     given ?? null,
@@ -337,5 +342,6 @@ export async function loadBeranda(
     budgetsNear: read.budgetsNear,
     debts: read.debts,
     reminders: read.reminders,
+    remindersHidden: read.remindersHidden,
   };
 }

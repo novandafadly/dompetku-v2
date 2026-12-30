@@ -11,23 +11,33 @@ import { DismissReminderIsland } from './beranda-islands';
  * Hanya tombol "Tutup" yang dimuat malas lewat `beranda-islands.tsx` sehingga tidak menambah
  * anggaran JS rute prototipe maupun muat awal Beranda (ADR 0002).
  */
+/** Hari relatif dari selisih kalender di zona waktu pengguna (dihitung SQL, bukan jam peramban). */
+export function dueLabel(daysUntil: number, dueOn: string): string {
+  if (daysUntil === 0) return 'Jatuh tempo hari ini';
+  if (daysUntil === 1) return `Jatuh tempo besok, ${fullDateLabel(dueOn)}`;
+  return `Jatuh tempo ${fullDateLabel(dueOn)}`;
+}
+
 export function PengingatTagihanCard({
   ruang,
   query,
   items,
+  hidden = 0,
 }: {
   ruang: Ruang;
   query: string;
   items: readonly InAppBillReminderVM[];
+  /** Pengingat yang tidak ditampilkan karena batas harian; tagihannya tetap ada di daftar Tagihan. */
+  hidden?: number;
 }) {
-  if (items.length === 0) return null;
+  if (items.length === 0 && hidden === 0) return null;
   return (
     <section
-      aria-label="Pengingat tagihan besok"
+      aria-label="Pengingat tagihan"
       className="flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-title font-bold text-text">Pengingat tagihan besok</h2>
+        <h2 className="text-title font-bold text-text">Pengingat tagihan</h2>
         <Link
           href={buildSectionHref(ruang, 'pengaturan', query)}
           className="text-label font-semibold text-text-soft hover-pointer:underline"
@@ -39,12 +49,14 @@ export function PengingatTagihanCard({
         {items.map((item) => (
           <li
             key={item.deliveryId}
-            className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+            className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0 min-[400px]:flex-row min-[400px]:items-center min-[400px]:justify-between"
           >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-bold text-text">{item.name}</p>
+              <p className="break-words text-body font-bold text-text min-[400px]:truncate">
+                {item.name}
+              </p>
               <p className="text-label text-text-soft">
-                Jatuh tempo besok, {fullDateLabel(item.dueOn)}
+                {dueLabel(item.daysUntil, item.dueOn)}
                 {' · '}
                 {item.amount === null ? (
                   <span>Nominal disembunyikan</span>
@@ -67,6 +79,20 @@ export function PengingatTagihanCard({
           </li>
         ))}
       </ul>
+      {hidden > 0 ? (
+        <p className="text-label text-text-soft">
+          {hidden} pengingat lain tidak ditampilkan karena batas harian.{' '}
+          <Link
+            href={buildReminderHref(
+              items[0]?.spaceKind ?? (ruang === 'bersama' ? 'shared' : 'personal'),
+              query,
+            )}
+            className="font-semibold text-accent-text hover-pointer:underline"
+          >
+            Lihat semua tagihan
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -106,8 +106,8 @@ select throws_ok($$select tests.worker_val(null, $q$select * from api.reminder_c
 
 select is(
   tests.web_val(tests.n(), $$select timezone || '|' || quiet_start::text || '|' || quiet_end::text || '|' || max_per_day || '|' || show_amounts::text || '|' || in_app_bills_h1::text from api.get_reminder_prefs()$$),
-  'Asia/Jakarta|21:00:00|08:00:00|3|true|true',
-  'bawaan preferensi: WIB, jam tenang 21:00-08:00, maks 3/hari, nominal tampil di app, H-1 app aktif');
+  'Asia/Jakarta|21:00:00|08:00:00|10|true|true',
+  'bawaan preferensi: WIB, jam tenang 21:00-08:00, maks 10/hari, nominal tampil di app, H-1 app aktif');
 
 select is(
   tests.web_val(tests.n(), $$select (channels -> 'email' ->> 'enabled') || '|' || (channels -> 'email' ->> 'show_sensitive_details') || '|' || (channels -> 'web_push' ->> 'enabled') || '|' || (channels -> 'web_push' ->> 'show_sensitive_details') from api.get_reminder_prefs()$$),

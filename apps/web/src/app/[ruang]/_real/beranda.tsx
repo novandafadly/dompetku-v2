@@ -246,9 +246,14 @@ export function BerandaReal({
   // hampir habis + Aktivitas + Terakhir (urutan DOM tetap, lewat penempatan kolom grid).
   const leftBottom = checklist !== null || kontribusi !== null || patungan !== null;
   const pengingat =
-    data.reminders && data.reminders.length > 0 ? (
+    (data.reminders && data.reminders.length > 0) || (data.remindersHidden ?? 0) > 0 ? (
       <div className="mb-3 tablet:mb-4 laptop:max-w-250">
-        <PengingatTagihanCard ruang={ruang} query={query} items={data.reminders} />
+        <PengingatTagihanCard
+          ruang={ruang}
+          query={query}
+          items={data.reminders ?? []}
+          hidden={data.remindersHidden ?? 0}
+        />
       </div>
     ) : null;
   return (

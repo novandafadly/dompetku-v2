@@ -40,6 +40,8 @@ export interface InAppBillReminderVM {
   amount: number | null;
   dueOn: string;
   deliveredAt: string;
+  /** Selisih hari kalender jatuh tempo terhadap hari ini di zona waktu pengguna (0 = hari ini). */
+  daysUntil: number;
 }
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
