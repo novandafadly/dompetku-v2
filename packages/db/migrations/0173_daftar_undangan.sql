@@ -644,6 +644,113 @@ begin
     'period', jsonb_build_object('starts_on', p.starts_on, 'ends_on', p.ends_on));
 end $$;
 
+-- ===== Hapus akun dan retensi email undangan beta =====
+-- Email undangan beta tidak boleh tertinggal sesudah akunnya dihapus (jobs.purge_closed_accounts), dan
+-- undangan yang tidak pernah dipakai (kedaluwarsa atau dicabut) tidak menyimpan email tanpa batas:
+-- jobs.purge_beta_invites mengganti emailnya 30 hari sesudah kedaluwarsa atau dicabut. Hanya baris
+-- undangan beta (token_hash terisi); izin lama 0172 tanpa token tidak disentuh. Penanda anonim:
+-- 'hapus-<id>@dompetku.invalid' (unik per baris, lolos CHECK email).
+
+create or replace function jobs.purge_closed_accounts() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_c   record;
+  v_n   int := 0;
+  v_sp  uuid;
+begin
+  perform private.require_read_committed();
+  for v_c in
+    select c.user_id from app.account_closures c
+     where c.cancelled_at is null and c.anonymized_at is null and c.purge_after <= app.now()
+     order by c.user_id
+       for update
+  loop
+    v_sp := null;
+    begin
+      select s.id into v_sp from app.spaces s where s.kind = 'personal' and s.owner_user_id = v_c.user_id;
+      if v_sp is not null then
+        perform private.purge_personal_space(v_sp);
+      end if;
+      -- 0164: porsi setoran Tujuan Bersama yang memuat orang ini berakhir (versi tidak dihapus, dicatat berakhir).
+      update app.goal_share_plans p
+         set ended_at = app.now(), ended_by = null, ended_reason = 'account_closed'
+       where p.ended_at is null
+         and exists (select 1 from app.goal_share_parts x where x.plan_id = p.id and x.user_id = v_c.user_id);
+      delete from app.wa_link_codes where user_id = v_c.user_id;
+      delete from app.wa_links where user_id = v_c.user_id;
+      delete from app.wa_messages where user_id = v_c.user_id;
+      delete from app.wa_outbox where user_id = v_c.user_id;
+      delete from app.wa_reminder_prefs where user_id = v_c.user_id;
+      delete from app.reminder_deliveries where user_id = v_c.user_id;
+      delete from app.reminder_channel_prefs where user_id = v_c.user_id;
+      delete from app.reminder_prefs where user_id = v_c.user_id;
+      delete from app.user_settings where user_id = v_c.user_id;
+      delete from app.product_events where user_id = v_c.user_id;
+      delete from app.idempotency_keys where user_id = v_c.user_id;
+      delete from app.ai_usage where user_id = v_c.user_id;
+      delete from app.rate_hits where user_id = v_c.user_id;
+      delete from app.price_refresh_requests where requested_by = v_c.user_id;
+      -- Email undangan diganti SEBELUM auth."user" dianonimkan: email lamanya masih dibutuhkan untuk
+      -- mencari undangan yang dicabut atau dikirim ulang (tanpa used_by).
+      update app.invitations i
+         set email = 'hapus-' || i.id::text || '@dompetku.invalid'
+       where i.used_by = v_c.user_id
+          or i.email = (select pg_catalog.lower(u.email) from auth."user" u where u.id = v_c.user_id);
+      -- 0173: email di app.signup_grants (undangan beta) ikut diganti, juga sebelum auth."user"
+      -- dianonimkan. Yang masih terbuka dicabut dulu supaya tidak memegang tempat atau bisa dipakai.
+      -- Jumlah tempat tidak berubah: hanya undangan terbuka yang dihitung dan itu hanya berkurang.
+      update app.signup_grants g
+         set revoked_at = case when g.used_at is null then coalesce(g.revoked_at, app.now()) else g.revoked_at end,
+             email = 'hapus-' || g.id::text || '@dompetku.invalid'
+       where g.used_by = v_c.user_id
+          or g.email = (select pg_catalog.lower(u.email) from auth."user" u where u.id = v_c.user_id);
+      delete from auth.session where "userId" = v_c.user_id;
+      delete from auth.account where "userId" = v_c.user_id;
+      delete from auth.passkey where "userId" = v_c.user_id;
+      delete from auth."twoFactor" where "userId" = v_c.user_id;
+      delete from auth.recovery_codes where user_id = v_c.user_id;
+      update app.profiles set display_name = 'Pengguna terhapus', initial = '?', payday_day = null,
+             updated_at = app.now()
+       where user_id = v_c.user_id;
+      perform pg_catalog.set_config('dompetku.purge', 'on', true);
+      update auth."user"
+         set name = 'Pengguna terhapus',
+             email = 'hapus-' || v_c.user_id::text || '@dompetku.invalid',
+             image = null, "emailVerified" = false, "updatedAt" = app.now()
+       where id = v_c.user_id;
+      perform pg_catalog.set_config('dompetku.purge', 'off', true);
+      update app.account_closures set anonymized_at = app.now() where user_id = v_c.user_id;
+      perform private.closure_audit(v_c.user_id, 'account_closed');
+      perform private.purge_dead_shared(v_c.user_id);
+      -- Trigger bertunda (bentuk entri, penjaga aset) diperiksa di sini, bukan saat commit: galatnya
+      -- harus membatalkan akun ini saja.
+      set constraints all immediate;
+      set constraints all deferred;
+      v_n := v_n + 1;
+    exception when others then
+      raise warning 'purge_closed_account_failed sqlstate=%', sqlstate;
+    end;
+  end loop;
+  return v_n;
+end $$;
+
+create function jobs.purge_beta_invites() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_n int;
+begin
+  update app.signup_grants g
+     set email = 'hapus-' || g.id::text || '@dompetku.invalid'
+   where g.token_hash is not null
+     and g.used_at is null
+     and g.email not like 'hapus-%@dompetku.invalid'
+     and least(g.expires_at, coalesce(g.revoked_at, g.expires_at)) < app.now() - interval '30 days';
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+revoke all on function jobs.purge_beta_invites() from public;
+grant execute on function jobs.purge_beta_invites() to dompetku_worker;
+
 select private.own_api_functions();
 
 -- migrate:down
@@ -656,6 +763,84 @@ begin
     raise exception using errcode = 'DK500', message = 'migrate_down_blocked_prod';
   end if;
 end $$;
+
+-- 0173: kembalikan purge_closed_accounts ke definisi 0168 dan buang job retensi undangan beta.
+drop function jobs.purge_beta_invites();
+create or replace function jobs.purge_closed_accounts() returns int
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_c   record;
+  v_n   int := 0;
+  v_sp  uuid;
+begin
+  perform private.require_read_committed();
+  for v_c in
+    select c.user_id from app.account_closures c
+     where c.cancelled_at is null and c.anonymized_at is null and c.purge_after <= app.now()
+     order by c.user_id
+       for update
+  loop
+    v_sp := null;
+    begin
+      select s.id into v_sp from app.spaces s where s.kind = 'personal' and s.owner_user_id = v_c.user_id;
+      if v_sp is not null then
+        perform private.purge_personal_space(v_sp);
+      end if;
+      -- 0164: porsi setoran Tujuan Bersama yang memuat orang ini berakhir (versi tidak dihapus, dicatat berakhir).
+      update app.goal_share_plans p
+         set ended_at = app.now(), ended_by = null, ended_reason = 'account_closed'
+       where p.ended_at is null
+         and exists (select 1 from app.goal_share_parts x where x.plan_id = p.id and x.user_id = v_c.user_id);
+      delete from app.wa_link_codes where user_id = v_c.user_id;
+      delete from app.wa_links where user_id = v_c.user_id;
+      delete from app.wa_messages where user_id = v_c.user_id;
+      delete from app.wa_outbox where user_id = v_c.user_id;
+      delete from app.wa_reminder_prefs where user_id = v_c.user_id;
+      delete from app.reminder_deliveries where user_id = v_c.user_id;
+      delete from app.reminder_channel_prefs where user_id = v_c.user_id;
+      delete from app.reminder_prefs where user_id = v_c.user_id;
+      delete from app.user_settings where user_id = v_c.user_id;
+      delete from app.product_events where user_id = v_c.user_id;
+      delete from app.idempotency_keys where user_id = v_c.user_id;
+      delete from app.ai_usage where user_id = v_c.user_id;
+      delete from app.rate_hits where user_id = v_c.user_id;
+      delete from app.price_refresh_requests where requested_by = v_c.user_id;
+      -- Email undangan diganti SEBELUM auth."user" dianonimkan: email lamanya masih dibutuhkan untuk
+      -- mencari undangan yang dicabut atau dikirim ulang (tanpa used_by).
+      update app.invitations i
+         set email = 'hapus-' || i.id::text || '@dompetku.invalid'
+       where i.used_by = v_c.user_id
+          or i.email = (select pg_catalog.lower(u.email) from auth."user" u where u.id = v_c.user_id);
+      delete from auth.session where "userId" = v_c.user_id;
+      delete from auth.account where "userId" = v_c.user_id;
+      delete from auth.passkey where "userId" = v_c.user_id;
+      delete from auth."twoFactor" where "userId" = v_c.user_id;
+      delete from auth.recovery_codes where user_id = v_c.user_id;
+      update app.profiles set display_name = 'Pengguna terhapus', initial = '?', payday_day = null,
+             updated_at = app.now()
+       where user_id = v_c.user_id;
+      perform pg_catalog.set_config('dompetku.purge', 'on', true);
+      update auth."user"
+         set name = 'Pengguna terhapus',
+             email = 'hapus-' || v_c.user_id::text || '@dompetku.invalid',
+             image = null, "emailVerified" = false, "updatedAt" = app.now()
+       where id = v_c.user_id;
+      perform pg_catalog.set_config('dompetku.purge', 'off', true);
+      update app.account_closures set anonymized_at = app.now() where user_id = v_c.user_id;
+      perform private.closure_audit(v_c.user_id, 'account_closed');
+      perform private.purge_dead_shared(v_c.user_id);
+      -- Trigger bertunda (bentuk entri, penjaga aset) diperiksa di sini, bukan saat commit: galatnya
+      -- harus membatalkan akun ini saja.
+      set constraints all immediate;
+      set constraints all deferred;
+      v_n := v_n + 1;
+    exception when others then
+      raise warning 'purge_closed_account_failed sqlstate=%', sqlstate;
+    end;
+  end loop;
+  return v_n;
+end $$;
+
 drop function api.payday_rule_info(uuid);
 create or replace function app.period_of_label(p_space_id uuid, p_label_month date)
 returns table (starts_on date, ends_on date, holidays_known boolean)

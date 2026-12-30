@@ -52,4 +52,11 @@ describe('halaman hukum', () => {
     expect(screen.getByText(/gratis atau berbayar/)).toBeTruthy();
     expect(screen.getByText(/yurisdiksi atau pengadilan/)).toBeTruthy();
   });
+
+  it('Privasi menyebut retensi email undangan: 30 hari sesudah kedaluwarsa atau dicabut, dan saat akun dihapus', () => {
+    const { container } = render(<Privasi />);
+    const text = container.textContent;
+    expect(text).toContain('kehilangan alamat emailnya 30 hari sesudahnya');
+    expect(text).toContain('ikut diganti saat akunmu dihapus');
+  });
 });
