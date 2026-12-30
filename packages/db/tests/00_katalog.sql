@@ -68,7 +68,7 @@ select set_eq($$
         'restore_trip', 'set_entries_trip', 'dismiss_subscription', 'consume_ai_quota',
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
         'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
-        'wa_outbox_finish'],
+        'wa_outbox_finish', 'commit_csv_import', 'void_csv_import'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -83,7 +83,7 @@ select set_eq($$
         'goal_shares', 'preview_goal_shares', 'asset_overview', 'stock_overview', 'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
-        'get_wa_reminder_prefs', 'wa_reminder_bills'],
+        'get_wa_reminder_prefs', 'wa_reminder_bills', 'list_csv_imports', 'find_csv_import_by_hash'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -289,6 +289,16 @@ select set_eq($$
     ('dompetku_api', 'app.wa_reminder_prefs', 'UPDATE'),
     ('dompetku_api', 'app.wa_outbox', 'SELECT'),
     ('dompetku_api', 'app.wa_outbox', 'UPDATE'),
+    -- Smart Import CSV (0169): pola ruang; web & auditor baca, api tulis lewat fungsi.
+    ('dompetku_web', 'app.import_batches', 'SELECT'),
+    ('dompetku_web', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batches', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'INSERT'),
+    ('dompetku_api', 'app.import_batches', 'UPDATE'),
+    ('dompetku_api', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batch_items', 'INSERT'),
     -- S11 (0130): kontak dan utang (pola ruang; api tulis tanpa DELETE), view sisa (security_invoker).
     ('dompetku_web', 'app.contacts', 'SELECT'),
     ('dompetku_web', 'app.debts', 'SELECT'),
@@ -485,7 +495,7 @@ select set_eq($$
                                    'dismiss_subscription', 'consume_ai_quota', 'request_price_refresh',
                                    'add_entry_attachment', 'delete_entry_attachment', 'rate_limit_consume',
                                    'rate_limit_release', 'update_wa_reminder_prefs',
-                                   'wa_outbox_finish']) f
+                                   'wa_outbox_finish', 'commit_csv_import', 'void_csv_import']) f
      union all
      select 'dompetku_api', 'api.wa_outbox_claim'
      union all
@@ -503,7 +513,8 @@ select set_eq($$
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
-                      'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim']) f
+                      'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
+                      'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',

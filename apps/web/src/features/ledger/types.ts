@@ -383,6 +383,10 @@ export type LedgerErrorCode =
   | 'trip_archived'
   | 'trip_entry_invalid'
   | 'trip_limit'
+  // 0169: Smart Import CSV (#136).
+  | 'import_file_duplicate'
+  | 'import_previously_voided'
+  | 'import_batch_modified'
   | 'not_found'
   | 'invalid'
   | 'network'

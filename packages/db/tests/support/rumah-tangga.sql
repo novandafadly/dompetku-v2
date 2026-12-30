@@ -196,10 +196,14 @@ begin
   perform tests.owner_exec(null, format($q$update app.wa_outbox set status = 'sending', attempts = 1, claimed_at = app.now()
     where user_id = %L$q$, p_o));
 
-  -- Pengaturan, kuota AI, batas laju.
+  -- Pengaturan, kuota AI, batas laju, dan contoh impor CSV (0169).
   perform tests.web_val(p_o, $q$select api.update_user_settings('berdua', true)$q$);
   perform tests.web_val(p_o, $q$select api.consume_ai_quota('parse')$q$);
   perform tests.web_val(p_o, $q$select api.rate_limit_consume('wa_link_code')$q$);
+  perform tests.web_val(p_o, format(
+    $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, encode(pg_catalog.sha256(convert_to(%L, 'UTF8')), 'hex'), 'synthetic',
+       jsonb_build_array(jsonb_build_object('row_number', 2, 'kind', 'income', 'amount', 5000, 'occurred_on', '2026-03-15', 'category_id', null, 'description', %L)), false)$q$,
+    sp, b1, 'csv-' || p_tag, 'CSV ' || m));
 
   -- Bersama: pemasukan, patungan + pelunasan, tujuan Bersama berbagi.
   if p_shared then perform pg_temp.ent(p_o, sh, sacc, 20000, c_listrik, mb || ' bersama'); end if;
@@ -285,6 +289,7 @@ begin
   perform pg_temp.put(p_actor, 'entry_talangan', format($q$select id from app.entries where space_id = %L and description = %L || ' talangan'$q$, sp, m));
   perform pg_temp.put(p_actor, 'tag', format('select %L', p_tag));
   perform pg_temp.put(p_actor, 'outbox', format($q$select id from app.wa_outbox where user_id = %L order by id limit 1$q$, p_uid));
+  perform pg_temp.put(p_actor, 'import_batch', format($q$select id from app.import_batches where space_id = %L order by id limit 1$q$, sp));
   perform pg_temp.put(p_actor, 'invitation', format($q$select i.id from app.invitations i join app.spaces s on s.household_id = i.household_id and s.kind = 'shared'
     where s.id = %L and i.used_at is null and i.revoked_at is null limit 1$q$, sh));
 end $$;
@@ -304,7 +309,8 @@ insert into argmap values
   ('p_trip_id', 'trip'), ('p_split_id', 'split'), ('p_settlement_id', 'settlement'),
   ('p_attachment_id', 'attachment'), ('p_trade_id', 'trade'), ('p_invitation_id', 'invitation'),
   ('p_to_user', 'partner'), ('p_expected_plan', 'plan'), ('p_share_version', 'plan'),
-  ('p_before_entry', 'entry'), ('p_before_id', 'split'), ('p_id', 'outbox');
+  ('p_before_entry', 'entry'), ('p_before_id', 'split'), ('p_id', 'outbox'),
+  ('p_batch_id', 'import_batch');
 
 -- Nilai bawaan argumen non-id menurut nama, lalu menurut tipe. Hanya ada untuk membuat panggilan SAH;
 -- bila sebuah fungsi butuh nilai khusus, tambahkan di tabel ovr (per fungsi dan argumen).
@@ -486,7 +492,11 @@ insert into ovr values
   ('shared_activity', 'p_before_version', 'null::integer'), ('split_history', 'p_before_on', 'null::date'),
   ('update_category', 'p_parent_id', 'null::uuid'), ('update_user_settings', 'p_kas_terpisah_aktif', 'null::boolean'),
   ('set_mapped_budget', 'p_category_id', 'key:category_free'),
-  ('wa_finish_message', 'p_status', $$'recorded'$$), ('wa_outbox_finish', 'p_status', $$'skipped'$$);
+  ('wa_finish_message', 'p_status', $$'recorded'$$), ('wa_outbox_finish', 'p_status', $$'skipped'$$),
+  ('commit_csv_import', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-baru-{tag}', 'UTF8')), 'hex')$$),
+  ('commit_csv_import', 'p_source_format', $$'synthetic'$$),
+  ('commit_csv_import', 'p_items', $$'[{"row_number":2,"kind":"income","amount":1000,"occurred_on":"2026-03-10","category_id":null,"description":"CSV uji"}]'::jsonb$$),
+  ('find_csv_import_by_hash', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-{tag}', 'UTF8')), 'hex')$$);
 
 create function pg_temp.w() returns uuid language sql immutable as
   $$ select '77777777-7777-7777-7777-777777777777'::uuid $$;

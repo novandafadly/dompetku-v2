@@ -155,6 +155,10 @@ export function toLedgerError(e: unknown): LedgerError | null {
         if (d.message === 'goal_shares_changed') return { code: 'goal_shares_changed' };
         // 0164: versi tujuan yang dilihat klien sudah berlalu (pasangan/tab lain mengubahnya lebih dulu).
         if (d.message === 'goal_changed') return { code: 'goal_changed' };
+        // 0169: Smart Import CSV (#136): duplikat berkas, konfirmasi impor ulang, blokir batal jika diedit.
+        if (d.message === 'import_file_duplicate') return { code: 'import_file_duplicate' };
+        if (d.message === 'import_previously_voided') return { code: 'import_previously_voided' };
+        if (d.message === 'import_batch_modified') return { code: 'import_batch_modified' };
         return { code: d.message === 'goal_exists' ? 'goal_exists' : 'conflict' };
       case 'DK410':
         return { code: 'idem_mismatch' };
