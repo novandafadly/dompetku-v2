@@ -123,8 +123,8 @@ describe.skipIf(SKIP)('Smart Import CSV (Issue #136) — integrasi Postgres', ()
     const selSum = await summarizeCsvSelection(s.ctxN, {
       accountId: s.wMainId,
       items: [
-        { kind: 'expense', amount: 25_000 },
-        { kind: 'income', amount: 100_000 },
+        { rowNumber: 2, kind: 'expense', occurredOn: TODAY, amount: 25_000 },
+        { rowNumber: 3, kind: 'income', occurredOn: TODAY, amount: 100_000 },
       ],
     });
     expect(selSum.projectedBalance).toBe(1_075_000);
@@ -587,5 +587,188 @@ describe.skipIf(SKIP)('Smart Import CSV (Issue #136) — integrasi Postgres', ()
       warnSpy.mockRestore();
       errSpy.mockRestore();
     }
+  });
+  function daysAgo(n: number): string {
+    const d = new Date(`${TODAY}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  it('riwayat sebelum tanggal buka ikut masuk: tanggal buka mundur, saldo awal dihitung mundur di SQL, saldo sekarang tetap, batal mengembalikan keduanya', async () => {
+    const s = await setupUserSpace();
+    const old1 = daysAgo(20);
+    const old2 = daysAgo(10);
+    const items = [
+      {
+        rowNumber: 2,
+        kind: 'income' as const,
+        occurredOn: old1,
+        amount: 200_000,
+        description: 'Gaji lama',
+        categoryId: s.incCatId,
+      },
+      {
+        rowNumber: 3,
+        kind: 'expense' as const,
+        occurredOn: old2,
+        amount: 50_000,
+        description: 'Belanja lama',
+        categoryId: s.expCatId,
+      },
+      {
+        rowNumber: 4,
+        kind: 'expense' as const,
+        occurredOn: TODAY,
+        amount: 30_000,
+        description: 'Kopi hari ini',
+        categoryId: s.expCatId,
+      },
+    ];
+    const summary = await summarizeCsvSelection(s.ctxN, {
+      accountId: s.wMainId,
+      items: items.map((i) => ({
+        rowNumber: i.rowNumber,
+        kind: i.kind,
+        occurredOn: i.occurredOn,
+        amount: i.amount,
+      })),
+    });
+    expect(summary.plan).toMatchObject({
+      openingStatus: 'adjust',
+      openedOnBefore: TODAY,
+      openedOnAfter: old1,
+      openingBefore: 1_000_000,
+      openingAfter: 850_000,
+    });
+    const c = await commitCsvImport(s.ctxN, {
+      clientId: randomUUID(),
+      accountId: s.wMainId,
+      fileHash: await computeCsvHash('riwayat-lama'),
+      sourceFormat: 'synthetic',
+      items,
+    });
+    expect(c.openedOnAfter).toBe(old1);
+    // Baris lama tidak mengubah saldo sekarang; hanya baris sejak tanggal buka lama (hari ini).
+    expect(await balanceOf(s.ctxN, s.wMainId)).toBe(970_000);
+
+    await voidCsvImport(s.ctxN, { batchId: c.batchId });
+    expect(await balanceOf(s.ctxN, s.wMainId)).toBe(1_000_000);
+    const shell = await loadRuangShell(s.ctxN);
+    expect(shell.accounts.find((a) => a.id === s.wMainId)?.openedOn).toBe(TODAY);
+  });
+
+  it('saldo awal yang akan minus dan baris yang membuat saldo minus ditolak sebelum menulis, dengan barisnya disebut', async () => {
+    const s = await setupUserSpace();
+    const minus = {
+      rowNumber: 2,
+      kind: 'income' as const,
+      occurredOn: daysAgo(5),
+      amount: 2_000_000,
+      description: 'Terlalu besar',
+      categoryId: s.incCatId,
+    };
+    const plan = await summarizeCsvSelection(s.ctxN, {
+      accountId: s.wMainId,
+      items: [{ rowNumber: 2, kind: 'income', occurredOn: minus.occurredOn, amount: 2_000_000 }],
+    });
+    expect(plan.plan.openingStatus).toBe('negative');
+    await expect(
+      commitCsvImport(s.ctxN, {
+        clientId: randomUUID(),
+        accountId: s.wMainId,
+        fileHash: await computeCsvHash('minus-1'),
+        sourceFormat: 'synthetic',
+        items: [minus],
+      }),
+    ).rejects.toMatchObject({ code: 'DK422', message: 'import_opening_negative' });
+
+    const two = [
+      { rowNumber: 2, kind: 'expense' as const, occurredOn: TODAY, amount: 900_000 },
+      { rowNumber: 5, kind: 'expense' as const, occurredOn: TODAY, amount: 900_000 },
+    ];
+    const sum2 = await summarizeCsvSelection(s.ctxN, { accountId: s.wMainId, items: two });
+    expect(sum2.plan.lowRow).toMatchObject({ rowNumber: 5, balance: -800_000 });
+    expect(await balanceOf(s.ctxN, s.wMainId)).toBe(1_000_000);
+  });
+
+  it('transfer yang sisi lawannya sudah tercatat tidak digandakan: lawan tetap Rp550.000', async () => {
+    const s = await setupUserSpace();
+    await createEntry(s.ctxN, {
+      clientId: randomUUID(),
+      accountId: s.wSaveId,
+      kind: 'income',
+      amount: 50_000,
+      categoryId: s.incCatId,
+      occurredOn: TODAY,
+      description: 'Terima dari BCA',
+    });
+    expect(await balanceOf(s.ctxN, s.wSaveId)).toBe(550_000);
+    const row = {
+      rowNumber: 2,
+      kind: 'transfer' as const,
+      occurredOn: TODAY,
+      amount: 50_000,
+      description: 'Pindah ke Tabungan',
+      categoryId: null,
+      counterAccountId: s.wSaveId,
+      direction: 'out' as const,
+    };
+    const plan = await summarizeCsvSelection(s.ctxN, {
+      accountId: s.wMainId,
+      items: [
+        {
+          rowNumber: 2,
+          kind: 'transfer',
+          occurredOn: TODAY,
+          amount: 50_000,
+          counterAccountId: s.wSaveId,
+          direction: 'out',
+        },
+      ],
+    });
+    expect(plan.plan.collapsed).toEqual([{ rowNumber: 2, accountName: 'Tabungan Mandiri' }]);
+    await commitCsvImport(s.ctxN, {
+      clientId: randomUUID(),
+      accountId: s.wMainId,
+      fileHash: await computeCsvHash('transfer-sudah-ada'),
+      sourceFormat: 'synthetic',
+      items: [row],
+    });
+    expect(await balanceOf(s.ctxN, s.wSaveId)).toBe(550_000);
+    expect(await balanceOf(s.ctxN, s.wMainId)).toBe(950_000);
+  });
+
+  it('batal ditolak dengan alasan bila catatan lain sudah bergantung pada tanggal buka baru', async () => {
+    const s = await setupUserSpace();
+    const old = daysAgo(15);
+    const c = await commitCsvImport(s.ctxN, {
+      clientId: randomUUID(),
+      accountId: s.wMainId,
+      fileHash: await computeCsvHash('tanggal-buka-bergantung'),
+      sourceFormat: 'synthetic',
+      items: [
+        {
+          rowNumber: 2,
+          kind: 'income',
+          occurredOn: old,
+          amount: 10_000,
+          description: 'Lama',
+          categoryId: s.incCatId,
+        },
+      ],
+    });
+    await createEntry(s.ctxN, {
+      clientId: randomUUID(),
+      accountId: s.wMainId,
+      kind: 'expense',
+      amount: 1_000,
+      categoryId: s.expCatId,
+      occurredOn: daysAgo(12),
+      description: 'Catatan lain',
+    });
+    await expect(voidCsvImport(s.ctxN, { batchId: c.batchId })).rejects.toMatchObject({
+      code: 'DK409',
+      message: 'import_opening_in_use',
+    });
   });
 });

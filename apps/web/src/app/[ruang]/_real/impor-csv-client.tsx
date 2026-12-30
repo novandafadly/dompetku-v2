@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Button, buttonClass } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/state';
 import { card, fieldBox, heroCard, rowDivider } from '@/components/ui/styles';
 import {
@@ -15,6 +16,7 @@ import {
   buildSampleCsv,
   computeCsvHash,
   parseSyntheticCsv,
+  splitRowsByWallet,
 } from '@/features/impor-csv/parser';
 import type {
   ColumnMapping,
@@ -63,6 +65,16 @@ function errorCopy(code: LedgerErrorCode): string {
       return 'Berkas ini pernah diimpor lalu dibatalkan. Centang konfirmasi impor ulang untuk melanjutkan.';
     case 'import_batch_modified':
       return 'Sebagian transaksi dari impor ini sudah diubah atau dibatalkan terpisah. Periksa transaksi terkait sebelum membatalkan massal.';
+    case 'import_opening_in_use':
+      return 'Tidak bisa dibatalkan: sudah ada catatan lain yang bergantung pada tanggal buka dompet yang baru. Hapus atau pindahkan catatan itu dulu.';
+    case 'import_opening_negative':
+      return 'Impor ditolak: saldo awal dompet akan menjadi minus. Periksa baris sebelum tanggal buka dompet.';
+    case 'import_balance_negative':
+      return 'Impor ditolak karena ada baris yang membuat saldo dompet menjadi minus.';
+    case 'import_counter_not_open':
+      return 'Impor ditolak: ada transfer ke dompet lawan yang belum dibuka pada tanggal itu.';
+    case 'import_date_invalid':
+      return 'Impor ditolak: ada tanggal di luar rentang yang diizinkan (sejak 2000 sampai hari ini).';
     case 'saldo_negatif':
       return 'Impor ditolak karena akan membuat saldo dompet menjadi negatif.';
     case 'before_opening':
@@ -73,7 +85,7 @@ function errorCopy(code: LedgerErrorCode): string {
     case 'not_found':
       return 'Dompet, kategori, atau kelompok impor tidak ditemukan di ruang ini.';
     case 'network':
-      return 'Koneksi terputus. Anda aman mencoba lagi tanpa menggandakan transaksi.';
+      return 'Koneksi terputus. Aman dicoba lagi, transaksi tidak akan tercatat dua kali.';
     case 'invalid':
       return 'Data impor tidak valid. Periksa kembali kolom dan pilihan kategori.';
     default:
@@ -88,7 +100,14 @@ function makeUuid(): string {
   ) {
     return globalThis.crypto.randomUUID();
   }
-  return '00000000-0000-4000-8000-000000000000';
+  // Peramban lama tanpa randomUUID: UUID v4 acak dari getRandomValues, tidak pernah UUID tetap
+  // (UUID tetap membuat dua impor berbeda dianggap permintaan yang sama).
+  const b = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(b);
+  b[6] = ((b[6] ?? 0) & 0x0f) | 0x40;
+  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 function formatShortDate(iso: string): string {
@@ -151,6 +170,7 @@ export function ImporCsvClient({
   const [batches, setBatches] = useState<CsvImportBatchVM[]>(initialBatches);
   const [busy, setBusy] = useState<boolean>(false);
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [confirmVoidId, setConfirmVoidId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
@@ -201,6 +221,18 @@ export function ImporCsvClient({
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
+  /** Ekspor multi-dompet: baris dompet lain ditahan; sisanya masuk ke dompet tujuan. */
+  function applyWalletSplit(
+    valid: ParsedValidRow[],
+    held: ParsedHeldRow[],
+    targetAccId: string,
+  ): ParsedValidRow[] {
+    const target = accounts.find((a) => a.id === targetAccId);
+    const split = splitRowsByWallet(valid, target?.name ?? '');
+    setHeldRows([...held, ...split.held]);
+    return split.valid;
+  }
+
   async function runPreviewOnServer(
     validRows: ParsedValidRow[],
     hash: string,
@@ -236,13 +268,10 @@ export function ImporCsvClient({
       setPreview(res.value);
       const nextChoices: Record<number, RowChoice> = {};
       for (const row of res.value.rows) {
-        const fallbackCat =
-          row.suggestedCategoryId ??
-          (row.kind === 'expense' ? expenseCategories[0]?.id : incomeCategories[0]?.id) ??
-          '';
+        // Tanpa tebakan: kategori terisi hanya bila nama kategori pada ekspor persis sama.
         nextChoices[row.rowNumber] = {
           included: row.defaultIncluded,
-          categoryId: fallbackCat,
+          categoryId: row.suggestedCategoryId ?? '',
           asTransfer: false,
           counterAccountId: row.transferCandidate?.matchedWalletId ?? '',
         };
@@ -251,6 +280,9 @@ export function ImporCsvClient({
       setAllowReimportVoided(false);
       setCommitClientId(makeUuid());
       return true;
+    } catch {
+      setErrorMsg(errorCopy('network'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -313,7 +345,7 @@ export function ImporCsvClient({
       else held.push(r);
     }
     setInvalidRows(invalid);
-    setHeldRows(held);
+    const validForWallet = applyWalletSplit(valid, held, accountId);
     setExcludeInvalidAck(invalid.length === 0);
 
     // Jika ada tanggal ambigu (mis. 03/04/2026) dan belum dikonfirmasi di tahap 2, tampilkan tahap 2 dulu.
@@ -325,7 +357,7 @@ export function ImporCsvClient({
       return;
     }
 
-    const ok = await runPreviewOnServer(valid, hash, parsed.sourceFormat, accountId);
+    const ok = await runPreviewOnServer(validForWallet, hash, parsed.sourceFormat, accountId);
     if (ok) setStep(3);
   }
 
@@ -390,7 +422,9 @@ export function ImporCsvClient({
     });
     if (!parsed.ok) return;
     const valid = parsed.rows.filter((r): r is ParsedValidRow => r.status === 'valid');
-    await runPreviewOnServer(valid, fileHash, parsed.sourceFormat, nextAccId);
+    const held = parsed.rows.filter((r): r is ParsedHeldRow => r.status === 'held');
+    const validForWallet = applyWalletSplit(valid, held, nextAccId);
+    await runPreviewOnServer(validForWallet, fileHash, parsed.sourceFormat, nextAccId);
   }
 
   function updateChoice(rowNumber: number, patch: Partial<RowChoice>) {
@@ -434,12 +468,20 @@ export function ImporCsvClient({
           const ch = choices[row.rowNumber];
           if (ch?.asTransfer) {
             return {
+              rowNumber: row.rowNumber,
               kind: 'transfer' as const,
+              occurredOn: row.occurredOn,
               direction: row.kind === 'expense' ? ('out' as const) : ('in' as const),
+              counterAccountId: ch.counterAccountId,
               amount: row.amount,
             };
           }
-          return { kind: row.kind, amount: row.amount };
+          return {
+            rowNumber: row.rowNumber,
+            kind: row.kind,
+            occurredOn: row.occurredOn,
+            amount: row.amount,
+          };
         }),
       });
       if (!res.ok) {
@@ -449,6 +491,8 @@ export function ImporCsvClient({
       setSelectionSummary(res.value);
       setCommitClientId(makeUuid());
       setStep(5);
+    } catch {
+      setErrorMsg(errorCopy('network'));
     } finally {
       setBusy(false);
     }
@@ -504,6 +548,8 @@ export function ImporCsvClient({
       setStep(6);
       const listRes = await listCsvImportsAction(ruang);
       if (listRes.ok) setBatches(listRes.value);
+    } catch {
+      setErrorMsg(errorCopy('network'));
     } finally {
       setBusy(false);
     }
@@ -522,13 +568,15 @@ export function ImporCsvClient({
       setNoticeMsg(
         res.value.alreadyVoided
           ? 'Kelompok impor ini sudah dibatalkan sebelumnya.'
-          : `Berhasil membatalkan ${String(res.value.voidedCount)} transaksi dari kelompok impor.`,
+          : `Berhasil membatalkan ${String(res.value.voidedCount)} transaksi dari kelompok impor. Tanggal buka dan saldo awal dompet kembali seperti semula bila impor itu memundurkannya.`,
       );
       if (commitResult?.batchId === batchId) {
         setCommitResult({ ...commitResult, status: 'voided' });
       }
       const listRes = await listCsvImportsAction(ruang);
       if (listRes.ok) setBatches(listRes.value);
+    } catch {
+      setErrorMsg(errorCopy('network'));
     } finally {
       setVoidingId(null);
     }
@@ -554,6 +602,57 @@ export function ImporCsvClient({
   const filePreviouslyVoided = preview?.fileDuplicate?.status === 'voided';
   const canProceedFromPreview =
     preview !== null && !fileBlockedActive && (invalidRows.length === 0 || excludeInvalidAck);
+
+  const planNotes: { key: string; text: string; blocking: boolean }[] = [];
+  if (selectionSummary) {
+    const pl = selectionSummary.plan;
+    if (pl.openingStatus === 'adjust') {
+      planNotes.push({
+        key: 'opening',
+        blocking: false,
+        text: `Ada baris sebelum dompet dibuka. Tanggal buka dompet mundur dari ${formatShortDate(pl.openedOnBefore)} ke ${formatShortDate(pl.openedOnAfter)} dan saldo awal berubah dari ${formatRupiah(pl.openingBefore)} menjadi ${formatRupiah(pl.openingAfter)}. Saldo dompet sekarang tidak berubah oleh baris lama itu. Membatalkan impor mengembalikan keduanya.`,
+      });
+    }
+    if (pl.openingStatus === 'negative') {
+      planNotes.push({
+        key: 'opening-negative',
+        blocking: true,
+        text: `Saldo awal dompet akan menjadi minus (${formatRupiah(pl.openingAfter)}) bila baris sebelum tanggal buka ikut masuk. Hilangkan centang pada baris-baris lama atau perbaiki saldo awal dompet dulu.`,
+      });
+    }
+    if (pl.badDateRow !== null) {
+      planNotes.push({
+        key: 'bad-date',
+        blocking: true,
+        text: `Baris ${String(pl.badDateRow)} bertanggal di luar rentang yang diizinkan (sejak 2000 sampai hari ini).`,
+      });
+    }
+    if (pl.lowRow) {
+      planNotes.push({
+        key: 'low',
+        blocking: true,
+        text: `Baris ${String(pl.lowRow.rowNumber)} (${formatShortDate(pl.lowRow.occurredOn)}) membuat saldo ${pl.lowRow.accountName} menjadi ${formatRupiah(pl.lowRow.balance)}. Hilangkan centang baris itu atau tambahkan saldo dulu.`,
+      });
+    }
+    if (pl.counterUnopened) {
+      planNotes.push({
+        key: 'counter',
+        blocking: true,
+        text: `Baris ${String(pl.counterUnopened.rowNumber)} adalah transfer ke ${pl.counterUnopened.accountName}, yang baru dibuka ${formatShortDate(pl.counterUnopened.openedOn)}. Buka dompet itu lebih awal atau hilangkan centang baris tersebut.`,
+      });
+    }
+    for (const c of pl.collapsed) {
+      planNotes.push({
+        key: `collapsed-${String(c.rowNumber)}`,
+        blocking: false,
+        text: `Baris ${String(c.rowNumber)}: sisi lawan transfer${c.accountName ? ` di ${c.accountName}` : ''} sudah tercatat, jadi hanya sisi dompet ini yang dicatat (tidak digandakan).`,
+      });
+    }
+  }
+  const planBlocked = planNotes.some((n) => n.blocking);
+  const exactDuplicateCount = preview
+    ? preview.rows.filter((r) => r.duplicateStatus === 'ledger_exact').length
+    : 0;
 
   return (
     <>
@@ -618,7 +717,7 @@ export function ImporCsvClient({
                 <p className="text-label text-text-soft">
                   Mendukung CSV UTF-8 (pemisah koma atau titik koma) hingga{' '}
                   {Math.round(CSV_IMPORT_MAX_BYTES / (1024 * 1024))} MB dan {CSV_IMPORT_MAX_ROWS}{' '}
-                  baris, serta ekspor 11 kolom Sakuvo. Tidak ada transaksi yang ditulis sebelum Anda
+                  baris, serta ekspor 11 kolom Sakuvo. Tidak ada transaksi yang ditulis sebelum kamu
                   menekan Simpan.
                 </p>
               </div>
@@ -669,7 +768,7 @@ export function ImporCsvClient({
               </div>
 
               <p className="text-caption text-text-muted">
-                Privasi: berkas mentah dibaca di browser Anda dan tidak disimpan di server.
+                Privasi: berkas mentah dibaca di browser kamu dan tidak disimpan di server.
               </p>
             </section>
 
@@ -719,7 +818,9 @@ export function ImporCsvClient({
                           size="sm"
                           loading={voidingId === b.batchId}
                           disabled={b.modifiedCount > 0}
-                          onClick={() => void handleVoidBatch(b.batchId)}
+                          onClick={() => {
+                            setConfirmVoidId(b.batchId);
+                          }}
                         >
                           Batalkan impor
                         </Button>
@@ -956,12 +1057,18 @@ export function ImporCsvClient({
 
               {filePreviouslyVoided && preview.fileDuplicate ? (
                 <div className="rounded-xl border border-warning bg-warning-tint px-4 py-3 text-label text-warning">
-                  Berkas ini pernah diimpor lalu dibatalkan. Anda boleh mengimpor ulang dengan
+                  Berkas ini pernah diimpor lalu dibatalkan. Kamu boleh mengimpor ulang dengan
                   konfirmasi pada tahap Simpan.
                 </div>
               ) : null}
 
               {/* Ringkasan status pratinjau */}
+              {exactDuplicateCount > 0 ? (
+                <p className="text-label text-warning">
+                  {exactDuplicateCount} baris sama persis dengan catatan yang sudah ada di dompet
+                  ini, jadi tidak dicentang.
+                </p>
+              ) : null}
               <div className="grid grid-cols-2 gap-2 tablet:grid-cols-5">
                 <div className="rounded-lg border border-hairline bg-surface-2 px-3 py-2">
                   <p className="text-caption text-text-soft">Siap diimpor</p>
@@ -1055,11 +1162,12 @@ export function ImporCsvClient({
             {heldRows.length > 0 ? (
               <section className={`flex flex-col gap-2 p-4 ${card}`}>
                 <h3 className="text-subheading font-extrabold text-text">
-                  Baris kompleks ditahan ({heldRows.length})
+                  Baris ditahan ({heldRows.length})
                 </h3>
                 <p className="text-meta text-text-soft">
-                  Baris utang, saham, valuasi, patungan, saldo awal, dan kaki lawan transfer tidak
-                  diimpor otomatis agar tidak merusak pembukuan.
+                  Baris utang, saham, valuasi, patungan, saldo awal, kaki lawan transfer, dan baris
+                  milik dompet lain pada ekspor multi-dompet tidak diimpor otomatis agar tidak
+                  merusak pembukuan.
                 </p>
                 <ul className="flex flex-col">
                   {heldRows.map((row) => (
@@ -1379,10 +1487,9 @@ export function ImporCsvClient({
             <div className="flex flex-col gap-1">
               <h2 className="text-heading font-extrabold text-text">Konfirmasi penyimpanan</h2>
               <p className="text-label text-text-soft">
-                Seluruh {selectionSummary.selectedCount} transaksi akan disimpan dalam satu
-                transaksi database yang atomik ke dompet{' '}
+                Seluruh {selectionSummary.selectedCount} transaksi akan disimpan sekaligus ke dompet{' '}
                 <span className="font-bold text-text">{preview.accountName}</span>. Jika satu baris
-                gagal, seluruh kelompok dibatalkan.
+                gagal, tidak ada yang tersimpan.
               </p>
             </div>
 
@@ -1417,6 +1524,23 @@ export function ImporCsvClient({
               </div>
             </dl>
 
+            {planNotes.length > 0 ? (
+              <ul className="flex flex-col gap-2" aria-label="Catatan sebelum menyimpan">
+                {planNotes.map((n) => (
+                  <li
+                    key={n.key}
+                    className={`rounded-xl border px-3 py-2.5 text-label ${
+                      n.blocking
+                        ? 'border-danger bg-danger-tint text-text'
+                        : 'border-hairline bg-surface-2 text-text'
+                    }`}
+                  >
+                    {n.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+
             {filePreviouslyVoided ? (
               <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-warning bg-warning-tint px-3 py-2.5 text-label font-bold text-warning">
                 <input
@@ -1443,10 +1567,10 @@ export function ImporCsvClient({
               </Button>
               <Button
                 loading={busy}
-                disabled={filePreviouslyVoided && !allowReimportVoided}
+                disabled={(filePreviouslyVoided && !allowReimportVoided) || planBlocked}
                 onClick={() => void handleCommit()}
               >
-                Simpan ke ledger
+                Simpan ke catatan
               </Button>
             </div>
           </section>
@@ -1463,10 +1587,10 @@ export function ImporCsvClient({
               </h2>
               <p className="text-label text-text-soft">
                 {commitResult.replayed
-                  ? 'Permintaan duplikat dikenali lewat kunci idempotensi — tidak ada transaksi ganda.'
+                  ? 'Permintaan yang sama sudah pernah diproses, tidak ada transaksi ganda.'
                   : commitResult.status === 'voided'
                     ? 'Seluruh transaksi dari kelompok impor ini telah dibatalkan dan saldo dikembalikan.'
-                    : `${String(commitResult.createdCount)} transaksi tercatat di ledger.`}
+                    : `${String(commitResult.createdCount)} transaksi tercatat.`}
               </p>
             </div>
 
@@ -1493,7 +1617,9 @@ export function ImporCsvClient({
                 <Button
                   variant="danger"
                   loading={voidingId === commitResult.batchId}
-                  onClick={() => void handleVoidBatch(commitResult.batchId)}
+                  onClick={() => {
+                    setConfirmVoidId(commitResult.batchId);
+                  }}
                 >
                   Batalkan seluruh impor
                 </Button>
@@ -1505,6 +1631,21 @@ export function ImporCsvClient({
           </section>
         ) : null}
       </div>
+      <ConfirmDialog
+        open={confirmVoidId !== null}
+        onOpenChange={(o) => {
+          if (!o) setConfirmVoidId(null);
+        }}
+        title="Batalkan impor ini?"
+        description="Semua transaksi dari impor ini dibatalkan dan saldo kembali seperti sebelum impor. Bila impor ini memundurkan tanggal buka dompet, tanggal buka dan saldo awal ikut dikembalikan. Pembatalan ditolak bila sudah ada catatan lain yang bergantung padanya."
+        confirmLabel="Batalkan impor"
+        cancelLabel="Jangan batalkan"
+        onConfirm={() => {
+          const id = confirmVoidId;
+          setConfirmVoidId(null);
+          if (id) void handleVoidBatch(id);
+        }}
+      />
     </>
   );
 }

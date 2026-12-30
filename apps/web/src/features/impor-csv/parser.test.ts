@@ -6,7 +6,9 @@ import {
   computeCsvHash,
   detectTransferHint,
   parseSyntheticCsv,
+  splitRowsByWallet,
 } from './parser';
+import type { ParsedValidRow } from './types';
 
 describe('parseSyntheticCsv (Issue #136)', () => {
   it('membaca contoh CSV fiktif dengan benar tanpa baris gagal', () => {
@@ -227,6 +229,30 @@ describe('parseSyntheticCsv (Issue #136)', () => {
       sourceIsTransfer: true,
     });
     expect(res.rows.slice(3).every((r) => r.status === 'held')).toBe(true);
+  });
+
+  it('Ekspor Sakuvo multi-dompet: baris dompet lain ditahan, bukan masuk ke dompet tujuan', () => {
+    const csv = [
+      '\uFEFFTanggal,Jenis,Peran,Kelas laporan,Dompet,Kategori,Subkategori,Nominal,Catatan,Pencatat,Trip',
+      '2026-05-01,expense,main,expense,BCA,Makan,,-25000,Kopi,Novanda,',
+      '2026-05-02,expense,main,expense,Tabungan,Makan,,-10000,Jajan,Novanda,',
+      '2026-05-03,income,main,income,bca,Gaji,,100000,Bonus,Novanda,',
+    ].join('\r\n');
+    const res = parseSyntheticCsv(csv, { maxDate: '2026-05-31' });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const valid = res.rows.filter((r): r is ParsedValidRow => r.status === 'valid');
+    expect(valid.map((r) => r.sourceWalletName)).toEqual(['BCA', 'Tabungan', 'bca']);
+    const split = splitRowsByWallet(valid, 'BCA');
+    expect(split.valid.map((r) => r.rowNumber)).toEqual([valid[0]?.rowNumber, valid[2]?.rowNumber]);
+    expect(split.held).toHaveLength(1);
+    expect(split.held[0]?.reason).toContain('Tabungan');
+    // Berkas satu dompet saja tetap masuk utuh ke dompet apa pun yang dipilih.
+    const one = splitRowsByWallet(valid.slice(0, 1), 'Dompet Lain');
+    expect(one.valid).toHaveLength(1);
+    expect(one.held).toHaveLength(0);
+    // Dompet tujuan yang tidak ada di berkas: semuanya ditahan.
+    expect(splitRowsByWallet(valid, 'Dompet Lain').valid).toHaveLength(0);
   });
 
   it('tidak menolak otomatis dua pembelian sah dengan nominal dan tanggal sama di satu berkas', () => {

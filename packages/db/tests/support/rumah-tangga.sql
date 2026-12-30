@@ -520,6 +520,7 @@ insert into ovr values
   ('commit_csv_import', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-baru-{tag}', 'UTF8')), 'hex')$$),
   ('commit_csv_import', 'p_source_format', $$'synthetic'$$),
   ('commit_csv_import', 'p_items', $$'[{"row_number":2,"kind":"income","amount":1000,"occurred_on":"2026-03-10","category_id":null,"description":"CSV uji"}]'::jsonb$$),
+  ('csv_import_plan', 'p_items', $$'[{"row_number":2,"kind":"income","amount":1000,"occurred_on":"2026-03-10","category_id":null,"description":"CSV uji"}]'::jsonb$$),
   ('find_csv_import_by_hash', 'p_file_hash', $$encode(pg_catalog.sha256(convert_to('csv-{tag}', 'UTF8')), 'hex')$$);
 
 create function pg_temp.w() returns uuid language sql immutable as

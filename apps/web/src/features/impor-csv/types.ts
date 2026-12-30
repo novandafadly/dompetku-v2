@@ -33,6 +33,8 @@ export interface ParsedValidRow {
   sourceCategoryName: string | null;
   /** Ditandai dari Ekspor Sakuvo jenis transfer (minta konfirmasi dompet lawan). */
   sourceIsTransfer: boolean;
+  /** Nama dompet pada kolom Dompet Ekspor Sakuvo (null untuk format lain). */
+  sourceWalletName: string | null;
   /** Tanggal non-ISO dengan hari & bulan <= 12 (mis. 03/04/2026). */
   dateAmbiguous: boolean;
 }
@@ -96,6 +98,7 @@ export interface PreviewCandidateRow {
   kind: 'expense' | 'income';
   amount: number;
   reference: string | null;
+  /** Hanya bila nama kategori pada Ekspor Sakuvo persis sama dengan kategori di ruang ini; selain itu null (pengguna memilih sendiri). */
   suggestedCategoryId: string | null;
   duplicateStatus: DuplicateStatus;
   duplicateNote: string | null;
@@ -150,6 +153,8 @@ export interface CsvImportBatchVM {
 }
 
 export interface CommitCsvImportResult {
+  /** Tanggal buka dompet yang baru bila impor memundurkannya. */
+  openedOnAfter?: string | null;
   batchId: string;
   status: 'committed' | 'voided';
   createdCount: number;
@@ -229,6 +234,31 @@ export interface CsvSelectionSummary {
   totalCredit: number;
   netChange: number;
   projectedBalance: number;
+  /** Rencana dari SQL (`api.csv_import_plan`): tanggal buka dan saldo awal baru, baris bermasalah. */
+  plan: CsvImportPlan;
+}
+
+export interface CsvImportPlan {
+  openingStatus: 'unchanged' | 'adjust' | 'negative';
+  openedOnBefore: string;
+  openedOnAfter: string;
+  openingBefore: number;
+  openingAfter: number;
+  badDateRow: number | null;
+  /** Baris pertama yang membuat saldo dompet (atau dompet lawan) minus. */
+  lowRow: {
+    rowNumber: number;
+    balance: number;
+    accountName: string;
+    occurredOn: string;
+  } | null;
+  counterUnopened: {
+    rowNumber: number;
+    accountName: string;
+    openedOn: string;
+  } | null;
+  /** Transfer yang sisi lawannya sudah tercatat: hanya sisi dompet ini yang dicatat. */
+  collapsed: { rowNumber: number; accountName: string | null }[];
 }
 
 export const summarizeCsvSelectionSchema = z.object({
@@ -236,10 +266,14 @@ export const summarizeCsvSelectionSchema = z.object({
   items: z
     .array(
       z.object({
+        rowNumber: z.number().int().min(1).max(10_000),
         kind: z.enum(['expense', 'income', 'transfer']),
+        occurredOn: z.string().regex(ISO_DATE),
         direction: z.enum(['out', 'in']).nullable().optional(),
+        counterAccountId: z.uuid().nullable().optional(),
         amount: z.number().int().positive().max(10_000_000_000_000),
       }),
     )
+    .min(1)
     .max(1000),
 });

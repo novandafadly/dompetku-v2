@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Route } from 'next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -123,6 +123,17 @@ beforeEach(() => {
       totalCredit: 100_000,
       netChange: 75_000,
       projectedBalance: 1_075_000,
+      plan: {
+        openingStatus: 'unchanged',
+        openedOnBefore: '2026-01-01',
+        openedOnAfter: '2026-01-01',
+        openingBefore: 1_000_000,
+        openingAfter: 1_000_000,
+        badDateRow: null,
+        lowRow: null,
+        counterUnopened: null,
+        collapsed: [],
+      },
     },
   });
   mocks.commit.mockResolvedValue({
@@ -209,13 +220,16 @@ describe('ImporCsvClient (Issue #136)', () => {
     });
     expect(screen.getByText(/Rp\s*1\.075\.000/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Simpan ke ledger' }));
+    await user.click(screen.getByRole('button', { name: 'Simpan ke catatan' }));
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Impor berhasil disimpan' })).toBeInTheDocument();
     });
     expect(mocks.commit).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: 'Batalkan seluruh impor' }));
+    // Konfirmasi dulu: sebelum dikonfirmasi tidak ada yang dibatalkan.
+    expect(mocks.voidBatch).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Batalkan impor' }));
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Impor telah dibatalkan' })).toBeInTheDocument();
     });
@@ -256,5 +270,219 @@ describe('ImporCsvClient (Issue #136)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Keluarkan 1 baris bermasalah/i }));
     expect(nextBtn).not.toBeDisabled();
+  });
+
+  it('tidak menebak kategori: kolom kategori kosong sampai dipilih, dan Simpan tertahan', async () => {
+    const user = userEvent.setup();
+    mocks.preview.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        accountId: ACC_MAIN,
+        accountName: 'BCA Utama',
+        currentBalance: 1_000_000,
+        fileHash: 'b'.repeat(64),
+        sourceFormat: 'synthetic',
+        fileDuplicate: null,
+        rows: [
+          {
+            rowNumber: 2,
+            occurredOn: '2026-05-02',
+            description: 'Kopi Tanpa Saran',
+            kind: 'expense',
+            amount: 25_000,
+            reference: null,
+            suggestedCategoryId: null,
+            duplicateStatus: 'ledger_exact',
+            duplicateNote: 'Kemungkinan sudah tercatat di dompet ini.',
+            defaultIncluded: true,
+            needsReview: false,
+            transferCandidate: null,
+          },
+        ],
+        summary: {
+          readyCount: 0,
+          duplicateCount: 1,
+          reviewCount: 0,
+          totalDebit: 25_000,
+          totalCredit: 0,
+          netChange: -25_000,
+          projectedBalance: 975_000,
+        },
+      },
+    });
+    render(
+      <ImporCsvClient
+        ruang="pribadi"
+        today="2026-12-31"
+        backHref={'/pribadi/transaksi' as Route}
+        accounts={ACCOUNTS}
+        categories={CATEGORIES}
+        initialBatches={[]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Coba contoh CSV fiktif' }));
+    await screen.findByRole('heading', { name: 'Pratinjau impor' });
+    expect(
+      screen.getByText(/1 baris sama persis dengan catatan yang sudah ada/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Lanjut pilih dompet/i }));
+    expect(screen.getByRole('button', { name: /Tinjau & simpan/i })).toBeDisabled();
+    expect(mocks.summarize).not.toHaveBeenCalled();
+  });
+
+  it('jaringan putus di tengah simpan memberi pesan dan tidak membiarkan layar menggantung', async () => {
+    const user = userEvent.setup();
+    mocks.commit.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(
+      <ImporCsvClient
+        ruang="pribadi"
+        today="2026-12-31"
+        backHref={'/pribadi/transaksi' as Route}
+        accounts={ACCOUNTS}
+        categories={CATEGORIES}
+        initialBatches={[]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Coba contoh CSV fiktif' }));
+    await screen.findByRole('heading', { name: 'Pratinjau impor' });
+    await user.click(screen.getByRole('button', { name: /Lanjut pilih dompet/i }));
+    await user.click(screen.getByRole('button', { name: /Tinjau & simpan/i }));
+    await screen.findByRole('heading', { name: 'Konfirmasi penyimpanan' });
+    await user.click(screen.getByRole('button', { name: 'Simpan ke catatan' }));
+    expect(await screen.findByText(/Koneksi terputus/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Simpan ke catatan' })).not.toBeDisabled();
+  });
+
+  it('menampilkan tanggal buka dan saldo awal baru sebelum Simpan, dan menahan Simpan bila saldo minus', async () => {
+    const user = userEvent.setup();
+    mocks.summarize.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        currentBalance: 1_000_000,
+        selectedCount: 2,
+        totalDebit: 25_000,
+        totalCredit: 100_000,
+        netChange: 75_000,
+        projectedBalance: 1_075_000,
+        plan: {
+          openingStatus: 'adjust',
+          openedOnBefore: '2026-05-01',
+          openedOnAfter: '2026-04-10',
+          openingBefore: 500_000,
+          openingAfter: 350_000,
+          badDateRow: null,
+          lowRow: {
+            rowNumber: 7,
+            balance: -20_000,
+            accountName: 'BCA Utama',
+            occurredOn: '2026-05-13',
+          },
+          counterUnopened: null,
+          collapsed: [{ rowNumber: 4, accountName: 'Tabungan Mandiri' }],
+        },
+      },
+    });
+    render(
+      <ImporCsvClient
+        ruang="pribadi"
+        today="2026-12-31"
+        backHref={'/pribadi/transaksi' as Route}
+        accounts={ACCOUNTS}
+        categories={CATEGORIES}
+        initialBatches={[]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Coba contoh CSV fiktif' }));
+    await screen.findByRole('heading', { name: 'Pratinjau impor' });
+    await user.click(screen.getByRole('button', { name: /Lanjut pilih dompet/i }));
+    await user.click(screen.getByRole('button', { name: /Tinjau & simpan/i }));
+    await screen.findByRole('heading', { name: 'Konfirmasi penyimpanan' });
+    expect(
+      screen.getByText(/mundur dari .* ke .* dan saldo awal berubah dari/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Baris 7 .* membuat saldo BCA Utama menjadi/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Baris 4: sisi lawan transfer di Tabungan Mandiri sudah tercatat/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Simpan ke catatan' })).toBeDisabled();
+  });
+
+  it('memakai UUID acak, bukan UUID tetap, saat crypto.randomUUID tidak ada', async () => {
+    const user = userEvent.setup();
+    const orig = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID') ?? {
+      value: globalThis.crypto.randomUUID.bind(globalThis.crypto),
+      configurable: true,
+    };
+    Object.defineProperty(globalThis.crypto, 'randomUUID', {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      render(
+        <ImporCsvClient
+          ruang="pribadi"
+          today="2026-12-31"
+          backHref={'/pribadi/transaksi' as Route}
+          accounts={ACCOUNTS}
+          categories={CATEGORIES}
+          initialBatches={[]}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Coba contoh CSV fiktif' }));
+      await screen.findByRole('heading', { name: 'Pratinjau impor' });
+      await user.click(screen.getByRole('button', { name: /Lanjut pilih dompet/i }));
+      await user.click(screen.getByRole('button', { name: /Tinjau & simpan/i }));
+      await screen.findByRole('heading', { name: 'Konfirmasi penyimpanan' });
+      await user.click(screen.getByRole('button', { name: 'Simpan ke catatan' }));
+      await screen.findByRole('heading', { name: 'Impor berhasil disimpan' });
+      const call = mocks.commit.mock.calls[0]?.[1] as { clientId: string };
+      expect(call.clientId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+      expect(call.clientId).not.toBe('00000000-0000-4000-8000-000000000000');
+    } finally {
+      Object.defineProperty(globalThis.crypto, 'randomUUID', orig);
+    }
+  });
+
+  it('Batalkan impor di daftar riwayat minta konfirmasi dulu', async () => {
+    const user = userEvent.setup();
+    render(
+      <ImporCsvClient
+        ruang="pribadi"
+        today="2026-12-31"
+        backHref={'/pribadi/transaksi' as Route}
+        accounts={ACCOUNTS}
+        categories={CATEGORIES}
+        initialBatches={[
+          {
+            batchId: '88888888-8888-4888-8888-888888888888',
+            accountId: ACC_MAIN,
+            accountName: 'BCA Utama',
+            fileHash: 'c'.repeat(64),
+            sourceFormat: 'synthetic',
+            rowCount: 2,
+            totalDebit: 25_000,
+            totalCredit: 100_000,
+            status: 'committed',
+            createdAt: '2026-05-03T00:00:00Z',
+            voidedAt: null,
+            modifiedCount: 0,
+          },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Batalkan impor' }));
+    expect(mocks.voidBatch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Jangan batalkan' }));
+    expect(mocks.voidBatch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Batalkan impor' }));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Batalkan impor' }));
+    await waitFor(() => {
+      expect(mocks.voidBatch).toHaveBeenCalledWith('pribadi', {
+        batchId: '88888888-8888-4888-8888-888888888888',
+      });
+    });
   });
 });

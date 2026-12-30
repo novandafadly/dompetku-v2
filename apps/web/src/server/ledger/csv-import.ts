@@ -38,6 +38,7 @@ const commitResultSchema = z.object({
   total_debit: z.number().int().min(0),
   total_credit: z.number().int().min(0),
   replayed: z.boolean(),
+  opened_on_after: z.string().nullable().optional(),
 });
 
 const voidResultSchema = z.object({
@@ -60,6 +61,33 @@ const listRowSchema = z.object({
   created_at: z.string(),
   voided_at: z.string().nullable(),
   modified_count: z.number().int().min(0),
+});
+
+const planSchema = z.object({
+  opening_status: z.enum(['unchanged', 'adjust', 'negative']),
+  opened_on_before: z.string(),
+  opened_on_after: z.string(),
+  opening_before: z.number().int(),
+  opening_after: z.number().int(),
+  bad_date_row: z.number().int().nullable(),
+  low: z
+    .object({
+      row_number: z.number().int(),
+      balance: z.number().int(),
+      account_name: z.string().nullable(),
+      occurred_on: z.string(),
+    })
+    .nullable(),
+  counter_unopened: z
+    .object({
+      row_number: z.number().int(),
+      account_name: z.string().nullable(),
+      opened_on: z.string(),
+    })
+    .nullable(),
+  collapsed: z.array(
+    z.object({ row_number: z.number().int(), account_name: z.string().nullable() }),
+  ),
 });
 
 const hashLookupSchema = z.object({
@@ -89,7 +117,7 @@ function isoDateDiffDays(a: string, b: string): number {
  * 2) cek duplikat terhadap catatan hidup di dompet tujuan (Lapisan 2),
  * 3) cek baris identik di dalam berkas (Lapisan 3, tetap dipilih secara bawaan agar dua pembelian sah tidak ditolak),
  * 4) deteksi kandidat transfer antar-dompet (mutasi lawan ±1 hari di dompet lain / kata kunci / ekspor Sakuvo),
- * 5) saran kategori lewat nama kategori ekspor Sakuvo lalu `api.suggest_categories` (tanpa AI),
+ * 5) kategori hanya terisi bila nama kategori Ekspor Sakuvo persis sama (tanpa tebakan; sisanya dipilih pengguna),
  * 6) hitung total debit/kredit/proyeksi saldo di SQL (`bigint`).
  */
 export async function previewCsvImport(
@@ -233,57 +261,6 @@ export async function previewCsvImport(
       catByTypeAndName.set(`${cat.type}|${normalizeDescription(cat.name)}`, cat.id);
     }
 
-    // 7. Saran kategori massal lewat satu kueri LATERAL api.suggest_categories (tanpa N+1, tanpa AI).
-    const needSuggest = new Map<
-      string,
-      { kind: 'expense' | 'income'; desc: string; amount: number }
-    >();
-    for (const r of v.rows) {
-      const directMatch = r.sourceCategoryName
-        ? catByTypeAndName.get(`${r.kind}|${normalizeDescription(r.sourceCategoryName)}`)
-        : undefined;
-      if (!directMatch) {
-        const key = `${r.kind}|${normalizeDescription(r.description)}`;
-        if (!needSuggest.has(key)) {
-          needSuggest.set(key, { kind: r.kind, desc: r.description, amount: r.amount });
-        }
-      }
-    }
-
-    const suggestedByKey = new Map<string, string>();
-    if (needSuggest.size > 0) {
-      const entries = [...needSuggest.entries()];
-      const kinds = entries.map(([, val]) => val.kind);
-      const descs = entries.map(([, val]) => val.desc);
-      const amounts = entries.map(([, val]) => val.amount);
-      const { rows: sugRows } = await c.query<{
-        idx: number;
-        category_id: string | null;
-      }>(
-        `select t.idx, s.category_id
-           from unnest($2::text[], $3::text[], $4::bigint[]) with ordinality as t(k, d, a, idx)
-           left join lateral (
-             select category_id
-               from api.suggest_categories(
-                      p_space_id => $1,
-                      p_type => t.k::app.category_type,
-                      p_hour => null::smallint,
-                      p_amount => t.a,
-                      p_description => t.d,
-                      p_limit => 1
-                    )
-              limit 1
-           ) s on true`,
-        [ctx.spaceId, kinds, descs, amounts],
-      );
-      for (const sr of sugRows) {
-        const entry = entries[sr.idx - 1];
-        if (entry && sr.category_id) {
-          suggestedByKey.set(entry[0], sr.category_id);
-        }
-      }
-    }
-
     // 8. Rangkai hasil pratinjau per baris.
     const candidates: PreviewCandidateRow[] = [];
     let readyCount = 0;
@@ -355,7 +332,7 @@ export async function previewCsvImport(
       const directCat = r.sourceCategoryName
         ? (catByTypeAndName.get(`${r.kind}|${normalizeDescription(r.sourceCategoryName)}`) ?? null)
         : null;
-      const suggestedCategoryId = directCat ?? suggestedByKey.get(`${r.kind}|${normDesc}`) ?? null;
+      const suggestedCategoryId = directCat;
 
       if (duplicateStatus === 'ledger_exact') {
         duplicateCount++;
@@ -476,7 +453,55 @@ export async function summarizeCsvSelection(
       [acc.balance, effKinds, v.items.map((item) => item.amount)],
     );
     const m = moneySummarySchema.parse(sumRows[0]);
+
+    // Rencana dari SQL: tanggal buka dan saldo awal baru, baris yang membuat saldo minus, sisi lawan
+    // transfer yang sudah tercatat. Angka yang dilihat pengguna sebelum Simpan = yang dijalankan.
+    const { rows: planRows } = await c.query<{ r: unknown }>(
+      'select api.csv_import_plan(p_space_id => $1, p_account_id => $2, p_items => $3::jsonb) as r',
+      [
+        ctx.spaceId,
+        v.accountId,
+        JSON.stringify(
+          v.items.map((item) => ({
+            row_number: item.rowNumber,
+            kind: item.kind,
+            occurred_on: item.occurredOn,
+            amount: item.amount,
+            counter_account_id: item.counterAccountId ?? null,
+            direction: item.direction ?? null,
+          })),
+        ),
+      ],
+    );
+    const pl = planSchema.parse(planRows[0]?.r);
     return {
+      plan: {
+        openingStatus: pl.opening_status,
+        openedOnBefore: pl.opened_on_before,
+        openedOnAfter: pl.opened_on_after,
+        openingBefore: pl.opening_before,
+        openingAfter: pl.opening_after,
+        badDateRow: pl.bad_date_row,
+        lowRow: pl.low
+          ? {
+              rowNumber: pl.low.row_number,
+              balance: pl.low.balance,
+              accountName: pl.low.account_name ?? 'dompet',
+              occurredOn: pl.low.occurred_on,
+            }
+          : null,
+        counterUnopened: pl.counter_unopened
+          ? {
+              rowNumber: pl.counter_unopened.row_number,
+              accountName: pl.counter_unopened.account_name ?? 'dompet lawan',
+              openedOn: pl.counter_unopened.opened_on,
+            }
+          : null,
+        collapsed: pl.collapsed.map((x) => ({
+          rowNumber: x.row_number,
+          accountName: x.account_name,
+        })),
+      },
       currentBalance: acc.balance,
       selectedCount: v.items.length,
       totalDebit: m.total_debit,
@@ -506,6 +531,8 @@ export async function commitCsvImport(
   }));
 
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    // Seribu baris butuh ~3 detik; batas 30 detik seperti ekspor, bukan batas bawaan sambungan.
+    await c.query("select set_config('statement_timeout', '30s', true)");
     const { rows } = await c.query<{ r: unknown }>(
       `select api.commit_csv_import(
          p_client_id             => $1,
@@ -534,6 +561,7 @@ export async function commitCsvImport(
       totalDebit: parsed.total_debit,
       totalCredit: parsed.total_credit,
       replayed: parsed.replayed,
+      openedOnAfter: parsed.opened_on_after ?? null,
     };
   });
 }
@@ -546,6 +574,7 @@ export async function voidCsvImport(
   const v = voidCsvImportSchema.parse(rawInput);
 
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    await c.query("select set_config('statement_timeout', '30s', true)");
     // Pastikan batch milik ruang konteks (Pribadi vs Bersama).
     const { rows: ownRows } = await c.query<{ n: number }>(
       'select count(*)::int as n from app.import_batches where id = $1 and space_id = $2',

@@ -69,7 +69,7 @@ select set_eq($$
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
         'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
         'wa_outbox_finish', 'update_reminder_prefs', 'update_reminder_channel_pref',
-        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'commit_csv_import', 'void_csv_import'],
+        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'commit_csv_import', 'void_csv_import', 'csv_import_plan'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -515,7 +515,7 @@ select set_eq($$
                                    'wa_outbox_finish', 'update_reminder_prefs',
                                    'update_reminder_channel_pref', 'dismiss_in_app_reminder',
                                    'reminder_claim', 'reminder_finish',
-                                   'commit_csv_import', 'void_csv_import']) f
+                                   'commit_csv_import', 'void_csv_import', 'csv_import_plan']) f
      union all
      select 'dompetku_api', 'api.wa_outbox_claim'
      union all

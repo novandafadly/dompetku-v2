@@ -145,6 +145,20 @@ describe('Server Actions Smart Import CSV (#136)', () => {
     expect(dupRes).toEqual({ ok: false, error: { code: 'import_file_duplicate' } });
   });
 
+  it('memetakan penolakan impor yang menyebut baris dan batal-tolak saldo awal', async () => {
+    for (const [code, message, expected] of [
+      ['DK409', 'import_opening_in_use', 'import_opening_in_use'],
+      ['DK422', 'import_opening_negative', 'import_opening_negative'],
+      ['DK422', 'import_balance_negative', 'import_balance_negative'],
+      ['DK422', 'import_counter_not_open', 'import_counter_not_open'],
+      ['DK422', 'import_date_invalid', 'import_date_invalid'],
+    ] as const) {
+      mocks.voidCsvImport.mockRejectedValueOnce(Object.assign(new Error(message), { code }));
+      const res = await voidCsvImportAction('pribadi', { batchId: UUID_1 });
+      expect(res).toEqual({ ok: false, error: { code: expected } });
+    }
+  });
+
   it('voidCsvImportAction memetakan DK409 import_batch_modified dan meneruskan PrototypeActionError', async () => {
     mocks.voidCsvImport.mockRejectedValueOnce(
       Object.assign(new Error('import_batch_modified'), { code: 'DK409' }),
@@ -168,8 +182,8 @@ describe('Server Actions Smart Import CSV (#136)', () => {
     const res = await summarizeCsvSelectionAction('pribadi', {
       accountId: UUID_1,
       items: [
-        { kind: 'expense', amount: 25_000 },
-        { kind: 'income', amount: 100_000 },
+        { rowNumber: 2, kind: 'expense', occurredOn: '2026-05-10', amount: 25_000 },
+        { rowNumber: 3, kind: 'income', occurredOn: '2026-05-11', amount: 100_000 },
       ],
     });
     expect(res.ok).toBe(true);

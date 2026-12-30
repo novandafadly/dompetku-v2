@@ -5,6 +5,8 @@ import type {
   CsvParseResult,
   CsvSourceFormat,
   ParsedCsvRow,
+  ParsedHeldRow,
+  ParsedValidRow,
   TransferHint,
 } from './types';
 
@@ -637,6 +639,7 @@ export function parseSyntheticCsv(
       ? (raw.fields[6] ?? '').trim() || (raw.fields[5] ?? '').trim() || null
       : null;
     const sourceIsTransfer = isSakuvo && (raw.fields[1] ?? '').trim().toLowerCase() === 'transfer';
+    const sourceWalletName = isSakuvo ? (raw.fields[4] ?? '').trim() || null : null;
 
     validCount++;
     rows.push({
@@ -649,6 +652,7 @@ export function parseSyntheticCsv(
       reference,
       sourceCategoryName,
       sourceIsTransfer,
+      sourceWalletName,
       dateAmbiguous: dateParsed.ambiguous,
     });
   }
@@ -703,4 +707,37 @@ export function detectTransferHint(
     };
   }
   return null;
+}
+
+/**
+ * Ekspor Sakuvo bisa berisi beberapa dompet. Berkas diimpor ke satu dompet, jadi baris milik dompet
+ * lain ditahan (bukan dimasukkan diam-diam ke dompet tujuan). Berkas dengan satu nama dompet saja
+ * tetap masuk utuh ke dompet yang dipilih, apa pun namanya.
+ */
+export function splitRowsByWallet(
+  rows: ParsedValidRow[],
+  targetWalletName: string,
+): { valid: ParsedValidRow[]; held: ParsedHeldRow[] } {
+  const norm = (n: string): string => normalizeDescription(n);
+  const names = new Set<string>();
+  for (const r of rows) if (r.sourceWalletName) names.add(norm(r.sourceWalletName));
+  if (names.size <= 1) return { valid: rows, held: [] };
+  const target = norm(targetWalletName);
+  const valid: ParsedValidRow[] = [];
+  const held: ParsedHeldRow[] = [];
+  for (const r of rows) {
+    if (!r.sourceWalletName || norm(r.sourceWalletName) === target) {
+      valid.push(r);
+    } else {
+      held.push({
+        rowNumber: r.rowNumber,
+        status: 'held',
+        occurredOn: r.occurredOn,
+        description: r.description,
+        sourceKind: `dompet ${r.sourceWalletName}`,
+        reason: `Baris milik dompet "${r.sourceWalletName}", bukan dompet tujuan. Impor berkas ini lagi ke dompet itu.`,
+      });
+    }
+  }
+  return { valid, held };
 }
