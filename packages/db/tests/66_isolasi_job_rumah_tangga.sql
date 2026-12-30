@@ -3,10 +3,9 @@
 -- Gangguan disuntikkan lewat trigger yang melempar galat untuk satu rumah tangga, lalu job dijalankan
 -- sebagai role worker:
 --   - wa_enqueue_reminders: satu pengguna bermasalah tidak menghentikan pengisian untuk yang lain.
---   - materialize_bills dan net_worth_snapshot: TIDAK terisolasi per rumah tangga (satu galat membatalkan
---     seluruh job). Yang dibuktikan di sini: pembatalan atomik (tidak ada data setengah jadi di rumah tangga
---     mana pun) dan job berikutnya memulihkan semuanya begitu gangguan hilang. Isolasi per rumah tangga
---     untuk dua job ini adalah temuan, bukan perilaku yang diuji (lihat deskripsi PR).
+--   - materialize_bills dan net_worth_snapshot: terisolasi per tagihan/ruang sejak 0167 (PR 2 #131): satu
+--     galat tidak menghentikan job, yang bermasalah tidak setengah jadi, dan job berikutnya memulihkan
+--     semuanya begitu gangguan hilang. Rincian lengkap (DQ24, kejar-kejaran) di 67_hapus_akun_tuntas.sql.
 --   - price_ingest: vonis harga dihitung per ruang; lonjakan di satu rumah tangga (held) tidak menahan
 --     rumah tangga lain, dan harga tidak menyeberang ke ruang yang tidak memegang kode itu.
 -- ID: B1, B11
@@ -62,9 +61,12 @@ select is(tests.owner_val(null, format($$select count(*) from app.wa_outbox wher
 select tests.owner_exec(null, $$delete from app.bill_occurrences$$);
 select is(tests.owner_val(null, $$select count(*) from app.bills where archived_at is null$$), '5', 'tagihan: satu tagihan aktif per pemeran (lima, di tiga rumah tangga)');
 select pg_temp.racun('bill_occurrences', 'space_id', pg_temp.personal(tests.n()));
-select throws_ok($$select tests.worker_val(null, $q$select jobs.materialize_bills('2026-03-31')$q$)$$, 'DK500', 'racun_uji',
-          'tagihan: satu galat membatalkan job (tidak terisolasi per rumah tangga: temuan, dibuktikan apa adanya)');
-select is(tests.owner_val(null, $$select count(*) from app.bill_occurrences$$), '0', 'tagihan: pembatalan atomik, tidak ada kemunculan setengah jadi di rumah tangga mana pun');
+select lives_ok($$select tests.worker_val(null, $q$select jobs.materialize_bills('2026-03-31')$q$)$$,
+          'tagihan: satu galat tidak menghentikan job (terisolasi per tagihan)');
+select is(tests.owner_val(null, format($$select count(*) from app.bill_occurrences where space_id = %L$$, pg_temp.personal(tests.n()))), '0',
+          'tagihan: tagihan yang bermasalah tidak setengah jadi');
+select cmp_ok(tests.owner_val(null, $$select count(*) from app.bill_occurrences$$)::int, '>', 0,
+          'tagihan: rumah tangga lain tetap mendapat kemunculan');
 select pg_temp.cabut('bill_occurrences');
 select ok(tests.worker_val(null, $$select jobs.materialize_bills('2026-03-31')$$)::int > 0, 'tagihan: sesudah gangguan hilang, job berikutnya membuat kemunculan');
 select is(tests.owner_val(null, $$select count(distinct b.space_id) from app.bill_occurrences o join app.bills b on b.id = o.bill_id$$), '5',
@@ -75,9 +77,12 @@ select is(tests.owner_val(null, $$select count(*) from app.bill_occurrences o jo
 -- ===== net_worth_snapshot =====
 select tests.owner_exec(null, $$delete from app.net_worth_snapshots$$);
 select pg_temp.racun('net_worth_snapshots', 'space_id', pg_temp.personal(tests.n()));
-select throws_ok($$select tests.worker_val(null, $q$select jobs.net_worth_snapshot()$q$)$$, 'DK500', 'racun_uji',
-          'kekayaan bersih: satu galat membatalkan job (tidak terisolasi per rumah tangga: temuan)');
-select is(tests.owner_val(null, $$select count(*) from app.net_worth_snapshots$$), '0', 'kekayaan bersih: pembatalan atomik, tidak ada snapshot setengah jadi');
+select lives_ok($$select tests.worker_val(null, $q$select jobs.net_worth_snapshot()$q$)$$,
+          'kekayaan bersih: satu galat tidak menghentikan job (terisolasi per ruang)');
+select is(tests.owner_val(null, format($$select count(*) from app.net_worth_snapshots where space_id = %L$$, pg_temp.personal(tests.n()))), '0',
+          'kekayaan bersih: ruang yang bermasalah tidak setengah jadi');
+select cmp_ok(tests.owner_val(null, $$select count(*) from app.net_worth_snapshots$$)::int, '>', 0,
+          'kekayaan bersih: ruang lain tetap mendapat snapshot');
 select pg_temp.cabut('net_worth_snapshots');
 select ok(tests.worker_val(null, $$select jobs.net_worth_snapshot()$$)::int > 0, 'kekayaan bersih: sesudah gangguan hilang, job berikutnya membuat snapshot');
 select is(tests.owner_val(null, $$select count(distinct s.space_id) from app.net_worth_snapshots s join app.spaces sp on sp.id = s.space_id where sp.kind in ('personal', 'shared')$$) ::int >= 6, true,
