@@ -13,7 +13,14 @@ vi.mock('@/server/beta/service', async (asli) => ({
 
 const origin = 'https://sakuvo.id';
 const email = 'orang@example.test';
-const form = { email, langkah: 'minta', aksi: 'daftar', setuju: 'ya', dari: 'sakuvo' };
+const form = {
+  email,
+  langkah: 'minta',
+  aksi: 'daftar',
+  setuju: 'ya',
+  dari: 'sakuvo',
+  pilihan: 'berdua',
+};
 function minta(
   data: Record<string, string> = {},
   headers: Record<string, string> = {},
@@ -77,10 +84,36 @@ it('izin wajib dan email hanya lewat POST, tidak menerima sumber bebas', async (
     tujuan: 'join',
     sumber: 'langsung',
     email,
+    pilihan: 'berdua',
   });
   expect(res.status).toBe(303);
   expect(res.headers.get('location')).toBe('/beta?aksi=daftar&dari=langsung&tahap=kode');
   expect((await minta({ dari: email })).headers.get('location')).toBe(res.headers.get('location'));
+});
+it('pilihan Sendiri atau Berdua wajib, tanpa nilai bawaan dan tanpa nilai lain', async () => {
+  for (const pilihan of ['', 'bertiga', 'SENDIRI', ' berdua']) {
+    const res = await minta({ pilihan });
+    expect(res.headers.get('location')).toBe(
+      '/beta?aksi=daftar&dari=sakuvo&tahap=awal&pesan=pilihan',
+    );
+  }
+  expect(kirim).not.toHaveBeenCalled();
+  kirim.mockResolvedValue(true);
+  await minta({ pilihan: 'sendiri' });
+  expect(kirim).toHaveBeenCalledWith(expect.anything(), {
+    tujuan: 'join',
+    email,
+    sumber: 'sakuvo',
+    pilihan: 'sendiri',
+  });
+  // Berhenti tidak memerlukan pilihan dan tidak meneruskannya.
+  kirim.mockClear();
+  await minta({ aksi: 'keluar', setuju: '', pilihan: '' });
+  expect(kirim).toHaveBeenCalledWith(expect.anything(), {
+    tujuan: 'leave',
+    email,
+    sumber: 'sakuvo',
+  });
 });
 it('mode demo, origin tak dikenal dan konfigurasi kosong tidak menerima data', async () => {
   vi.stubEnv('NEXT_PUBLIC_PROTOTYPE', '1');

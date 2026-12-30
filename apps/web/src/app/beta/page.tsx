@@ -78,6 +78,8 @@ function peringatan(pesan: unknown) {
       return 'Periksa kembali alamat emailmu.';
     case 'kode':
       return 'Email dan kode tidak cocok, atau kode sudah tidak berlaku.';
+    case 'pilihan':
+      return 'Pilih Sendiri atau Berdua.';
     case 'izin':
       return 'Centang persetujuan jika kamu ingin menerima kabar beta.';
     case 'sibuk':
@@ -158,6 +160,19 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
                   placeholder="kamu@contoh.id"
                 />
               </label>
+              {!kode && !keluar && (
+                <fieldset className={s.pilihan}>
+                  <legend>Kamu mau memakai Sakuvo</legend>
+                  <label>
+                    <input name="pilihan" type="radio" value="sendiri" required />
+                    <span>Sendiri</span>
+                  </label>
+                  <label>
+                    <input name="pilihan" type="radio" value="berdua" required />
+                    <span>Berdua</span>
+                  </label>
+                </fieldset>
+              )}
               {kode ? (
                 <label>
                   Kode dari email

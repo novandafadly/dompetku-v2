@@ -1,6 +1,7 @@
 -- Daftar minat anonim. Tidak memerlukan akun, keanggotaan ruang atau sesi.
 begin;
 select * from no_plan();
+select tests.fixture();
 
 -- Role web hanya bisa memanggil dua operasi. Tidak ada jalur baca alamat melalui tabel.
 select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -32,9 +33,11 @@ select throws_ok($$select tests.web_val(null, 'select email from beta.waitlist')
 select throws_ok($$select tests.web_exec(null, 'delete from beta.challenges')$$,
   '42501', null, 'web tidak dapat menghapus penghitung laju');
 
-create function pg_temp.minta(k text, h text, tujuan text default 'join', sumber text default 'sakuvo')
+create function pg_temp.minta(k text, h text, tujuan text default 'join', sumber text default 'sakuvo',
+                              tempat text default null)
 returns boolean language sql as $$
-  select tests.web_val(null, format('select beta.request_code(%L,%L,%L,%L)', k, h, tujuan, sumber))::boolean
+  select tests.web_val(null, format('select beta.request_code(%L,%L,%L,%L,%s::smallint)', k, h, tujuan, sumber,
+           coalesce(quote_literal(coalesce(tempat, case when tujuan = 'join' then '2' end)), 'null')))::boolean
 $$;
 create function pg_temp.bukti(k text, h text, tujuan text default 'join', email text default 'uji+1@example.test')
 returns boolean language sql as $$
@@ -48,6 +51,10 @@ select ok(not pg_temp.minta(null, :'satu') and not pg_temp.minta('x', :'satu')
           and not pg_temp.minta(:'k', :'satu','asing') and not pg_temp.minta(:'k', :'satu','join','asing')
           and not pg_temp.minta(:'k', :'satu',null) and not pg_temp.minta(:'k', :'satu','join',null),
           'hash, tujuan dan sumber wajib sah');
+select ok(not pg_temp.minta(:'k', :'satu','join','sakuvo','0') and not pg_temp.minta(:'k', :'satu','join','sakuvo','3')
+          and not pg_temp.minta(:'k', :'satu','leave','sakuvo','1')
+          and tests.web_val(null, format('select beta.request_code(%L,%L,''join'',''sakuvo'',null)', :'k', :'satu'))::boolean is not true,
+          'gabung wajib memilih 1 atau 2 tempat, berhenti tidak boleh membawa pilihan');
 select ok(pg_temp.minta(:'k', :'satu','join','berdua'), 'minta tanpa sesi');
 select is(tests.owner_val(null, 'select count(*) from beta.waitlist'), '0', 'belum menyimpan alamat');
 select ok(not pg_temp.bukti(:'lainnya', :'satu') and not pg_temp.bukti(:'k', :'dua')
@@ -65,12 +72,14 @@ select ok(pg_temp.bukti(:'k', :'satu'), 'persetujuan dikonfirmasi');
 select ok(not pg_temp.bukti(:'k', :'satu') and not pg_temp.bukti(:'k', :'dua'),
           'kode hanya sekali pakai dan kode lain ikut gugur');
 select tests.clock_at('2027-03-03 10:02+07');
-select ok(pg_temp.minta(:'k', :'tiga'), 'permintaan ulang untuk email terdaftar tetap berhasil');
+select is(tests.owner_val(null, $$select seats from beta.waitlist where email = 'uji+1@example.test'$$), '2',
+          'pilihan Berdua tersimpan saat konfirmasi pertama');
+select ok(pg_temp.minta(:'k', :'tiga','join','sakuvo','1'), 'permintaan ulang untuk email terdaftar tetap berhasil');
 select ok(pg_temp.bukti(:'k', :'tiga'), 'konfirmasi ulang tidak mengungkap keanggotaan');
 select is(tests.owner_val(null, $$select count(*) from beta.waitlist where email = 'uji+1@example.test'
-                and source = 'berdua' and consent_version = 'v1'
-                and consented_at = '2027-03-03 10:00+07' and confirmed_at = '2027-03-03 10:01+07'$$),
-          '1', 'satu alamat dan bukti persetujuan pertama tetap utuh');
+                and source = 'berdua' and consent_version = 'v1' and seats = 1
+                and consented_at = '2027-03-03 10:00+07' and confirmed_at = '2027-03-03 10:02+07'$$),
+          '1', 'satu alamat: pilihan terbaru berlaku, sumber dan waktu persetujuan pertama tetap utuh');
 select tests.clock_at('2027-03-03 10:03+07');
 select ok(not pg_temp.minta(:'k', :'empat'), 'tiga per jam termasuk kode terpakai');
 select tests.clock_at('2027-03-03 11:00+07');
@@ -106,5 +115,30 @@ select ok(pg_temp.minta(:'k', :'empat','leave','langsung'), 'batas global gabung
 select tests.clock_at('2027-03-03 14:02:01+07');
 select ok(not pg_temp.bukti(:'k', :'empat','leave'), 'kode berhenti juga kedaluwarsa');
 select is(tests.owner_val(null, 'select count(*) from beta.challenges'), '0', 'konfirmasi ikut membersihkan data lama');
+
+-- ===== Retensi: jobs.purge_beta_waitlist =====
+select tests.clock_at('2027-04-01 10:00+07');
+select tests.owner_exec(null, $$delete from beta.waitlist$$);
+select tests.owner_exec(null, $$delete from beta.challenges$$);
+select tests.owner_exec(null, $$insert into beta.waitlist(email, source, seats, consented_at, confirmed_at, consent_version) values
+  ('baru@example.test', 'sakuvo', 1, '2027-01-01 10:00+07', '2027-01-01 10:00+07', 'v1'),
+  ('batas@example.test', 'sakuvo', 2, '2026-10-01 09:00+07', '2026-10-01 10:00+07', 'v1'),
+  ('lewat@example.test', 'sakuvo', 2, '2026-10-01 09:00+07', '2026-10-01 09:59+07', 'v1'),
+  ('novanda@example.test', 'langsung', 1, '2027-03-30 10:00+07', '2027-03-30 10:00+07', 'v1')$$);
+select tests.owner_exec(null, $$insert into beta.challenges(email_key, code_hash, purpose, source, seats, requested_at) values
+  (repeat('e',64), repeat('1',64), 'join', 'sakuvo', 1, '2027-04-01 08:59+07'),
+  (repeat('e',64), repeat('2',64), 'join', 'sakuvo', 1, '2027-04-01 09:01+07')$$);
+select throws_ok($$select tests.web_exec(null, 'select jobs.purge_beta_waitlist()')$$, '42501', null, 'web tidak boleh menjalankan job retensi');
+select is(tests.worker_val(null, 'select jobs.purge_beta_waitlist()'), '4',
+  'dibuang: lewat 6 bulan, tepat 6 bulan, dan alamat yang sudah punya akun, ditambah satu tantangan lama');
+select is(tests.owner_val(null, $$select string_agg(email, ',' order by email) from beta.waitlist$$), 'baru@example.test',
+  'alamat yang masih dalam 6 bulan tanpa akun tetap ada');
+select is(tests.owner_val(null, 'select count(*) from beta.challenges'), '1', 'tantangan < 1 jam tetap, yang lebih lama dibuang');
+select is(tests.worker_val(null, 'select jobs.purge_beta_waitlist()'), '0', 'dijalankan ulang = 0 (idempoten)');
+select tests.clock_at('2027-04-01 10:01+07');
+select is(tests.worker_val(null, 'select jobs.purge_beta_waitlist()'), '1', 'tantangan ikut dibuang saat lewat satu jam');
+select tests.clock_at('2027-07-01 10:00+07');
+select is(tests.worker_val(null, 'select jobs.purge_beta_waitlist()'), '1', 'baru@ lewat 6 bulan dibuang (tepat di batas)');
+select is(tests.owner_val(null, 'select count(*) from beta.waitlist'), '0', 'daftar kosong');
 select * from finish();
 rollback;

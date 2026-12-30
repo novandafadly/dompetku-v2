@@ -2,7 +2,7 @@ import 'server-only';
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Mailer } from '../auth/mailer';
 import { withAnon, type Pools } from '../db';
-import type { Sumber } from './config';
+import { jumlahTempat, type Pilihan, type Sumber } from './config';
 
 export type Tujuan = 'join' | 'leave';
 export interface LayananBeta {
@@ -16,6 +16,8 @@ export interface Permintaan {
   email: string;
   tujuan: Tujuan;
   sumber: Sumber;
+  // Wajib untuk 'join', tidak dipakai untuk 'leave'.
+  pilihan?: Pilihan;
 }
 
 export function emailNormal(input: string): string | null {
@@ -48,14 +50,15 @@ function sidik(secret: string, email: string, tujuan: Tujuan, kode: string) {
 }
 
 export async function mintaKode(layanan: LayananBeta, permintaan: Permintaan) {
-  const { email, tujuan, sumber } = permintaan;
+  const { email, tujuan, sumber, pilihan } = permintaan;
+  if (tujuan === 'join' && !pilihan) return false;
+  const tempat = tujuan === 'join' && pilihan ? jumlahTempat(pilihan) : null;
   const kode = randomBytes(10).toString('hex');
   const boleh = await withAnon(layanan.pools.app, async (c) => {
-    const { rows } = await c.query<{ ok: boolean }>('select beta.request_code($1,$2,$3,$4) as ok', [
-      ...sidik(layanan.secret, email, tujuan, kode),
-      tujuan,
-      sumber,
-    ]);
+    const { rows } = await c.query<{ ok: boolean }>(
+      'select beta.request_code($1,$2,$3,$4,$5::smallint) as ok',
+      [...sidik(layanan.secret, email, tujuan, kode), tujuan, sumber, tempat],
+    );
     return rows[0]?.ok;
   });
   if (!boleh) return false;

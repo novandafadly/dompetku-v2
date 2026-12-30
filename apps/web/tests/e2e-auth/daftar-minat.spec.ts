@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { adminQuery, checkScreen, lastMail } from './helpers';
 
-async function periksaDaftar(email: string, terdaftar: boolean) {
+async function periksaDaftar(email: string, terdaftar: boolean, seats = 2) {
   const baris = await adminQuery(
-    `select source, consented_at is not null and confirmed_at >= consented_at as sah,
+    `select source, seats, consented_at is not null and confirmed_at >= consented_at as sah,
             nullif(trim(consent_version::text), '') is not null as berversi
        from beta.waitlist where email = $1`,
     [email],
   );
-  expect(baris).toEqual(terdaftar ? [{ source: 'berdua', sah: true, berversi: true }] : []);
+  expect(baris).toEqual(terdaftar ? [{ source: 'berdua', seats, sah: true, berversi: true }] : []);
   expect(await adminQuery('select 1 from auth."user" where email = $1', [email])).toEqual([]);
 }
 
@@ -52,6 +52,15 @@ test('daftar minat dari Berdua dan berhenti memerlukan kode terpisah, tanpa memb
   const setuju = page.getByRole('checkbox');
   await expect(setuju).not.toBeChecked();
   await setuju.check();
+  // Pilihan Sendiri/Berdua wajib dan tidak punya nilai bawaan.
+  await expect(page.getByRole('radio', { name: 'Sendiri' })).not.toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Berdua' })).not.toBeChecked();
+  const sebelum = await adminQuery('select count(*)::int as n from beta.challenges');
+  await page.getByLabel('Alamat email').fill(email);
+  await page.getByRole('button', { name: 'Kirim kode' }).click();
+  await expect(page).toHaveURL(/\/beta\?dari=berdua/);
+  expect(await adminQuery('select count(*)::int as n from beta.challenges')).toEqual(sebelum);
+  await page.getByRole('radio', { name: 'Berdua' }).check();
   const masuk = await mintaKode(page, email);
   await periksaDaftar(email, false);
   await checkScreen(page);

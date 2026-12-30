@@ -12,7 +12,7 @@ it('satu kode untuk permintaan paralel, terikat ke alamat dan tujuan, konfirmasi
     origin: 'https://sakuvo.id',
   };
   const email = `beta-${randomUUID()}@example.test`;
-  const permintaan = { email, tujuan: 'join', sumber: 'sakuvo' } as const;
+  const permintaan = { email, tujuan: 'join', sumber: 'sakuvo', pilihan: 'berdua' } as const;
   try {
     const hasil = await Promise.all([
       mintaKode(layanan, permintaan),
@@ -27,8 +27,8 @@ it('satu kode untuk permintaan paralel, terikat ke alamat dan tujuan, konfirmasi
     expect(surat).not.toMatch(/https:\/\/[^\s]*[a-f0-9]{20}/);
     const daftar = async () =>
       (
-        await h.admin.query<{ source: string }>(
-          'select source from beta.waitlist where email = $1',
+        await h.admin.query<{ source: string; seats: number }>(
+          'select source, seats from beta.waitlist where email = $1',
           [email],
         )
       ).rows;
@@ -37,7 +37,11 @@ it('satu kode untuk permintaan paralel, terikat ke alamat dan tujuan, konfirmasi
     expect(await konfirmasi(layanan, email, 'leave', kode)).toBe(false);
     const cek = () => konfirmasi(layanan, email, 'join', kode);
     expect((await Promise.all([cek(), cek()])).sort()).toEqual([false, true]);
-    expect(await daftar()).toEqual([{ source: 'sakuvo' }]);
+    expect(await daftar()).toEqual([{ source: 'sakuvo', seats: 2 }]);
+    // Tanpa pilihan, permintaan gabung ditolak dan tidak mengirim email.
+    const terkirim = h.mailer.sent.length;
+    expect(await mintaKode(layanan, { email, tujuan: 'join', sumber: 'sakuvo' })).toBe(false);
+    expect(h.mailer.sent).toHaveLength(terkirim);
     expect(await mintaKode(layanan, { ...permintaan, tujuan: 'leave' })).toBe(true);
     const keluar = /^[0-9a-f]{20}$/m.exec(h.mailer.sent[1]?.text ?? '')?.[0] ?? '';
     expect(await konfirmasi(layanan, email, 'leave', keluar)).toBe(true);

@@ -52,4 +52,12 @@ describe('halaman hukum', () => {
     expect(screen.getByText(/gratis atau berbayar/)).toBeTruthy();
     expect(screen.getByText(/yurisdiksi atau pengadilan/)).toBeTruthy();
   });
+
+  it('Privasi menyebut daftar tunggu beta: pilihan Sendiri/Berdua dan retensi 6 bulan', () => {
+    const { container } = render(<Privasi />);
+    const text = container.textContent;
+    expect(text).toContain('pilihan Sendiri atau Berdua');
+    expect(text).toContain('paling lambat 6 bulan sesudah konfirmasi terakhir');
+    expect(text).toContain('sudah dipakai membuat akun');
+  });
 });

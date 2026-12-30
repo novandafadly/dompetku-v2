@@ -19,6 +19,7 @@ describe('JOBS', () => {
       ['dq_reconcile', '0 1 * * *', 'Asia/Jakarta', 'dq'],
       ['purge_idempotency', '20 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_unfinished_users', '25 1 * * *', 'Asia/Jakarta', 'jobs'],
+      ['purge_beta_waitlist', '24 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_audit', '30 1 * * *', 'Asia/Jakarta', 'jobs'],
       ['purge_voided', '15 1 * * 1', 'Asia/Jakarta', 'jobs'],
       ['materialize_bills', '5 0 * * *', 'Asia/Jakarta', 'jobs'],
@@ -95,6 +96,12 @@ describe('JOBS', () => {
       '2026-11-03T22:05:00.000Z',
     ]);
     expect(next('28 1 * * *', '2026-11-04T17:00:00Z')).toEqual(['2026-11-04T18:28:00.000Z']);
+  });
+
+  it('purge_beta_waitlist harian 01:24 WIB (0174), di dalam jendela 01:00–01:30 sebelum backup 02:00', () => {
+    const j = JOBS.find((x) => x.name === 'purge_beta_waitlist');
+    expect(j).toMatchObject({ kind: 'count', sql: 'select jobs.purge_beta_waitlist() as n' });
+    expect(next('24 1 * * *', '2026-11-03T18:00:00Z')).toEqual(['2026-11-03T18:24:00.000Z']);
   });
 
   it('purge_wa_messages harian 01:27 WIB (K7 S10), jam di dalam jendela 01:00–01:30, sebelum backup 02:00', () => {

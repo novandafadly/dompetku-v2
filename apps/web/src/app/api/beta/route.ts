@@ -1,5 +1,5 @@
 import { authService } from '@/server/auth/next';
-import { konfigurasiBeta, sumberMinat } from '@/server/beta/config';
+import { konfigurasiBeta, pilihanDaftar, sumberMinat } from '@/server/beta/config';
 import { emailNormal, konfirmasi, mintaKode } from '@/server/beta/service';
 import { createRateLimiter } from '@/server/wa/ratelimit';
 
@@ -77,6 +77,8 @@ export async function POST(req: Request) {
   if (!email) return kembali(tahap, 'email');
   if (langkah === 'minta' && tujuan === 'join' && data.get('setuju') !== 'ya')
     return kembali('awal', 'izin');
+  const pilihan = pilihanDaftar(data.get('pilihan'));
+  if (langkah === 'minta' && tujuan === 'join' && !pilihan) return kembali('awal', 'pilihan');
   const kode = data.get('kode')?.trim().toLowerCase() ?? '';
   if (langkah === 'cek' && !/^[a-f0-9]{20}$/.test(kode)) return kembali('kode', 'kode');
   if (!batas.allow(tujuan + ':' + langkah)) return kembali(tahap, 'sibuk');
@@ -84,7 +86,12 @@ export async function POST(req: Request) {
     const { pools, mailer, env } = authService();
     const layanan = { pools, mailer, secret: env.authSecret, origin: config.origin };
     if (langkah === 'minta') {
-      await mintaKode(layanan, { email, tujuan, sumber });
+      await mintaKode(layanan, {
+        email,
+        tujuan,
+        sumber,
+        ...(tujuan === 'join' && pilihan ? { pilihan } : {}),
+      });
       return kembali('kode');
     }
     return (await konfirmasi(layanan, email, tujuan, kode))

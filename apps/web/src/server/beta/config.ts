@@ -7,6 +7,17 @@ export function sumberMinat(value: unknown): Sumber {
   return value === 'berdua' || value === 'sakuvo' ? value : 'langsung';
 }
 
+export type Pilihan = 'sendiri' | 'berdua';
+
+// Pilihan wajib dari daftar tetap; selain itu null (tidak ada nilai bawaan).
+export function pilihanDaftar(value: unknown): Pilihan | null {
+  return value === 'sendiri' || value === 'berdua' ? value : null;
+}
+
+export function jumlahTempat(pilihan: Pilihan): 1 | 2 {
+  return pilihan === 'berdua' ? 2 : 1;
+}
+
 // Origin harus eksplisit. Jangan menyusun alamat email dari Host kiriman pengunjung.
 // Mode pratinjau tidak boleh mengirim email atau menulis ke DB.
 export function konfigurasiBeta(env: NodeJS.ProcessEnv = process.env) {
