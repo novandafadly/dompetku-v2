@@ -239,6 +239,8 @@ describe('satu transaksi baca per page', () => {
         billsDue: undefined,
         budgetsNear: undefined,
         debts: undefined,
+        reminders: undefined,
+        remindersHidden: undefined,
       }).toEqual(await berandaLama(ctx));
     }
     const p = await loadBeranda(pribadi);

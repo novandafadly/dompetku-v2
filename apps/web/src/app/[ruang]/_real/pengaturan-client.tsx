@@ -7,8 +7,13 @@ import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
+import type { ReminderPrefsVM, ReminderTimezone } from '@/features/pengaturan/pengingat-aturan';
 import { setShortcutEnabled, shortcutEnabled } from '@/features/shell/shortcut-pref';
-import { cancelAccountDeletionAction, updateSettingsAction } from '../_actions/pengaturan';
+import {
+  cancelAccountDeletionAction,
+  updateReminderPrefsAction,
+  updateSettingsAction,
+} from '../_actions/pengaturan';
 import { MenuBack } from './menu-back';
 import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
@@ -278,5 +283,205 @@ export function DeleteAccountForm({ closure }: { closure: AccountClosureVM }) {
         Hapus akun saya
       </Button>
     </form>
+  );
+}
+
+const REMINDER_ERROR_COPY: Record<string, string> = {
+  invalid_timezone: 'Zona waktu belum didukung.',
+  invalid_quiet_hours: 'Jam mulai dan selesai jam tenang harus berbeda.',
+  invalid_max_per_day: 'Frekuensi maksimal harus antara 1 sampai 20 per hari.',
+};
+
+const MAX_PER_DAY_OPTIONS = Array.from({ length: 20 }, (_, i) => i + 1);
+
+const TIMEZONE_OPTIONS: readonly { id: ReminderTimezone; label: string }[] = [
+  { id: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
+  { id: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
+  { id: 'Asia/Jayapura', label: 'WIT (Asia/Jayapura)' },
+];
+
+/** Preferensi pengingat tagihan H-1 di aplikasi: waktu lokal, jam tenang, frekuensi, dan nominal. */
+export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  // Jam tenang diketik lewat draf lokal dan baru disimpan saat fokus keluar, supaya isian tidak
+  // dikirim (dan dikunci) di tengah pengetikan.
+  const [quietStart, setQuietStart] = useState(initial.quietStart);
+  const [quietEnd, setQuietEnd] = useState(initial.quietEnd);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function save(patch: {
+    timezone?: ReminderTimezone;
+    quietStart?: string;
+    quietEnd?: string;
+    maxPerDay?: number;
+    showAmounts?: boolean;
+    inAppBillsH1?: boolean;
+  }) {
+    setError(null);
+    setStatus(null);
+    start(async () => {
+      const res = await updateReminderPrefsAction(patch);
+      if (res.ok) {
+        setValue(res.value);
+        setQuietStart(res.value.quietStart);
+        setQuietEnd(res.value.quietEnd);
+        setStatus('Preferensi pengingat tersimpan.');
+        router.refresh();
+      } else {
+        setQuietStart(value.quietStart);
+        setQuietEnd(value.quietEnd);
+        setError(REMINDER_ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.');
+      }
+    });
+  }
+
+  /** Simpan jam tenang dari nilai lokal saat blur; kosong atau tidak berubah = tidak menyimpan. */
+  function commitQuiet(start: string, end: string) {
+    if (!start || !end) {
+      setQuietStart(value.quietStart);
+      setQuietEnd(value.quietEnd);
+      return;
+    }
+    if (start === value.quietStart && end === value.quietEnd) return;
+    if (start === end) {
+      setError(REMINDER_ERROR_COPY.invalid_quiet_hours ?? null);
+      setQuietStart(value.quietStart);
+      setQuietEnd(value.quietEnd);
+      return;
+    }
+    save({ quietStart: start, quietEnd: end });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex min-h-11 flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border border-hairline p-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={value.inAppBillsH1}
+          disabled={pending}
+          onChange={(e) => {
+            save({ inAppBillsH1: e.target.checked });
+          }}
+          className={`mt-0.5 size-5 shrink-0 accent-accent ${focusRing}`}
+        />
+        <span className="min-w-0 flex-1 text-body font-bold text-text">
+          Pengingat tagihan H-1 di aplikasi
+        </span>
+        <span className="basis-full pl-8 text-body text-text-soft">
+          Tampilkan pengingat sehari sebelum tagihan jatuh tempo. Tagihan yang sudah lunas,
+          dilewati, dibatalkan, atau dipindah tanggal tidak diingatkan lagi.
+        </span>
+      </label>
+
+      <label className="flex min-h-11 flex-wrap items-start gap-x-3 gap-y-1 rounded-xl border border-hairline p-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={value.showAmounts}
+          disabled={pending}
+          onChange={(e) => {
+            save({ showAmounts: e.target.checked });
+          }}
+          className={`mt-0.5 size-5 shrink-0 accent-accent ${focusRing}`}
+        />
+        <span className="min-w-0 flex-1 text-body font-bold text-text">
+          Tampilkan nominal di pengingat
+        </span>
+        <span className="basis-full pl-8 text-body text-text-soft">
+          Matikan bila ingin menyembunyikan angka nominal pada pengingat dalam aplikasi.
+        </span>
+      </label>
+
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Zona waktu</span>
+          <select
+            value={value.timezone}
+            disabled={pending}
+            onChange={(e) => {
+              save({ timezone: e.target.value as ReminderTimezone });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body text-text ${focusRing}`}
+          >
+            {TIMEZONE_OPTIONS.map((tz) => (
+              <option key={tz.id} value={tz.id}>
+                {tz.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Maksimal pengingat per hari</span>
+          <select
+            value={value.maxPerDay}
+            disabled={pending}
+            onChange={(e) => {
+              save({ maxPerDay: Number(e.target.value) });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          >
+            {MAX_PER_DAY_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n} per hari
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Jam tenang mulai</span>
+          <input
+            type="time"
+            value={quietStart}
+            onChange={(e) => {
+              setQuietStart(e.target.value);
+            }}
+            onBlur={() => {
+              commitQuiet(quietStart, quietEnd);
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Jam tenang selesai</span>
+          <input
+            type="time"
+            value={quietEnd}
+            onChange={(e) => {
+              setQuietEnd(e.target.value);
+            }}
+            onBlur={() => {
+              commitQuiet(quietStart, quietEnd);
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          />
+        </label>
+      </div>
+
+      <p className="text-label text-text-soft">
+        Pengingat yang jatuh di jam tenang ditunda sampai jam tenang berakhir. Kanal luar seperti
+        email dan Web Push akan hadir berikutnya dengan persetujuan terpisah dan detail sensitif
+        tersembunyi secara bawaan.
+      </p>
+
+      {error ? (
+        <p role="alert" className="text-body font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+      {status ? (
+        <p role="status" className="text-body font-medium text-text">
+          {status}
+        </p>
+      ) : null}
+    </div>
   );
 }

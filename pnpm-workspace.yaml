@@ -7,6 +7,12 @@ onlyBuiltDependencies:
   - unrs-resolver
 # Tolak versi paket yang rilisnya kurang dari 7 hari (menit).
 minimumReleaseAge: 10080
+# Pengecualian sempit (versi persis, bukan nama paket) untuk perbaikan GHSA-p9q2-3w37-w9wr:
+# minimatch 11.0.25 (terbit 2026-12-25) dan dependensinya. Hapus kedua baris ini sesudah
+# 2027-01-02 04:30 WIB, saat keduanya sudah berumur 7 hari.
+minimumReleaseAgeExclude:
+  - minimatch@11.0.25
+  - '@isaacs/nonrecursive-glob-match@1.1.13'
 # Tolak versi yang bukti publikasinya (trusted publisher/provenance) lebih lemah dari versi sebelumnya.
 trustPolicy: no-downgrade
 # Dependensi transitif hanya dari registry, bukan git/tarball URL.
@@ -21,7 +27,8 @@ overrides:
   # GHSA-37g9-w4hg-h9qr (ws via happy-dom, vitest); perbaikan 8.23.0.
   ws@^8: ^8.23.0
   # GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (minimatch 10.x via typescript-estree); perbaikan 11.0.8.
-  minimatch@^10: ^11.0.8
+  # GHSA-p9q2-3w37-w9wr (minimatch 11.0.10, osv-scanner 2026-12-30; hanya toolchain dev); perbaikan 11.0.25.
+  minimatch@^10: ^11.0.25
   # GHSA-rfgr-cjwv-66j6 (semver 6.3.1 dan 7.8.5, osv-scanner 2026-12-16; hanya toolchain dev/tes);
   # perbaikan 6.3.2 dan 7.8.6.
   semver@^6: ^6.3.2

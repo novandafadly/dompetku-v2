@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import type { Ruang } from '@/features/ledger/types';
+import type { ReminderPrefsVM } from '@/features/pengaturan/pengingat-aturan';
 import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
 import { buildSectionHref } from '@/features/shell/hrefs';
 import {
   PengaturanBackIsland,
   PengaturanDeleteIsland,
   PengaturanPasswordIsland,
+  PengaturanPengingatIsland,
   PengaturanRuangIsland,
   PengaturanShortcutIsland,
 } from './pengaturan-islands';
@@ -18,10 +20,12 @@ export function PengaturanReal({
   ruang,
   settings,
   closure,
+  reminders,
 }: {
   ruang: Ruang;
   settings: UserSettingsVM;
   closure: AccountClosureVM;
+  reminders?: ReminderPrefsVM | undefined;
 }) {
   return (
     <section className={WIDTH}>
@@ -33,6 +37,12 @@ export function PengaturanReal({
         <h2 className="text-title font-bold text-text">Ruang</h2>
         <PengaturanRuangIsland initial={settings} />
       </div>
+      {reminders ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Pengingat</h2>
+          <PengaturanPengingatIsland initial={reminders} />
+        </div>
+      ) : null}
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Papan ketik</h2>
         <PengaturanShortcutIsland />

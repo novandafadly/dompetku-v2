@@ -1,8 +1,11 @@
 'use client';
 
-import { lazy, Suspense, useState, type ComponentProps } from 'react';
+import { useRouter } from 'next/navigation';
+import { lazy, Suspense, useState, useTransition, type ComponentProps } from 'react';
+import { focusRing } from '@/components/ui/styles';
 import { ChecklistStepButton } from '@/features/beranda/onboarding-checklist-view';
 import { useOpenCatat, usePreloadCatat } from '@/features/shell/catat';
+import { dismissInAppReminderAction } from '../_actions/pengaturan';
 
 export { NoSpendButton } from '@/features/beranda/no-spend-button';
 export { SimulasiAnggaranIsland as SimulasiAnggaran } from './simulasi-anggaran-island';
@@ -65,5 +68,36 @@ export function BisaBeli(props: ComponentProps<typeof FormBeli>) {
         </Suspense>
       ) : null}
     </div>
+  );
+}
+
+/** Tombol tutup satu pengingat tagihan H-1 di Beranda (Issue #138). */
+export function DismissReminder({
+  deliveryId,
+  billName,
+}: {
+  deliveryId: string;
+  billName: string;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [failed, setFailed] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      aria-label={`Tutup pengingat ${billName}`}
+      onClick={() => {
+        setFailed(false);
+        start(async () => {
+          const res = await dismissInAppReminderAction({ deliveryId });
+          if (res.ok) router.refresh();
+          else setFailed(true);
+        });
+      }}
+      className={`inline-flex min-h-11 items-center rounded-xl px-3 text-label font-semibold text-text-soft hover-pointer:text-text disabled:opacity-50 ${focusRing}`}
+    >
+      {failed ? 'Coba lagi' : 'Tutup'}
+    </button>
   );
 }
