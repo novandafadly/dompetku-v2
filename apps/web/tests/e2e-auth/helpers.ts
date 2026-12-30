@@ -124,6 +124,7 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     delete from app.no_spend_days;
     delete from app.space_members;
     delete from app.profiles;
+    delete from app.separation_notices;
     delete from app.spaces;
     delete from app.households;
     delete from audit.events;

@@ -1,11 +1,14 @@
 import Link from 'next/link';
+import type { Route } from 'next';
 import type { Ruang } from '@/features/ledger/types';
 import type { ReminderPrefsVM } from '@/features/pengaturan/pengingat-aturan';
+import type { LeaveOverviewVM } from '@/server/ledger/keluar';
 import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
 import { buildSectionHref } from '@/features/shell/hrefs';
 import {
   PengaturanBackIsland,
   PengaturanDeleteIsland,
+  PengaturanLeaveIsland,
   PengaturanPaydayIsland,
   PengaturanPasswordIsland,
   PengaturanPengingatIsland,
@@ -24,6 +27,8 @@ export function PengaturanReal({
   reminders,
   payday,
   admin = false,
+  leave,
+  archiveCount = 0,
 }: {
   ruang: Ruang;
   settings: UserSettingsVM;
@@ -32,6 +37,9 @@ export function PengaturanReal({
   payday?: PaydayInfoVM | undefined;
   /** Akun pengelola layanan: tautan ke layar Pengelola. */
   admin?: boolean;
+  /** Ringkasan keluar dari Bersama; hanya bila Bersama berisi dua orang. */
+  leave?: LeaveOverviewVM | undefined;
+  archiveCount?: number;
 }) {
   return (
     <section className={WIDTH}>
@@ -79,6 +87,26 @@ export function PengaturanReal({
           Buka Laporan untuk ekspor
         </Link>
       </div>
+      {leave ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Bersama</h2>
+          <PengaturanLeaveIsland overview={leave} />
+        </div>
+      ) : null}
+      {archiveCount > 0 ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Arsip Bersama</h2>
+          <p className="text-body text-text-soft">
+            Bersama yang sudah berakhir bisa kamu baca dan ekspor, tetapi tidak bisa diubah.
+          </p>
+          <Link
+            href={`/${ruang}/arsip` as Route}
+            className="self-start text-body font-bold text-accent-text hover-pointer:underline"
+          >
+            Buka arsip
+          </Link>
+        </div>
+      ) : null}
       {admin ? (
         <div className={CARD}>
           <h2 className="text-title font-bold text-text">Pengelola</h2>

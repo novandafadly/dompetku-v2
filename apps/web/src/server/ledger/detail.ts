@@ -55,7 +55,9 @@ async function windowClosedTx(c: pg.PoolClient, ctx: LedgerCtx, entryId: string)
 }
 
 async function spaceCountTx(c: pg.PoolClient): Promise<number> {
-  const { rows } = await c.query<{ n: number }>('select count(*)::int as n from app.spaces');
+  const { rows } = await c.query<{ n: number }>(
+    'select count(*)::int as n from app.spaces where closed_at is null',
+  );
   return rows[0]?.n ?? 0;
 }
 

@@ -27,6 +27,7 @@ import {
   throttleKey,
   type ThrottleKind,
 } from './throttle';
+import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { background } from './background';
 
 /**
@@ -1170,13 +1171,26 @@ export class AuthService {
       throw e;
     }
     await this.succeeded(keys);
+    let closure: unknown;
     try {
-      await withUser(this.pools.app, state.userId, (c) =>
-        c.query('select api.request_account_deletion()'),
-      );
+      closure = await withUser(this.pools.app, state.userId, async (c) => {
+        const { rows } = await c.query<{ r: unknown }>(
+          'select api.request_account_deletion() as r',
+        );
+        return rows[0]?.r;
+      });
     } catch (e) {
       if (domainError(e)?.message === 'owner_cannot_delete') return { kind: 'owner' };
       throw e;
+    }
+    // 0175: berpasangan = Bersama dibekukan pada hari permintaan; pasangan diberi tahu (di latar, gagal kirim
+    // tidak membatalkan apa pun).
+    const notice = (
+      closure as { notice?: { email?: string; by_name?: string; closed_at?: string } } | null
+    )?.notice;
+    if (notice?.email && notice.by_name && notice.closed_at) {
+      const when = fullDateLabel(todayWIB(new Date(notice.closed_at)));
+      background(this.sendSeparationNotice(notice.email, notice.by_name, when));
     }
     await this.audit(state.userId, 'session_revoked', headers, { reason: 'account_deletion' });
     const setCookie = await this.signOut(headers);
@@ -1458,7 +1472,7 @@ export class AuthService {
       const r = await c.query<{ role: 'owner' | 'member'; members: number }>(
         `select m.role, (select count(*) from app.space_members x where x.space_id = s.id)::int as members
            from app.spaces s join app.space_members m on m.space_id = s.id
-          where s.kind = 'shared' and m.user_id = $1`,
+          where s.kind = 'shared' and s.closed_at is null and m.user_id = $1`,
         [userId],
       );
       return r.rows[0] ?? null;
@@ -1484,6 +1498,11 @@ export class AuthService {
         status: x.status,
       }));
     });
+  }
+
+  /** Email pemberitahuan pisah Bersama; gagal kirim tidak boleh membatalkan apa pun (dipanggil di latar). */
+  async sendSeparationNotice(to: string, by: string, dateLabel: string): Promise<void> {
+    await this.mailer.send(mails.separation(to, by, dateLabel));
   }
 
   private async sendInvitation(email: string, inviter: string, token: string): Promise<void> {

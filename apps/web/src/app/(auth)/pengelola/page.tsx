@@ -25,7 +25,8 @@ export default async function PengelolaPage() {
   const rows = await service.adminListInvites(state.userId);
   const invites: InviteView[] = rows.map((r) => ({
     id: r.id,
-    email: r.email,
+    // Undangan yang dianonimkan (0173) tampil sebagai teks biasa, bukan alamat palsu.
+    email: /^hapus-[0-9a-f-]+@dompetku\.invalid$/i.test(r.email) ? 'Email sudah dihapus' : r.email,
     seats: r.seats,
     status: r.status,
     expiresLabel: dateLabel(r.expiresAt),

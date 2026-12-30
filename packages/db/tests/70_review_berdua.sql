@@ -163,7 +163,8 @@ select throws_ok(format($$select tests.web_val(tests.n(), 'insert into app.space
 
 -- ===== Keadaan berdua =====
 -- Masa tenggang hapus akun: tidak ada yang berubah (pasangan tidak bisa mengetahuinya).
-select tests.web_val(tests.f(), $q$select api.request_account_deletion()$q$);
+-- 0175: permintaan hapus akun lewat API kini membekukan Bersama (diuji di 74_keluar_bersama_akun.sql). Di sini baris permintaan ditulis langsung: jalur purge untuk Bersama yang masih berdua (permintaan lama dari sebelum 0175).
+select tests.owner_exec(null, format($q$insert into app.account_closures (user_id, requested_at, purge_after) values (%L, app.now(), app.now() + interval '30 days')$q$, tests.f()));
 select is((pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'together'), 'true',
   'masa tenggang: tetap berdua');
 select is((pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'sendiri_mode'), 'false',

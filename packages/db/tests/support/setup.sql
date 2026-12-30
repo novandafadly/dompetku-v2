@@ -273,6 +273,7 @@ begin
   delete from app.space_payday_changes;
   delete from app.profiles;
   delete from app.space_members;
+  delete from app.separation_notices;
   delete from app.spaces;
   delete from app.households;
   delete from auth."user";
