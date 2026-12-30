@@ -12,9 +12,10 @@ import { joinPartner } from '@/server/ledger/keluar';
  * Gagal apa pun = pesan yang sama tanpa membocorkan keadaan akun lain.
  */
 export async function gabungDenganAkunForm(formData: FormData): Promise<void> {
-  const token = String(formData.get('token') ?? '').trim();
+  const raw = formData.get('token');
+  const token = typeof raw === 'string' ? raw.trim() : '';
   const state = await requireDataUser(true);
-  if (state === null || token === '') redirect('/masuk' as Route);
+  if (state === null || token === '') redirect('/masuk');
   let ok = false;
   try {
     await joinPartner(

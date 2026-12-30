@@ -638,7 +638,7 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
             </li>
             <li>
               {overview.pendingSettlements > 0
-                ? `${overview.pendingSettlements} pelunasan belum diterima; tetap tercatat di arsip, tidak bisa diterima lagi.`
+                ? `${String(overview.pendingSettlements)} pelunasan belum diterima; tetap tercatat di arsip, tidak bisa diterima lagi.`
                 : 'Tidak ada pelunasan yang menunggu diterima.'}
             </li>
             <li>

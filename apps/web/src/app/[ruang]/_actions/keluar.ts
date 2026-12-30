@@ -36,7 +36,7 @@ export async function removePartnerAction(ruang: unknown): Promise<ActionResult<
   return mutate('removePartnerAction', actionContext(ruang), (ctx) => removePartner(ledger(ctx)));
 }
 
-const noticeInput = z.object({ id: z.string().uuid() });
+const noticeInput = z.object({ id: z.uuid() });
 
 export async function ackSeparationNoticeAction(
   input: unknown,

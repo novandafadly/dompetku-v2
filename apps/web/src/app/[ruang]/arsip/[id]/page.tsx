@@ -63,7 +63,7 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
           <ul className="flex flex-col gap-2">
             {a.recent.map((r, i) => (
               <li
-                key={`${r.occurredOn}-${i}`}
+                key={`${r.occurredOn}-${String(i)}`}
                 className="flex justify-between gap-3 text-body text-text"
               >
                 <span className="min-w-0 truncate">
