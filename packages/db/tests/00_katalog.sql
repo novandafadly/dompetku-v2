@@ -42,8 +42,8 @@ select is_empty($$
 select set_eq($$
   select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.prosecdef and n.nspname = 'app' $$,
-  array['app.my_space_ids', 'app.space_roster', 'app.review_together_since'],
-  'DEFINER baca di app = my_space_ids, space_roster, review_together_since (0170, hanya satu waktu gabung)');
+  array['app.my_space_ids', 'app.space_roster', 'app.review_together_since', 'app.review_sendiri_mode'],
+  'DEFINER baca di app = my_space_ids, space_roster, review_together_since (0170, hanya waktu gabung dan penanda mode Sendiri)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'api' and p.prosecdef and p.proowner <> 'dompetku_api'::regrole $$,
@@ -69,7 +69,8 @@ select set_eq($$
         'add_entry_attachment', 'delete_entry_attachment', 'request_price_refresh',
         'rate_limit_consume', 'rate_limit_release', 'update_wa_reminder_prefs', 'wa_outbox_claim',
         'wa_outbox_finish', 'update_reminder_prefs', 'update_reminder_channel_pref',
-        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'propose_agreement', 'approve_agreement'],
+        'dismiss_in_app_reminder', 'reminder_claim', 'reminder_finish', 'propose_agreement', 'approve_agreement',
+        'commit_csv_import', 'void_csv_import', 'csv_import_plan'],
   'daftar fungsi api DEFINER (tulis S4 + S5 + S6 + S7 + S9 tagihan + anggaran, invitation_peek, list_invitations, WA, utang S11, patungan S12, tujuan S13, aset dan saham S14, trip S15 + penanda entri)');
 -- Fungsi baca api.* INVOKER (RLS tetap berlaku), milik owner, EXECUTE untuk web.
 select set_eq($$
@@ -85,7 +86,8 @@ select set_eq($$
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
         'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change'],
+        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
+        'list_csv_imports', 'find_csv_import_by_hash'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -102,7 +104,7 @@ select set_eq($$
   select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.prosecdef and p.proowner = 'dompetku_owner'::regrole
     and n.nspname in ('app', 'api', 'private', 'jobs', 'audit', 'auth') $$,
-  array['app.my_space_ids', 'app.space_roster', 'app.review_together_since', 'audit.log',
+  array['app.my_space_ids', 'app.space_roster', 'app.review_together_since', 'app.review_sendiri_mode', 'audit.log',
         'jobs.purge_audit', 'jobs.purge_unfinished_users', 'jobs.purge_voided',
         'jobs.purge_idempotency', 'jobs.purge_wa_messages',
         'private.provision_user', 'private.tg_space_member_guard', 'private.tg_user_admission',
@@ -306,6 +308,16 @@ select set_eq($$
     ('dompetku_api', 'app.reminder_deliveries', 'SELECT'),
     ('dompetku_api', 'app.reminder_deliveries', 'UPDATE'),
     ('dompetku_auditor', 'app.reminder_metrics_daily', 'SELECT'),
+    -- Smart Import CSV (0169): pola ruang; web & auditor baca, api tulis lewat fungsi.
+    ('dompetku_web', 'app.import_batches', 'SELECT'),
+    ('dompetku_web', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batches', 'SELECT'),
+    ('dompetku_auditor', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'SELECT'),
+    ('dompetku_api', 'app.import_batches', 'INSERT'),
+    ('dompetku_api', 'app.import_batches', 'UPDATE'),
+    ('dompetku_api', 'app.import_batch_items', 'SELECT'),
+    ('dompetku_api', 'app.import_batch_items', 'INSERT'),
     -- S11 (0130): kontak dan utang (pola ruang; api tulis tanpa DELETE), view sisa (security_invoker).
     ('dompetku_web', 'app.contacts', 'SELECT'),
     ('dompetku_web', 'app.debts', 'SELECT'),
@@ -481,7 +493,7 @@ select set_eq($$
                       unnest(array['app.effective_payday', 'app.pay_period',
                                    'app.period_of_label', 'app.stock_last_close', 'app.user_settings_for',
                                    'app.goal_share_calc', 'app.goal_share_view', 'app.goal_share_start',
-                                   'app.goal_share_parts_check', 'app.review_together_since']) f
+                                   'app.goal_share_parts_check', 'app.review_together_since', 'app.review_sendiri_mode']) f
      union all
      select r, 'api.' || f from unnest(array['dompetku_web', 'dompetku_api']) r,
                       unnest(array['bootstrap_owner', 'create_invitation', 'revoke_invitation',
@@ -513,7 +525,8 @@ select set_eq($$
                                    'wa_outbox_finish', 'update_reminder_prefs',
                                    'update_reminder_channel_pref', 'dismiss_in_app_reminder',
                                    'reminder_claim', 'reminder_finish', 'propose_agreement',
-                                   'approve_agreement']) f
+                                   'approve_agreement',
+                                   'commit_csv_import', 'void_csv_import', 'csv_import_plan']) f
      union all
      select 'dompetku_api', 'api.wa_outbox_claim'
      union all
@@ -533,7 +546,8 @@ select set_eq($$
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
                       'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change']) f
+                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
+                      'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed', 'lock_agreements',
                       'check_agreement_period',

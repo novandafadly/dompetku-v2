@@ -75,6 +75,29 @@ beforeEach(() => {
 });
 
 describe('Saran langganan (S16-LG2..LG3)', () => {
+  it('Jadikan tagihan tahunan mulai di ulang tahun berikutnya, bukan hari ini', async () => {
+    const user = userEvent.setup();
+    render(
+      <RencanaHost {...HOST_PROPS}>
+        <PromoteSubscriptionButton
+          prefill={{
+            name: 'Domain Fiktif',
+            amount: 240_000,
+            dayOfMonth: 2,
+            categoryId: 'c-lang',
+            accountId: 'a-bca',
+            repeatValue: 'month:12',
+            startsOn: '2027-11-02',
+          }}
+        />
+      </RencanaHost>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Jadikan tagihan Domain Fiktif' }));
+    await screen.findByLabelText('Nama');
+    expect(screen.getByLabelText(/Mulai/i)).toHaveValue('2027-11-02');
+    expect(screen.getByText(/Jatuh tempo pertama bulan November, lalu tiap tahun/i)).toBeTruthy();
+  });
+
   it('Jadikan tagihan membuka BillSheet terisi awal dari saran', async () => {
     const user = userEvent.setup();
     render(

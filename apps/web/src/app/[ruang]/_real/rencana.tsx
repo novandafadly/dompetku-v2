@@ -1,3 +1,4 @@
+import { formatRupiah, shortDateLabel } from '@dompetku/domain';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { CalendarCheckIcon } from '@/components/ui/icons/calendar-check';
@@ -40,6 +41,7 @@ import type {
   KalenderData,
   RencanaData,
   SubscriptionSuggestionVM,
+  SubscriptionTotalsVM,
 } from '@/features/rencana/types';
 import { TUJUAN_COPY } from '@/features/tujuan/copy';
 import { UTANG_COPY } from '@/features/utang/copy';
@@ -369,23 +371,82 @@ function BillGroup({
   );
 }
 
-function SaranLangganan({ items }: { items: readonly SubscriptionSuggestionVM[] }) {
+function SaranLangganan({
+  items,
+  totals,
+}: {
+  items: readonly SubscriptionSuggestionVM[];
+  totals?: SubscriptionTotalsVM | null | undefined;
+}) {
   if (items.length === 0) return null;
   return (
     <ListCard title={LANGGANAN_COPY.title} icon={<CalendarDotsIcon size={18} />}>
-      <p className="pb-2 text-caption font-medium text-text-muted">{LANGGANAN_COPY.subtitle}</p>
+      <p className="pb-2.5 text-caption font-medium text-text-muted">{LANGGANAN_COPY.subtitle}</p>
+      {totals !== null && totals !== undefined ? (
+        <div className="mb-3 rounded-lg border border-hairline bg-surface-2 px-3 py-2.5">
+          <dl className="grid grid-cols-1 gap-2 min-[22em]:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-caption font-medium text-text-muted">
+                {LANGGANAN_COPY.estimateMonthly}
+              </dt>
+              <dd className="text-label font-extrabold text-text">
+                <MoneyText value={totals.monthly} kind="neutral" size="inherit" />
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-caption font-medium text-text-muted">
+                {LANGGANAN_COPY.estimateYearly}
+              </dt>
+              <dd className="text-label font-extrabold text-text">
+                <MoneyText value={totals.yearly} kind="neutral" size="inherit" />
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-2 flex items-start gap-1.5 text-caption font-medium text-text-soft">
+            <InfoIcon size={14} className="mt-0.5 shrink-0" />
+            <span className="text-pretty">{LANGGANAN_COPY.estimateNote}</span>
+          </p>
+        </div>
+      ) : null}
       <ul>
         {items.map((s) => (
-          <li key={`${s.name.toLowerCase()}-${String(s.amount)}`} className={`${rowDivider} py-3`}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-40 flex-1">
-                <p className="text-label font-bold text-text">{s.name}</p>
+          <li
+            key={`${s.cadence}-${s.name.toLowerCase()}-${String(s.amount)}`}
+            className={`${rowDivider} py-3`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="text-label font-bold break-words text-text">{s.name}</p>
+                  {s.cadence === 'yearly' ? (
+                    <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-tag font-bold text-text-soft">
+                      {LANGGANAN_COPY.yearlyBadge}
+                    </span>
+                  ) : null}
+                </div>
                 <p className="text-caption font-medium text-text-muted">
-                  {LANGGANAN_COPY.meta(s.months, s.dayOfMonth)}
+                  {s.cadence === 'yearly'
+                    ? LANGGANAN_COPY.metaYearly(s.months, shortDateLabel(s.lastOn))
+                    : LANGGANAN_COPY.meta(s.months, s.dayOfMonth)}
                 </p>
               </div>
               <MoneyText value={s.amount} kind="neutral" size="list" />
             </div>
+            {s.previousAmount !== null && s.priceDiff !== null ? (
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-md bg-warning-tint px-2 py-1 text-caption font-semibold text-warning">
+                <span className="inline-flex items-center gap-1 font-bold">
+                  <WarningCircleIcon size={14} weight="fill" className="shrink-0" />
+                  {LANGGANAN_COPY.priceUpBadge}
+                </span>
+                <span className="text-pretty">
+                  {LANGGANAN_COPY.priceChange(
+                    formatRupiah(s.previousAmount),
+                    formatRupiah(s.amount),
+                    formatRupiah(s.priceDiff),
+                  )}
+                </span>
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
               <PromoteSubscriptionIsland
                 prefill={{
@@ -394,6 +455,8 @@ function SaranLangganan({ items }: { items: readonly SubscriptionSuggestionVM[] 
                   dayOfMonth: s.dayOfMonth,
                   categoryId: s.categoryId,
                   accountId: s.accountId,
+                  repeatValue: s.cadence === 'yearly' ? 'month:12' : 'month:1',
+                  startsOn: s.startsOn,
                 }}
               />
               <DismissSubscriptionIsland name={s.name} amount={s.amount} />
@@ -429,7 +492,7 @@ function Tagihan({
           action={<AddBillIsland label={TAGIHAN_COPY.add} variant="primary" />}
         />
       ) : null}
-      <SaranLangganan items={data.subscriptions} />
+      <SaranLangganan items={data.subscriptions} totals={data.subscriptionTotals} />
       {kalender !== null && active > 0 ? (
         <JalurTagihan ruang={ruang} query={query} data={data} kal={kalender} />
       ) : (

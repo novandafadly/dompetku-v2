@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { BERDUA_COPY } from '@/features/review-berdua/copy';
 import { keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
 import { isPrototype } from '@/server/env';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';
@@ -43,6 +44,11 @@ export default async function Page({
   return view.kind === 'berdua' ? (
     <ReviewBerduaReal query={query} data={view.data} />
   ) : (
-    <ReviewReal ruang={ctx.ruang} query={query} data={view.data} />
+    <ReviewReal
+      ruang={ctx.ruang}
+      query={query}
+      data={view.data}
+      note={view.sendiriMode ? BERDUA_COPY.sendiriMode : null}
+    />
   );
 }

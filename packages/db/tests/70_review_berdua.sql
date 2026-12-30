@@ -2,7 +2,7 @@
 -- ajakan, keadaan berdua, dan DQ25. Periode gajian tanggal 25; hari ini 28 Des 2026, jadi periode berjalan
 -- berlabel Januari 2027 dan yang baru selesai Desember 2026.
 begin;
-select plan(47);
+select plan(49);
 select tests.fixture();
 select tests.clock_at('2026-12-28 10:00+07');
 select tests.owner_exec(null, 'update app.households set payday_rule = 25');
@@ -166,6 +166,8 @@ select throws_ok(format($$select tests.web_val(tests.n(), 'insert into app.space
 select tests.web_val(tests.f(), $q$select api.request_account_deletion()$q$);
 select is((pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'together'), 'true',
   'masa tenggang: tetap berdua');
+select is((pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'sendiri_mode'), 'false',
+  'berdua tanpa mode Sendiri: tanpa penanda');
 select tests.owner_exec(null, $q$update app.account_closures set anonymized_at = app.now()$q$);
 select is((pg_temp.j(tests.n(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'together'), 'false',
   'akun terhapus: tidak berdua');
@@ -176,6 +178,8 @@ select tests.owner_exec(null, $q$insert into app.user_settings (user_id, space_m
   values ('11111111-1111-1111-1111-111111111111', 'sendiri', false)$q$);
 select is((pg_temp.j(tests.f(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'together'), 'false',
   'mode Sendiri: tidak berdua');
+select is((pg_temp.j(tests.f(), format($q$select api.space_agreement(%L, '2027-01-01')$q$, :'sh')) ->> 'sendiri_mode'), 'true',
+  'mode Sendiri: pasangan mendapat penandanya');
 select tests.owner_exec(null, $q$delete from app.user_settings$q$);
 
 -- ===== Bulan kosong dan DQ25 =====

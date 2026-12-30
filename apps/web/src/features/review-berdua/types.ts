@@ -51,6 +51,8 @@ export interface Agreement {
   /** Hari 1 bulan label periode yang disepakati. */
   labelMonth: IsoDate;
   together: boolean;
+  /** Berdua, tetapi salah satu masih memakai mode Sendiri. */
+  sendiriMode: boolean;
   canPropose: boolean;
   agreed: { id: string; note: string | null; proposedBy: string; approvedOn: IsoDate } | null;
   open: { id: string; note: string | null; proposedBy: string; mine: boolean } | null;

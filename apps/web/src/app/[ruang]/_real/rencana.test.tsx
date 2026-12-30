@@ -78,6 +78,29 @@ vi.mock('./rencana-islands', () => ({
       Batalkan lewati
     </button>
   ),
+  PromoteSubscriptionIsland: ({
+    prefill,
+  }: {
+    prefill: {
+      name: string;
+      repeatValue?: string | undefined;
+      startsOn?: string | null | undefined;
+    };
+  }) => (
+    <button
+      type="button"
+      data-repeat={prefill.repeatValue}
+      data-starts-on={prefill.startsOn ?? ''}
+      aria-label={`Jadikan tagihan ${prefill.name}`}
+    >
+      Jadikan tagihan
+    </button>
+  ),
+  DismissSubscriptionIsland: ({ name }: { name: string }) => (
+    <button type="button" aria-label={`Abaikan ${name}`}>
+      Abaikan
+    </button>
+  ),
 }));
 vi.mock('./transaksi-islands', () => ({
   RetryIsland: () => <button type="button">Coba lagi</button>,
@@ -855,5 +878,74 @@ describe('RencanaReal: jalur tagihan (redesign Meong)', () => {
     view(data(base()), { bagian: 'tagihan', kalender: null });
     expect(screen.getByRole('region', { name: 'Lewat jatuh tempo' })).toBeTruthy();
     expect(document.querySelector('ol[aria-label="Jalur tagihan"]')).toBeNull();
+  });
+});
+
+describe('RencanaReal: Saran langganan (0171)', () => {
+  it('menampilkan total perkiraan bulanan dan tahunan, catatan tagihan tercatat tidak termasuk, harga naik, dan tahunan', () => {
+    view(
+      data({
+        subscriptions: [
+          {
+            name: 'Streaming Biru',
+            amount: 65_000,
+            months: 3,
+            lastOn: '2026-11-05',
+            dayOfMonth: 5,
+            categoryId: 'k-hiburan',
+            accountId: 'a1',
+            cadence: 'monthly',
+            previousAmount: 54_000,
+            priceDiff: 11_000,
+            startsOn: null,
+          },
+          {
+            name: 'Domain Fiktif 2026',
+            amount: 240_000,
+            months: 2,
+            lastOn: '2026-11-02',
+            dayOfMonth: 2,
+            categoryId: 'k-hiburan',
+            accountId: 'a1',
+            cadence: 'yearly',
+            previousAmount: null,
+            priceDiff: null,
+            startsOn: '2027-11-02',
+          },
+        ],
+        subscriptionTotals: { monthly: 85_000, yearly: 1_020_000 },
+      }),
+      { bagian: 'tagihan' },
+    );
+    const card = screen.getByRole('region', { name: 'Saran langganan' });
+    const text = flat(card);
+    expect(text).toContain('Pengeluaran rutinmu yang belum masuk daftar tagihan.');
+    expect(text).toContain('Perkiraan per bulan');
+    expect(text).toContain('Rp 85.000');
+    expect(text).toContain('Perkiraan per tahun');
+    expect(text).toContain('Rp 1.020.000');
+    expect(text).toContain('Tagihan yang sudah kamu catat tidak termasuk.');
+    expect(text).toContain('Harga naik');
+    expect(text).toContain('Dari Rp 54.000 jadi Rp 65.000 (+Rp 11.000)');
+    expect(text).toContain('Tahunan');
+    expect(text).toContain('Tahunan · 2 kali · sekitar 2 Nov');
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Streaming Biru' }),
+    ).toHaveAttribute('data-repeat', 'month:1');
+    expect(within(card).getByRole('button', { name: 'Abaikan Streaming Biru' })).toBeTruthy();
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Domain Fiktif 2026' }),
+    ).toHaveAttribute('data-repeat', 'month:12');
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Domain Fiktif 2026' }),
+    ).toHaveAttribute('data-starts-on', '2027-11-02');
+    expect(
+      within(card).getByRole('button', { name: 'Jadikan tagihan Streaming Biru' }),
+    ).toHaveAttribute('data-starts-on', '');
+  });
+
+  it('tidak menampilkan kartu Saran langganan bila daftar kosong', () => {
+    view(data({ subscriptions: [], subscriptionTotals: null }), { bagian: 'tagihan' });
+    expect(screen.queryByRole('region', { name: 'Saran langganan' })).toBeNull();
   });
 });

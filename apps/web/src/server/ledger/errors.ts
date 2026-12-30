@@ -17,6 +17,11 @@ export interface LedgerError {
 const RULES = new Set<LedgerErrorCode>([
   'saldo_negatif',
   'before_opening',
+  // 0169: Smart Import CSV, penolakan yang disebut barisnya di pratinjau.
+  'import_opening_negative',
+  'import_balance_negative',
+  'import_counter_not_open',
+  'import_date_invalid',
   'account_archived',
   'category_archived',
   'category_depth',
@@ -162,6 +167,11 @@ export function toLedgerError(e: unknown): LedgerError | null {
         if (d.message === 'agreement_changed') return { code: 'agreement_changed' };
         // 0164: versi tujuan yang dilihat klien sudah berlalu (pasangan/tab lain mengubahnya lebih dulu).
         if (d.message === 'goal_changed') return { code: 'goal_changed' };
+        // 0169: Smart Import CSV (#136): duplikat berkas, konfirmasi impor ulang, blokir batal jika diedit.
+        if (d.message === 'import_file_duplicate') return { code: 'import_file_duplicate' };
+        if (d.message === 'import_previously_voided') return { code: 'import_previously_voided' };
+        if (d.message === 'import_batch_modified') return { code: 'import_batch_modified' };
+        if (d.message === 'import_opening_in_use') return { code: 'import_opening_in_use' };
         return { code: d.message === 'goal_exists' ? 'goal_exists' : 'conflict' };
       case 'DK410':
         return { code: 'idem_mismatch' };

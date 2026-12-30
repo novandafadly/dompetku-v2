@@ -114,6 +114,19 @@ export function firstDueMonth(startsOn: IsoDate, day: number, every: number): st
   return due >= dayOfMonth(startsOn) ? ym : addMonths(ym, every);
 }
 
+/**
+ * Tanggal Mulai tagihan tahunan yang dibuat dari saran langganan: ulang tahun berikutnya dari transaksi
+ * terakhir (`lastOn` + 12 bulan; 29 Feb jatuh ke 28 Feb di tahun biasa). Bila ulang tahun itu sudah
+ * lewat dari `today`, pakai `today`. Dengan begitu jatuh tempo pertama mengikuti tanggal bayar terakhir
+ * (domain dibayar 2 Nov 2026 -> tagihan mulai 2 Nov 2027), bukan tahun depan dari hari tagihan dibuat.
+ */
+export function yearlyAnniversary(lastOn: IsoDate, today: IsoDate): IsoDate {
+  const ym = addMonths(lastOn.slice(0, 7), 12);
+  const day = Math.min(dayOfMonth(lastOn), dayOfMonth(endOfMonth(`${ym}-01`)));
+  const next = `${ym}-${String(day).padStart(2, '0')}`;
+  return next < today ? today : next;
+}
+
 /** Label periode: `Tiap tanggal 15`, `Tiap 2 bulan · tgl 15`, `Tiap tahun · tgl 10 Maret`, `Tiap 2 minggu · hari Rabu`. */
 export function repeatLabel(b: BillRepeat): string {
   const n = b.repeatEvery;

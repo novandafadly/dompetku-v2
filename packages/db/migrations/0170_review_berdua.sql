@@ -2,9 +2,10 @@
 -- Review berdua (rancangan disetujui pemilik 2026-12-30). Expand-only: dua tabel baru, fungsi baru, dan dua
 -- fungsi diganti (private.purge_space_rows, private.dq_run). Tidak mengubah baris yang sudah ada.
 --
--- PERHATIAN: private.purge_space_rows di berkas ini disusun dari versi 0168. Migrasi 0169 (Import CSV, PR #156)
--- juga mengganti fungsi itu: sesudah #156 masuk main, fungsi di sini WAJIB disusun ulang dari versi 0169.
+-- private.purge_space_rows di berkas ini = versi 0169 (Import CSV) + dua tabel baru. 0171 tidak mengubah
+-- fungsi itu; di produksi 0171 sudah jalan lebih dulu dan 0170 tidak bergantung padanya.
 --
+-- - app.review_sendiri_mode (DEFINER): penanda ya/tidak untuk kalimat penjelasan mode Sendiri.
 -- - app.space_agreements: satu baris per USULAN kesepakatan setoran (ruang Bersama, periode gajian yang
 --   disepakati). Tidak ditimpa: usulan baru mengakhiri usulan terbuka ('replaced'); persetujuan mengakhiri
 --   kesepakatan lama ('superseded'). Paling banyak satu usulan terbuka dan satu kesepakatan berlaku per ruang
@@ -114,6 +115,27 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function app.review_together_since(uuid) from public;
 grant execute on function app.review_together_since(uuid) to dompetku_web, dompetku_api;
+
+-- true hanya bila ruang Bersama berisi dua orang (tidak ada yang terhapus) dan salah satunya masih memakai
+-- mode Sendiri: satu-satunya sebab yang dijelaskan di layar. Tidak menyebut siapa.
+create function app.review_sendiri_mode(p_space_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+      from app.space_members m
+      join app.spaces s on s.id = m.space_id and s.kind = 'shared'
+     where m.space_id = p_space_id and p_space_id = any (app.my_space_ids())
+    having count(*) = 2
+       and not exists (select 1 from app.space_members x
+                         join app.account_closures c on c.user_id = x.user_id and c.anonymized_at is not null
+                        where x.space_id = p_space_id)
+       and exists (select 1 from app.space_members x
+                     join app.user_settings u on u.user_id = x.user_id and u.space_mode = 'sendiri'
+                    where x.space_id = p_space_id)
+  )
+$$;
+revoke all on function app.review_sendiri_mode(uuid) from public;
+grant execute on function app.review_sendiri_mode(uuid) to dompetku_web, dompetku_api;
 
 -- ===== Baca =====
 -- Jembatan uang bersama satu periode gajian, plus angka per orang. Pembanding (periode sebelumnya) hanya
@@ -306,6 +328,7 @@ begin
   select jsonb_build_object(
     'label_month', p_label_month, 'from', v_from, 'to', v_to,
     'together', v_together,
+    'sendiri_mode', app.review_sendiri_mode(p_space_id),
     'can_propose', v_together and p_label_month between v_current
                    and (v_current + interval '1 month')::date,
     'agreed', case when v_agreed.id is not null then jsonb_build_object(
@@ -485,7 +508,7 @@ end $$;
 grant execute on function private.lock_agreements(uuid), private.check_agreement_period(uuid, date)
   to dompetku_api;
 
--- ===== Hapus akun tuntas: kedua tabel ikut dibersihkan (dari 0168; lihat PERHATIAN di atas) =====
+-- ===== Hapus akun tuntas: kedua tabel ikut dibersihkan (salinan 0169) =====
 create or replace function private.purge_space_rows(p_space_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -497,6 +520,9 @@ begin
   delete from app.settlements   where space_id = p_space_id;
   delete from app.splits        where space_id = p_space_id;
   delete from app.reminder_deliveries where space_id = p_space_id;
+  -- 0169: jejak kelompok impor dihapus sebelum app.entries (FK entry_id dan opening_entry_id restrict).
+  delete from app.import_batch_items where space_id = p_space_id;
+  delete from app.import_batches where space_id = p_space_id;
   delete from app.bill_occurrences where space_id = p_space_id;
   -- entry_lines, entry_history, entry_attachments ikut terhapus lewat ON DELETE CASCADE; trigger
   -- append-only mengizinkan DELETE selama dompetku.purge = on. Entri penggantian dihapus lebih dulu
@@ -1373,6 +1399,9 @@ begin
   delete from app.settlements   where space_id = p_space_id;
   delete from app.splits        where space_id = p_space_id;
   delete from app.reminder_deliveries where space_id = p_space_id;
+  -- 0169: jejak kelompok impor dihapus sebelum app.entries (FK entry_id dan opening_entry_id restrict).
+  delete from app.import_batch_items where space_id = p_space_id;
+  delete from app.import_batches where space_id = p_space_id;
   delete from app.bill_occurrences where space_id = p_space_id;
   -- entry_lines, entry_history, entry_attachments ikut terhapus lewat ON DELETE CASCADE; trigger
   -- append-only mengizinkan DELETE selama dompetku.purge = on. Entri penggantian dihapus lebih dulu
@@ -1417,6 +1446,7 @@ drop function api.space_agreement(uuid, date);
 drop function api.review_category_changes(uuid, date);
 drop function api.review_money(uuid, date);
 drop function api.shared_money_change(uuid, date, date);
+drop function app.review_sendiri_mode(uuid);
 drop function app.review_together_since(uuid);
 drop table app.space_agreement_parts;
 drop table app.space_agreements;

@@ -63,7 +63,7 @@ test('Deteksi langganan: Jadikan tagihan (prefill BillSheet) dan Abaikan permane
     [SUB_DISMISS, 49_000],
   ] as const) {
     for (const back of [2, 1, 0]) {
-      const dt = back === 0 ? today : monthsAgoDay(today, back, 10);
+      const dt = back === 0 ? today : wibOffset(-back * 31);
       await asUser(
         uid,
         `select api.create_entry($1, $2, $3, 'expense', $4::bigint, $5, $6::date, $7)`,
@@ -104,6 +104,103 @@ test('Deteksi langganan: Jadikan tagihan (prefill BillSheet) dan Abaikan permane
   }).toPass();
   await page.reload();
   await expect(main(page).getByRole('button', { name: `Abaikan ${SUB_DISMISS}` })).toHaveCount(0);
+});
+
+test('Deteksi langganan 0171: harga naik, nama beda, tahunan, belanja biasa tersaring, 320/390 terang & gelap', async ({
+  page,
+}) => {
+  const { uid, sid } = await spaceOf(OWNER, 'personal');
+  const today = wibOffset(0);
+  const [accRow] = await adminQuery<{ id: string }>(
+    `select id from app.accounts where space_id = $1 and name = $2 limit 1`,
+    [sid, WALLET],
+  );
+  const accId = accRow?.id;
+  expect(accId).toBeTruthy();
+  await adminQuery(`update app.accounts set opened_on = $1::date where id = $2`, [
+    monthsAgoDay(today, 15, 1),
+    accId,
+  ]);
+  const [catRow] = await adminQuery<{ id: string }>(
+    `select id from app.categories where space_id = $1 and type = 'expense' and parent_id is null and archived_at is null order by sort_order limit 1`,
+    [sid],
+  );
+  const catId = catRow?.id;
+  expect(catId).toBeTruthy();
+
+  const addExp = (amt: number, dt: string, desc: string) =>
+    asUser(uid, `select api.create_entry($1, $2, $3, 'expense', $4::bigint, $5, $6::date, $7)`, [
+      randomUUID(),
+      sid,
+      accId,
+      amt,
+      catId,
+      dt,
+      desc,
+    ]);
+
+  // 1. Harga naik: 54.000 x 2 bulan -> 65.000 (+11.000).
+  await addExp(54_000, wibOffset(-62), 'Streaming Biru');
+  await addExp(54_000, wibOffset(-31), 'Streaming Biru');
+  await addExp(65_000, today, 'Streaming Biru');
+
+  // 2. Nama sedikit beda -> satu langganan.
+  await addExp(75_000, wibOffset(-62), 'Awan Data #INV-01');
+  await addExp(75_000, wibOffset(-31), 'Awan Data (Ref: 9912)');
+  await addExp(75_000, today, 'AWAN DATA 03/2026');
+
+  // 3. Tahunan: 2 kali berjarak 12 bulan.
+  await addExp(240_000, monthsAgoDay(today, 12, 15), 'Domain Fiktif 2025');
+  await addExp(240_000, today, 'Domain Fiktif 2026');
+
+  // 4. Belanja biasa: tidak boleh muncul.
+  await addExp(25_000, monthsAgoDay(today, 2, 6), 'Makan siang');
+  await addExp(25_000, monthsAgoDay(today, 1, 6), 'Makan siang');
+  await addExp(25_000, today, 'Makan siang');
+
+  for (const width of [320, 390] as const) {
+    for (const theme of ['dark', 'light'] as const) {
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto(`/pribadi/rencana?bagian=tagihan&theme=${theme}`);
+      const card = main(page).getByRole('region', { name: 'Saran langganan' });
+      await expect(card).toBeVisible();
+      await expect(card).toContainText('Perkiraan per bulan');
+      await expect(card).toContainText('Perkiraan per tahun');
+      await expect(card).toContainText('Tagihan yang sudah kamu catat tidak termasuk.');
+      await expect(card).toContainText('Harga naik');
+      await expect(card).toContainText(/Dari Rp\s*54\.000 jadi Rp\s*65\.000 \(\+Rp\s*11\.000\)/);
+      await expect(card).toContainText('Domain Fiktif 2026');
+      await expect(card).toContainText('Tahunan');
+      await expect(card).not.toContainText('Makan siang');
+      await noHorizontalScroll(page);
+      await expectNoSeriousViolations(page);
+      if (process.env.SCREENS === '1') {
+        await card.screenshot({
+          path: `/tmp/saran-langganan-${String(width)}-${theme}.png`,
+        });
+      }
+    }
+  }
+
+  // Jadikan tagihan pada langganan tahunan -> BillSheet terisi Tiap tahun (tidak simpan otomatis).
+  const dialog = page.getByRole('dialog');
+  await expect(async () => {
+    if (!(await dialog.isVisible())) {
+      await main(page).getByRole('button', { name: 'Jadikan tagihan Domain Fiktif 2026' }).click();
+    }
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await expect(dialog.getByLabel('Ulangi')).toHaveValue('month:12');
+  // Tahunan mulai di ulang tahun berikutnya (transaksi terakhir hari ini + 12 bulan), bukan hari ini.
+  const [ty, tm, td] = today.split('-').map(Number);
+  const nextYear = (ty ?? 2026) + 1;
+  const lastDay = new Date(Date.UTC(nextYear, tm ?? 1, 0)).getUTCDate();
+  const anniversary = `${String(nextYear)}-${String(tm).padStart(2, '0')}-${String(
+    Math.min(td ?? 1, lastDay),
+  ).padStart(2, '0')}`;
+  await expect(dialog.getByLabel(/Mulai/i)).toHaveValue(anniversary);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('Kalender arus kas: jendela 30 & 90 hari, status Kurang, dan proyeksi @T14 @T15', async ({

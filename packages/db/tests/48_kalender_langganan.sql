@@ -175,9 +175,9 @@ select is(pg_temp.err(tests.x(), format($q$select count(*) from api.cashflow_cal
 
 -- ===== Deteksi langganan (Pribadi N, hari ini 10 Mar 2027) =====
 -- Netflix 54.000 tiap bulan (15 Jan, 15 Feb, 2 Mar; variasi huruf besar dan spasi = satu kelompok).
-select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-01-15', 'Netflix');
-select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-02-15', 'NETFLIX ');
-select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-03-02', 'netflix');
+select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-01-02', 'Netflix') as nf1 \gset
+select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-02-02', 'NETFLIX ') as nf2 \gset
+select pg_temp.spend(tests.n(), :'np', :'bca', 54000, '2027-03-02', 'netflix') as nf3 \gset
 -- Gym: hanya 2 bulan = bukan langganan.
 select pg_temp.spend(tests.n(), :'np', :'bca', 300000, '2027-02-01', 'Gym');
 select pg_temp.spend(tests.n(), :'np', :'bca', 300000, '2027-03-01', 'Gym');
@@ -213,9 +213,13 @@ select is(pg_temp.call(tests.n(), format($q$select api.dismiss_subscription(%L, 
   '{"dismissed": true}'::jsonb, 'abaikan lagi (huruf/spasi lain) = sukses idempoten');
 select is(tests.owner_val(null, format($q$select count(*) from app.subscription_dismissals where space_id = %L$q$, :'np')),
   '1', 'satu baris abaikan');
--- Nominal berbeda = kelompok lain: abaikan 54.000 tidak menyembunyikan 59.000.
-select pg_temp.spend(tests.n(), :'np', :'bca', 59000, '2027-01-20', 'Netflix');
-select pg_temp.spend(tests.n(), :'np', :'bca', 59000, '2027-02-20', 'Netflix');
+-- Nominal berbeda = kelompok lain: abaikan 54.000 tidak menyembunyikan 59.000. Entri 54.000 di-void dulu
+-- supaya deretnya tidak berselang-seling (deret bulanan dibaca urut tanggal per nama).
+select pg_temp.call(tests.n(), format($q$select api.void_entry(gen_random_uuid(), %L, 1)$q$, :'nf1')) is not null as _;
+select pg_temp.call(tests.n(), format($q$select api.void_entry(gen_random_uuid(), %L, 1)$q$, :'nf2')) is not null as _;
+select pg_temp.call(tests.n(), format($q$select api.void_entry(gen_random_uuid(), %L, 1)$q$, :'nf3')) is not null as _;
+select pg_temp.spend(tests.n(), :'np', :'bca', 59000, '2027-01-05', 'Netflix');
+select pg_temp.spend(tests.n(), :'np', :'bca', 59000, '2027-02-05', 'Netflix');
 select pg_temp.spend(tests.n(), :'np', :'bca', 59000, '2027-03-05', 'Netflix');
 select is(pg_temp.subs(tests.n(), :'np'), 'Netflix:59000:3:2027-03-05:5', 'abaikan per (nama, nominal): 59.000 tetap muncul');
 select is(pg_temp.err(tests.f(), format($q$select api.dismiss_subscription(%L, 'Netflix', 54000)$q$, :'np')),

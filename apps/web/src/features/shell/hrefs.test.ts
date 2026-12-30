@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildAddWalletHref, sectionFromPathname, tabFromPathname } from './hrefs';
+import { sectionFromPathname, tabFromPathname } from './hrefs';
+import { buildAddWalletHref } from './hrefs-real';
 
 describe('layar di luar tab (Sampah, Kategori)', () => {
   it('sectionFromPathname mengenali /{ruang}/sampah dan /kategori', () => {

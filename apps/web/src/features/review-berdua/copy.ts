@@ -58,6 +58,8 @@ export const BERDUA_COPY = {
   proposeAgain: 'Usulkan perubahan',
   proposed: (nama: string) => `Usulan dikirim ke ${nama}.`,
   approved: (bulan: string) => `Setoran ${bulan} disepakati.`,
+  sendiriMode:
+    'Yang tampil Review bulanan biasa karena salah satu dari kalian masih memakai mode Sendiri. Review berdua muncul sesudah mode Berdua dipilih di Pengaturan.',
   unchanged: 'Tidak ada yang berubah.',
   stale: 'Usulan sudah berubah. Angka terbaru ditampilkan; periksa lalu coba lagi.',
   network: 'Sambungan terputus. Belum tersimpan; coba lagi.',

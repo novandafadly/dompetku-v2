@@ -64,11 +64,6 @@ export function buildHref(
   return `/${ruang}/${tab}${q}` as Route;
 }
 
-/** Dompet ruang itu dengan sheet Tambah dompet terbuka (`?tambah=1`), query yang dibawa tetap ada. */
-export function buildAddWalletHref(ruang: Ruang, query: string): Route {
-  return `/${ruang}/dompet${query === '' ? '?' : `${query}&`}tambah=1` as Route;
-}
-
 export function buildEntryHref(
   ruang: Ruang,
   id: string,
@@ -88,11 +83,6 @@ export function buildSectionHref(ruang: Ruang, section: Section, query: string):
   return `/${ruang}/${section}${query}` as Route;
 }
 
-/** Halaman Aktivitas Bersama (S8, K5): hanya ruang Bersama, di luar tab. */
-export function buildAktivitasHref(query: string): Route {
-  return `/bersama/aktivitas${query}` as Route;
-}
-
 export const AUTH_PAGES = ['masuk', 'amankan', 'undang', 'terima-undangan', 'buat-akun'] as const;
 export type AuthPage = (typeof AUTH_PAGES)[number];
 
@@ -101,19 +91,23 @@ export function buildAuthHref(page: AuthPage, query: string): Route {
 }
 
 export type Section =
-  'sampah' | 'kategori' | 'laporan' | 'whatsapp' | 'profil' | 'pengaturan' | 'mulai';
+  'sampah' | 'kategori' | 'impor-csv' | 'laporan' | 'whatsapp' | 'profil' | 'pengaturan' | 'mulai';
 
-/** Layar di luar tab (`/{ruang}/sampah`, `/{ruang}/kategori`); `null` untuk tab dan rute lain. */
+/** Layar di luar tab (`/{ruang}/sampah`, `/{ruang}/kategori`, `/{ruang}/impor-csv`); `null` untuk tab dan rute lain. */
 export function sectionFromPathname(pathname: string): Section | null {
   const seg = pathname.split('/')[2];
-  return seg === 'sampah' || seg === 'kategori' || seg === 'laporan' || seg === 'whatsapp'
+  return seg === 'sampah' ||
+    seg === 'kategori' ||
+    seg === 'impor-csv' ||
+    seg === 'laporan' ||
+    seg === 'whatsapp'
     ? seg
     : null;
 }
 
 /**
- * Tab yang tampak aktif untuk sebuah alamat. Sampah dan Kategori bukan tab: dibuka dari Transaksi
- * atau Menu, jadi Transaksi yang tampak aktif (bukan Beranda). Alamat tak dikenal = Beranda.
+ * Tab yang tampak aktif untuk sebuah alamat. Sampah, Kategori, dan Impor CSV bukan tab: dibuka dari
+ * Transaksi atau Menu, jadi Transaksi yang tampak aktif (bukan Beranda). Alamat tak dikenal = Beranda.
  */
 export function tabFromPathname(pathname: string): Tab | null {
   const seg = pathname.split('/')[2];
@@ -132,6 +126,6 @@ export function tabFromPathname(pathname: string): Tab | null {
     seg === 'trip'
   )
     return null;
-  if (seg === 'sampah' || seg === 'kategori') return 'transaksi';
+  if (seg === 'sampah' || seg === 'kategori' || seg === 'impor-csv') return 'transaksi';
   return TABS.find((t) => t === seg) ?? 'beranda';
 }

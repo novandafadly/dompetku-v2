@@ -50,6 +50,7 @@ const moneyResult = z.object({
 const agreementResult = z.object({
   label_month: date,
   together: z.boolean(),
+  sendiri_mode: z.boolean(),
   can_propose: z.boolean(),
   agreed: z
     .object({ id, note: z.string().nullable(), proposed_by: id, approved_on: date })
@@ -101,6 +102,7 @@ export async function agreementTx(
   return {
     labelMonth: r.label_month,
     together: r.together,
+    sendiriMode: r.sendiri_mode,
     canPropose: r.can_propose,
     agreed: r.agreed && {
       id: r.agreed.id,
@@ -180,7 +182,8 @@ async function changesTx(
 }
 
 export type ReviewPage =
-  { kind: 'biasa'; data: ReviewData } | { kind: 'berdua'; data: ReviewBerduaData };
+  | { kind: 'biasa'; sendiriMode: boolean; data: ReviewData }
+  | { kind: 'berdua'; data: ReviewBerduaData };
 
 /**
  * Isi `/[ruang]/rencana/review`: Bersama yang benar-benar berdua = Review berdua (bawaan periode
@@ -192,9 +195,11 @@ export async function loadReviewPage(
 ): Promise<ReviewPage> {
   const { label } = parseLaporanParams({ label: params.label });
   return withLedger(ctx.pools, ctx.userId, ctx.spaceId, async (c) => {
+    let sendiriMode = false;
     if (ctx.kind === 'shared') {
       const { current } = await resolveViewed(c, ctx, undefined, 'gajian');
       const now = await agreementTx(c, ctx, `${current}-01`);
+      sendiriMode = now.sendiriMode;
       if (now.together) {
         const previous = addMonths(current, -1);
         const fallback = previous >= LAPORAN_EARLIEST ? previous : current;
@@ -226,6 +231,7 @@ export async function loadReviewPage(
     }
     return {
       kind: 'biasa' as const,
+      sendiriMode,
       data: await reviewTx(c, ctx, { label: params.label, preferPrevious: true }),
     };
   });

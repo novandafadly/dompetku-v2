@@ -6,6 +6,7 @@ import { asUser, noHorizontalScroll, spaceOf } from '../e2e-auth/helpers';
 import { adminQuery } from '../e2e-ledger/fixtures';
 import { expectRouteBudget } from '../e2e-ledger/helpers';
 import { expect, KANARI, test } from './fixtures';
+import { BERDUA_COPY } from '../../src/features/review-berdua/copy';
 import { OWNER, PARTNER } from './global-setup';
 
 /**
@@ -178,5 +179,26 @@ test('budget JS rute Review berdua dan Beranda', async ({ browser, ownerState })
   for (const path of [PAGE, '/bersama/beranda']) {
     const kb = await expectRouteBudget(browser, ownerState, path);
     console.log(`[budget] ${path}: ${kb.toFixed(1)} kB`);
+  }
+});
+
+test('mode Sendiri dengan pasangan: Review bulanan lama dengan penjelasan', async ({ page }) => {
+  const [shared] = await adminQuery<{ uid: string }>(
+    `select m.user_id::text as uid from app.space_members m
+       join app.spaces s on s.id = m.space_id where s.kind = 'shared' limit 1`,
+  );
+  if (!shared) throw new Error('anggota');
+  await adminQuery(
+    `insert into app.user_settings (user_id, space_mode, kas_terpisah_aktif)
+     values ($1, 'sendiri', false)
+     on conflict (user_id) do update set space_mode = 'sendiri'`,
+    [shared.uid],
+  );
+  try {
+    await page.goto(PAGE);
+    await expect(main(page).getByText(BERDUA_COPY.sendiriMode)).toBeVisible();
+    await expect(main(page).getByRole('heading', { name: '1. Uang bersama kita' })).toHaveCount(0);
+  } finally {
+    await adminQuery(`delete from app.user_settings where user_id = $1`, [shared.uid]);
   }
 });

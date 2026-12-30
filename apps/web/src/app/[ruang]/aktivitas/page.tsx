@@ -1,7 +1,8 @@
 import { todayWIB } from '@dompetku/domain';
 import type { Route } from 'next';
 import { notFound } from 'next/navigation';
-import { buildAktivitasHref, buildHref, keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
+import { buildHref, keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
+import { buildAktivitasHref } from '@/features/shell/hrefs-real';
 import { isPrototype } from '@/server/env';
 import { encodeCursor, loadAktivitas, parseCursor } from '@/server/ledger/bersama';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';

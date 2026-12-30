@@ -383,6 +383,15 @@ export type LedgerErrorCode =
   | 'trip_archived'
   | 'trip_entry_invalid'
   | 'trip_limit'
+  // 0169: Smart Import CSV (#136).
+  | 'import_file_duplicate'
+  | 'import_previously_voided'
+  | 'import_batch_modified'
+  | 'import_opening_in_use'
+  | 'import_opening_negative'
+  | 'import_balance_negative'
+  | 'import_counter_not_open'
+  | 'import_date_invalid'
   // 0170: Review berdua (kesepakatan setoran). DK404 agreement_not_found = not_found.
   | 'agreement_changed'
   | 'agreement_not_together'

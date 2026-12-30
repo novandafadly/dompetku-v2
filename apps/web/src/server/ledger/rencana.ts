@@ -12,7 +12,7 @@ import type {
   PreviousBudgetsVM,
   RencanaData,
 } from '@/features/rencana/types';
-import { detectSubscriptionsTx } from './langganan';
+import { detectSubscriptionsWithTotalsTx } from './langganan';
 import { listAccountsTx, listCategoriesTx, payPeriodTx, type RuangShellData } from './read';
 import { withLedger } from './retry';
 import { callApi, NotInSpaceError, type LedgerCtx } from './write';
@@ -515,8 +515,8 @@ export async function loadRencana(
       const bills = await billListTx(c, ctx);
       const due = await billsDueTx(c, ctx);
       const upcoming = await billsUpcomingTx(c, ctx);
-      const subscriptions = await detectSubscriptionsTx(c, ctx);
       const today = await todayTx(c);
+      const detectedSubs = await detectSubscriptionsWithTotalsTx(c, ctx, today);
       let own: { accounts: AccountVM[]; categories: CategoryVM[] } | null = null;
       if (given === undefined) {
         own = {
@@ -533,7 +533,8 @@ export async function loadRencana(
         bills,
         due,
         upcoming,
-        subscriptions,
+        subscriptions: detectedSubs.items,
+        subscriptionTotals: detectedSubs.totals,
         today,
         own,
       };
