@@ -54,6 +54,8 @@ export interface StockTotalVM {
 
 /** Status tombol "Perbarui harga" (`api.price_refresh_status`): tertunda, batas berikutnya, harga per jam. */
 export interface StockRefreshVM {
+  /** Harga otomatis menyala untuk rumah tangga ini (`api.household_features`); mati = tombol disembunyikan. */
+  enabled: boolean;
   /** Permintaan sudah masuk antrean dan belum selesai. */
   pending: boolean;
   /** Waktu paling cepat permintaan berikutnya (ISO UTC); null bila belum pernah meminta. */

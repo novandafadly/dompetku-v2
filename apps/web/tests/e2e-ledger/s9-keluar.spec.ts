@@ -933,15 +933,14 @@ test('periode gajian payday_rule = 25: Beranda, Rencana, dan Laporan memakai app
   test.setTimeout(120_000);
   const n = await ctx('personal');
   const [h] = await adminQuery<{ rule: number | null }>(
-    `select h.payday_rule as rule from app.households h join app.spaces s on s.household_id = h.id
-      where s.id = $1`,
+    `select s.payday_rule as rule from app.spaces s where s.id = $1`,
     [n.sid],
   );
   const asli = h?.rule ?? null;
   const kalender = await period(n);
   await adminQuery(
-    `update app.households set payday_rule = 25
-      where id = (select household_id from app.spaces where id = $1)`,
+    `update app.spaces set payday_rule = 25
+      where household_id = (select household_id from app.spaces where id = $1)`,
     [n.sid],
   );
   try {
@@ -1003,8 +1002,8 @@ test('periode gajian payday_rule = 25: Beranda, Rencana, dan Laporan memakai app
     );
   } finally {
     await adminQuery(
-      `update app.households set payday_rule = $2
-        where id = (select household_id from app.spaces where id = $1)`,
+      `update app.spaces set payday_rule = $2
+        where household_id = (select household_id from app.spaces where id = $1)`,
       [n.sid, asli],
     );
   }

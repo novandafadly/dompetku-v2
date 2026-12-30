@@ -13,7 +13,7 @@ begin;
 select plan(86);
 select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 
 select tests.space_id(tests.n(), 'personal') as np, tests.space_id(tests.f(), 'personal') as fp,
        tests.space_id(tests.n(), 'shared') as sh \gset
@@ -262,11 +262,11 @@ select is(pg_temp.p(tests.n(), :'gd'), '1000000/1000000/4000000/20/false/4/10000
 select pg_temp.set_on(:'gd', '2026-03-19');
 select is(pg_temp.p(tests.n(), :'gd'), '1000000/1000000/4000000/20/false/-/-',
   'tanggal target lewat: tanpa periode dan laju (UI: Lewat tanggal target)');
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select pg_temp.set_on(:'gd', '2026-04-01');
 select is(pg_temp.p(tests.n(), :'gd'), '1000000/1000000/4000000/20/false/2/2000000',
   'tanpa aturan gajian = bulan kalender: 1 Apr = periode kedua');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select pg_temp.set_on(:'gd', null);
 select is(pg_temp.p(tests.n(), :'gd'), '1000000/1000000/4000000/20/false/-/-', 'tanggal target dihapus: tanpa laju');
 select pg_temp.set_on(:'gd', '2026-06-24');

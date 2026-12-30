@@ -12,7 +12,7 @@ begin;
 select plan(71);
 select tests.fixture();
 select tests.clock_at('2026-11-26 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select tests.raw_exec(format($$insert into auth."user" (id, name, email, "emailVerified")
   values (%L, 'Luar', 'luar@example.test', true)$$, tests.x()));
 
@@ -222,7 +222,7 @@ select is(pg_temp.prog(tests.n(), :'sh', '2026-12-01'), '-', 'Des tanpa anggaran
 select is(tests.web_val(tests.n(), format($$select count(*) from api.budget_progress(%L, '2026-11-01')$$, :'np')), '0',
   'anggaran Bersama tidak muncul di Pribadi N');
 savepoint kal;
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select is(pg_temp.prog(tests.n(), :'sh', '2026-11-01'),
   'Arsip Anggaran:10000:false:0:0:10000,Belanja Dapur:1000000:false:85000:8:915000,'
   || 'Bensin & Parkir:200000:false:50000:25:150000,Internet:150000:true:0:0:150000,'

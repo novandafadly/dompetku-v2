@@ -1,5 +1,5 @@
--- pgTAP: hapus akun yang tuntas (PR 2 rancangan #131; migrasi 0167). Produksi dibatasi dua orang; tes ini
--- melepas batas itu HANYA di transaksinya (support/rumah-tangga.sql), lalu membuktikan:
+-- pgTAP: hapus akun yang tuntas (PR 2 rancangan #131; migrasi 0167). Pendaftaran produksi tutup; tes ini
+-- membuka pendaftaran lewat pengaturan resmi di transaksinya (support/rumah-tangga.sql), lalu membuktikan:
 --   1. akun dengan semua fitur terhapus tanpa galat (saham beli/jual, talangan + penggantian, subkategori
 --      kembar, utang, tujuan, tagihan, anggaran, trip, struk, aset, patungan, setoran): setiap tabel
 --      ber-space_id (dari katalog) kosong untuk ruangnya, kecuali space_members;
@@ -22,7 +22,7 @@ select tests.fixture();
 select tests.clock_at('2026-03-20 10:00+07');
 \ir support/rumah-tangga.sql
 
-select pg_temp.buka_batas();
+select pg_temp.buka_pendaftaran();
 select pg_temp.seed(tests.n(), tests.f(), 'N');
 select pg_temp.seed(tests.f(), null, 'F', false);
 select pg_temp.rumah_tangga(pg_temp.p(), 'Putri', pg_temp.q(), 'Qori');
@@ -30,8 +30,6 @@ select pg_temp.seed(pg_temp.p(), pg_temp.q(), 'P');
 select pg_temp.seed(pg_temp.q(), null, 'Q', false);
 select pg_temp.rumah_tangga(pg_temp.s(), 'Sari', null, null);
 select pg_temp.seed(pg_temp.s(), null, 'S');
--- owner_email kembali ke Novanda: yang lain bukan pemilik instalasi, jadi boleh minta hapus akun.
-select tests.owner_exec(null, $$update app.settings set value = 'novanda@example.test' where key = 'owner_email'$$);
 
 -- ===== Alat bantu =====
 create function pg_temp.owner_err(p_sql text) returns text language plpgsql as $$

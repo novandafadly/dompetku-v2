@@ -1,5 +1,5 @@
 -- pgTAP: job terjadwal dan banyak rumah tangga (item 7 PR 1 rancangan #131). Memakai fixture yang sama
--- dengan 64_isolasi_rumah_tangga.sql (tiga rumah tangga, batas dua orang dilepas HANYA di transaksi tes).
+-- dengan 64_isolasi_rumah_tangga.sql (tiga rumah tangga lewat pengaturan pendaftaran dan izin pengelola, tanpa melonggarkan fungsi).
 -- Gangguan disuntikkan lewat trigger yang melempar galat untuk satu rumah tangga, lalu job dijalankan
 -- sebagai role worker:
 --   - wa_enqueue_reminders: satu pengguna bermasalah tidak menghentikan pengisian untuk yang lain.
@@ -18,7 +18,7 @@ select tests.clock_at('2026-03-20 10:00+07');
 \ir support/rumah-tangga.sql
 
 -- ===== Pemeran =====
-select pg_temp.buka_batas();
+select pg_temp.buka_pendaftaran();
 select pg_temp.seed(tests.n(), tests.f(), 'N');
 select pg_temp.seed(tests.f(), null, 'F', false);
 select pg_temp.rumah_tangga(pg_temp.p(), 'Putri', pg_temp.q(), 'Qori');
@@ -26,7 +26,6 @@ select pg_temp.seed(pg_temp.p(), pg_temp.q(), 'P');
 select pg_temp.seed(pg_temp.q(), null, 'Q', false);
 select pg_temp.rumah_tangga(pg_temp.s(), 'Sari', null, null);
 select pg_temp.seed(pg_temp.s(), null, 'S');
-select tests.owner_exec(null, $$update app.settings set value = 'novanda@example.test' where key = 'owner_email'$$);
 
 -- Gangguan terarah: fungsi pemicu yang melempar galat untuk satu pemilik kunci. Dipasang dan dicabut dengan owner.
 create function pg_temp.racun(p_tabel text, p_kolom text, p_nilai uuid) returns void language plpgsql as $$
@@ -117,6 +116,6 @@ select cmp_ok(tests.worker_val(null, 'select jobs.enqueue_bill_h1_reminders()'):
 select is(tests.worker_val(null, 'select jobs.dispatch_in_app_reminders()')::int, 5,
           'pengingat H-1: dispatch mengirim ke semua 5 pengguna di 3 rumah tangga');
 
--- Pemulihan batas: tidak ada yang bocor keluar transaksi (ditegaskan lagi oleh 65_batas_dua_orang.sql).
+-- Semua perubahan pengaturan ada di transaksi tes (rollback); 65_batas_dua_orang.sql membuktikan bawaan produksi.
 select * from finish();
 rollback;

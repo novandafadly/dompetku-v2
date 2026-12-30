@@ -1,5 +1,5 @@
--- pgTAP: isolasi banyak rumah tangga (PR 1 rancangan #131). Produksi masih dibatasi dua orang; tes ini
--- melepas batas itu HANYA di transaksinya sendiri (support/rumah-tangga.sql) lalu menyiapkan empat
+-- pgTAP: isolasi banyak rumah tangga (PR 1 rancangan #131). Pendaftaran produksi tutup; tes ini
+-- membuka pendaftaran lewat pengaturan resmi di transaksinya sendiri (support/rumah-tangga.sql) lalu menyiapkan empat
 -- rumah tangga yang tidak saling kenal dan membuktikan tidak ada data yang menyeberang:
 --   rumah tangga 1: N (pemilik) + F (pasangan); 2: P + Q; 3: S (solo); 4: W (akun dalam masa tenggang
 --   hapus); ditambah sesi tanpa pengguna (NULL).
@@ -12,7 +12,7 @@
 --      ditolak atau kosong, tanpa penanda data korban di hasil, dan sidik jari data korban sama sebelum
 --      dan sesudah. Argumen id baru yang belum terdaftar membuat tes GAGAL.
 --   D. Tanpa sesi: semua fungsi ditolak atau kosong, kecuali yang memang berbasis rahasia (dengan alasan).
--- Batas dua orang utuh lagi sesudahnya: 65_batas_dua_orang.sql (berkas dan sesi terpisah).
+-- Aturan pendaftaran dan batas rumah tangga diuji di 65_batas_dua_orang.sql (tanpa pelonggaran apa pun di sini).
 -- ID: B1, B2, B11, B13
 \set ON_ERROR_STOP 1
 begin;
@@ -23,7 +23,7 @@ select tests.clock_at('2026-03-20 10:00+07');
 \ir support/rumah-tangga.sql
 
 -- ===== Pemeran =====
-select pg_temp.buka_batas();
+select pg_temp.buka_pendaftaran();
 select pg_temp.seed(tests.n(), tests.f(), 'N');
 select pg_temp.seed(tests.f(), null, 'F', false);
 select pg_temp.rumah_tangga(pg_temp.p(), 'Putri', pg_temp.q(), 'Qori');
@@ -32,8 +32,6 @@ select pg_temp.seed(pg_temp.q(), null, 'Q', false);
 select pg_temp.rumah_tangga(pg_temp.s(), 'Sari', null, null);
 select pg_temp.seed(pg_temp.s(), null, 'S');
 select pg_temp.rumah_tangga(pg_temp.w(), 'Wulan', null, null);
--- owner_email kembali ke Novanda: Wulan bukan pemilik instalasi, jadi boleh minta hapus akun.
-select tests.owner_exec(null, $$update app.settings set value = 'novanda@example.test' where key = 'owner_email'$$);
 select tests.web_val(pg_temp.w(), 'select api.request_account_deletion()');
 -- Snapshot kekayaan bersih, lalu satu entri mundur per rumah tangga supaya hari kotor terisi lagi.
 select tests.worker_val(null, 'select jobs.net_worth_snapshot()');
@@ -77,7 +75,8 @@ select ok((select count(*) from rel) >= 50, 'katalog: ' || (select count(*) from
 create temp table rel_global (rel text primary key, alasan text not null);
 insert into rel_global values
   ('holidays', 'kalender libur publik (RLS read_all), sama untuk semua rumah tangga'),
-  ('settings', 'konfigurasi sistem (env, export_max_rows, owner_email), hak SELECT per kolom, bukan data rumah tangga');
+  ('settings', 'konfigurasi sistem (env, export_max_rows, owner_email, signup_mode, max_accounts), hak SELECT per kolom, bukan data rumah tangga'),
+  ('signup_grants', 'izin rumah tangga baru: RLS admin_only (hanya pengelola layanan lewat api.create_signup_grant), tanpa kunci rumah tangga; diuji di 65_batas_dua_orang.sql');
 select is((select string_agg(rel, ',' order by rel) from rel where kelas = 'global' and rel not in (select rel from rel_global)), null,
           'setiap relasi tanpa kunci rumah tangga terdaftar sebagai pengecualian bersalasan');
 
@@ -245,6 +244,7 @@ insert into bukti_lain values
   ('invitation_peek', 'berbasis token undangan; diuji di 02_undangan.sql'),
   ('bootstrap_owner', 'hanya sekali untuk instalasi; diuji di 01_pendaftaran.sql'),
   ('cancel_account_deletion', 'hanya untuk akun dalam masa tenggang; diuji di 54_hapus_akun.sql'),
+  ('create_signup_grant', 'hanya pengelola layanan dengan email nyata; diuji di 65_batas_dua_orang.sql'),
   ('create_invitation', 'rumah tangga penuh = user_limit, solo sudah punya undangan terbuka (invitations_one_open); diuji di 02_undangan.sql');
 
 select diag('fungsi: ' || (select count(*) from hasil where jenis = 'silang') || ' panggilan silang, '
@@ -282,7 +282,7 @@ insert into tanpa_sesi_sah values
   ('invitation_peek', 'dibuka dengan token undangan sebelum punya akun; hasil tanpa token valid kosong atau ditolak, diuji di 02_undangan.sql'),
   ('decline_invitation', 'token undangan, sebelum punya akun'),
   ('accept_invitation', 'token undangan, sebelum punya akun'),
-  ('bootstrap_owner', 'dijaga oleh owner_email dan batas satu instalasi');
+  ('bootstrap_owner', 'dijaga mode pendaftaran, owner_email (instalasi kosong) atau izin rumah tangga dari pengelola, dan batas akun');
 select is((select string_agg(fn || ' => ' || left(res, 80), '; ' order by fn) from tanpa_sesi
             where res like 'ok:%' and res not in ('ok:', 'ok:[]', 'ok:null', 'ok:[null]') and fn not in (select fn from tanpa_sesi_sah)), null,
           'tanpa sesi: semua fungsi api.* ditolak atau kosong (kecuali token undangan, bersalasan)');

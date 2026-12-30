@@ -1,6 +1,6 @@
 -- Pendaftaran tertutup, akun pertama, batas keras 2 user (BSD §5, §9.3, §13 #16).
 begin;
-select plan(28);
+select plan(30);
 
 -- Nilai owner_email dari env bisa berhuruf besar/berspasi; pembanding menormalkannya (review S4).
 select tests.owner_exec(null, $$insert into app.settings (key, value) values ('owner_email', ' Novanda@Example.TEST ')$$);
@@ -54,7 +54,16 @@ select is(tests.owner_val(null, $$select count(*) from audit.events
   where event = 'space_member_change' and user_id = '11111111-1111-1111-1111-111111111111'$$), '1',
   'provisioning dicatat di audit');
 
--- Sesudah rumah tangga ada: email tanpa undangan terbuka ditolak, termasuk owner_email lain.
+-- Sesudah rumah tangga ada: mode bawaan 'tutup' menolak semua akun baru, juga yang punya undangan.
+select is(tests.owner_val(null, $$select value from app.settings where key = 'signup_mode'$$), 'tutup',
+  'mode pendaftaran bawaan = tutup');
+select tests.web_exec(tests.n(), $$select api.create_invitation('farida@example.tes', pg_catalog.sha256('t-tutup'))$$);
+select throws_ok($$select tests.signup(tests.x(), 'farida@example.tes', true, true)$$,
+  'DK422', 'signup_closed', 'mode tutup menolak email yang punya undangan terbuka');
+select tests.web_exec(tests.n(), format($$select api.revoke_invitation(%L)$$,
+  tests.owner_val(null, $$select id from app.invitations where email = 'farida@example.tes'$$)));
+-- Mode 'undangan': email tanpa undangan terbuka tetap ditolak, termasuk owner_email lain.
+select tests.owner_exec(null, $$update app.settings set value = 'undangan' where key = 'signup_mode'$$);
 select throws_ok($$select tests.signup(tests.x(), 'orang@example.test', true, true)$$,
   'DK422', 'signup_closed', 'tanpa undangan terbuka = signup_closed');
 
@@ -63,7 +72,7 @@ select tests.web_exec(tests.n(), $$select api.create_invitation('farida@example.
 select lives_ok($$select tests.signup('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'farida@example.tes', true, true)$$,
   'akun setengah jadi bisa dibuat selama undangan terbuka');
 select tests.web_exec(tests.n(), format($$select api.resend_invitation(%L, 'farida@example.test', pg_catalog.sha256('t-f'))$$,
-  tests.owner_val(null, $$select id from app.invitations where email = 'farida@example.tes'$$)));
+  tests.owner_val(null, $$select id from app.invitations where email = 'farida@example.tes' and revoked_at is null$$)));
 select tests.signup(tests.f(), 'farida@example.test', true, true);
 select lives_ok($$select tests.web_exec(tests.f(), $q$select api.accept_invitation(pg_catalog.sha256('t-f'), 'Farida')$q$)$$,
   'Farida diprovisikan walau ada akun setengah jadi (kuota dari profil)');
@@ -89,9 +98,9 @@ select throws_ok($$select tests.web_exec('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
   'DK422', 'user_limit', 'provisioning user ketiga ditolak (user_limit)');
 select is(tests.owner_val(null, $$select count(*) from app.profiles$$), '2', 'tetap dua profil');
 
--- Satu rumah tangga, satu ruang Bersama (indeks singleton).
-select throws_ok($$select tests.owner_exec(null, $q$insert into app.households (name) values ('Kedua')$q$)$$,
-  '23505', null, 'hanya satu rumah tangga');
+-- Banyak rumah tangga boleh ada di database (0172), tetap satu ruang Bersama per rumah tangga.
+select lives_ok($$select tests.owner_exec(null, $q$insert into app.households (name) values ('Kedua')$q$)$$,
+  'rumah tangga kedua boleh ada di database (pendaftaran yang dijaga, bukan indeks)');
 select throws_ok($$select tests.owner_exec(null, $q$insert into app.spaces (household_id, kind) select household_id, 'shared' from app.spaces limit 1$q$)$$,
   '23505', null, 'hanya satu ruang Bersama');
 

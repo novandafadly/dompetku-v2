@@ -22,18 +22,17 @@ import {
   voidEntry,
   type LedgerCtx,
 } from '../write';
-import { createLedgerHarness, type LedgerHarness, type Persona } from './harness';
+import { createLedgerHarness, type Persona } from './harness';
 
 /**
  * Isolasi BANYAK rumah tangga di lapisan server (PR 1 rancangan #131; pelengkap pgTAP
  * `64_isolasi_rumah_tangga`, `66_isolasi_job_rumah_tangga`, dan `isolasi.int.test.ts` yang hanya
  * memakai satu rumah tangga). Tiga rumah tangga yang tidak saling kenal: A = N + F, B = P + Q, C = S.
  *
- * Batas dua orang produksi dilepas HANYA di DB uji ini: indeks `households_singleton`, trigger
- * `tg_user_admission`, dan `private.provision_user` diganti di `beforeAll` dan DIKEMBALIKAN dari definisi
- * aslinya di `afterAll` (sesudah semua data dihapus). Berbeda dengan pgTAP, DDL ini tidak bisa di-rollback
- * di tes Node; `65_batas_dua_orang.sql` (job CI `db`) tetap membuktikan batas utuh di DB bersih, dan
- * `afterAll` memverifikasi pemulihan itu sendiri.
+ * Tanpa melonggarkan kode atau indeks (0172): pendaftaran dibuka lewat pengaturan resmi (`signup_mode` =
+ * 'undangan', `max_accounts` dinaikkan), rumah tangga baru lewat izin pengelola
+ * (`api.create_signup_grant` oleh Novanda), dan WhatsApp/harga otomatis rumah tangga uji dinyalakan
+ * (bawaan rumah tangga baru mati; perilaku matinya diuji di pgTAP `65_batas_dua_orang`).
  *
  * Dibuktikan: (4) URL/aksi web dengan id rumah tangga lain = tidak ditemukan dan DB tidak berubah;
  * (5) konteks yang dikirim ke AI hanya dari ruang yang sedang dibuka (penyedia palsu, tanpa layanan nyata);
@@ -50,59 +49,6 @@ const PNG = Buffer.from(
   'base64',
 );
 
-interface Saved {
-  index: string;
-  admission: string;
-  provision: string;
-}
-let saved: Saved | null = null;
-
-async function definition(admin: LedgerHarness['admin'], sql: string): Promise<string> {
-  const { rows } = await admin.query<{ d: string }>(sql);
-  const d = rows[0]?.d;
-  if (!d) throw new Error('definisi tidak ditemukan');
-  return d;
-}
-
-async function bukaBatas(): Promise<void> {
-  const { admin } = h;
-  saved = {
-    index: await definition(
-      admin,
-      `select indexdef as d from pg_indexes where schemaname = 'app' and indexname = 'households_singleton'`,
-    ),
-    admission: await definition(
-      admin,
-      `select pg_get_functiondef('private.tg_user_admission()'::regprocedure) as d`,
-    ),
-    provision: await definition(
-      admin,
-      `select pg_get_functiondef('private.provision_user(uuid,text,uuid,text)'::regprocedure) as d`,
-    ),
-  };
-  const cap = '(select count(*) from app.profiles) >= 2';
-  const one = 'if exists (select 1 from app.households) then';
-  if (!saved.provision.includes(cap) || !saved.provision.includes(one)) {
-    throw new Error('provision_user berubah: perbarui pelepasan batas di tes ini');
-  }
-  await admin.query('drop index app.households_singleton');
-  await admin.query(
-    `create or replace function private.tg_user_admission() returns trigger
-       language plpgsql set search_path to '' as $f$ begin return new; end $f$`,
-  );
-  await admin.query(saved.provision.replace(cap, 'false').replace(one, 'if false then'));
-}
-
-async function tutupBatas(): Promise<void> {
-  if (!saved) return;
-  const { admin } = h;
-  await wipe(admin);
-  await admin.query(saved.admission);
-  await admin.query(saved.provision);
-  await admin.query(saved.index);
-  saved = null;
-}
-
 async function signUp(email: string, name: string): Promise<Persona> {
   const id = randomUUID();
   await h.pools.auth.query(
@@ -116,20 +62,35 @@ async function signUp(email: string, name: string): Promise<Persona> {
   return { id, email, name };
 }
 
-/** Pemilik (bootstrap) dengan owner_email diganti sementara, lalu pasangan opsional lewat undangan. */
+/**
+ * Pemilik rumah tangga baru lewat izin pengelola (`granter` = Novanda), lalu pasangan opsional lewat undangan.
+ * Rumah tangga pertama (granter null) = owner_email di database kosong.
+ */
 async function rumahTangga(
   ownerEmail: string,
   ownerName: string,
   partner?: { email: string; name: string },
+  granter: Persona | null = null,
 ): Promise<{ owner: Persona; partner: Persona | null }> {
-  await h.admin.query(
-    `insert into app.settings (key, value) values ('owner_email', $1)
-       on conflict (key) do update set value = excluded.value`,
-    [ownerEmail],
-  );
+  if (granter) {
+    await withUser(h.pools.app, granter.id, (c) =>
+      c.query('select api.create_signup_grant(p_email => $1)', [ownerEmail]),
+    );
+  } else {
+    await h.admin.query(
+      `insert into app.settings (key, value) values ('owner_email', $1)
+         on conflict (key) do update set value = excluded.value`,
+      [ownerEmail],
+    );
+  }
   const owner = await signUp(ownerEmail, ownerName);
   await withUser(h.pools.app, owner.id, (c) =>
     c.query('select api.bootstrap_owner(p_display_name => $1)', [owner.name]),
+  );
+  await h.admin.query(
+    `update app.households set wa_enabled = true, price_feed_enabled = true
+      where id = (select household_id from app.spaces where kind = 'personal' and owner_user_id = $1)`,
+    [owner.id],
   );
   if (!partner) return { owner, partner: null };
   const hash = createHash('sha256').update(randomBytes(32)).digest();
@@ -208,16 +169,18 @@ async function isi(tag: keyof typeof aktor, persona: Persona, phone: string): Pr
 beforeAll(async () => {
   // Berkas tes sebelumnya tidak membersihkan datanya: mulai dari DB kosong.
   await wipe(h.admin);
-  await bukaBatas();
+  await h.admin.query(`update app.settings set value = '20' where key = 'max_accounts'`);
   const a = await rumahTangga('novanda@example.test', 'Novanda', {
     email: 'farida@example.test',
     name: 'Farida',
   });
-  const b = await rumahTangga('putri@example.test', 'Putri', {
-    email: 'qori@example.test',
-    name: 'Qori',
-  });
-  const c = await rumahTangga('sari@example.test', 'Sari');
+  const b = await rumahTangga(
+    'putri@example.test',
+    'Putri',
+    { email: 'qori@example.test', name: 'Qori' },
+    a.owner,
+  );
+  const c = await rumahTangga('sari@example.test', 'Sari', undefined, a.owner);
   if (!a.partner || !b.partner) throw new Error('pasangan tidak terbuat');
   aktor.N = await isi('N', a.owner, '+6281100000001');
   aktor.F = await isi('F', a.partner, '+6281100000002');
@@ -228,12 +191,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    await tutupBatas();
-    // Pemulihan benar-benar terjadi: indeks ada lagi dan pendaftaran orang ketiga ditolak.
-    const idx = await h.admin.query(
-      `select 1 from pg_indexes where schemaname = 'app' and indexname = 'households_singleton'`,
-    );
-    expect(idx.rowCount).toBe(1);
+    // Berkas tes berikutnya memulai dari DB kosong dan pengaturan bawaan harness (batas akun 2).
+    await wipe(h.admin);
   } finally {
     await h.close();
   }

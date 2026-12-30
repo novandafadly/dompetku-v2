@@ -301,7 +301,7 @@ select throws_ok(format($$select tests.web_exec(%L, %L)$$, tests.n(), format(
 -- Label L = [gajian L-1, gajian L - 1]: Sep [24 Agu, 24 Sep], Okt [25 Sep, 22 Okt], Nov [23 Okt, 24 Nov],
 -- Des [25 Nov, 22 Des], Jan 2027 [23 Des, 24 Jan], Feb 2027 [25 Jan, 24 Feb], Mar 2027 [25 Feb, 23 Mar],
 -- Feb 2028 [25 Jan, 24 Feb], Mar 2028 [25 Feb, 23 Mar]. Aturan diubah di dalam transaksi tes (rollback).
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select is(tests.owner_val(null, format($$select string_agg(to_char(l, 'YYYY-MM') || '=' || p.starts_on || '..' || p.ends_on, ',' order by l)
   from unnest(array['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01', '2027-01-01', '2027-03-01', '2028-03-01']::date[]) l,
        app.period_of_label(%L, l) p$$, :'sh')),
@@ -392,7 +392,7 @@ select throws_ok(format($$select tests.api_exec(%L, %L)$$, tests.n(), format(
     $q$update app.bills set archived_at = null where category_id = %L$q$, :'kc')), 'DK422', 'obligation_double',
   'buka arsip tagihan yang kini bentrok = obligation_double');
 -- Aturan kosong = bulan kalender (perilaku lama): 25 Okt berlabel Oktober.
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select lives_ok(pg_temp.tg(:'sh', :'kk', 25, '2026-10-25', '2026-10-31'), 'aturan kosong: tagihan 25..31 Okt tanggal 25');
 select lives_ok(pg_temp.ag(:'sh', :'kk', '2026-11-01'), 'aturan kosong: anggaran wajib November lolos (bulan kalender)');
 select throws_ok(pg_temp.ag(:'sh', :'kk', '2026-10-01'), 'DK422', 'obligation_double', 'aturan kosong: anggaran wajib Oktober = obligation_double');

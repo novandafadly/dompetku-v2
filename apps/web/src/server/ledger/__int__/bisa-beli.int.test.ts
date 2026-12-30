@@ -20,7 +20,7 @@ afterAll(() => h.close());
 async function contoh() {
   const { n, f } = await seedPersonas(h, { farida: 'bergabung' });
   if (!f) throw new Error('Pasangan belum ada');
-  await h.admin.query('update app.households set payday_rule = 25');
+  await h.admin.query('update app.spaces set payday_rule = 25');
   const ctx = await ctxAt(clock.at('2026-11-15T10:00:00+07:00'), n, 'pribadi');
   const { accountId } = await createAccount(ctx, {
     clientId: randomUUID(),

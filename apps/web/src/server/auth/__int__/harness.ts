@@ -79,6 +79,8 @@ export async function wipe(admin: pg.Pool): Promise<void> {
     delete from app.user_settings;
     delete from app.idempotency_keys;
     delete from app.invitations;
+    delete from app.signup_grants;
+    delete from app.space_payday_changes;
     insert into private.split_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
     insert into private.stock_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
     delete from app.settlements;
@@ -120,8 +122,12 @@ export async function wipe(admin: pg.Pool): Promise<void> {
     delete from auth."user";
     delete from auth.login_throttle;
     delete from auth.verification;
+    delete from app.service_admins;
     insert into app.settings (key, value) values ('owner_email', '${OWNER}')
       on conflict (key) do update set value = excluded.value;
+    -- Pendaftaran bawaan tutup (0172); harness membuka mode undangan agar undangan pasangan bisa diterima.
+    update app.settings set value = 'undangan' where key = 'signup_mode';
+    update app.settings set value = '2' where key = 'max_accounts';
     delete from private.split_ctx where xid = pg_catalog.pg_current_xact_id();
     delete from private.stock_ctx where xid = pg_catalog.pg_current_xact_id();
     commit;`);

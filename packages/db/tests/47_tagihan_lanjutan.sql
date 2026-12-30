@@ -117,12 +117,12 @@ select is(pg_temp.occ(:'d29'),
 select is(tests.worker_val(null, $$select jobs.materialize_bills('2027-04-30')$$), '0', 'job kedua s.d. 30 Apr: 0 baru [T15]');
 -- Label periode gajian (aturan 25; libur 2027 app.holidays): periode Feb = 25 Jan..24 Feb, Mar = 25 Feb..23 Mar
 -- (gajian 25 Mar = libur, mundur ke 24 Mar), Apr = 24 Mar..22 Apr (25 Apr Minggu = 23 Apr), Mei = 23 Apr..24 Mei.
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select is(tests.owner_val(null, format($$select string_agg(s.due_on || '>' || p.label_month, ',' order by s.due_on)
   from app.bill_occurrences s cross join lateral app.pay_period(s.space_id, s.due_on) p where s.bill_id = %L$$, :'d31')),
   '2027-01-31>2027-02-01,2027-02-28>2027-03-01,2027-03-31>2027-04-01,2027-04-30>2027-05-01',
   'tgl 31 aturan 25: label periode Feb, Mar, Apr, Mei [Z4]');
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 
 -- Tahun kabisat 2028: Februari 29 hari.
 select tests.clock_at('2028-01-05 10:00+07');

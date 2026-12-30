@@ -30,8 +30,8 @@ async function seed(): Promise<void> {
   const mine = await spaceOf(OWNER, 'personal');
   // Gajian 3 hari lalu: ajakan (10 hari pertama periode) selalu terbuka, tanpa bergantung tanggal CI.
   await adminQuery(
-    `update app.households h set payday_rule = least(extract(day from app.today() - 3)::int, 28)
-       from app.spaces s where s.household_id = h.id and s.id = $1`,
+    `update app.spaces set payday_rule = least(extract(day from app.today() - 3)::int, 28)
+      where household_id = (select household_id from app.spaces where id = $1)`,
     [shared.sid],
   );
   const [p] = await adminQuery<{ prev_end: string }>(

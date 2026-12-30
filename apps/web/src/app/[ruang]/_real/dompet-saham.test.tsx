@@ -86,7 +86,12 @@ const total = (over: Partial<StockTotalVM> = {}): StockTotalVM => ({
   ...over,
 });
 
-const noRefresh: StockRefreshVM = { pending: false, nextAllowedAt: null, provisionalOn: null };
+const noRefresh: StockRefreshVM = {
+  enabled: true,
+  pending: false,
+  nextAllowedAt: null,
+  provisionalOn: null,
+};
 
 const ov = (
   holdings: StockHoldingVM[],
@@ -171,6 +176,7 @@ describe('StockBalance (S14-SH1)', () => {
 describe('Harga per jam dan Perbarui harga', () => {
   it('harga sementara di tanggal terlama: label per jam; tanpa penanda: label tanggal biasa', () => {
     const prov: StockRefreshVM = {
+      enabled: true,
       pending: false,
       nextAllowedAt: null,
       provisionalOn: '2026-11-14',
@@ -183,6 +189,7 @@ describe('Harga per jam dan Perbarui harga', () => {
 
   it('baris kode ikut menandai per jam bila tanggal harganya sama dengan harga sementara', () => {
     const prov: StockRefreshVM = {
+      enabled: true,
       pending: false,
       nextAllowedAt: null,
       provisionalOn: '2026-11-14',

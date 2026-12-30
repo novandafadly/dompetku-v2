@@ -67,8 +67,7 @@ test(
     const bersama = await spaceOf(OWNER, 'shared');
     const pribadi = await spaceOf(OWNER, 'personal');
     const [rumah] = await adminQuery<{ id: string; aturan: number | null }>(
-      `select h.id, h.payday_rule as aturan from app.households h
-       join app.spaces s on s.household_id = h.id where s.id = $1`,
+      `select s.household_id as id, s.payday_rule as aturan from app.spaces s where s.id = $1`,
       [bersama.sid],
     );
     if (!rumah) throw new Error('Rumah tangga uji tidak ditemukan');
@@ -79,7 +78,7 @@ test(
     const bersihkan: (() => Promise<unknown>)[] = [];
     // Gajian sekitar sepuluh hari lalu, termasuk pada awal bulan dan saat libur.
     await adminQuery(
-      'update app.households set payday_rule = extract(day from app.today() - 10)::smallint where id = $1',
+      'update app.spaces set payday_rule = extract(day from app.today() - 10)::smallint where household_id = $1',
       [rumah.id],
     );
     try {
@@ -158,7 +157,7 @@ test(
         await expectNoSeriousViolations(partnerPage);
       }
     } finally {
-      await adminQuery('update app.households set payday_rule = $2 where id = $1', [
+      await adminQuery('update app.spaces set payday_rule = $2 where household_id = $1', [
         rumah.id,
         rumah.aturan,
       ]);

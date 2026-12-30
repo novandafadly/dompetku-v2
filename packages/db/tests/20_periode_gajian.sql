@@ -17,11 +17,11 @@ select tests.space_id(tests.n(), 'personal') as np, tests.space_id(tests.f(), 'p
        tests.space_id(tests.n(), 'shared') as sh \gset
 
 -- ===== Bentuk skema =====
-select col_type_is('app', 'households', 'payday_rule', 'smallint', 'households.payday_rule smallint');
-select col_is_null('app', 'households', 'payday_rule', 'payday_rule boleh kosong (kosong = bulan kalender)');
-select throws_ok($$select tests.owner_exec(null, 'update app.households set payday_rule = 0')$$, '23514', null,
+select col_type_is('app', 'spaces', 'payday_rule', 'smallint', 'spaces.payday_rule smallint');
+select col_is_null('app', 'spaces', 'payday_rule', 'payday_rule boleh kosong (kosong = bulan kalender)');
+select throws_ok($$select tests.owner_exec(null, 'update app.spaces set payday_rule = 0')$$, '23514', null,
   'payday_rule 0 ditolak CHECK');
-select throws_ok($$select tests.owner_exec(null, 'update app.households set payday_rule = 32')$$, '23514', null,
+select throws_ok($$select tests.owner_exec(null, 'update app.spaces set payday_rule = 32')$$, '23514', null,
   'payday_rule 32 ditolak CHECK');
 select is(tests.owner_val(null, $$select (relrowsecurity and relforcerowsecurity)::text from pg_class
   where oid = 'app.holidays'::regclass$$), 'true', 'app.holidays RLS aktif dan dipaksa');
@@ -89,7 +89,7 @@ select throws_ok($$select tests.owner_exec(null, $q$insert into app.holidays val
 
 -- ===== Helper =====
 create function pg_temp.setrule(p_rule int) returns void language sql as $$
-  select tests.owner_exec(null, format('update app.households set payday_rule = %s', coalesce(p_rule::text, 'null')))
+  select tests.owner_exec(null, format('update app.spaces set payday_rule = %s', coalesce(p_rule::text, 'null')))
 $$;
 -- api.pay_period sebagai teks: mulai..akhir|label|libur diketahui|sisa hari.
 create function pg_temp.pp(p_uid uuid, p_space uuid, p_on date) returns text language sql as $$

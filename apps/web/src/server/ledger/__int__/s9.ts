@@ -148,7 +148,7 @@ export async function seedS9(h: LedgerHarness, clock: Clock): Promise<S9Fixture>
   const { n } = ps;
   if (!ps.f || !ps.luar) throw new Error('persona tidak lengkap');
   const f = ps.f;
-  await h.admin.query('update app.households set payday_rule = 25');
+  await h.admin.query('update app.spaces set payday_rule = 25');
 
   const opened = clock.at(OPENED);
   const nP = await ctxAt(opened, n, 'pribadi');

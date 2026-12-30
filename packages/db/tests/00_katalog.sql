@@ -56,7 +56,7 @@ select set_eq($$
         'create_account', 'create_entry', 'create_transfer', 'update_entry', 'void_entry',
         'restore_entry', 'purge_entry', 'reconcile_balance', 'archive_account',
         'create_category', 'update_category', 'archive_category', 'mark_no_spend_day',
-        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
+        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_signup_grant', 'set_payday_rule', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
         'post_bill_occurrence', 'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
         'delete_budget', 'copy_budgets', 'wa_create_link_code', 'wa_confirm_link',
         'wa_resolve_sender', 'wa_unlink', 'create_contact', 'rename_contact', 'archive_contact',
@@ -87,7 +87,7 @@ select set_eq($$
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
         'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
         'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
-        'list_csv_imports', 'find_csv_import_by_hash'],
+        'list_csv_imports', 'find_csv_import_by_hash', 'household_features'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
   select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -118,7 +118,9 @@ select set_eq($$
         'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
         'private.bump_reminder_metric', 'jobs.enqueue_bill_h1_reminders',
         'jobs.dispatch_in_app_reminders', 'jobs.purge_reminder_deliveries',
-        'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.purge_space_rows', 'private.purge_dead_shared', 'private.closure_audit', 'private.is_owner_account'],
+        'jobs.purge_closed_accounts', 'private.purge_personal_space', 'private.purge_space_rows', 'private.purge_dead_shared', 'private.closure_audit', 'private.is_owner_account',
+        'private.is_service_admin', 'private.live_account_count', 'private.signup_cap', 'private.wa_enabled_for_user',
+        'private.price_feed_enabled_for_space', 'private.tg_wa_link_code_gate', 'private.tg_wa_outbox_gate', 'private.tg_stock_price_gate'],
   'DEFINER milik dompetku_owner = daftar tertutup S4 + S5 + S9 (trigger kewajiban, materialisasi tagihan) + audit WA + trigger pohon anggaran S10 + penjaga patungan S12 + penjaga ledger aset dan saham S14 + fungsi job harga + hari kotor dan snapshot kekayaan');
 -- S6: kategori awal ruang = DEFINER milik dompetku_api (NOBYPASSRLS, tunduk member_write).
 select set_eq($$
@@ -420,6 +422,15 @@ select set_eq($$
     ('dompetku_api', 'app.subscription_dismissals', 'SELECT'),
     ('dompetku_api', 'app.subscription_dismissals', 'INSERT'),
     ('dompetku_auditor', 'app.subscription_dismissals', 'SELECT'),
+    -- 0172: izin rumah tangga baru (hanya pengelola lewat api), perubahan tanggal gajian per ruang.
+    ('dompetku_api', 'app.signup_grants', 'SELECT'),
+    ('dompetku_api', 'app.signup_grants', 'INSERT'),
+    ('dompetku_api', 'app.signup_grants', 'UPDATE'),
+    ('dompetku_web', 'app.space_payday_changes', 'SELECT'),
+    ('dompetku_api', 'app.space_payday_changes', 'SELECT'),
+    ('dompetku_api', 'app.space_payday_changes', 'INSERT'),
+    ('dompetku_api', 'app.space_payday_changes', 'DELETE'),
+    ('dompetku_auditor', 'app.space_payday_changes', 'SELECT'),
     ('dompetku_web', 'app.price_refresh_requests', 'SELECT'),
     ('dompetku_api', 'app.price_refresh_requests', 'SELECT'),
     ('dompetku_api', 'app.price_refresh_requests', 'INSERT'),
@@ -487,7 +498,7 @@ select set_eq($$
      union all
      select r, f from unnest(array['dompetku_web', 'dompetku_api', 'dompetku_auditor']) r,
                       unnest(array['app.my_space_ids', 'app.space_roster', 'app.assert_member',
-                                   'app.report_class', 'app.category_keywords', 'app.subscription_key']) f
+                                   'app.report_class', 'app.category_keywords', 'app.subscription_key', 'app.payday_rule_for']) f
      union all
      select r, f from unnest(array['dompetku_web', 'dompetku_api']) r,
                       unnest(array['app.effective_payday', 'app.pay_period',
@@ -504,7 +515,7 @@ select set_eq($$
                                    'restore_entry', 'purge_entry', 'reconcile_balance',
                                    'archive_account', 'create_category', 'update_category',
                                    'archive_category', 'mark_no_spend_day',
-                                   'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'move_entry_to_space',
+                                   'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_signup_grant', 'set_payday_rule', 'move_entry_to_space',
                                    'request_account_deletion', 'cancel_account_deletion', 'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
                                    'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
                                    'delete_budget', 'copy_budgets', 'wa_create_link_code',
@@ -543,7 +554,7 @@ select set_eq($$
                       'asset_overview', 'stock_overview',
                       'list_trips', 'trip_overview', 'trip_breakdown', 'trip_candidates',
                       'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
-                      'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
+                      'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status', 'household_features',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
                       'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
                       'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
@@ -564,7 +575,8 @@ select set_eq($$
                       'stock_account', 'stock_cash_account', 'stock_entry', 'stock_assert_after',
                       'stock_holding', 'lock_stock_trade', 'lock_trip', 'check_trip', 'lock_trip_share',
                       'assert_trip_taggable', 'assert_entries_trip', 'next_active_window',
-                      'bump_reminder_metric']) f
+                      'bump_reminder_metric', 'is_service_admin', 'wa_enabled_for_user',
+                      'price_feed_enabled_for_space']) f
 
      union all
      select 'dompetku_auditor', f from unnest(array['private.dq_run', 'jobs.dq_reconcile']) f

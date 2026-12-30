@@ -57,6 +57,8 @@ export const SAHAM_COPY = {
     `Harga baru saja diperbarui. Coba lagi ${String(Math.max(1, Math.ceil(seconds / 60)))} menit lagi.`,
   refreshClosed: 'Bursa sedang tutup. Harga terakhir tetap dipakai.',
   refreshNone: 'Belum ada saham untuk diperbarui.',
+  refreshDisabled:
+    'Harga otomatis belum menyala untuk akunmu. Isi harga manual dari tombol Isi harga.',
   refreshFailed: 'Harga belum bisa diperbarui. Coba lagi nanti.',
   someMissing: 'Sebagian saham belum ada harga, dinilai sebesar biaya beli.',
   someHeld: 'Ada harga yang perlu dicek.',

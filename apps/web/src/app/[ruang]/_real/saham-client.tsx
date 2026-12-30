@@ -233,6 +233,8 @@ export function RefreshPricesButton({ refresh }: { refresh: StockRefreshVM }) {
         toast({ message: C.refreshLimited(v.retryAfter) });
       } else if (v.status === 'market_closed') {
         toast({ message: C.refreshClosed });
+      } else if (v.status === 'disabled') {
+        toast({ message: C.refreshDisabled });
       } else {
         toast({ message: C.refreshNone });
       }
@@ -241,6 +243,7 @@ export function RefreshPricesButton({ refresh }: { refresh: StockRefreshVM }) {
     }
   }
 
+  if (!refresh.enabled) return null;
   const waiting = busy || refresh.pending;
   return (
     <Button
