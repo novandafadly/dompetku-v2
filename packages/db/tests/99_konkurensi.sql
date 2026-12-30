@@ -40,7 +40,7 @@
 -- entri, sehingga void generik paralel void_stock_trade tidak deadlock; archive_account paralel buy_stock (kedua urutan).
 -- ID: B8, C2, C3, C4, C6, C9, T11, T15
 begin;
-select plan(244);
+select plan(247);
 
 select tests.peer_open('adm', 'postgres');
 select tests.peer_val('adm', 'select tests.wipe()');
@@ -859,6 +859,25 @@ select tests.peer_exec('b', 'rollback');
 select is(pg_temp.porsi_aktif(:'gtb') || ' ' || tests.owner_val(null, format($$select count(*) from app.goal_share_plans where goal_id = %L$$, :'gtb')),
   '2 50,50 2', 'satu porsi aktif 50:50; riwayat dua versi');
 select is(tests.worker_val(null, $$select violations from jobs.dq_reconcile() where check_id = 'DQ22'$$), '0', 'DQ22 nol sesudah porsi paralel');
+
+-- Kesepakatan setoran (0170): dua usulan paralel menunggu kunci ruang; yang kedua (tidak melihat usulan pertama)
+-- = agreement_changed, tidak pernah dua usulan terbuka (DQ25 nol).
+create function pg_temp.usul_sql(p_space uuid, p_n int) returns text
+language sql as $$
+  select format($q$select api.propose_agreement(%L, (select label_month from api.pay_period(%L)), %L::jsonb) ->> 'agreement_id'$q$,
+    p_space, p_space, format('[{"user_id": "11111111-1111-1111-1111-111111111111", "amount": %s}, {"user_id": "22222222-2222-2222-2222-222222222222", "amount": 0}]', p_n))
+$$;
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', pg_temp.usul_sql(:'sh', 100));
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', pg_temp.usul_sql(:'sh', 200));
+select ok(tests.peer_blocked('b'), 'usulan kedua menunggu kunci ruang [B13]');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*agreement_changed', 'dua usulan bersamaan: yang kedua agreement_changed [B13]');
+select tests.peer_exec('b', 'rollback');
+select is(tests.owner_val(null, $$select count(*) from app.space_agreements where approved_at is null and ended_at is null$$) || ' '
+  || tests.worker_val(null, $$select violations from jobs.dq_reconcile() where check_id = 'DQ25'$$), '1 0',
+  'tepat satu usulan terbuka; DQ25 nol');
 
 -- Versi tujuan (0164): dua update_goal paralel dari versi yang sama; yang kedua menunggu kunci lalu goal_changed, tanpa efek.
 select tests.owner_val(null, format($$select version from app.goals where id = %L$$, :'gtb')) as vtb \gset

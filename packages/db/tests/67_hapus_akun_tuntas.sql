@@ -227,11 +227,16 @@ select cmp_ok(pg_temp.hitung(format($q$select count(*) from app.entries where sp
 select is(tests.web_val(pg_temp.p(), format($q$select count(*) > 0 from app.accounts where space_id = %L$q$, :'sh_p')), 'true', 'P masih membaca Bersama');
 select is(pg_temp.dq_galat(), '', 'dq_run: tanpa pelanggaran galat sesudah S dan Q');
 -- P (anggota terakhir) menghapus akun: Bersama ikut kosong.
+select is(pg_temp.hitung(format($q$select count(*) from app.space_agreement_parts where space_id = %L$q$, :'sh_p')), '4',
+  'kesepakatan setoran Bersama P masih ada selama satu anggotanya aktif');
 select tests.web_val(pg_temp.p(), 'select api.request_account_deletion()');
 select tests.clock_at('2026-06-19 14:00+07');
 select is(pg_temp.purge(), '1', 'P (anggota terakhir) terhapus');
 select is(pg_temp.sisa(:'pp'), '', 'Pribadi P kosong');
 select is(pg_temp.sisa(:'sh_p'), '', 'Bersama kosong setelah SEMUA anggotanya terhapus');
+select is(pg_temp.hitung(format($q$select (select count(*) from app.space_agreements where space_id = %L)
+  + (select count(*) from app.space_agreement_parts where space_id = %L)$q$, :'sh_p', :'sh_p')), '0',
+  'kedua tabel kesepakatan ikut kosong');
 select is(pg_temp.dq_galat(), '', 'dq_run: tanpa pelanggaran galat sesudah semua pasangan terhapus');
 select is(pg_temp.hitung('select count(*) from private.split_ctx') || pg_temp.hitung('select count(*) from private.stock_ctx'), '00',
   'split_ctx dan stock_ctx kosong sesudah semua job');
