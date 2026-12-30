@@ -5,6 +5,9 @@ import { staticSecurityHeaders } from './src/lib/security-headers';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+// Hanya beranda pada domain publik. Alamat aplikasi dan prototipe tetap membuka ruang Pribadi.
+const domainPublik = { type: 'host' as const, value: '(?:www\\.)?sakuvo\\.id' };
+
 const config: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: root,
@@ -20,14 +23,15 @@ const config: NextConfig = {
   // buatan pengguna tidak punya berkas: sesudah cek berkas statis, permintaan jatuh ke ubin Label.
   rewrites() {
     return Promise.resolve({
-      beforeFiles: [],
+      beforeFiles: [{ source: '/', has: [domainPublik], destination: '/sakuvo' }],
       afterFiles: [],
       fallback: [{ source: '/meong/:key.svg', destination: '/meong/label.svg' }],
     });
   },
-  // `/` hanya pintu masuk ke Beranda Pribadi; pengalihan 307 (bukan permanen) karena tujuan bisa berubah.
   redirects() {
-    return Promise.resolve([{ source: '/', destination: '/pribadi/beranda', permanent: false }]);
+    return Promise.resolve([
+      { source: '/', missing: [domainPublik], destination: '/pribadi/beranda', permanent: false },
+    ]);
   },
   // CSP bernonce dipasang src/proxy.ts per request; di sini header yang sama untuk semua respons.
   headers() {
