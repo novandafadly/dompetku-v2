@@ -7,5 +7,13 @@ export default async function AmankanPage() {
   if (isPrototype()) return <AmankanPrototype />;
   const state = await requireUser('securing');
   const step = await authService().securingStep(state);
-  return <AmankanReal step={step} email={state.email} recovery={state.amr === 'recovery'} />;
+  const invite = state.provisioned ? null : await authService().pendingBeta(state.userId);
+  return (
+    <AmankanReal
+      step={step}
+      email={state.email}
+      recovery={state.amr === 'recovery'}
+      beta={invite ? { seats: invite.seats, pairPossible: invite.pairPossible } : null}
+    />
+  );
 }

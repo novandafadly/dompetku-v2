@@ -8,6 +8,7 @@ import { LOGIN_FAILED, TOTP_ALREADY } from '@/features/auth/login-copy';
 import { getDisplayName } from '@/server/ledger/settings';
 import { applySetCookie, authService, requestHeaders, requireUser } from './next';
 import { waitText } from './wait-text';
+import type { HouseholdChoice } from './service';
 
 /**
  * Server Action auth (TRD §3.4: Server Action = endpoint publik). Setiap aksi memakai sesi dari
@@ -139,6 +140,26 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
   if (password.length < 12) return { kind: 'error', field: 'password', message: WEAK.too_short };
   const service = authService();
   const headers = await requestHeaders();
+  const beta = text(form, 'beta');
+  if (beta !== '') {
+    const { result, setCookie } = await service.signUpBeta(headers, beta, name, password);
+    await applySetCookie(setCookie);
+    if (result.kind === 'ok') redirect('/amankan');
+    switch (result.kind) {
+      case 'weak':
+        return { kind: 'error', field: 'password', message: WEAK[result.reason] };
+      case 'account_exists':
+        return {
+          kind: 'error',
+          message:
+            'Akun untuk email ini sudah dibuat. Masuk, lalu buka tautan undangan ini lagi untuk melanjutkan mengamankan akun.',
+        };
+      case 'closed':
+        return { kind: 'error', message: BETA_CLOSED };
+      case 'invite_invalid':
+        return { kind: 'error', message: BETA_INVALID };
+    }
+  }
   if (token === '') {
     const email = text(form, 'email');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
@@ -173,6 +194,21 @@ export async function signUpAction(_: FormState, form: FormData): Promise<FormSt
         message: 'Undangan ini tidak berlaku lagi. Minta pengundang mengirim undangan baru.',
       };
   }
+}
+
+const BETA_CLOSED =
+  'Pendaftaran sedang ditutup. Undanganmu tetap tersimpan; coba lagi nanti dengan tautan yang sama.';
+const BETA_INVALID = 'Undangan ini tidak berlaku lagi. Minta undangan baru.';
+
+/** Seperti resumeInvitationAction untuk undangan beta. */
+export async function resumeBetaAction(form: FormData): Promise<void> {
+  const headers = await requestHeaders();
+  const service = authService();
+  if (!(await service.allowed('rl-undangan', headers, 20, 10 * 60)))
+    redirect('/gabung?status=terlalu-sering');
+  const r = await service.resumeBeta(headers, text(form, 't'));
+  if (r === 'ok') redirect('/amankan');
+  redirect((r === 'invite_invalid' ? '/gabung' : '/masuk') as Route);
 }
 
 /** JB-01: akun undangan yang setengah jadi mengikat diri ke tautan undangan terbaru. */
@@ -345,6 +381,9 @@ const FINISH_ERROR: Record<string, string> = {
   invite_invalid:
     'Undangan ini sudah dicabut atau lewat 72 jam. Minta pengundang mengirim undangan baru.',
   user_limit: 'Ruang Bersama sudah berisi dua orang.',
+  seats_unavailable:
+    'Tempat untuk pasangan belum tersedia. Pilih Sendiri; kamu bisa mengundang pasangan nanti.',
+  signup_closed: BETA_CLOSED,
   not_allowed: 'Akun ini belum bisa diselesaikan. Masuk lagi lalu coba sekali lagi.',
 };
 
@@ -352,7 +391,13 @@ export async function finishSecuringAction(_: FormState, form: FormData): Promis
   await requireUser('securing');
   if (text(form, 'saved') !== 'ya')
     return { kind: 'error', field: 'saved', message: 'Centang dulu setelah kode tersimpan.' };
-  const { result, setCookie } = await authService().finishSecuring(await requestHeaders());
+  // Pilihan rumah tangga (hanya dikirim untuk undangan beta): tanggal gajian kosong = bulan kalender.
+  const paydayRaw = text(form, 'payday');
+  const payday = /^\d{1,2}$/.test(paydayRaw) ? Number(paydayRaw) : null;
+  const seatsRaw = text(form, 'seats');
+  const choice: HouseholdChoice | undefined =
+    seatsRaw === '1' || seatsRaw === '2' ? { payday, seats: seatsRaw === '2' ? 2 : 1 } : undefined;
+  const { result, setCookie } = await authService().finishSecuring(await requestHeaders(), choice);
   await applySetCookie(setCookie);
   if (result.kind === 'ok') redirect('/pribadi/beranda' as Route);
   return {
@@ -383,6 +428,9 @@ async function inviterName(userId: string, signupName: string): Promise<string> 
   return display ?? signupName;
 }
 
+export const SEND_LIMITED =
+  'Terlalu banyak email undangan terkirim. Tunggu beberapa jam sebelum mengirim lagi.';
+
 export async function createInvitationAction(_: FormState, form: FormData): Promise<FormState> {
   const state = await requireUser('full');
   const r = await authService().createInvitation(
@@ -410,6 +458,8 @@ export async function createInvitationAction(_: FormState, form: FormData): Prom
       };
     case 'user_limit':
       return { kind: 'error', message: 'Ruang Bersama sudah berisi dua orang.' };
+    case 'rate_limited':
+      return { kind: 'error', message: SEND_LIMITED };
     case 'not_owner':
       return { kind: 'error', message: 'Hanya pemilik ruang Bersama yang bisa mengundang.' };
   }
@@ -441,5 +491,6 @@ export async function resendInvitationAction(_: FormState, form: FormData): Prom
       field: 'email',
       message: 'Email belum lengkap, contoh: nama@email.com.',
     };
+  if (r.kind === 'rate_limited') return { kind: 'error', message: SEND_LIMITED };
   return { kind: 'error', message: 'Undangan ini sudah tidak menunggu. Muat ulang halaman.' };
 }

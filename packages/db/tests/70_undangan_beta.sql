@@ -163,7 +163,6 @@ begin
   for a in 0..31 loop
     for b in 0..31 loop
       v_ra := nullif(a, 0); v_rb := nullif(b, 0);
-      if v_rb is null then continue; end if; -- perubahan ke kosong tidak didukung set_payday_rule (rule 1..31)
       foreach v_x in array p_changes loop
         v_combos := v_combos + 1;
         update app.spaces set payday_rule = v_ra where id = p_space;
@@ -187,8 +186,8 @@ begin
 end $b$$f$);
 select tests.owner_exec(null, format($q$create temp table scan_res as select * from pg_temp.scan_periods(%L, %L,
   array['2026-03-01','2026-06-01','2026-08-01','2026-11-01','2027-01-01','2027-05-01']::date[])$q$, tests.space_id(tests.n(), 'personal'), tests.n()));
-select is(tests.owner_val(null, 'select bad from scan_res'), '0', 'semua pasangan aturan 1..31 x 1..31, enam label perubahan: tanpa label kosong, terbalik, bercelah, atau tumpang tindih');
-select is(tests.owner_val(null, 'select combos from scan_res'), '5952', 'pemindaian mencakup 32 x 31 x 6 kombinasi (kontrol positif: pemindaian benar-benar jalan)');
+select is(tests.owner_val(null, 'select bad from scan_res'), '0', 'semua pasangan aturan (kosong dan 1..31) x (kosong dan 1..31), enam label perubahan: tanpa label kosong, terbalik, bercelah, atau tumpang tindih');
+select is(tests.owner_val(null, 'select combos from scan_res'), '6144', 'pemindaian mencakup 32 x 32 x 6 kombinasi (kontrol positif: pemindaian benar-benar jalan)');
 -- Kasus yang gagal di 0172: 31 -> 1 sejak label 2027-01 (awal 1 Jan 2027 diundur ke 31 Des oleh libur Tahun Baru).
 select tests.owner_exec(null, format($q$update app.spaces set payday_rule = 31 where id = %L; delete from app.space_payday_changes where space_id = %L;
   insert into app.space_payday_changes values (%L, '2027-01-01', 1, %L)$q$, tests.space_id(tests.n(), 'personal'), tests.space_id(tests.n(), 'personal'),

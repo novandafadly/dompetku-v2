@@ -73,6 +73,21 @@ export const mails = {
         FOOTER,
     };
   },
+  betaInvitation(to: string, url: string, seats: 1 | 2): Mail {
+    return {
+      to,
+      subject: 'Undangan membuat akun DompetKu',
+      text:
+        'Kamu diundang membuat akun DompetKu (uji coba terbatas).\n\n' +
+        `Buka tautan ini dalam 7 hari:\n${url}\n\n` +
+        (seats === 2
+          ? 'Undangan ini menyisakan tempat untuk satu pasangan; kamu bisa mengundangnya setelah akunmu jadi. '
+          : 'Undangan ini untuk satu akun. ') +
+        'Tautan hanya bisa dipakai sekali. Jangan teruskan email ini ke orang lain. ' +
+        'Kalau kamu tidak merasa diundang, abaikan email ini.' +
+        FOOTER,
+    };
+  },
   resetPassword(to: string, url: string): Mail {
     return {
       to,

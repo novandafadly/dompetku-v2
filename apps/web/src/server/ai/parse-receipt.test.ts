@@ -123,6 +123,19 @@ describe('readReceiptImage', () => {
     expect(JSON.parse(user)).toEqual({ today: '2026-12-27', categories: { expense: ['Belanja'] } });
   });
 
+  it('hanya kategori pengeluaran yang dikirim ke AI (kategori pemasukan tidak ikut)', async () => {
+    const p = provider('gemini', () => Promise.resolve(raw()));
+    await readReceiptImage(CTX, JPEG, { providers: [p] });
+    const req = p.readReceipt.mock.calls[0]?.[0] as Parameters<
+      NonNullable<LlmProvider['readReceipt']>
+    >[0];
+    expect(req.categories).toEqual([
+      { name: 'Makan & Minum', type: 'expense' },
+      { name: 'Belanja', type: 'expense' },
+    ]);
+    expect(JSON.stringify(req.categories)).not.toContain('Gaji');
+  });
+
   it('tanpa tanggal pada struk: occurredOn null, tanpa dateIssue', async () => {
     const p = provider('gemini', () => Promise.resolve(raw({ occurredOn: null })));
     const out = await readReceiptImage(CTX, JPEG, { providers: [p] });

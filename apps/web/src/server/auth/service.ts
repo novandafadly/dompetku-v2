@@ -78,8 +78,46 @@ export type FinishResult =
         | 'email_unverified'
         | 'invite_invalid'
         | 'user_limit'
+        | 'seats_unavailable'
+        | 'signup_closed'
         | 'not_allowed';
     };
+
+/** Isi undangan beta dari `api.beta_invite_peek` (email dan pilihan; tanpa data lain). */
+export interface BetaInvite {
+  email: string;
+  seats: 1 | 2;
+  expiresAt: string;
+  signupOpen: boolean;
+  pairPossible: boolean;
+}
+
+/** Pilihan rumah tangga di langkah terakhir /amankan (undangan beta). */
+export interface HouseholdChoice {
+  payday: number | null;
+  seats: 1 | 2;
+}
+
+export interface SignupOverview {
+  mode: 'tutup' | 'undangan';
+  maxAccounts: number;
+  used: number;
+  reserved: number;
+  available: number;
+}
+
+export interface BetaInviteRow {
+  id: string;
+  email: string;
+  seats: 1 | 2;
+  source: string;
+  status: 'open' | 'used' | 'revoked' | 'expired';
+  createdAt: Date;
+  expiresAt: Date;
+  usedAt: Date | null;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest();
 
@@ -693,6 +731,327 @@ export class AuthService {
     }
   }
 
+  // ===== Undangan beta (pendaftaran terbatas, PR 4 #131) =====
+
+  async peekBeta(token: string): Promise<BetaInvite | null> {
+    if (token.trim() === '') return null;
+    try {
+      return await withAnon(this.pools.app, async (c) => {
+        const r = await c.query<{
+          peek: {
+            email: string;
+            seats: 1 | 2;
+            expires_at: string;
+            signup_open: boolean;
+            pair_possible: boolean;
+          };
+        }>('select api.beta_invite_peek($1) as peek', [inviteTokenHash(token)]);
+        const peek = r.rows[0]?.peek;
+        return peek
+          ? {
+              email: peek.email,
+              seats: peek.seats,
+              expiresAt: peek.expires_at,
+              signupOpen: peek.signup_open,
+              pairPossible: peek.pair_possible,
+            }
+          : null;
+      });
+    } catch (e) {
+      if (domainError(e)) return null;
+      throw e;
+    }
+  }
+
+  /**
+   * Daftar dari tautan undangan beta: email dari token (tautan membuktikan kotak masuk, sama seperti
+   * undangan pasangan), sesi `password` (enrolling). Rumah tangga baru dibuat di finishSecuring.
+   * Pendaftaran tutup = tidak membuat akun dan tidak menghabiskan token.
+   */
+  async signUpBeta(
+    headers: Headers,
+    token: string,
+    name: string,
+    password: string,
+  ): Promise<{
+    result:
+      | { kind: 'ok' }
+      | { kind: 'invite_invalid' }
+      | { kind: 'closed' }
+      | { kind: 'account_exists' }
+      | { kind: 'weak'; reason: Weak };
+    setCookie: SetCookie;
+  }> {
+    const invite = await this.peekBeta(token);
+    if (!invite) return { result: { kind: 'invite_invalid' }, setCookie: null };
+    if (!invite.signupOpen) return { result: { kind: 'closed' }, setCookie: null };
+    if (await this.userIdByEmail(invite.email))
+      return { result: { kind: 'account_exists' }, setCookie: null };
+    try {
+      const res = await inviteSignup.run({ email: invite.email }, () =>
+        this.auth.api.signUpEmail({
+          body: { name: name.trim(), email: invite.email, password, rememberMe: true },
+          headers,
+          returnHeaders: true,
+        }),
+      );
+      const userId = res.response.user.id;
+      await this.pools.auth.query(
+        `insert into auth.verification (identifier, value, "expiresAt") values ($1, $2, $3)`,
+        [`gabung:${userId}`, inviteTokenHash(token).toString('hex'), invite.expiresAt],
+      );
+      return { result: { kind: 'ok' }, setCookie: res.headers };
+    } catch (e) {
+      const weak = weakPassword(e);
+      if (weak) return { result: { kind: 'weak', reason: weak }, setCookie: null };
+      if (isAPIError(e)) return { result: { kind: 'invite_invalid' }, setCookie: null };
+      throw e;
+    }
+  }
+
+  /** Undangan beta yang menunggu akun ini (langkah terakhir /amankan), atau null. */
+  async pendingBeta(userId: string): Promise<BetaInvite | null> {
+    const { rows } = await this.pools.auth.query<{ value: string }>(
+      `select value from auth.verification where identifier = $1 and "expiresAt" > now()`,
+      [`gabung:${userId}`],
+    );
+    const pending = rows[0]?.value ?? null;
+    if (pending === null) return null;
+    try {
+      return await withAnon(this.pools.app, async (c) => {
+        const r = await c.query<{
+          peek: {
+            email: string;
+            seats: 1 | 2;
+            expires_at: string;
+            signup_open: boolean;
+            pair_possible: boolean;
+          };
+        }>('select api.beta_invite_peek($1) as peek', [Buffer.from(pending, 'hex')]);
+        const peek = r.rows[0]?.peek;
+        return peek
+          ? {
+              email: peek.email,
+              seats: peek.seats,
+              expiresAt: peek.expires_at,
+              signupOpen: peek.signup_open,
+              pairPossible: peek.pair_possible,
+            }
+          : null;
+      });
+    } catch (e) {
+      if (domainError(e)) return null;
+      throw e;
+    }
+  }
+
+  /** Seperti resumeInvitation: akun beta setengah jadi mengikat diri ke tautan undangan terbaru. */
+  async resumeBeta(
+    headers: Headers,
+    token: string,
+  ): Promise<'ok' | 'invite_invalid' | 'not_allowed'> {
+    const invite = await this.peekBeta(token);
+    if (!invite) return 'invite_invalid';
+    const { state } = await this.session(headers);
+    if (!state || state.provisioned || !state.emailVerified) return 'not_allowed';
+    if (state.email.trim().toLowerCase() !== invite.email.trim().toLowerCase())
+      return 'not_allowed';
+    const client = await this.pools.auth.connect();
+    try {
+      await client.query('begin');
+      await client.query('delete from auth.verification where identifier = $1', [
+        `gabung:${state.userId}`,
+      ]);
+      await client.query(
+        `insert into auth.verification (identifier, value, "expiresAt") values ($1, $2, $3)`,
+        [`gabung:${state.userId}`, inviteTokenHash(token).toString('hex'), invite.expiresAt],
+      );
+      await client.query('commit');
+    } catch (e) {
+      await client.query('rollback');
+      throw e;
+    } finally {
+      client.release();
+    }
+    return 'ok';
+  }
+
+  /**
+   * Batas kirim email undangan (audit CY-08): per pengirim 10 per jam, per penerima 3 per 24 jam.
+   * Berlaku untuk undangan pasangan dan undangan beta, termasuk kirim ulang. true = boleh.
+   */
+  async sendAllowed(senderId: string, recipient: string): Promise<boolean> {
+    const bySender = await rateHit(
+      this.pools.auth,
+      throttleKey('rl-kirim', 'akun', `pengirim:${senderId}`),
+      10,
+      60 * 60,
+    );
+    const byRecipient = await rateHit(
+      this.pools.auth,
+      throttleKey('rl-kirim', 'akun', `penerima:${recipient}`),
+      3,
+      24 * 60 * 60,
+    );
+    return bySender && byRecipient;
+  }
+
+  // ===== Pengelola layanan (hanya app.service_admins; selain itu null/false = "tidak ditemukan") =====
+
+  async adminOverview(userId: string): Promise<SignupOverview | null> {
+    try {
+      return await withUser(this.pools.app, userId, async (c) => {
+        const r = await c.query<{
+          o: {
+            mode: 'tutup' | 'undangan';
+            max_accounts: number;
+            used: number;
+            reserved: number;
+            available: number;
+          };
+        }>('select api.admin_signup_overview() as o');
+        const o = r.rows[0]?.o;
+        return o
+          ? {
+              mode: o.mode,
+              maxAccounts: o.max_accounts,
+              used: o.used,
+              reserved: o.reserved,
+              available: o.available,
+            }
+          : null;
+      });
+    } catch (e) {
+      if (domainError(e)) return null;
+      throw e;
+    }
+  }
+
+  async adminListInvites(userId: string): Promise<BetaInviteRow[]> {
+    return withUser(this.pools.app, userId, async (c) => {
+      const r = await c.query<{
+        id: string;
+        email: string;
+        seats: 1 | 2;
+        source: string;
+        status: BetaInviteRow['status'];
+        created_at: Date;
+        expires_at: Date;
+        used_at: Date | null;
+      }>('select * from api.admin_list_signup_invites()');
+      return r.rows.map((x) => ({
+        id: x.id,
+        email: x.email,
+        seats: x.seats,
+        source: x.source,
+        status: x.status,
+        createdAt: x.created_at,
+        expiresAt: x.expires_at,
+        usedAt: x.used_at,
+      }));
+    });
+  }
+
+  private async sendBeta(email: string, token: string, seats: 1 | 2): Promise<void> {
+    const url = `${this.env.baseURL}/gabung?t=${encodeURIComponent(token)}`;
+    await this.mailer.send(mails.betaInvitation(email, url, seats));
+  }
+
+  async adminCreateBeta(
+    headers: Headers,
+    userId: string,
+    email: string,
+    seats: 1 | 2,
+  ): Promise<
+    | { kind: 'sent'; email: string }
+    | { kind: 'invalid_email' | 'email_registered' | 'user_limit' | 'rate_limited' | 'not_found' }
+  > {
+    const normalized = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(normalized) || normalized.length > 254) return { kind: 'invalid_email' };
+    if (!(await this.sendAllowed(userId, normalized))) return { kind: 'rate_limited' };
+    const token = newInviteToken();
+    try {
+      await withUser(this.pools.app, userId, (c) =>
+        c.query('select api.create_beta_invite($1, $2, $3::smallint)', [
+          normalized,
+          inviteTokenHash(token),
+          seats,
+        ]),
+      );
+    } catch (e) {
+      const d = domainError(e);
+      if (!d) throw e;
+      if (d.message === 'email_registered') return { kind: 'email_registered' };
+      if (d.message === 'user_limit') return { kind: 'user_limit' };
+      if (d.message === 'invalid_argument') return { kind: 'invalid_email' };
+      return { kind: 'not_found' };
+    }
+    await this.sendBeta(normalized, token, seats);
+    return { kind: 'sent', email: normalized };
+  }
+
+  async adminRevokeBeta(userId: string, id: string): Promise<boolean> {
+    try {
+      await withUser(this.pools.app, userId, (c) =>
+        c.query('select api.revoke_beta_invite($1)', [id]),
+      );
+      return true;
+    } catch (e) {
+      if (domainError(e)) return false;
+      throw e;
+    }
+  }
+
+  async adminResendBeta(
+    userId: string,
+    id: string,
+  ): Promise<
+    { kind: 'sent'; email: string } | { kind: 'not_found' | 'user_limit' | 'rate_limited' }
+  > {
+    const token = newInviteToken();
+    try {
+      const current = (await this.adminListInvites(userId)).find(
+        (x) => x.id === id && x.status === 'open',
+      );
+      if (!current) return { kind: 'not_found' };
+      if (!(await this.sendAllowed(userId, current.email))) return { kind: 'rate_limited' };
+      await withUser(this.pools.app, userId, (c) =>
+        c.query('select api.resend_beta_invite($1, $2)', [id, inviteTokenHash(token)]),
+      );
+      await this.sendBeta(current.email, token, current.seats);
+      return { kind: 'sent', email: current.email };
+    } catch (e) {
+      const d = domainError(e);
+      if (!d) throw e;
+      return { kind: d.message === 'user_limit' ? 'user_limit' : 'not_found' };
+    }
+  }
+
+  async adminSetMode(userId: string, mode: 'tutup' | 'undangan'): Promise<boolean> {
+    try {
+      await withUser(this.pools.app, userId, (c) =>
+        c.query('select api.admin_set_signup_mode($1)', [mode]),
+      );
+      return true;
+    } catch (e) {
+      if (domainError(e)) return false;
+      throw e;
+    }
+  }
+
+  async adminSetCap(userId: string, cap: number): Promise<'ok' | 'cap_below_usage' | 'not_found'> {
+    try {
+      await withUser(this.pools.app, userId, (c) =>
+        c.query('select api.admin_set_max_accounts($1::int)', [cap]),
+      );
+      return 'ok';
+    } catch (e) {
+      const d = domainError(e);
+      if (!d) throw e;
+      return d.message === 'cap_below_usage' ? 'cap_below_usage' : 'not_found';
+    }
+  }
+
   // ===== Lupa kata sandi =====
 
   async requestPasswordReset(
@@ -992,7 +1351,10 @@ export class AuthService {
    * transaksi sendiri), lalu sesi diganti sesi baru (token baru) dengan `amr` faktor kuat yang
    * dibuktikan; sesi lain user dicabut.
    */
-  async finishSecuring(headers: Headers): Promise<{ result: FinishResult; setCookie: SetCookie }> {
+  async finishSecuring(
+    headers: Headers,
+    choice?: HouseholdChoice,
+  ): Promise<{ result: FinishResult; setCookie: SetCookie }> {
     const no = (kind: Exclude<FinishResult['kind'], 'ok'>) => ({
       result: { kind } as FinishResult,
       setCookie: null,
@@ -1015,8 +1377,31 @@ export class AuthService {
         [`undangan:${state.userId}`],
       );
       const pending = rows[0]?.value ?? null;
+      const { rows: betaRows } = await this.pools.auth.query<{ value: string }>(
+        `select value from auth.verification where identifier = $1 and "expiresAt" > now()`,
+        [`gabung:${state.userId}`],
+      );
+      const beta = betaRows[0]?.value ?? null;
       try {
-        if (pending !== null) {
+        if (beta !== null && pending === null) {
+          const invite = await this.pendingBeta(state.userId);
+          if (!invite) return no('invite_invalid');
+          // Pilihan datang dari formulir langkah terakhir; tanpa pilihan, pakai isi undangan.
+          const payday =
+            choice?.payday != null && choice.payday >= 1 && choice.payday <= 31
+              ? choice.payday
+              : null;
+          const seats = choice?.seats ?? invite.seats;
+          await withUser(this.pools.app, state.userId, (c) =>
+            c.query('select api.redeem_beta_invite($1, $2, $3::smallint, $4::smallint)', [
+              Buffer.from(beta, 'hex'),
+              state.name,
+              payday,
+              seats,
+            ]),
+          );
+          await this.audit(state.userId, 'invitation_accepted', headers);
+        } else if (pending !== null) {
           await withUser(this.pools.app, state.userId, (c) =>
             c.query('select api.accept_invitation($1, $2)', [
               Buffer.from(pending, 'hex'),
@@ -1033,13 +1418,15 @@ export class AuthService {
         const d = domainError(e);
         if (!d) throw e;
         if (d.message === 'user_limit') return no('user_limit');
+        if (d.message === 'seats_unavailable') return no('seats_unavailable');
+        if (d.message === 'signup_closed') return no('signup_closed');
         if (d.message === 'email_unverified') return no('email_unverified');
         if (d.message === 'not_secured') return no('no_recovery_codes');
         if (d.message.startsWith('invitation_')) return no('invite_invalid');
         return no('not_allowed');
       }
-      await this.pools.auth.query('delete from auth.verification where identifier = $1', [
-        `undangan:${state.userId}`,
+      await this.pools.auth.query('delete from auth.verification where identifier = any($1)', [
+        [`undangan:${state.userId}`, `gabung:${state.userId}`],
       ]);
     }
     await this.pools.auth.query('delete from auth.verification where identifier = $1', [
@@ -1101,11 +1488,12 @@ export class AuthService {
     email: string,
   ): Promise<
     | { kind: 'sent'; email: string }
-    | { kind: 'open_exists' | 'user_limit' | 'not_owner' | 'invalid_email' }
+    | { kind: 'open_exists' | 'user_limit' | 'not_owner' | 'invalid_email' | 'rate_limited' }
   > {
     const normalized = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length > 254)
       return { kind: 'invalid_email' };
+    if (!(await this.sendAllowed(userId, normalized))) return { kind: 'rate_limited' };
     const token = newInviteToken();
     try {
       await withUser(this.pools.app, userId, (c) =>
@@ -1143,12 +1531,20 @@ export class AuthService {
     inviter: string,
     id: string,
     email: string | null,
-  ): Promise<{ kind: 'sent'; email: string } | { kind: 'not_found' | 'invalid_email' }> {
+  ): Promise<
+    { kind: 'sent'; email: string } | { kind: 'not_found' | 'invalid_email' | 'rate_limited' }
+  > {
     const token = newInviteToken();
     const trimmed = email?.trim().toLowerCase() ?? '';
     const corrected = trimmed === '' ? null : trimmed;
     if (corrected !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(corrected))
       return { kind: 'invalid_email' };
+    // Batas kirim (CY-08) dicek sebelum tautan lama dimatikan, atas email tujuan yang akan dipakai.
+    const target =
+      corrected ??
+      (await this.listInvitations(userId).then((l) => l.find((x) => x.id === id)?.email ?? null));
+    if (target !== null && !(await this.sendAllowed(userId, target)))
+      return { kind: 'rate_limited' };
     try {
       const sentTo = await withUser(this.pools.app, userId, async (c) => {
         await c.query('select api.resend_invitation($1, $2, $3)', [

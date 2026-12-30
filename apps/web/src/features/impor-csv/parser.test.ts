@@ -294,4 +294,32 @@ describe('parseSyntheticCsv (Issue #136)', () => {
     expect(a).toMatch(/^[0-9a-f]{64}$/);
     expect(a).toBe(b);
   });
+
+  it('menolak tanggal kalender yang tidak ada (31 Feb, 30 Feb, 29 Feb tahun biasa, bulan 13, hari 0)', () => {
+    for (const d of [
+      '2026-02-31',
+      '2026-02-30',
+      '2026-02-29',
+      '2026-13-01',
+      '2026-04-00',
+      '2026-04-31',
+    ]) {
+      const res = parseSyntheticCsv(`Tanggal,Keterangan,Debit,Kredit\n${d},Kopi,10000,0\n`, {
+        maxDate: '2026-12-31',
+      });
+      expect(res.ok, d).toBe(true);
+      if (!res.ok) continue;
+      expect(res.validCount, d).toBe(0);
+      expect(res.rows[0]).toMatchObject({ status: 'invalid' });
+    }
+    // Format harian-bulan-tahun juga diperiksa; 29 Feb tahun kabisat sah.
+    const dmy = parseSyntheticCsv(
+      'Tanggal,Keterangan,Debit,Kredit\n31/02/2026,Kopi,10000,0\n29/02/2028,Roti,5000,0\n',
+      { maxDate: '2028-12-31' },
+    );
+    expect(dmy.ok).toBe(true);
+    if (!dmy.ok) return;
+    expect(dmy.rows[0]).toMatchObject({ status: 'invalid' });
+    expect(dmy.rows[1]).toMatchObject({ status: 'valid', occurredOn: '2028-02-29' });
+  });
 });
