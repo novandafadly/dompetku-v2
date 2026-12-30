@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="senja" cx=".55" cy=".62" r=".61">
+      <stop stop-color="#fdb085"/>
+      <stop offset=".29" stop-color="#9562a7"/>
+      <stop offset=".57" stop-color="#413465"/>
+      <stop offset=".83" stop-color="#231f35"/>
+      <stop offset="1" stop-color="#0f1211"/>
+    </radialGradient>
+    <linearGradient id="tepi">
+      <stop stop-color="#0f1211"/>
+      <stop offset=".12" stop-color="#0f1211" stop-opacity=".96"/>
+      <stop offset=".4" stop-color="#0f1211" stop-opacity="0"/>
+      <stop offset=".8" stop-color="#0f1211" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0f1211"/>
+    </linearGradient>
+    <linearGradient id="bawah" x2="0" y2="1">
+      <stop stop-color="#0f1211" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0f1211"/>
+    </linearGradient>
+    <linearGradient id="jejak">
+      <stop stop-color="#fff1ce"/>
+      <stop offset="1" stop-color="#fff1ce" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="kerlip" width="246" height="198" patternUnits="userSpaceOnUse" fill="#fff8e6">
+      <circle cx="161" cy="94" r="1.8"/>
+      <circle cx="97" cy="41" r="1"/>
+      <circle cx="231" cy="129" r="1.2"/>
+      <circle cx="56" cy="121" r="1.6"/>
+      <circle cx="205" cy="10" r=".8"/>
+      <circle cx="44" cy="14" r="1.2"/>
+      <circle cx="90" cy="96" r=".8"/>
+      <circle cx="12" cy="176" r=".9"/>
+      <circle cx="151" cy="191" r="1.4"/>
+      <circle cx="184" cy="56" r="1"/>
+    </pattern>
+    <pattern id="jendela" width="44" height="75" patternUnits="userSpaceOnUse">
+      <path fill="#ffc786" d="M5 7h5v8H5zm14 0h5v8h-5zM33 57h5v8h-5zM19 39h5v8h-5z"/>
+      <path fill="#8775ac" d="M33 7h5v8h-5zM5 24h5v8H5zm0 33h5v8H5zm14-33h5v8h-5z"/>
+    </pattern>
+    <path id="bintang" fill="#ffe6ac" d="M0-11Q1-1 7 0Q1 1 0 11Q-1 1-7 0Q-1-1 0-11"/>
+    <path id="kota" d="M115 685V520h46v-38h62v46h34V411h9v-12h40v12h9v99h32v-50h54v61h43v-82h206v58h64v-86h39v89h43V374h8v-9h28v9h11v130h17v-73h49v94h38v-63h51v223Z"/>
+  </defs>
+  <path fill="url(#senja)" d="M0 0h1120v760H0z"/>
+  <path fill="url(#kerlip)" opacity=".6" d="M0 90h1120v380H0z"/>
+  <path fill="#ffedb6" d="M810 165a32 32 0 1 0 34 46 30 30 0 0 1-34-46"/>
+  <use href="#bintang" x="765" y="254"/>
+  <use href="#bintang" x="876" y="146"/>
+  <use href="#bintang" x="301" y="313"/>
+  <use href="#bintang" x="358" y="158"/>
+  <use href="#bintang" x="916" y="317"/>
+  <path fill="url(#jejak)" d="M269 233Q262 239 388 161L270 236Z"/>
+  <path fill="#d298cf" opacity=".26" d="M197 396q72-7 127-30l-17 10q61-17 126-16zm525-63q53-15 103-14l-19 5 145-5q-107 4-165 23h-62z"/>
+  <path fill="#493365" d="M0 503Q188 380 243 413T360 421T476 389L680 412Q731 362 776 399T893 383T1120 365V760H0Z"/>
+  <path fill="#362853" d="M0 419Q131 379 246 465T434 433L722 484Q907 341 1120 444V760H0Z"/>
+  <use href="#kota" fill="#252040"/>
+  <use href="#kota" fill="url(#jendela)" opacity=".62"/>
+  <path fill="#19172a" d="M0 518h140v-55h86v84h65v37h43v-51h41V407h55v210h238v-38h63v-44h41v9h49v-66h70v78h88v-62h60v196H0Z"/>
+  <path fill="#ffbf83" d="M834 496h12v16h-12zm18 0h12v16h-12zm-18 29h12v16h-12zm35 0h12v16h-12zm-526 23h12v16h-12zm18 0h12v16h-12zm-172-71h12v16h-12zm49 82h12v16h-12z"/>
+  <path stroke="#19172a" stroke-width="3" d="M836 478v-19h18v19m-18 0 18-19m-18 0 18 19m-550-69v-47m516 9v-34"/>
+  <rect x="830" y="425" width="30" height="37" rx="8" fill="#19172a"/>
+  <g stroke="#10101b" fill="none">
+    <path stroke-width="7" d="M930 390v223M244 497v191"/>
+    <path stroke-width="4" d="M895 404h72m-58 16h44m-730 92h43"/>
+    <path stroke-width="2" d="M229 508q138 128 268 54m-238-54q120 92 214 43m209-29q137-17 222-124 79 24 174-5m-367 121q96-2 215-98 113 8 191-71m-437 175q144 39 270-122 85 44 161 45"/>
+  </g>
+  <path fill="#10111a" d="M0 586h115l72-42 92 47h47l42 19 95-62h102l105 65h76l92-53 67 32 91-75 124 46v197H0Z"/>
+  <path fill="url(#bawah)" d="M0 497h1120v263H0z"/>
+  <path fill="url(#tepi)" d="M0 0h1120v760H0z"/>
+</svg>
