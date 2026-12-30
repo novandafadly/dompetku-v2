@@ -2,12 +2,14 @@
 -- pg_prove hanya menjalankan tests/*.sql. Dimuat dengan `\ir support/rumah-tangga.sql` di dalam
 -- transaksi tes (semua rollback), sesudah `begin; select plan(...)`.
 --
--- Batas dua orang tetap ada di kode produksi. Fixture ini melepasnya HANYA di transaksi tes:
---   1. indeks app.households_singleton dibuang,
---   2. private.tg_user_admission diganti fungsi yang meloloskan semua,
---   3. private.provision_user dibuat ulang tanpa cek `user_limit` dan `household_exists`.
--- DDL Postgres transaksional, jadi rollback mengembalikan ketiganya. Tes 65_batas_dua_orang.sql
--- (berkas terpisah, sesi terpisah) membuktikan batas itu utuh lagi sesudahnya.
+-- Batas dua orang per Bersama dan batas akun tetap berlaku di kode produksi. Fixture ini hanya memakai
+-- mekanisme resmi 0172, tanpa melonggarkan fungsi atau indeks:
+--   1. app.settings signup_mode = 'undangan' dan max_accounts dinaikkan (pengaturan, bukan perubahan kode),
+--   2. rumah tangga baru dibuat lewat izin (api.create_signup_grant oleh pengelola = N) lalu bootstrap_owner,
+--   3. pasangan lewat api.create_invitation / accept_invitation seperti biasa,
+--   4. WhatsApp dan harga otomatis rumah tangga uji dinyalakan (bawaan rumah tangga baru mati) karena
+--      tes isolasi memerlukan fitur itu berisi data; perilaku matinya diuji di 65_batas_dua_orang.sql.
+-- Semuanya baris data dalam transaksi tes, jadi rollback membersihkan.
 --
 -- Pemeran (id tetap, supaya hasil bisa direproduksi):
 --   rumah tangga 1: N (pemilik) + F (pasangan)   : tests.n(), tests.f()
@@ -23,30 +25,14 @@ create function pg_temp.q() returns uuid language sql immutable as
 create function pg_temp.s() returns uuid language sql immutable as
   $$ select '66666666-6666-6666-6666-666666666666'::uuid $$;
 
--- Lepaskan batas dua orang (hanya di transaksi ini). Gagal keras bila bentuk fungsi berubah,
--- supaya fixture tidak diam-diam berhenti melepas batas.
-create function pg_temp.buka_batas() returns void language plpgsql as $$
-declare
-  v_def text;
-  v_new text;
+-- Buka pendaftaran untuk fixture: mode undangan dan batas akun cukup besar (pengaturan resmi).
+create function pg_temp.buka_pendaftaran() returns void language plpgsql as $$
 begin
-  perform tests.owner_exec(null, 'drop index app.households_singleton');
-  perform tests.owner_exec(null, $q$
-    create or replace function private.tg_user_admission() returns trigger
-    language plpgsql security definer set search_path = '' as $b$
-    begin return new; end $b$
-  $q$);
-  v_def := tests.owner_val(null,
-    $q$select pg_catalog.pg_get_functiondef('private.provision_user(uuid,text,uuid,text)'::regprocedure)$q$);
-  v_new := replace(v_def, '(select count(*) from app.profiles) >= 2', 'false');
-  if v_new = v_def then raise exception 'provision_user berubah: cek user_limit tidak ditemukan'; end if;
-  v_def := v_new;
-  v_new := replace(v_def, 'if exists (select 1 from app.households) then', 'if false then');
-  if v_new = v_def then raise exception 'provision_user berubah: cek household_exists tidak ditemukan'; end if;
-  perform tests.owner_exec(null, v_new);
+  perform tests.owner_exec(null, $q$update app.settings set value = 'undangan' where key = 'signup_mode'$q$);
+  perform tests.owner_exec(null, $q$update app.settings set value = '20' where key = 'max_accounts'$q$);
 end $$;
 
--- Daftarkan pemilik rumah tangga baru (owner_email diganti sementara) dan, bila diminta, pasangannya.
+-- Daftarkan pemilik rumah tangga baru lewat izin pengelola dan, bila diminta, pasangannya.
 create function pg_temp.rumah_tangga(p_owner uuid, p_owner_name text, p_partner uuid, p_partner_name text)
 returns void language plpgsql as $$
 declare
@@ -54,11 +40,12 @@ declare
   v_pemail text := lower(p_partner_name) || '@example.test';
   v_tok bytea := pg_catalog.sha256(convert_to('tok-' || p_partner_name, 'UTF8'));
 begin
-  perform tests.owner_exec(null, format(
-    $q$insert into app.settings (key, value) values ('owner_email', %L)
-       on conflict (key) do update set value = excluded.value$q$, v_email));
+  -- Izin rumah tangga baru dari pengelola layanan (Novanda, owner_email instalasi).
+  perform tests.web_exec(tests.n(), format($q$select api.create_signup_grant(%L)$q$, v_email));
   perform tests.signup(p_owner, v_email, true, true);
   perform tests.web_exec(p_owner, format($q$select api.bootstrap_owner(%L)$q$, p_owner_name));
+  perform tests.owner_exec(null, format($q$update app.households set wa_enabled = true, price_feed_enabled = true
+    where id = (select household_id from app.spaces where kind = 'personal' and owner_user_id = %L)$q$, p_owner));
   if p_partner is not null then
     perform tests.web_exec(p_owner, format($q$select api.create_invitation(%L, %L::bytea)$q$, v_pemail, v_tok));
     perform tests.signup(p_partner, v_pemail, true, true);
@@ -218,6 +205,9 @@ begin
     $q$select api.commit_csv_import(gen_random_uuid(), %L::uuid, %L::uuid, encode(pg_catalog.sha256(convert_to(%L, 'UTF8')), 'hex'), 'synthetic',
        jsonb_build_array(jsonb_build_object('row_number', 2, 'kind', 'income', 'amount', 5000, 'occurred_on', '2026-03-15', 'category_id', null, 'description', %L)), false)$q$,
     sp, b1, 'csv-' || p_tag, 'CSV ' || m));
+
+  -- Tanggal gajian: ruang sudah punya anggaran, jadi perubahan berlaku mulai label periode berikutnya.
+  perform tests.web_val(p_o, format($q$select api.set_payday_rule(%L, 20::smallint)$q$, sp));
 
   -- Bersama: pemasukan, patungan + pelunasan, tujuan Bersama berbagi.
   if p_shared then perform pg_temp.ent(p_o, sh, sacc, 20000, c_listrik, mb || ' bersama'); end if;

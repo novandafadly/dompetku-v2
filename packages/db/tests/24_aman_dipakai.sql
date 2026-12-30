@@ -159,7 +159,7 @@ select is(pg_temp.pace(tests.n(), :'np', null) ->> 'overdue_bills', '3', 'jatuh 
 rollback to savepoint batas;
 
 -- ===== Aturan gajian kosong = bulan kalender (BSD §8.2a; regresi 0102) =====
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select is(pg_temp.sts(tests.n(), :'np', null), pg_temp.g('{safe_to_spend,n_pribadi_kalender}'),
   'aturan NULL: sampai 30 Nov, tagihan 28 Nov ikut, wajib atas 1..30 Nov');
 select is(pg_temp.sts(tests.n(), :'sh', null), pg_temp.g('{safe_to_spend,bersama_kalender}'),

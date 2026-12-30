@@ -451,7 +451,7 @@ describe('Detail aset (S14-AS3)', () => {
             heldPending: false,
             missingPriceCount: 0,
           },
-          refresh: { pending: false, nextAllowedAt: null, provisionalOn: null },
+          refresh: { enabled: true, pending: false, nextAllowedAt: null, provisionalOn: null },
         }}
       />,
     );

@@ -179,7 +179,7 @@
 \set golden `for f in /db/tests/support/golden-s9.json packages/db/tests/support/golden-s9.json tests/support/golden-s9.json support/golden-s9.json; do if [ -f "$f" ]; then cat "$f"; exit 0; fi; done; echo golden-s9.json tidak ditemukan`
 
 select tests.fixture();
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select tests.raw_exec(format($$insert into auth."user" (id, name, email, "emailVerified")
   values (%L, 'Luar', 'luar@example.test', true)$$, tests.x()));
 select tests.space_id(tests.n(), 'personal') as np, tests.space_id(tests.f(), 'personal') as fp,

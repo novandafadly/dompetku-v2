@@ -152,6 +152,7 @@ const refreshResult = z.discriminatedUnion('status', [
   z.object({ status: z.literal('rate_limited'), retry_after: z.number().int().min(0).max(3600) }),
   z.object({ status: z.literal('market_closed') }),
   z.object({ status: z.literal('no_holdings') }),
+  z.object({ status: z.literal('disabled') }),
 ]);
 const tradeRow = z.object({
   id: z.uuid(),
@@ -261,7 +262,12 @@ export async function stockOverviewTx(
     [ctx.spaceId],
   );
   const s = statusRow.parse(st[0]);
+  const { rows: ft } = await c.query<{ price_feed_enabled: boolean }>(
+    'select price_feed_enabled from api.household_features(p_space_id => $1)',
+    [ctx.spaceId],
+  );
   const refresh: StockRefreshVM = {
+    enabled: ft[0]?.price_feed_enabled === true,
     pending: s.pending,
     nextAllowedAt: s.next_allowed_at === null ? null : new Date(s.next_allowed_at).toISOString(),
     provisionalOn: s.provisional_on,
@@ -463,7 +469,9 @@ export type RefreshPricesValue =
   | { status: 'queued' }
   | { status: 'rate_limited'; retryAfter: number }
   | { status: 'market_closed' }
-  | { status: 'no_holdings' };
+  | { status: 'no_holdings' }
+  /** Harga otomatis mati untuk rumah tangga ini (0172): tombol disembunyikan, harga manual tetap. */
+  | { status: 'disabled' };
 
 /**
  * `api.request_price_refresh`: minta harga terbaru untuk kode yang dipegang di ruang konteks. Hanya

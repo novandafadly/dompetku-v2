@@ -91,6 +91,8 @@ begin
   perform tests.owner_exec(null, $q$
     insert into app.settings (key, value) values ('owner_email', 'novanda@example.test')
     on conflict (key) do update set value = excluded.value$q$);
+  -- Pendaftaran bawaan tutup (0172); fixture membuka mode undangan (lokal transaksi tes, rollback).
+  perform tests.owner_exec(null, $q$update app.settings set value = 'undangan' where key = 'signup_mode'$q$);
   perform tests.signup(tests.n(), 'novanda@example.test', true, true);
   perform tests.web_exec(tests.n(), $q$select api.bootstrap_owner('Novanda')$q$);
   if p_with_farida then
@@ -267,12 +269,17 @@ begin
   delete from app.product_events;
   delete from audit.events;
   delete from app.invitations;
+  delete from app.signup_grants;
+  delete from app.space_payday_changes;
   delete from app.profiles;
   delete from app.space_members;
   delete from app.spaces;
   delete from app.households;
   delete from auth."user";
+  delete from app.service_admins;
   delete from app.settings where key = 'owner_email';
+  update app.settings set value = 'tutup' where key = 'signup_mode';
+  update app.settings set value = '2' where key = 'max_accounts';
   delete from private.split_ctx;
   delete from private.stock_ctx;
 end $$;

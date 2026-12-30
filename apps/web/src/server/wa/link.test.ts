@@ -67,6 +67,15 @@ describe('maskPhone', () => {
   });
 });
 
+/** Jawaban kueri `loadWaLink`: baris tautan, lalu tanda WhatsApp rumah tangga. */
+function tautan(rows: { phone_e164: string }[], waEnabled = true): void {
+  m.query.mockImplementation((sql: string) =>
+    Promise.resolve(
+      sql.includes('app.households') ? { rows: [{ wa_enabled: waEnabled }] } : { rows },
+    ),
+  );
+}
+
 describe('loadWaLink', () => {
   it('fitur mati (readWaEnv null): off, tanpa menyentuh DB', async () => {
     m.readWaEnv.mockReturnValue(null);
@@ -89,19 +98,24 @@ describe('loadWaLink', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     m.readWaEnv.mockReturnValueOnce(null);
     await loadWaLink(ctx);
-    m.query.mockResolvedValue({ rows: [] });
+    tautan([]);
     await loadWaLink(ctx);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
+  it('rumah tangga tanpa WhatsApp (0172): off walau server menyala dan nomor sudah ada', async () => {
+    tautan([{ phone_e164: '+6281234567889' }], false);
+    expect(await loadWaLink(ctx)).toEqual({ state: 'off' });
+  });
+
   it('belum terhubung: unlinked + nomor bot', async () => {
-    m.query.mockResolvedValue({ rows: [] });
+    tautan([]);
     expect(await loadWaLink(ctx)).toEqual({ state: 'unlinked', botNumber: BOT });
   });
 
   it('nomor bot kosong atau tak sah, belum terhubung: nobot (tanpa Hubungkan)', async () => {
-    m.query.mockResolvedValue({ rows: [] });
+    tautan([]);
     m.readWaEnv.mockReturnValue({ botNumber: null });
     expect(await loadWaLink(ctx)).toEqual({ state: 'nobot' });
     m.readWaEnv.mockReturnValue({ botNumber: 'abc' });
@@ -109,7 +123,7 @@ describe('loadWaLink', () => {
   });
 
   it('nomor bot kosong tapi sudah terhubung: tetap linked agar bisa diputus', async () => {
-    m.query.mockResolvedValue({ rows: [{ phone_e164: '+6281234567889' }] });
+    tautan([{ phone_e164: '+6281234567889' }]);
     m.readWaEnv.mockReturnValue({ botNumber: null });
     expect(await loadWaLink(ctx)).toEqual({
       state: 'linked',
@@ -119,7 +133,7 @@ describe('loadWaLink', () => {
   });
 
   it('terhubung: hanya versi tersamar yang keluar, lewat withUser pool app', async () => {
-    m.query.mockResolvedValue({ rows: [{ phone_e164: '+6281234567889' }] });
+    tautan([{ phone_e164: '+6281234567889' }]);
     const res = await loadWaLink(ctx);
     expect(res).toEqual({ state: 'linked', masked: '+62 812••••89', botNumber: BOT });
     expect(JSON.stringify(res)).not.toContain('6281234567889');
@@ -127,6 +141,8 @@ describe('loadWaLink', () => {
     // Kueri tanpa filter user: RLS baris sendiri yang membatasi, bukan parameter dari luar.
     expect(m.query.mock.calls[0]?.[0]).toMatch(/from app\.wa_links/);
     expect(m.query.mock.calls[0]).toHaveLength(1);
+    // Tanda WhatsApp rumah tangga dibaca lewat ruang Pribadi sendiri (RLS), tanpa id dari luar.
+    expect(m.query.mock.calls[1]?.[0]).toMatch(/from app\.spaces s join app\.households h/);
   });
 });
 

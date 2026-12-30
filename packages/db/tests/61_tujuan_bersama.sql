@@ -19,7 +19,7 @@ begin;
 select plan(151);
 select tests.fixture();
 select tests.clock_at('2027-01-10 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 
 select tests.space_id(tests.n(), 'personal') as np, tests.space_id(tests.f(), 'personal') as fp,
        tests.space_id(tests.n(), 'shared') as sh \gset

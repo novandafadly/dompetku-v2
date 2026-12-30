@@ -5,7 +5,7 @@ begin;
 select plan(49);
 select tests.fixture();
 select tests.clock_at('2026-12-28 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select tests.owner_exec(null, $q$update app.space_members set joined_at = '2026-09-01'$q$);
 
 select tests.space_id(tests.n(), 'personal') as np, tests.space_id(tests.f(), 'personal') as fp,

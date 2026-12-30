@@ -40,7 +40,7 @@
 -- entri, sehingga void generik paralel void_stock_trade tidak deadlock; archive_account paralel buy_stock (kedua urutan).
 -- ID: B8, C2, C3, C4, C6, C9, T11, T15
 begin;
-select plan(247);
+select plan(252);
 
 select tests.peer_open('adm', 'postgres');
 select tests.peer_val('adm', 'select tests.wipe()');
@@ -1411,6 +1411,33 @@ select tests.peer_exec('b', 'commit');
 select is(tests.peer_val('adm', $$select string_agg(status || ':' || attempts, ',') from app.wa_outbox$$), 'sending:1',
   'tepat satu klaim: sending, attempts 1 [B13]');
 select is(tests.peer_val('a', 'select count(*) from api.wa_outbox_claim()'), '0', 'baris sending tidak diambil lagi [B13]');
+
+-- Pendaftaran paralel (0172): tersisa satu slot akun (max_accounts = 3, sudah ada 2 profil), dua akun baru
+-- lolos pintu masuk (admission menghitung profil) lalu dua provisioning paralel: yang kedua menunggu kunci
+-- 'dompetku.user_cap' dan ditolak user_limit; tepat satu rumah tangga baru; akun ketiga ditolak.
+select tests.peer_val('adm', $$update app.settings set value = '3' where key = 'max_accounts' returning value$$);
+select tests.peer_val('a', $$select api.create_signup_grant('xena@example.test') ->> 'grant_id'$$);
+select tests.peer_val('a', $$select api.create_signup_grant('yara@example.test') ->> 'grant_id'$$);
+select tests.peer_val('adm', $$insert into auth."user" (id, name, email, "emailVerified")
+  values ('77777777-7777-7777-7777-777777777777', 'X', 'xena@example.test', true),
+         ('88888888-8888-8888-8888-888888888888', 'Y', 'yara@example.test', true) returning 1$$);
+select tests.peer_val('adm', $$insert into auth.recovery_codes (user_id, code_hash)
+  values ('77777777-7777-7777-7777-777777777777', '$argon2id$v=19$tes'),
+         ('88888888-8888-8888-8888-888888888888', '$argon2id$v=19$tes') returning 1$$);
+select tests.peer_val('a', $$select set_config('app.user_id', '77777777-7777-7777-7777-777777777777', false)$$);
+select tests.peer_val('b', $$select set_config('app.user_id', '88888888-8888-8888-8888-888888888888', false)$$);
+select tests.peer_exec('a', 'begin');
+select tests.peer_val('a', $$select api.bootstrap_owner('Xena') is not null$$);
+select tests.peer_exec('b', 'begin');
+select tests.peer_send('b', $$select api.bootstrap_owner('Yara') is not null$$);
+select ok(tests.peer_blocked('b'), 'provisioning kedua menunggu kunci batas akun [0172]');
+select tests.peer_exec('a', 'commit');
+select matches(tests.peer_result('b'), '^ERROR: .*user_limit', 'slot terakhir hanya untuk satu akun: yang kedua user_limit [0172]');
+select tests.peer_exec('b', 'rollback');
+select is(tests.peer_val('adm', $$select count(*) from app.profiles$$), '3', 'tepat tiga profil, tidak melampaui max_accounts [0172]');
+select is(tests.peer_val('adm', $$select count(*) from app.households$$), '2', 'tepat satu rumah tangga baru [0172]');
+select throws_ok($$select tests.signup('99999999-9999-9999-9999-999999999999', 'zara@example.test', true, true)$$,
+  'DK422', 'user_limit', 'akun baru ketiga ditolak di pintu masuk saat batas penuh [0172]');
 
 select tests.peer_close('ka');
 select tests.peer_close('kb');

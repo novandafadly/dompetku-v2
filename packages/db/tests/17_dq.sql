@@ -216,7 +216,7 @@ rollback to savepoint s;
 -- ===== DQ13: satu kewajiban (tagihan aktif + anggaran wajib, label periode gajian; S9, 0119) =====
 -- Gajian 25: label Maret = 25 Feb..24 Mar, April = 25 Mar..24 Apr. Tagihan Bersama tanggal 28 mulai
 -- 1 Mar (dibuat 20 Mar): kemunculan 28 Mar = label April, jadi anggaran wajib label Maret sah.
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select tests.owner_val(null, format($q$select id from app.categories where space_id = %L and name = 'Internet'$q$, :'sh')) as k_net,
        tests.owner_val(null, format($q$select id from app.categories where space_id = %L and name = 'Listrik & Air'$q$, :'sh')) as k_listrik \gset
 select pg_temp.call(tests.n(), format($$select api.create_bill(gen_random_uuid(), %L, 'Internet', 300000, %L, 28::smallint, '2026-03-01')$$,
@@ -224,9 +224,9 @@ select pg_temp.call(tests.n(), format($$select api.create_bill(gen_random_uuid()
 select tests.web_val(tests.f(), format($$select api.set_budget(%L, %L, '2026-03-01', 400000, true)$$, :'sh', :'k_net')) is null as x \gset
 select tests.web_val(tests.n(), format($$select api.set_budget(%L, %L, '2026-04-01', 400000, false)$$, :'sh', :'k_net')) is null as x \gset
 select is(pg_temp.dq(), pg_temp.expect(), 'DQ13: tagihan + anggaran wajib label lain + anggaran tidak wajib label sama = nol temuan');
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select is(pg_temp.dq(), pg_temp.expect('DQ13=1'), 'DQ13: aturan gajian dikosongkan, 28 Mar pindah ke label Maret = bentrok');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select is(pg_temp.dq(), pg_temp.expect(), 'DQ13: aturan dikembalikan = nol temuan');
 rollback to savepoint s;
 select pg_temp.call(tests.n(), format($$select api.create_bill(gen_random_uuid(), %L, 'Listrik', 300000, %L, 10::smallint, '2026-03-01')$$,

@@ -626,3 +626,13 @@ Rancangan disetujui pemilik (6 keputusan). Keputusan agen untuk hal yang tidak d
 - **Perbandingan kategori disembunyikan** bila periode pembanding kosong atau memuat catatan tertua ruang (aturan yang sama dengan Tren Laporan).
 - **Catatan kesepakatan** maksimal 200 huruf. Usulan hanya untuk periode berjalan atau berikutnya.
 - **"Uang bersama naik/turun" di Laporan Bersama** memakai perubahan saldo uang bersama (`api.shared_money_change`), bukan pemasukan dikurangi pengeluaran, supaya katanya benar. Berlaku untuk semua ruang Bersama, juga solo.
+
+## Banyak rumah tangga (migrasi `0172`, branch `claude/banyak-rumah-tangga`, 2026-12-30)
+
+Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/superpowers/handoff/banyak-rumah-tangga.md`):
+
+- **Izin rumah tangga baru** (`app.signup_grants`, `api.create_signup_grant`) ikut PR ini sebagai landasan minimum agar rumah tangga kedua bisa dibuat tanpa melonggarkan kode di tes. Layarnya PR berikutnya.
+- **Pengelola layanan** = email di `app.service_admins` (diisi dari `owner_email`); `private.is_owner_account` tetap ada sebagai pembungkus supaya lima pemanggil lama tidak disalin ulang.
+- **Rumah tangga yang ada dan rumah tangga pertama instalasi kosong** menyala WhatsApp dan harga otomatis, `founding` benar. Rumah tangga baru mati untuk keduanya.
+- **Tanggal gajian per ruang** disimpan di `app.spaces.payday_rule` dengan tabel perubahan per label (`app.space_payday_changes`); `households.payday_rule` dibiarkan untuk web lama.
+- **Terbuka untuk pemilik:** siapa yang boleh mengubah tanggal gajian Bersama (kini anggota ruang mana pun).

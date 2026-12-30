@@ -88,6 +88,8 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     delete from app.wa_links;
     delete from app.idempotency_keys;
     delete from app.invitations;
+    delete from app.signup_grants;
+    delete from app.space_payday_changes;
     insert into private.split_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
     insert into private.stock_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
     delete from app.settlements;
@@ -128,6 +130,7 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     delete from auth."user";
     delete from auth.login_throttle;
     delete from auth.verification;
+    delete from app.service_admins;
     delete from private.split_ctx where xid = pg_catalog.pg_current_xact_id();
     delete from private.stock_ctx where xid = pg_catalog.pg_current_xact_id();
     commit;`);
@@ -136,6 +139,9 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
          on conflict (key) do update set value = excluded.value`,
       [ownerEmail],
     );
+    // Pendaftaran bawaan tutup (0172); e2e membuka mode undangan agar undangan pasangan bisa diterima.
+    await admin.query(`update app.settings set value = 'undangan' where key = 'signup_mode'`);
+    await admin.query(`update app.settings set value = '2' where key = 'max_accounts'`);
   } finally {
     await admin.end();
   }

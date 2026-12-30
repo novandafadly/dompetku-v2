@@ -15,7 +15,7 @@ begin;
 select plan(137);
 select tests.fixture();
 select tests.clock_at('2026-11-05 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 -- Luar: pengguna terdaftar tanpa ruang mana pun (dibuat superuser, melewati penjaga pendaftaran).
 select tests.raw_exec(format($$insert into auth."user" (id, name, email, "emailVerified")
   values (%L, 'Luar', 'luar@example.test', true)$$, tests.x()));
@@ -156,9 +156,9 @@ select is(pg_temp.err(tests.n(), format($$select api.create_bill('a0000000-0000-
   'DK410:idempotency_key_reused:', 'client_id sama + nominal beda = DK410');
 
 -- Aturan gajian kosong: batas = akhir bulan kalender berikutnya (31 Des).
-select tests.owner_exec(null, 'update app.households set payday_rule = null');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = null');
 select pg_temp.bill(tests.n(), :'sh', 'Sewa Rumah', 3000000, :'sewa', 25, '2026-11-05') as bill_d25 \gset
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select is(pg_temp.occ(:'bill_d25'), '2026-11-25:3000000:buka,2026-12-25:3000000:buka',
   'aturan gajian kosong: kemunculan s.d. akhir bulan kalender berikutnya (25 Des ikut)');
 select pg_temp.bill(tests.n(), :'sh', 'Kebersihan', 50000, :'sewa', 25, '2026-11-05') as bill_e \gset

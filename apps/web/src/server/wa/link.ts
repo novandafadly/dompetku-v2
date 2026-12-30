@@ -55,10 +55,16 @@ export function waEnabled(): { botNumber: string | null } | null {
 export async function loadWaLink(ctx: WaCtx): Promise<WaLinkStatus> {
   const enabled = waEnabled();
   if (enabled === null) return { state: 'off' };
-  const phone = await withUser(ctx.pools.app, ctx.userId, async (client) => {
+  const { phone, household } = await withUser(ctx.pools.app, ctx.userId, async (client) => {
     const r = await client.query<{ phone_e164: string }>('select phone_e164 from app.wa_links');
-    return r.rows[0]?.phone_e164 ?? null;
+    // WhatsApp per rumah tangga (0172): rumah tangga baru mati sampai pengelola menyalakannya.
+    const f = await client.query<{ wa_enabled: boolean }>(
+      `select h.wa_enabled from app.spaces s join app.households h on h.id = s.household_id
+        where s.kind = 'personal' and s.owner_user_id = app.current_user_id()`,
+    );
+    return { phone: r.rows[0]?.phone_e164 ?? null, household: f.rows[0]?.wa_enabled === true };
   });
+  if (!household) return { state: 'off' };
   if (phone !== null)
     return { state: 'linked', masked: maskPhone(phone), botNumber: enabled.botNumber };
   return enabled.botNumber === null

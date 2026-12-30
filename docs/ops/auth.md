@@ -35,6 +35,7 @@ Validasi terjadi saat request auth pertama, bukan saat start (healthcheck `/api/
    ```
 
 6. **Bootstrap pemilik** (di peramban, domain produksi): `/buat-akun` (email = owner_email, nama, kata sandi ≥ 12) → email konfirmasi → tombol Konfirmasi → `/masuk` → `/amankan`: passkey (atau aplikasi autentikator) → buat dan simpan 10 kode pemulihan → Selesai → Beranda. Rumah tangga + ruang Bersama + Pribadi dibuat saat Selesai.
+   **Pendaftaran (sejak `0172`):** `app.settings.signup_mode` bawaan `tutup` menolak semua akun baru, kecuali `owner_email` di database kosong. Mode `undangan` menerima email dengan undangan pasangan terbuka atau izin rumah tangga baru dari pengelola layanan (`app.service_admins`, diisi dari `owner_email`). Batas akun total = `app.settings.max_accounts` (bawaan 2). Ubah lewat `dompetku-psql` seperti `owner_email`; layar pengelola menyusul.
 7. **Undang Farida:** `/undang` → email → Farida membuka tautan (72 jam) → Terima → Buat akun → Amankan → Selesai. Pemilik melihat status Diterima; undangan ketiga ditolak (`user_limit`).
 8. **Smoke:** keluar-masuk dengan passkey dan dengan kata sandi + kode 6 digit; `/pribadi/beranda` tanpa sesi = 307 ke `/masuk`.
 

@@ -9,7 +9,7 @@ begin;
 select plan(71);
 select tests.fixture();
 select tests.clock_at('2026-11-26 10:00+07');
-select tests.owner_exec(null, 'update app.households set payday_rule = 25');
+select tests.owner_exec(null, 'update app.spaces set payday_rule = 25');
 select tests.raw_exec(format($$insert into auth."user" (id, name, email, "emailVerified")
   values (%L, 'Luar', 'luar@example.test', true)$$, tests.x()));
 
