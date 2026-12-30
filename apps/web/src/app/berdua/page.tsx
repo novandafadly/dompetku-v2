@@ -225,7 +225,7 @@ export default function Berdua() {
               <Image src="/meong/ruang-pribadi.svg" width={64} height={64} alt="" loading="eager" />
               <h3>Di ruang Pribadi</h3>
               <p>
-                Hanya kamu yang bisa melihat saldo dompet, gaji, dan belanja pribadimu. Semuanya
+                Pasanganmu tidak bisa melihat saldo dompet, gaji, dan belanja pribadimu. Semuanya
                 tetap terpisah saat kalian membuka Review berdua.
               </p>
             </div>
