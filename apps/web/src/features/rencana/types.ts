@@ -180,15 +180,30 @@ export interface PreviousBudgetsVM {
   amounts: Record<string, Rupiah>;
 }
 
-/** Satu saran langganan dari `api.detect_subscriptions` (S16-LG1). */
+/** Pola ulang saran langganan dari `api.detect_subscriptions` (0171). */
+export type SubscriptionCadence = 'monthly' | 'yearly';
+
+/** Satu saran langganan dari `api.detect_subscriptions` (S16-LG1, diperluas 0171). */
 export interface SubscriptionSuggestionVM {
   name: string;
   amount: Rupiah;
+  /** Jumlah bulan berulang (bulanan) atau jumlah kemunculan tahunan (tahunan). */
   months: number;
   lastOn: IsoDate;
   dayOfMonth: number;
   categoryId: string | null;
   accountId: string | null;
+  cadence: SubscriptionCadence;
+  /** Harga tetap sebelumnya bila nominal baru naik; `null` bila harga tetap. */
+  previousAmount: Rupiah | null;
+  /** Selisih kenaikan (`amount - previousAmount`, SQL bigint); `null` bila harga tetap. */
+  priceDiff: Rupiah | null;
+}
+
+/** Total perkiraan langganan terdeteksi yang belum jadi tagihan (SQL bigint, 0171). */
+export interface SubscriptionTotalsVM {
+  monthly: Rupiah;
+  yearly: Rupiah;
 }
 
 export type KalenderDays = 30 | 60 | 90;
@@ -242,8 +257,10 @@ export interface RencanaData {
   due: BillDueVM[];
   /** Kemunculan sesudah akhir periode berjalan yang sudah dimaterialisasi (kelompok Berikutnya). */
   upcoming: BillDueVM[];
-  /** Saran tagihan rutin dari pola berulang (`api.detect_subscriptions`, S16-LG1). */
+  /** Saran tagihan rutin dari pola berulang (`api.detect_subscriptions`, S16-LG1 / 0171). */
   subscriptions: SubscriptionSuggestionVM[];
+  /** Total perkiraan bulanan & tahunan dari saran langganan terdeteksi (SQL bigint; `null` bila kosong). */
+  subscriptionTotals?: SubscriptionTotalsVM | null;
   /** Hari ini WIB dari server (`app.today()`): bawaan tanggal Mulai/Bayar, bukan jam Node. */
   today: IsoDate;
   /** Dompet ruang ini (sheet Bayar/Tagihan): Bersama tanpa dompet Pribadi. */

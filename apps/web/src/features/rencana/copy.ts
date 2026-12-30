@@ -299,12 +299,21 @@ export function saldoKurangBayarText(dompet: string, balance: string, after: str
   return `Saldo ${dompet} tinggal ${balance}. Kalau dibayar, saldonya jadi ${after}.`;
 }
 
-/** Salinan final saran langganan (bingkai `docs/design/s16-bingkai.md`, S16-LG*). */
+/** Salinan final saran langganan (bingkai `docs/design/s16-bingkai.md`, S16-LG*, diperluas 0171). */
 export const LANGGANAN_COPY = {
   title: 'Saran langganan',
-  subtitle: 'Pengeluaran berulang yang belum masuk daftar tagihan.',
+  subtitle: 'Pengeluaran rutinmu yang belum masuk daftar tagihan.',
+  estimateMonthly: 'Perkiraan per bulan',
+  estimateYearly: 'Perkiraan per tahun',
+  estimateNote: 'Hanya dari saran di bawah. Tagihan yang sudah kamu catat tidak termasuk.',
   meta: (months: number, day: number) =>
     `${String(months)} bulan berulang · sekitar tgl ${String(day)}`,
+  metaYearly: (times: number, dateLabel: string) =>
+    `Tahunan · ${String(times)} kali · sekitar ${dateLabel}`,
+  yearlyBadge: 'Tahunan',
+  priceUpBadge: 'Harga naik',
+  priceChange: (oldRp: string, newRp: string, diffRp: string) =>
+    `Dari ${oldRp} jadi ${newRp} (+${diffRp})`,
   promote: 'Jadikan tagihan',
   dismiss: 'Abaikan',
   dismissing: 'Mengabaikan…',

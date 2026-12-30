@@ -174,13 +174,14 @@ const rootOf = (categories: readonly CategoryVM[], id: string): CategoryVM | nul
   return c.parentId === null ? c : (categories.find((x) => x.id === c.parentId) ?? c);
 };
 
-/** Nilai awal opsional saat menambah tagihan baru dari saran langganan (S16-LG2). */
+/** Nilai awal opsional saat menambah tagihan baru dari saran langganan (S16-LG2, 0171). */
 export interface BillPrefill {
   name: string;
   amount: Rupiah;
   dayOfMonth: number;
   categoryId?: string | null | undefined;
   accountId?: string | null | undefined;
+  repeatValue?: (typeof REPEAT_OPTIONS)[number]['value'] | undefined;
 }
 
 interface FormProps {
@@ -223,7 +224,7 @@ function Form(p: FormProps) {
     initAccId !== null && payable.some((a) => a.id === initAccId) ? initAccId : '',
   );
   const [day, setDay] = useState(String(initDay));
-  const [repeat, setRepeat] = useState<string>(REPEAT_OPTIONS[0].value);
+  const [repeat, setRepeat] = useState<string>(prefill?.repeatValue ?? REPEAT_OPTIONS[0].value);
   const picked = REPEAT_OPTIONS.find((o) => o.value === repeat) ?? REPEAT_OPTIONS[0];
   const weekly = (bill?.repeatUnit ?? picked.unit) === 'week';
   const [startsOn, setStartsOn] = useState<string>(bill?.startsOn ?? p.today);
