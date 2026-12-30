@@ -110,6 +110,7 @@ test('ajakan, uang bersama, usulan, persetujuan, kartu Kontribusi', async ({
   partnerPage,
   kanari,
 }) => {
+  test.setTimeout(120_000); // dua akun, screenshot 320/390 dua tema, dan axe
   await seed();
 
   await page.goto('/pribadi/beranda');
