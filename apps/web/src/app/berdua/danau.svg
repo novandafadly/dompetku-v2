@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="langit" x2="0" y2="1">
+      <stop stop-color="#171b2d"/>
+      <stop offset=".35" stop-color="#403479"/>
+      <stop offset=".67" stop-color="#a16aba"/>
+      <stop offset=".91" stop-color="#f4949f"/>
+      <stop offset="1" stop-color="#ffc597"/>
+    </linearGradient>
+    <linearGradient id="air" x2="0" y2="1">
+      <stop stop-color="#d47b99"/>
+      <stop offset=".25" stop-color="#7954a1"/>
+      <stop offset=".72" stop-color="#302d68"/>
+      <stop offset="1" stop-color="#17182d"/>
+    </linearGradient>
+    <radialGradient id="cahaya">
+      <stop stop-color="#ffdc9a" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ffcf9e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jejak">
+      <stop stop-color="#fff4cf"/>
+      <stop offset="1" stop-color="#ffebdf" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="langit-kecil" height="138" width="204" patternUnits="userSpaceOnUse" fill="#fff4d3">
+      <circle cx="193" cy="3" r="1.3"/>
+      <circle cx="40" cy="91" r="1.5"/>
+      <circle cx="62" cy="60" r=".9"/>
+      <circle cx="6" cy="22" r="1"/>
+      <circle cx="85" cy="15" r="1.1"/>
+      <circle cx="120" cy="110" r="1.3"/>
+      <circle cx="167" cy="41" r="1.6"/>
+      <circle cx="160" cy="78" r=".7"/>
+    </pattern>
+    <path id="bintang" fill="#fff1b5" d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10"/>
+    <path id="atap" fill="#302449" d="M-37 0Q-16-4-10-20H10Q16-4 37 0Q21 4 0 4Q-21 4-37 0"/>
+    <g id="meru">
+      <path fill="#2c2344" d="M-25 0V-41H-17V-110H-3V-133H3V-110H17V-41H25V0Z"/>
+      <path fill="#ffbd83" d="M-17-8V-28H-11V-8ZM-5-8V-28H5V-8ZM11-8V-28H17V-8Z"/>
+      <use href="#atap" y="-34"/>
+      <use href="#atap" transform="translate(0 -52) scale(.87)"/>
+      <use href="#atap" transform="translate(0 -68) scale(.76)"/>
+      <use href="#atap" transform="translate(0 -82) scale(.65)"/>
+      <use href="#atap" transform="translate(0 -95) scale(.54)"/>
+      <use href="#atap" transform="translate(0 -106) scale(.46)"/>
+      <use href="#atap" transform="translate(0 -116) scale(.38)"/>
+    </g>
+    <path id="pohon" fill="#241f40" d="M-4 0Q5-50-17-94Q-33-98-48-74Q-48-94-27-100Q-47-103-59-92Q-51-113-24-105Q-35-122-57-117Q-32-131-18-107Q-8-137 15-128Q-7-124-12-105Q16-119 31-101Q8-108-6-100Q20-97 21-74Q10-92-14-95Q10-45 6 0Z"/>
+  </defs>
+  <path fill="url(#langit)" d="M0 0H800V390H0Z"/>
+  <path fill="url(#langit-kecil)" d="M0 30H800V287H0Z"/>
+  <circle cx="548" cy="169" r="141" fill="url(#cahaya)"/>
+  <circle cx="548" cy="169" r="42" fill="#ffecbd"/>
+  <path fill="#ffdbbc" opacity=".42" d="M450 202Q493 194 521 195L507 199L620 195L552 204ZM545 183L621 170L609 177L701 171L619 185ZM184 243L340 214L300 226L399 220L305 237Z"/>
+  <use href="#bintang" x="217" y="180"/>
+  <use href="#bintang" x="410" y="129"/>
+  <use href="#bintang" x="617" y="87"/>
+  <use href="#bintang" x="649" y="220"/>
+  <use href="#bintang" x="353" y="270"/>
+  <use href="#bintang" x="485" y="248"/>
+  <path fill="url(#jejak)" d="M271 193Q265 201 394 115L274 195Z"/>
+  <circle cx="272" cy="194" r="2.5" fill="#fff0ce"/>
+  <path fill="#755098" d="M0 356Q169 278 241 306Q305 332 386 286L430 264L447 269L481 254L550 297L578 309Q685 284 800 204V399H0Z"/>
+  <path fill="#59437e" d="M0 301Q100 315 170 293L240 267L257 270L271 264L296 282Q331 309 357 313L474 357Q508 325 571 313L693 264L722 267L800 232V403H0Z"/>
+  <path fill="#3e3064" d="M0 278Q149 347 195 333T292 343T426 371Q485 369 566 344T717 310L800 295V398H0Z"/>
+  <path fill="url(#air)" d="M0 383H800V600H0Z"/>
+  <path fill="#ffbba2" d="M67 392H315L201 396ZM168 409L292 407L272 411ZM518 386H590L602 390H519ZM508 396H579L552 400H497ZM526 407H598L553 411ZM509 421L568 418L604 421ZM532 431H580L544 435ZM558 448H662L608 451ZM56 458L197 455L207 459Z"/>
+  <path d="M143 419h81m-20 12h52m-133 17h31m23 24h39m359-40h134m-19 26h53m-11 10h47M6 518h90m612-19h70M389 390H236" fill="none" stroke="#e591c4" stroke-width="3" stroke-linecap="round"/>
+  <use href="#meru" x="658" y="376"/>
+  <use href="#meru" transform="translate(600 381) scale(.57)"/>
+  <use href="#pohon" x="729" y="373"/>
+  <use href="#pohon" transform="translate(695 371) scale(-.51 .58)"/>
+  <use href="#pohon" transform="translate(185 387) scale(-1.17 1.17)"/>
+  <use href="#pohon" transform="translate(135 390) scale(.8 .8)"/>
+  <path fill="#211b39" d="M0 342L117 360Q147 351 179 369L210 377L286 383L271 389H0ZM551 385L602 373L683 368L740 344L800 332V394H593Z"/>
+  <path fill="#392457" opacity=".58" d="M588 391L788 394V451L746 429L667 424L699 418L625 415L648 407L592 403L626 399ZM0 390H265L204 397L216 402L89 421L158 425L0 439Z"/>
+  <path stroke="#ffb373" stroke-linecap="round" stroke-width="3" d="M642 398h9m7 0h17m-35 9h17m9 0h8m-26 11h15m-65-23h9m-466-24h3m14 3h2m29 3h3m504-14h4m12-6h4"/>
+  <path fill="#201e39" d="M0 441Q110 471 149 570L110 600H0ZM800 392Q722 428 689 565V600H800Z"/>
+  <path fill="#111425" d="M0 432Q82 467 103 525Q104 494 80 472Q132 485 131 567Q160 518 180 519L155 600H0ZM800 417Q737 435 719 522Q722 464 744 446Q694 467 692 553Q674 507 652 506L671 600H800Z"/>
+  <use href="#bintang" x="231" y="431"/>
+  <use href="#bintang" x="163" y="461"/>
+  <use href="#bintang" x="647" y="474"/>
+</svg>

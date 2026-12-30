@@ -122,7 +122,16 @@ function NavProviderInner({
  * `today` dari server (todayWIB). Setelah hidrasi, prototipe memakai `?today=` atau jam klien.
  * `prototype` ditentukan server: klien tidak bisa membaca env runtime.
  */
-export function NavProvider({
+export function NavProvider(props: Parameters<typeof NavigasiAplikasi>[0]) {
+  // Suspense dengan fallback kosong menyembunyikan HTML sampai hidrasi.
+  // Pengunjung /berdua bisa mencoba porsi dan membuka tanya jawab tanpa JS.
+  if (usePathname() === '/berdua') {
+    return <NavProviderInner {...props} prototype={props.prototype ?? false} />;
+  }
+  return <NavigasiAplikasi {...props} />;
+}
+
+function NavigasiAplikasi({
   today,
   prototype = false,
   children,
