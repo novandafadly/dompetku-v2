@@ -1,7 +1,7 @@
 -- pgTAP: aturan pendaftaran dan batas rumah tangga (0172; pengganti singleton rumah tangga 0004).
 --   * database boleh menampung lebih dari satu rumah tangga, tetapi pendaftaran dijaga:
 --     mode 'tutup' (bawaan) menolak semua akun baru, mode 'undangan' hanya menerima email yang punya
---     undangan pasangan terbuka atau izin rumah tangga baru dari pengelola layanan;
+--     undangan pasangan terbuka atau undangan beta dari pengelola layanan (0173);
 --   * batas akun total (max_accounts, bawaan 2) menghitung profil yang belum dianonimkan;
 --   * batas dua orang per Bersama dihitung per rumah tangga;
 --   * WhatsApp dan harga otomatis mati untuk rumah tangga baru, menyala untuk rumah tangga pertama;
@@ -19,9 +19,9 @@ select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.tg_user_ad
           'trigger tg_user_admission memeriksa user_limit');
 select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.tg_user_admission()'::regprocedure)$d$) ~ 'signup_closed',
           'trigger tg_user_admission memeriksa signup_closed');
-select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.provision_user(uuid,text,uuid,text)'::regprocedure)$d$) ~ 'private\.live_account_count\(\) >= private\.signup_cap\(\)',
+select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.provision_user(uuid,text,uuid,text,uuid,smallint,smallint)'::regprocedure)$d$) ~ 'private\.live_account_count\(\) >= private\.signup_cap\(\)',
           'provision_user menolak akun di atas batas total (live_account_count >= signup_cap)');
-select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.provision_user(uuid,text,uuid,text)'::regprocedure)$d$) ~ 'from app\.space_members m where m\.space_id = v_shared\) >= 2',
+select ok(tests.owner_val(null, $d$select pg_get_functiondef('private.provision_user(uuid,text,uuid,text,uuid,smallint,smallint)'::regprocedure)$d$) ~ 'from app\.space_members m where m\.space_id = v_shared\) >= 2',
           'provision_user menolak anggota ke-3 Bersama (batas dua orang per rumah tangga)');
 select ok(tests.owner_val(null, $d$select pg_get_functiondef('api.create_invitation(text,bytea)'::regprocedure)$d$) ~ 's\.household_id = v_hh',
           'create_invitation menghitung batas dua orang per rumah tangga');
@@ -47,9 +47,13 @@ select is(tests.owner_val(null, $$select count(*) from app.service_admins where 
 select tests.web_exec(tests.n(), $$select api.create_invitation('farida@example.test', pg_catalog.sha256('tok-f'))$$);
 select throws_ok($$select tests.signup(tests.f(), 'farida@example.test', true, true)$$,
   'DK422', 'signup_closed', 'mode tutup: email dengan undangan pasangan terbuka tetap ditolak');
-select tests.web_exec(tests.n(), $$select api.create_signup_grant('putri@example.test')$$);
+-- Undangan beta boleh dikirim saat mode tutup (batas akun dilonggarkan sebentar untuk memesan tempat,
+-- lalu dikembalikan ke 2 agar penolakan batas akun total di bawah tetap teruji).
+select tests.owner_exec(null, $$update app.settings set value = '10' where key = 'max_accounts'$$);
+select tests.web_exec(tests.n(), $$select api.create_beta_invite('putri@example.test', pg_catalog.sha256('beta-p'), 1::smallint)$$);
+select tests.owner_exec(null, $$update app.settings set value = '2' where key = 'max_accounts'$$);
 select throws_ok($$select tests.signup('44444444-4444-4444-4444-444444444444', 'putri@example.test', true, true)$$,
-  'DK422', 'signup_closed', 'mode tutup: email dengan izin rumah tangga baru tetap ditolak');
+  'DK422', 'signup_closed', 'mode tutup: email dengan undangan beta terbuka tetap ditolak');
 
 -- ===== Mode undangan =====
 select tests.owner_exec(null, $$update app.settings set value = 'undangan' where key = 'signup_mode'$$);
@@ -72,9 +76,9 @@ select throws_ok($$select tests.signup('55555555-5555-5555-5555-555555555555', '
 select throws_ok($$select tests.signup('55555555-5555-5555-5555-555555555555', 'novanda@example.test', true, true)$$,
   'DK422', 'signup_closed', 'email yang sudah terdaftar ditolak dengan kode yang sama seperti email asing (respons seragam)');
 
--- Rumah tangga kedua lewat izin (bootstrap_owner dengan izin terbuka), izin sekali pakai.
-select lives_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.bootstrap_owner('Putri')$q$)$$,
-  'rumah tangga kedua dibuat lewat izin pengelola');
+-- Rumah tangga kedua lewat undangan beta (redeem_beta_invite), undangan sekali pakai.
+select lives_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.redeem_beta_invite(pg_catalog.sha256('beta-p'), 'Putri', null, 1::smallint)$q$)$$,
+  'rumah tangga kedua dibuat lewat undangan beta pengelola');
 select is(tests.owner_val(null, $$select count(*) from app.households$$), '2', 'dua rumah tangga');
 select is(tests.owner_val(null, $$select wa_enabled::text || price_feed_enabled::text || founding::text from app.households h
   join app.spaces s on s.household_id = h.id where s.kind = 'personal' and s.owner_user_id = '44444444-4444-4444-4444-444444444444'$$),
@@ -83,25 +87,34 @@ select is(tests.owner_val(null, $$select count(*) from app.signup_grants where u
           'izin ditandai terpakai oleh akun itu');
 select throws_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.bootstrap_owner('Putri')$q$)$$,
   'DK422', 'already_provisioned', 'bootstrap kedua oleh akun yang sama ditolak');
+select throws_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.redeem_beta_invite(pg_catalog.sha256('beta-p'), 'Putri', null, 1::smallint)$q$)$$,
+  'DK404', 'invitation_not_found', 'token yang sudah dipakai tidak bisa dipakai lagi');
+-- GUC hash token hanya berlaku di transaksi pemakaian; dikosongkan agar kebijakan by_token tidak terbuka di tes ini.
+select set_config('app.grant_token_hash', '', true);
 
 -- Bootstrap tanpa izin ditolak sesudah rumah tangga ada (household_exists), email lain tidak jadi pemilik.
 select tests.owner_exec(null, $$update app.settings set value = 'tutup' where key = 'signup_mode'$$);
 select tests.owner_exec(null, $$update app.settings set value = 'undangan' where key = 'signup_mode'$$);
-select tests.web_exec(tests.n(), $$select api.create_signup_grant('ratih@example.test')$$);
+select tests.web_exec(tests.n(), $$select api.create_beta_invite('ratih@example.test', pg_catalog.sha256('beta-r'), 1::smallint)$$);
 select tests.signup('55555555-5555-5555-5555-555555555555', 'ratih@example.test', true, true);
--- Mode berubah ke tutup di antara daftar dan bootstrap: provisioning menolak (izin saja tidak cukup).
-select tests.owner_exec(null, $$update app.settings set value = 'tutup' where key = 'signup_mode'$$);
+-- Bootstrap tanpa token tidak membuat rumah tangga baru walau undangan beta terbuka (hanya redeem).
 select throws_ok($$select tests.web_exec('55555555-5555-5555-5555-555555555555', $q$select api.bootstrap_owner('Ratih')$q$)$$,
-  'DK422', 'household_exists', 'mode tutup: bootstrap rumah tangga baru ditolak walau izin terbuka');
+  'DK422', 'household_exists', 'bootstrap_owner tanpa token ditolak sesudah rumah tangga ada');
+-- Mode berubah ke tutup di antara daftar dan redeem: ditolak, token tidak habis.
+select tests.owner_exec(null, $$update app.settings set value = 'tutup' where key = 'signup_mode'$$);
+select throws_ok($$select tests.web_exec('55555555-5555-5555-5555-555555555555', $q$select api.redeem_beta_invite(pg_catalog.sha256('beta-r'), 'Ratih', null, 1::smallint)$q$)$$,
+  'DK422', 'signup_closed', 'mode tutup: pemakaian undangan beta ditolak');
+select is(tests.owner_val(null, $$select count(*) from app.signup_grants where token_hash = pg_catalog.sha256('beta-r') and used_at is null and revoked_at is null$$),
+  '1', 'mode tutup tidak menghabiskan token (undangan tetap terbuka)');
 select tests.owner_exec(null, $$update app.settings set value = 'undangan' where key = 'signup_mode'$$);
 
--- ===== Izin hanya dari pengelola layanan =====
-select throws_ok($$select tests.web_exec(tests.f(), $q$select api.create_signup_grant('lain@example.test')$q$)$$,
-  'DK404', 'not_found', 'bukan pengelola layanan: create_signup_grant ditolak');
-select throws_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.create_signup_grant('lain@example.test')$q$)$$,
-  'DK404', 'not_found', 'pemilik rumah tangga lain bukan pengelola: create_signup_grant ditolak');
-select throws_ok($$select tests.web_exec(tests.n(), $q$select api.create_signup_grant('bukan-email')$q$)$$,
-  'DK400', 'invalid_argument', 'email izin tidak valid ditolak');
+-- ===== Undangan beta hanya dari pengelola layanan =====
+select throws_ok($$select tests.web_exec(tests.f(), $q$select api.create_beta_invite('lain@example.test', pg_catalog.sha256('x'), 1::smallint)$q$)$$,
+  'DK404', 'not_found', 'bukan pengelola layanan: create_beta_invite ditolak');
+select throws_ok($$select tests.web_exec('44444444-4444-4444-4444-444444444444', $q$select api.create_beta_invite('lain@example.test', pg_catalog.sha256('x'), 1::smallint)$q$)$$,
+  'DK404', 'not_found', 'pemilik rumah tangga lain bukan pengelola: create_beta_invite ditolak');
+select throws_ok($$select tests.web_exec(tests.n(), $q$select api.create_beta_invite('bukan-email', pg_catalog.sha256('x'), 1::smallint)$q$)$$,
+  'DK400', 'invalid_argument', 'email undangan tidak valid ditolak');
 select is(tests.api_val(tests.f(), $$select count(*) from app.signup_grants$$), '0', 'bukan pengelola: tidak melihat satu baris izin');
 select is(tests.api_val(tests.n(), $$select count(*) from app.signup_grants$$)::int > 0, true, 'pengelola melihat izin');
 
@@ -132,7 +145,11 @@ select throws_ok($$select tests.signup('88888888-8888-8888-8888-888888888888', '
 select tests.owner_exec(null, $$insert into app.account_closures (user_id, requested_at, purge_after, anonymized_at)
   values ('66666666-6666-6666-6666-666666666666', now() - interval '31 days', now() - interval '1 day', now())$$);
 select is(tests.owner_val(null, $$select private.live_account_count()$$), '3', 'akun teranonimkan tidak dihitung');
-select tests.web_exec(tests.n(), $$select api.create_signup_grant('baru@example.test')$$);
+-- Pesanan yang masih terbuka (undangan Ratih dan undangan manual 'ketiga') dilepas dulu agar tempat terhitung.
+select tests.web_exec(tests.n(), format($q$select api.revoke_beta_invite(%L)$q$,
+  tests.owner_val(null, $$select id from app.signup_grants where token_hash = pg_catalog.sha256('beta-r')$$)));
+select tests.owner_exec(null, $$delete from app.invitations where email = 'ketiga@example.test'$$);
+select tests.web_exec(tests.n(), $$select api.create_beta_invite('baru@example.test', pg_catalog.sha256('beta-b'), 1::smallint)$$);
 select lives_ok($$select tests.signup('88888888-8888-8888-8888-888888888888', 'baru@example.test', true, true)$$,
   'slot yang dibebaskan akun teranonimkan bisa dipakai');
 
