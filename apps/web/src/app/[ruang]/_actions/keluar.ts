@@ -15,24 +15,25 @@ import {
 import { accountContext, actionContext, ledger, mutate, parseInput, query } from './context';
 
 /**
- * Keluar dari Bersama (0175). Ruang selalu `bersama` di server; klien tidak mengirim id ruang.
+ * Keluar dari Bersama (0175). Klien mengirim slug `bersama`; ruang Pribadi ditolak SQL (`space_not_found`).
+ * Klien tidak pernah mengirim id ruang.
  * Pasangan yang keluar sendiri dan pemilik yang mengeluarkan pasangan berakhir sama (SQL satu transaksi).
  */
 
-export async function getLeaveOverviewAction(): Promise<ActionResult<LeaveOverviewVM>> {
-  return query('getLeaveOverviewAction', actionContext('bersama'), (ctx) =>
+export async function getLeaveOverviewAction(
+  ruang: unknown,
+): Promise<ActionResult<LeaveOverviewVM>> {
+  return query('getLeaveOverviewAction', actionContext(ruang), (ctx) =>
     getLeaveOverview(ledger(ctx)),
   );
 }
 
-export async function leaveSharedAction(): Promise<ActionResult<SeparationVM>> {
-  return mutate('leaveSharedAction', actionContext('bersama'), (ctx) => leaveShared(ledger(ctx)));
+export async function leaveSharedAction(ruang: unknown): Promise<ActionResult<SeparationVM>> {
+  return mutate('leaveSharedAction', actionContext(ruang), (ctx) => leaveShared(ledger(ctx)));
 }
 
-export async function removePartnerAction(): Promise<ActionResult<SeparationVM>> {
-  return mutate('removePartnerAction', actionContext('bersama'), (ctx) =>
-    removePartner(ledger(ctx)),
-  );
+export async function removePartnerAction(ruang: unknown): Promise<ActionResult<SeparationVM>> {
+  return mutate('removePartnerAction', actionContext(ruang), (ctx) => removePartner(ledger(ctx)));
 }
 
 const noticeInput = z.object({ id: z.string().uuid() });

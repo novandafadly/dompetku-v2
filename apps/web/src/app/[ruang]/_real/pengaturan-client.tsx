@@ -657,7 +657,9 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
               onClick={() => {
                 setError(false);
                 start(async () => {
-                  const res = remove ? await removePartnerAction() : await leaveSharedAction();
+                  const res = remove
+                    ? await removePartnerAction('bersama')
+                    : await leaveSharedAction('bersama');
                   if (res.ok) {
                     setDone(true);
                     router.refresh();

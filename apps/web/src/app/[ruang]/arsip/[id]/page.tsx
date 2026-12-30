@@ -8,7 +8,7 @@ import { ruangContext } from '../../_real/context';
 import { titleFor } from '../../route-title';
 import { dateLabel, reasonLabel } from '../copy';
 
-export const generateMetadata = titleFor('Arsip Bersama');
+export const generateMetadata = titleFor('Isi arsip Bersama');
 
 const CARD = 'flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-4';
 
