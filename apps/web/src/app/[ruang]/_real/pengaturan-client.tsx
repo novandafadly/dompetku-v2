@@ -7,8 +7,13 @@ import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
+import type { ReminderPrefsVM, ReminderTimezone } from '@/features/pengaturan/pengingat-aturan';
 import { setShortcutEnabled, shortcutEnabled } from '@/features/shell/shortcut-pref';
-import { cancelAccountDeletionAction, updateSettingsAction } from '../_actions/pengaturan';
+import {
+  cancelAccountDeletionAction,
+  updateReminderPrefsAction,
+  updateSettingsAction,
+} from '../_actions/pengaturan';
 import { MenuBack } from './menu-back';
 import type { AccountClosureVM, UserSettingsVM } from '@/server/ledger/settings';
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
@@ -278,5 +283,168 @@ export function DeleteAccountForm({ closure }: { closure: AccountClosureVM }) {
         Hapus akun saya
       </Button>
     </form>
+  );
+}
+
+const REMINDER_ERROR_COPY: Record<string, string> = {
+  invalid_timezone: 'Zona waktu belum didukung.',
+  invalid_quiet_hours: 'Jam mulai dan selesai jam tenang harus berbeda.',
+  invalid_max_per_day: 'Frekuensi maksimal harus antara 1 sampai 20 per hari.',
+};
+
+const TIMEZONE_OPTIONS: readonly { id: ReminderTimezone; label: string }[] = [
+  { id: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
+  { id: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
+  { id: 'Asia/Jayapura', label: 'WIT (Asia/Jayapura)' },
+];
+
+/** Preferensi pengingat tagihan H-1 di aplikasi: waktu lokal, jam tenang, frekuensi, dan nominal. */
+export function ReminderSettingsForm({ initial }: { initial: ReminderPrefsVM }) {
+  const router = useRouter();
+  const [value, setValue] = useState(initial);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function save(patch: {
+    timezone?: ReminderTimezone;
+    quietStart?: string;
+    quietEnd?: string;
+    maxPerDay?: number;
+    showAmounts?: boolean;
+    inAppBillsH1?: boolean;
+  }) {
+    setError(null);
+    setStatus(null);
+    start(async () => {
+      const res = await updateReminderPrefsAction(patch);
+      if (res.ok) {
+        setValue(res.value);
+        setStatus('Preferensi pengingat tersimpan.');
+        router.refresh();
+      } else {
+        setError(REMINDER_ERROR_COPY[res.error.code] ?? 'Belum tersimpan. Coba lagi.');
+      }
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={value.inAppBillsH1}
+          disabled={pending}
+          onChange={(e) => {
+            save({ inAppBillsH1: e.target.checked });
+          }}
+          className={`size-5 shrink-0 accent-accent ${focusRing}`}
+        />
+        <span className="text-body font-bold text-text">Pengingat tagihan H-1 di aplikasi</span>
+        <span className="basis-full pl-8 text-body text-text-soft">
+          Tampilkan pengingat sehari sebelum tagihan jatuh tempo. Tagihan yang sudah lunas,
+          dilewati, dibatalkan, atau dipindah tanggal tidak diingatkan lagi.
+        </span>
+      </label>
+
+      <label className="flex min-h-11 flex-wrap items-center gap-x-3 rounded-xl border border-hairline p-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={value.showAmounts}
+          disabled={pending}
+          onChange={(e) => {
+            save({ showAmounts: e.target.checked });
+          }}
+          className={`size-5 shrink-0 accent-accent ${focusRing}`}
+        />
+        <span className="text-body font-bold text-text">Tampilkan nominal di pengingat</span>
+        <span className="basis-full pl-8 text-body text-text-soft">
+          Matikan bila ingin menyembunyikan angka nominal pada pengingat dalam aplikasi.
+        </span>
+      </label>
+
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Zona waktu</span>
+          <select
+            value={value.timezone}
+            disabled={pending}
+            onChange={(e) => {
+              save({ timezone: e.target.value as ReminderTimezone });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body text-text ${focusRing}`}
+          >
+            {TIMEZONE_OPTIONS.map((tz) => (
+              <option key={tz.id} value={tz.id}>
+                {tz.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Maksimal pengingat per hari</span>
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={value.maxPerDay}
+            disabled={pending}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              if (Number.isInteger(n) && n >= 1 && n <= 20) save({ maxPerDay: n });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Jam tenang mulai</span>
+          <input
+            type="time"
+            value={value.quietStart}
+            disabled={pending}
+            onChange={(e) => {
+              if (e.target.value) save({ quietStart: e.target.value, quietEnd: value.quietEnd });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-body font-semibold text-text">Jam tenang selesai</span>
+          <input
+            type="time"
+            value={value.quietEnd}
+            disabled={pending}
+            onChange={(e) => {
+              if (e.target.value) save({ quietStart: value.quietStart, quietEnd: e.target.value });
+            }}
+            className={`min-h-11 rounded-xl border border-hairline bg-surface-2 px-3 text-body tabular-nums text-text ${focusRing}`}
+          />
+        </label>
+      </div>
+
+      <p className="text-label text-text-soft">
+        Pengingat yang jatuh di jam tenang ditunda sampai jam tenang berakhir. Kanal luar seperti
+        email dan Web Push akan hadir berikutnya dengan persetujuan terpisah dan detail sensitif
+        tersembunyi secara bawaan.
+      </p>
+
+      {error ? (
+        <p role="alert" className="text-body font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+      {status ? (
+        <p role="status" className="text-body font-medium text-text">
+          {status}
+        </p>
+      ) : null}
+    </div>
   );
 }

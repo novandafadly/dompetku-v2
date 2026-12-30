@@ -2,7 +2,19 @@
 
 import type { Fur } from '@/components/ui/meong-fur';
 import type { ActionResult } from '@/features/ledger/types';
+import {
+  dismissReminderSchema,
+  updateReminderChannelSchema,
+  updateReminderPrefsSchema,
+  type ReminderPrefsVM,
+} from '@/features/pengaturan/pengingat-aturan';
 import { profileNameSchema, type ProfileVM } from '@/features/profil/aturan';
+import {
+  dismissInAppReminder,
+  getReminderPrefs,
+  updateReminderChannelPref,
+  updateReminderPrefs,
+} from '@/server/ledger/reminders';
 import {
   cancelAccountDeletion,
   getUserSettings,
@@ -25,6 +37,34 @@ export async function updateSettingsAction(input: {
   fur?: Fur;
 }): Promise<ActionResult<UserSettingsVM>> {
   return mutate('updateSettingsAction', accountContext(), (ctx) => updateUserSettings(ctx, input));
+}
+
+export async function getReminderPrefsAction(): Promise<ActionResult<ReminderPrefsVM>> {
+  return query('getReminderPrefsAction', accountContext(), getReminderPrefs);
+}
+
+export async function updateReminderPrefsAction(
+  input: unknown,
+): Promise<ActionResult<ReminderPrefsVM>> {
+  return mutate('updateReminderPrefsAction', accountContext(), (ctx) =>
+    updateReminderPrefs(ctx, parseInput(updateReminderPrefsSchema, input)),
+  );
+}
+
+export async function updateReminderChannelPrefAction(
+  input: unknown,
+): Promise<ActionResult<ReminderPrefsVM>> {
+  return mutate('updateReminderChannelPrefAction', accountContext(), (ctx) =>
+    updateReminderChannelPref(ctx, parseInput(updateReminderChannelSchema, input)),
+  );
+}
+
+export async function dismissInAppReminderAction(
+  input: unknown,
+): Promise<ActionResult<{ deliveryId: string }>> {
+  return mutate('dismissInAppReminderAction', accountContext(), (ctx) =>
+    dismissInAppReminder(ctx, parseInput(dismissReminderSchema, input).deliveryId),
+  );
 }
 
 export async function cancelAccountDeletionAction(): Promise<ActionResult<AccountClosureVM>> {

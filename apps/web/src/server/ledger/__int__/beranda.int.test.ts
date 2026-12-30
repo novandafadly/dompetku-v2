@@ -87,6 +87,7 @@ describe('loadBeranda (persona N)', () => {
         billsDue: { items: [], hasBills: false },
         budgetsNear: { items: [], hasBudgets: false },
         debts: null,
+        reminders: [],
         today: { hasExpense: false, noSpendMarked: false },
         hasOperasional: false,
         hasExpense: false,

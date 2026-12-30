@@ -69,6 +69,10 @@ export async function wipe(admin: pg.Pool): Promise<void> {
     delete from app.wa_messages;
     delete from app.wa_outbox;
     delete from app.wa_reminder_prefs;
+    delete from app.reminder_deliveries;
+    delete from app.reminder_channel_prefs;
+    delete from app.reminder_prefs;
+    delete from app.reminder_metrics_daily;
     delete from app.wa_link_codes;
     delete from app.wa_links;
     delete from app.account_closures;

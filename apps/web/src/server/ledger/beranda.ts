@@ -12,6 +12,7 @@ import { amanStatus } from '@/features/beranda/aman-status';
 import { NEAR_PCT } from '@/features/rencana/copy';
 import type { BillDueVM, BudgetOverviewVM } from '@/features/rencana/types';
 import type { SplitBalanceVM } from '@/features/ledger/patungan-types';
+import type { InAppBillReminderVM } from '@/features/pengaturan/pengingat-aturan';
 import type { DebtCardVM } from '@/features/utang/types';
 import type pg from 'pg';
 import { bersamaBerandaTx } from './bersama';
@@ -27,6 +28,7 @@ import {
   todayStatusTx,
 } from './read';
 import { sharedBalanceTx } from './patungan';
+import { listInAppRemindersTx } from './reminders';
 import { billsDueTx, budgetOverviewTx } from './rencana';
 import { withLedger } from './retry';
 import { debtTotalsTx } from './utang';
@@ -74,6 +76,8 @@ export interface BerandaData {
    * tanpa utang berjalan, atau gagal dimuat (savepoint, galat dicatat; Aman dipakai tidak ikut gagal).
    */
   debts: DebtCardVM | null;
+  /** Pengingat tagihan H-1 dalam aplikasi untuk ruang ini saja (Issue #138). */
+  reminders?: InAppBillReminderVM[];
 }
 
 export interface BerandaBillsVM {
@@ -284,6 +288,11 @@ export async function loadBeranda(
       const debtsRaw =
         ctx.kind === 'personal' ? await guarded(c, 'debts', () => debtTotalsTx(c, ctx)) : null;
       const debts = debtsRaw === 'error' ? null : debtsRaw;
+      // Issue #138: pengingat tagihan H-1 dalam aplikasi untuk ruang ini saja (savepoint).
+      const remindersRaw = await guarded(c, 'reminders', () =>
+        listInAppRemindersTx(c, ctx.spaceId),
+      );
+      const reminders = remindersRaw === 'error' ? [] : remindersRaw;
       return {
         period,
         safe,
@@ -298,6 +307,7 @@ export async function loadBeranda(
         billsDue,
         budgetsNear,
         debts,
+        reminders,
       };
     }),
     given ?? null,
@@ -326,5 +336,6 @@ export async function loadBeranda(
     billsDue: read.billsDue,
     budgetsNear: read.budgetsNear,
     debts: read.debts,
+    reminders: read.reminders,
   };
 }
