@@ -1845,6 +1845,85 @@ export class AuthService {
     return { kind: 'ok' };
   }
 
+  /**
+   * Pasang aplikasi autentikator dari Pengaturan: sesi penuh dengan faktor kuat dan konfirmasi
+   * ulang < 10 menit (jalur /amankan tidak berubah). Pemasangan yang ditinggal di tengah jalan
+   * hanya meninggalkan baris `twoFactor` belum terverifikasi: tidak dihitung sebagai faktor
+   * (userFacts, removeFactors) dan diganti saat dimulai lagi.
+   */
+  async totpBeginSettings(
+    headers: Headers,
+    password: string,
+  ): Promise<
+    | { kind: 'ok'; uri: string; secret: string }
+    | { kind: 'wrong_password' | 'already' | 'denied' | 'reauth' }
+    | { kind: 'throttled'; seconds: number }
+  > {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    if (state.hasTotp) return { kind: 'already' };
+    const keys = [throttleKey('password', 'akun', state.email)];
+    const attempt = await beginAttempt(this.pools.auth, keys);
+    if (attempt.kind === 'blocked') return { kind: 'throttled', seconds: attempt.seconds };
+    try {
+      const res = await this.auth.api.enableTwoFactor({ body: { password }, headers });
+      await this.succeeded(keys);
+      if (!('totpURI' in res) || typeof res.totpURI !== 'string') return { kind: 'already' };
+      const secret = new URL(res.totpURI).searchParams.get('secret') ?? '';
+      return { kind: 'ok', uri: res.totpURI, secret };
+    } catch (e) {
+      if (apiCode(e) === 'INVALID_PASSWORD') {
+        const r = this.failed(attempt.failures);
+        return r.kind === 'throttled' ? r : { kind: 'wrong_password' };
+      }
+      throw e;
+    }
+  }
+
+  /**
+   * Verifikasi kode pemasangan. Better Auth mengganti sesi ini (amr `password+totp`); sesi lain
+   * TIDAK dicabut, sama dengan tambah passkey: orang ini sudah masuk dengan faktor kuat, dan
+   * "Keluar dari perangkat lain" tersedia terpisah.
+   */
+  async totpConfirmSettings(
+    headers: Headers,
+    code: string,
+  ): Promise<{
+    result:
+      { kind: 'ok' | 'invalid' | 'denied' | 'reauth' } | { kind: 'throttled'; seconds: number };
+    setCookie: SetCookie;
+  }> {
+    const state = await this.fullState(headers);
+    if (!state) return { result: { kind: 'denied' }, setCookie: null };
+    if (!this.isFresh(state)) return { result: { kind: 'reauth' }, setCookie: null };
+    if (state.hasTotp) return { result: { kind: 'invalid' }, setCookie: null };
+    const keys = [throttleKey('totp', 'akun', state.userId)];
+    const attempt = await beginAttempt(this.pools.auth, keys);
+    if (attempt.kind === 'blocked')
+      return { result: { kind: 'throttled', seconds: attempt.seconds }, setCookie: null };
+    try {
+      const res = await this.auth.api.verifyTOTP({
+        body: { code: code.replace(/\D/g, '') },
+        headers,
+        returnHeaders: true,
+      });
+      await this.succeeded(keys);
+      if (!sessionTokenFromSetCookie(res.headers)) {
+        await this.pools.auth.query('delete from auth.session where "userId" = $1', [state.userId]);
+        await this.audit(state.userId, 'session_revoked', headers, { reason: 'totp_no_token' });
+        throw new Error('token sesi baru tidak ada di Set-Cookie verifyTOTP');
+      }
+      await this.audit(state.userId, 'factor_added', headers, { method: 'totp' });
+      background(this.mailer.send(mails.factorAdded(state.email, 'autentikator')));
+      return { result: { kind: 'ok' }, setCookie: res.headers };
+    } catch (e) {
+      if (apiCode(e) === 'INVALID_CODE')
+        return { result: this.failed(attempt.failures), setCookie: null };
+      throw e;
+    }
+  }
+
   /** Hapus satu passkey. Faktor kuat terakhir tidak bisa dihapus (ditolak atomik di DB). */
   async removePasskey(headers: Headers, passkeyId: string): Promise<FactorChange> {
     const state = await this.fullState(headers);

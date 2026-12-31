@@ -477,3 +477,116 @@ describe('CY-01: sesudah pulih dengan kode pemulihan', () => {
     expect(() => linkFromLastMail(h, 'token')).toThrow();
   });
 });
+
+// ===== Pasang autentikator dari Pengaturan =====
+
+describe('pasang autentikator dari Pengaturan', () => {
+  /** Akun yang hanya punya passkey (autentikator bootstrap dilepas). */
+  async function passkeyOnly() {
+    const boot = await bootstrapOwner(h);
+    const uid = await userId(h, OWNER);
+    const other = new Browser('192.0.2.80');
+    other.absorb((await h.service.signInPassword(other.headers(), OWNER, PASSWORD)).setCookie);
+    other.absorb((await h.service.verifyTotpSignIn(other.headers(), totp(boot.secret))).setCookie);
+    await h.admin.query(`delete from auth."twoFactor" where "userId" = $1`, [uid]);
+    await h.admin.query(`update auth."user" set "twoFactorEnabled" = false where id = $1`, [uid]);
+    const pk = await addPasskey(uid);
+    return { browser: boot.browser, uid, other, pk };
+  }
+
+  const secretOf = (uri: string): string => new URL(uri).searchParams.get('secret') ?? '';
+
+  it('ditolak tanpa sesi segar (mulai dan konfirmasi)', async () => {
+    const { browser, uid } = await passkeyOnly();
+    await age(uid, 20);
+    expect((await h.service.totpBeginSettings(browser.headers(), PASSWORD)).kind).toBe('reauth');
+    expect((await h.service.totpConfirmSettings(browser.headers(), '123456')).result.kind).toBe(
+      'reauth',
+    );
+    expect((await counts(uid)).totp).toBe(false);
+  });
+
+  it('ditolak untuk sesi kata sandi saja', async () => {
+    const { uid } = await passkeyOnly();
+    const weak = new Browser('192.0.2.81');
+    weak.absorb((await h.service.signInPassword(weak.headers(), OWNER, PASSWORD)).setCookie);
+    expect((await h.service.totpBeginSettings(weak.headers(), PASSWORD)).kind).toBe('denied');
+    expect((await h.service.totpConfirmSettings(weak.headers(), '123456')).result.kind).toBe(
+      'denied',
+    );
+    expect((await counts(uid)).totp).toBe(false);
+  });
+
+  it('kata sandi salah ditolak dan dihitung', async () => {
+    const { browser } = await passkeyOnly();
+    expect((await h.service.totpBeginSettings(browser.headers(), 'salah-salah-salah')).kind).toBe(
+      'wrong_password',
+    );
+  });
+
+  it('kode salah dihitung dan dijeda sesudah 5 kali', async () => {
+    const { browser } = await passkeyOnly();
+    expect((await h.service.totpBeginSettings(browser.headers(), PASSWORD)).kind).toBe('ok');
+    for (let i = 0; i < 4; i++)
+      expect((await h.service.totpConfirmSettings(browser.headers(), '000000')).result.kind).toBe(
+        'invalid',
+      );
+    expect((await h.service.totpConfirmSettings(browser.headers(), '000000')).result.kind).toBe(
+      'throttled',
+    );
+    expect((await h.service.securityOverview(browser.headers()))?.hasTotp).toBe(false);
+  });
+
+  it('pemasangan ditinggal di tengah jalan: bukan faktor, tidak mengunci, bisa diulang', async () => {
+    const { browser, uid, pk } = await passkeyOnly();
+    const first = await h.service.totpBeginSettings(browser.headers(), PASSWORD);
+    if (first.kind !== 'ok') throw new Error('begin');
+    // Belum diverifikasi: tidak dihitung sebagai faktor kuat.
+    const mid = await h.service.securityOverview(browser.headers());
+    expect(mid?.hasTotp).toBe(false);
+    expect((await h.service.removePasskey(browser.headers(), pk)).kind).toBe('last_factor');
+    // Mulai lagi: rahasia baru menggantikan yang lama; kode dari rahasia lama tidak berlaku.
+    const second = await h.service.totpBeginSettings(browser.headers(), PASSWORD);
+    if (second.kind !== 'ok') throw new Error('begin2');
+    expect(secretOf(second.uri)).not.toBe(secretOf(first.uri));
+    expect(
+      (await h.service.totpConfirmSettings(browser.headers(), totp(secretOf(first.uri)))).result
+        .kind,
+    ).toBe('invalid');
+    const done = await h.service.totpConfirmSettings(browser.headers(), totp(secretOf(second.uri)));
+    expect(done.result.kind).toBe('ok');
+    browser.absorb(done.setCookie);
+    expect((await counts(uid)).totp).toBe(true);
+  });
+
+  it('sesudah berhasil: sesi tetap masuk, audit dan email ada, sesi lain tidak dicabut, masuk dengan kode jalan', async () => {
+    const { browser, other, uid } = await passkeyOnly();
+    h.mailer.sent.length = 0;
+    const before = await auditCount('factor_added');
+    const begin = await h.service.totpBeginSettings(browser.headers(), PASSWORD);
+    if (begin.kind !== 'ok') throw new Error('begin');
+    const secret = secretOf(begin.uri);
+    const done = await h.service.totpConfirmSettings(browser.headers(), totp(secret));
+    expect(done.result.kind).toBe('ok');
+    expect(done.setCookie).not.toBeNull();
+    browser.absorb(done.setCookie);
+    const state = (await h.service.session(browser.headers())).state;
+    expect(state?.access.kind).toBe('full');
+    expect(state?.hasTotp).toBe(true);
+    expect(await auditCount('factor_added')).toBe(before + 1);
+    expect(await mails()).toContain('Aplikasi autentikator ditambahkan ke akun Sakuvo');
+    // Sama dengan tambah passkey: sesi lain tidak dicabut.
+    expect((await h.service.session(other.headers())).state?.access.kind).toBe('full');
+    // Masuk berikutnya dengan kata sandi + kode dari autentikator baru.
+    const again = new Browser('192.0.2.82');
+    again.absorb((await h.service.signInPassword(again.headers(), OWNER, PASSWORD)).setCookie);
+    const verified = await h.service.verifyTotpSignIn(again.headers(), totp(secret));
+    expect(verified.result.kind).toBe('ok');
+    expect((await counts(uid)).totp).toBe(true);
+  });
+
+  it('akun yang sudah punya autentikator tidak diganti', async () => {
+    const { browser } = await bootstrapOwner(h);
+    expect((await h.service.totpBeginSettings(browser.headers(), PASSWORD)).kind).toBe('already');
+  });
+});

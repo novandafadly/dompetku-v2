@@ -382,6 +382,43 @@ export async function addPasskeyAction(
   return secResult(await authService().addPasskey(await requestHeaders(), response));
 }
 
+export type TotpSettingsBegin =
+  | { kind: 'scan'; secret: string; qrPath: string; qrSize: number }
+  | { kind: 'error'; field?: string; message: string }
+  | { kind: 'reauth' };
+
+/** Pengaturan: mulai memasang autentikator (kata sandi lagi, lalu QR). Butuh konfirmasi ulang < 10 menit. */
+export async function totpBeginSettingsAction(password: string): Promise<TotpSettingsBegin> {
+  await requireUser('full');
+  if (password === '') return { kind: 'error', field: 'password', message: 'Isi kata sandi kamu.' };
+  const r = await authService().totpBeginSettings(await requestHeaders(), password);
+  if (r.kind === 'denied') redirect('/masuk');
+  if (r.kind === 'reauth') return { kind: 'reauth' };
+  if (r.kind === 'wrong_password')
+    return { kind: 'error', field: 'password', message: 'Kata sandi salah.' };
+  if (r.kind === 'throttled')
+    return {
+      kind: 'error',
+      message: `Terlalu banyak percobaan. Coba lagi dalam ${waitText(r.seconds)}.`,
+    };
+  if (r.kind !== 'ok') return { kind: 'error', message: TOTP_ALREADY };
+  const qr = qrPath(r.uri);
+  return { kind: 'scan', secret: r.secret, qrPath: qr.path, qrSize: qr.size };
+}
+
+/** Pengaturan: kode 6 angka terakhir. Sesi tetap masuk (cookie sesi baru dipasang di sini). */
+export async function totpConfirmSettingsAction(code: string): Promise<SecurityResult> {
+  await requireUser('full');
+  const digits = code.replace(/\D/g, '');
+  if (digits.length !== 6) return { kind: 'invalid' };
+  const { result, setCookie } = await authService().totpConfirmSettings(
+    await requestHeaders(),
+    digits,
+  );
+  await applySetCookie(setCookie);
+  return secResult(result);
+}
+
 /** Sesudah pulih: hapus cara masuk lama yang dipilih (tidak ada yang dicentang sendiri). */
 export async function removeOldFactorsAction(
   passkeyIds: string[],

@@ -150,14 +150,15 @@ export const mails = {
         FOOTER,
     };
   },
-  factorAdded(to: string, what: 'passkey'): Mail {
+  factorAdded(to: string, what: 'passkey' | 'autentikator'): Mail {
+    const label = what === 'passkey' ? 'Passkey baru' : 'Aplikasi autentikator';
     return {
       to,
-      subject: 'Passkey baru ditambahkan ke akun Sakuvo',
+      subject: `${label} ditambahkan ke akun Sakuvo`,
       text:
-        `Satu ${what} baru saja ditambahkan ke akun Sakuvo-mu.\n\n` +
+        `${label} baru saja ditambahkan ke akun Sakuvo-mu.\n\n` +
         'Kalau itu kamu, tidak ada yang perlu dilakukan.\n\n' +
-        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk, hapus passkey yang ' +
+        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk, hapus cara masuk yang ' +
         'tidak kamu kenal di Pengaturan, dan keluarkan perangkat lain.' +
         FOOTER,
     };
