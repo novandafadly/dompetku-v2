@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { isPrototype } from '@/server/env';
 import { getReminderPrefs } from '@/server/ledger/reminders';
-import { authService } from '@/server/auth/next';
+import { authService, requestHeaders } from '@/server/auth/next';
 import { getAccountClosure, getPaydayInfo, getUserSettings } from '@/server/ledger/settings';
 import { getLeaveOverview, listArchives } from '@/server/ledger/keluar';
 import { resolveSpace, SpaceNotFoundError } from '@/server/ledger/space';
@@ -27,6 +27,7 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
     authService().adminOverview(ctx.userId),
   ]);
   // Bersama yang masih berdua (keluar) dan jumlah arsip. Tanpa Bersama terbuka: tanpa kartu keluar.
+  const sec = await authService().securityOverview(await requestHeaders());
   const archives = await listArchives(ctx);
   const leave = await resolveSpace(ctx.pools, ctx.userId, 'bersama')
     .then((s) => getLeaveOverview({ pools: ctx.pools, userId: ctx.userId, spaceId: s.spaceId }))
@@ -45,6 +46,17 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
       admin={overview !== null}
       leave={leave}
       archiveCount={archives.length}
+      security={
+        sec
+          ? {
+              ...sec,
+              passkeys: sec.passkeys.map((p) => ({
+                ...p,
+                createdAt: p.createdAt?.toISOString() ?? null,
+              })),
+            }
+          : undefined
+      }
     />
   );
 }

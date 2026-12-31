@@ -4,6 +4,7 @@ import type { Ruang } from '@/features/ledger/types';
 import type { ReminderPrefsVM } from '@/features/pengaturan/pengingat-aturan';
 import type { LeaveOverviewVM } from '@/server/ledger/keluar';
 import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
+import type { SecurityVM } from './pengaturan-client';
 import { buildSectionHref } from '@/features/shell/hrefs';
 import {
   PengaturanBackIsland,
@@ -13,6 +14,7 @@ import {
   PengaturanPasswordIsland,
   PengaturanPengingatIsland,
   PengaturanRuangIsland,
+  PengaturanSecurityIsland,
   PengaturanShortcutIsland,
 } from './pengaturan-islands';
 
@@ -29,6 +31,7 @@ export function PengaturanReal({
   admin = false,
   leave,
   archiveCount = 0,
+  security,
 }: {
   ruang: Ruang;
   settings: UserSettingsVM;
@@ -40,6 +43,8 @@ export function PengaturanReal({
   /** Ringkasan keluar dari Bersama; hanya bila Bersama berisi dua orang. */
   leave?: LeaveOverviewVM | undefined;
   archiveCount?: number;
+  /** Cara masuk akun ini; tanpa nilai ini kartu Keamanan akun tidak tampil. */
+  security?: SecurityVM | undefined;
 }) {
   return (
     <section className={WIDTH}>
@@ -67,6 +72,16 @@ export function PengaturanReal({
         <h2 className="text-title font-bold text-text">Papan ketik</h2>
         <PengaturanShortcutIsland />
       </div>
+      {security ? (
+        <div className={CARD}>
+          <h2 className="text-title font-bold text-text">Keamanan akun</h2>
+          <p className="text-body text-text-soft">
+            Kelola passkey, aplikasi autentikator, dan kode pemulihan. Setiap perubahan meminta
+            konfirmasi ulang dan dikabari lewat email.
+          </p>
+          <PengaturanSecurityIsland initial={security} />
+        </div>
+      ) : null}
       <div className={CARD}>
         <h2 className="text-title font-bold text-text">Kata sandi</h2>
         <p className="text-body text-text-soft">

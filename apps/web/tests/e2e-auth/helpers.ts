@@ -167,6 +167,15 @@ export function linkIn(text: string): string {
   return new URL(m[1]).pathname + new URL(m[1]).search;
 }
 
+/** Umurkan semua sesi user supaya konfirmasi ulang (10 menit) diminta; satu-satunya tulis di helper ini. */
+export async function ageSessions(email: string, minutes: number): Promise<void> {
+  await adminQuery(
+    `update auth.session set "createdAt" = now() - make_interval(mins => $2)
+      where "userId" = (select id from auth."user" where email = $1)`,
+    [email, minutes],
+  );
+}
+
 export function totp(secretBase32: string, at = Date.now()): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';

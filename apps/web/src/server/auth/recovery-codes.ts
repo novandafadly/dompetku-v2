@@ -1,4 +1,6 @@
+import * as nodeCrypto from 'node:crypto';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { argon2idAsync } from '@noble/hashes/argon2.js';
 
 /**
@@ -34,13 +36,53 @@ export function normalizeRecoveryCode(input: string): string | null {
   return s;
 }
 
+interface Argon2Params {
+  m: number;
+  t: number;
+  p: number;
+  dkLen: number;
+}
+
+/** Pustaka JS murni (selalu ada, juga di Node tanpa crypto.argon2). */
+export async function argon2idNoble(
+  message: string,
+  salt: Uint8Array,
+  params: Argon2Params,
+): Promise<Uint8Array> {
+  return argon2idAsync(message, salt, params);
+}
+
+/** crypto.argon2 bawaan Node (24.7+): di thread pool libuv, sekitar 9x lebih cepat dan tidak memblokir event loop. */
+export function argon2idNative():
+  ((message: string, salt: Uint8Array, params: Argon2Params) => Promise<Uint8Array>) | null {
+  const fn = (nodeCrypto as { argon2?: unknown }).argon2;
+  if (typeof fn !== 'function') return null;
+  const run = promisify(nodeCrypto.argon2);
+  return async (message, salt, params) =>
+    run('argon2id', {
+      message,
+      nonce: salt,
+      parallelism: params.p,
+      tagLength: params.dkLen,
+      memory: params.m,
+      passes: params.t,
+    });
+}
+
+const native = argon2idNative();
+
+/** Hash sama persis di kedua jalur (PHC lama tetap berlaku); crypto.argon2 dipakai bila ada. */
+function argon2id(message: string, salt: Uint8Array, params: Argon2Params): Promise<Uint8Array> {
+  return native ? native(message, salt, params) : argon2idNoble(message, salt, params);
+}
+
 const b64 = (u: Uint8Array) => Buffer.from(u).toString('base64').replace(/=+$/, '');
 
 export async function hashRecoveryCode(code: string): Promise<string> {
   const normalized = normalizeRecoveryCode(code);
   if (normalized === null) throw new Error('kode pemulihan tidak valid');
   const salt = randomBytes(16);
-  const hash = await argon2idAsync(normalized, salt, { ...PARAMS, dkLen: HASH_LEN });
+  const hash = await argon2id(normalized, salt, { ...PARAMS, dkLen: HASH_LEN });
   return `$argon2id$v=19$m=${String(PARAMS.m)},t=${String(PARAMS.t)},p=${String(PARAMS.p)}$${b64(salt)}$${b64(hash)}`;
 }
 
@@ -59,7 +101,7 @@ export async function verifyRecoveryCode(code: string, phc: string): Promise<boo
     string,
   ];
   const expected = Buffer.from(hash, 'base64');
-  const actual = await argon2idAsync(normalized, Buffer.from(salt, 'base64'), {
+  const actual = await argon2id(normalized, Buffer.from(salt, 'base64'), {
     m: Number(mem),
     t: Number(t),
     p: Number(p),

@@ -137,6 +137,54 @@ export const mails = {
         FOOTER,
     };
   },
+  /** Perubahan cara masuk dari Pengaturan: menyebut apa yang berubah dan apa yang dilakukan bila bukan pemiliknya. */
+  factorRemoved(to: string, what: 'passkey' | 'autentikator'): Mail {
+    return {
+      to,
+      subject: `${what === 'passkey' ? 'Passkey' : 'Aplikasi autentikator'} dihapus dari akun Sakuvo`,
+      text:
+        `${what === 'passkey' ? 'Satu passkey' : 'Aplikasi autentikator'} baru saja dihapus dari akun Sakuvo-mu.\n\n` +
+        'Kalau itu kamu, tidak ada yang perlu dilakukan.\n\n' +
+        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk, lalu periksa cara masuk ' +
+        'di Pengaturan dan keluarkan perangkat lain.' +
+        FOOTER,
+    };
+  },
+  factorAdded(to: string, what: 'passkey'): Mail {
+    return {
+      to,
+      subject: 'Passkey baru ditambahkan ke akun Sakuvo',
+      text:
+        `Satu ${what} baru saja ditambahkan ke akun Sakuvo-mu.\n\n` +
+        'Kalau itu kamu, tidak ada yang perlu dilakukan.\n\n' +
+        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk, hapus passkey yang ' +
+        'tidak kamu kenal di Pengaturan, dan keluarkan perangkat lain.' +
+        FOOTER,
+    };
+  },
+  recoveryCodesRegenerated(to: string): Mail {
+    return {
+      to,
+      subject: 'Kode pemulihan Sakuvo dibuat ulang',
+      text:
+        'Kode pemulihan akun Sakuvo-mu baru saja dibuat ulang. Semua kode yang lama sudah hangus.\n\n' +
+        'Kalau itu kamu, simpan kode baru di tempat aman.\n\n' +
+        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk dan keluarkan perangkat lain.' +
+        FOOTER,
+    };
+  },
+  otherSessionsRevoked(to: string): Mail {
+    return {
+      to,
+      subject: 'Semua perangkat lain dikeluarkan dari akun Sakuvo',
+      text:
+        'Semua perangkat lain baru saja dikeluarkan dari akun Sakuvo-mu, dan nomor WhatsApp yang ' +
+        'terhubung diputus.\n\n' +
+        'Kalau itu kamu, tidak ada yang perlu dilakukan; masuk lagi di perangkat yang kamu pakai.\n\n' +
+        'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk.' +
+        FOOTER,
+    };
+  },
   passwordPaused(to: string): Mail {
     return {
       to,

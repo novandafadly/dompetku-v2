@@ -16,6 +16,7 @@ export type ThrottleKind =
   | 'signup'
   | 'rl-undangan'
   | 'rl-passkey'
+  | 'passkey-gagal'
   | 'rl-verifikasi'
   | 'rl-kirim';
 
@@ -118,5 +119,36 @@ export async function clearFailures(pool: pg.Pool, keys: Buffer[]): Promise<void
 export async function pruneThrottle(pool: pg.Pool): Promise<void> {
   await pool.query(
     "delete from auth.login_throttle where updated_at < now() - interval '2 days' and (blocked_until is null or blocked_until < now())",
+  );
+}
+
+/**
+ * Sisa jeda (detik) bila salah satu kunci sedang dijeda, tanpa menambah hitungan. Dipakai jalur
+ * yang hanya menghitung yang GAGAL (passkey: banyak pengguna seluler berbagi satu IP, jadi
+ * percobaan berhasil tidak boleh ikut menghabiskan jatah).
+ */
+export async function blockedSeconds(pool: pg.Pool, keys: Buffer[]): Promise<number> {
+  if (keys.length === 0) return 0;
+  const { rows } = await pool.query<{ seconds: number | null }>(
+    `select max(ceil(extract(epoch from blocked_until - now()))::int) as seconds
+       from auth.login_throttle where key = any($1) and blocked_until > now()`,
+    [keys],
+  );
+  return rows[0]?.seconds ?? 0;
+}
+
+/**
+ * Kembalikan satu hitungan yang sudah dicatat beginAttempt untuk percobaan yang ternyata tidak
+ * diperiksa (antrean verifikasi penuh): bukan kegagalan pemakai. Jeda yang dipasang hitungan itu
+ * ikut dilepas bila hitungan turun di bawah ambang.
+ */
+export async function refundAttempt(pool: pg.Pool, keys: Buffer[]): Promise<void> {
+  if (keys.length === 0) return;
+  await pool.query(
+    `update auth.login_throttle
+        set failures = greatest(failures - 1, 0),
+            blocked_until = case when failures - 1 >= 5 then blocked_until end
+      where key = any($1)`,
+    [keys],
   );
 }

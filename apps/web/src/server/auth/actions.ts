@@ -103,6 +103,11 @@ export async function recoverySignInAction(_: FormState, form: FormData): Promis
   await applySetCookie(setCookie);
   if (result.kind === 'ok') redirect('/amankan');
   if (result.kind === 'throttled') return throttled(result.seconds);
+  if (result.kind === 'busy')
+    return {
+      kind: 'error',
+      message: 'Server sedang sibuk memeriksa kode. Coba lagi dalam beberapa detik.',
+    };
   return { kind: 'error', message: LOGIN_FAILED };
 }
 
@@ -117,11 +122,12 @@ export async function passkeySignInOptionsAction(): Promise<
 
 export async function passkeySignInAction(
   response: AuthenticationResponseJSON,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; throttledSeconds?: number }> {
   const { result, setCookie } = await authService().passkeySignIn(await requestHeaders(), response);
   await applySetCookie(setCookie);
   if (result.kind === 'ok')
     redirect(result.next === 'amankan' ? '/amankan' : ('/pribadi/beranda' as Route));
+  if (result.kind === 'throttled') return { ok: false, throttledSeconds: result.seconds };
   return { ok: false };
 }
 
@@ -292,6 +298,97 @@ export async function changePasswordAction(_: FormState, form: FormData): Promis
     kind: 'done',
     message: 'Kata sandi diganti. Perangkat lain keluar dan nomor WhatsApp perlu dihubungkan lagi.',
   };
+}
+
+// ===== Keamanan akun (Pengaturan, CY-01) =====
+
+export type SecurityResult =
+  | { kind: 'ok' | 'invalid' | 'reauth' | 'last_factor' | 'failed' | 'no_factor' }
+  | { kind: 'throttled'; message: string };
+
+function secResult(r: { kind: string; seconds?: number }): SecurityResult {
+  if (r.kind === 'throttled')
+    return {
+      kind: 'throttled',
+      message: `Terlalu banyak percobaan. Coba lagi dalam ${waitText(r.seconds ?? 60)}.`,
+    };
+  if (r.kind === 'denied') redirect('/masuk');
+  if (r.kind === 'not_found') return { kind: 'failed' };
+  if (
+    r.kind === 'ok' ||
+    r.kind === 'invalid' ||
+    r.kind === 'reauth' ||
+    r.kind === 'last_factor' ||
+    r.kind === 'no_factor'
+  )
+    return { kind: r.kind };
+  return { kind: 'failed' };
+}
+
+export async function reauthTotpAction(code: string): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().reauthTotp(await requestHeaders(), code));
+}
+
+export async function reauthPasskeyAction(
+  response: AuthenticationResponseJSON,
+): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().reauthPasskey(await requestHeaders(), response));
+}
+
+export async function removePasskeyAction(id: string): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().removePasskey(await requestHeaders(), id));
+}
+
+export async function removeAuthenticatorAction(): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().removeAuthenticator(await requestHeaders()));
+}
+
+export async function regenerateRecoveryCodesAction(): Promise<
+  { kind: 'ok'; codes: string[] } | { kind: 'reauth' }
+> {
+  await requireUser('full');
+  const r = await authService().regenerateRecoveryCodes(await requestHeaders());
+  if (r.kind === 'ok') return r;
+  if (r.kind === 'denied') redirect('/masuk');
+  return { kind: 'reauth' };
+}
+
+export async function signOutOtherDevicesAction(): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().signOutOtherDevices(await requestHeaders()));
+}
+
+export async function addPasskeyOptionsAction(): Promise<
+  { kind: 'ok'; options: unknown } | { kind: 'reauth' }
+> {
+  await requireUser('full');
+  const r = await authService().addPasskeyOptions(await requestHeaders());
+  if (r.kind === 'ok') {
+    await applySetCookie(r.setCookie);
+    return { kind: 'ok', options: r.options };
+  }
+  if (r.kind === 'denied') redirect('/masuk');
+  return { kind: 'reauth' };
+}
+
+export async function addPasskeyAction(
+  response: RegistrationResponseJSON,
+): Promise<SecurityResult> {
+  await requireUser('full');
+  return secResult(await authService().addPasskey(await requestHeaders(), response));
+}
+
+/** Sesudah pulih: hapus cara masuk lama yang dipilih (tidak ada yang dicentang sendiri). */
+export async function removeOldFactorsAction(
+  passkeyIds: string[],
+  totp: boolean,
+): Promise<SecurityResult> {
+  await requireUser('securing');
+  return secResult(await authService().removeOldFactors(await requestHeaders(), passkeyIds, totp));
 }
 
 /** Pengaturan: hapus akun. Kata sandi dan frasa HAPUS diminta; sesi dicabut dan akun masuk masa tenggang. */

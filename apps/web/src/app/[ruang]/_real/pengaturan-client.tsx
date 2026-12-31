@@ -22,7 +22,22 @@ import { MenuBack } from './menu-back';
 import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
 import type { LeaveOverviewVM } from '@/server/ledger/keluar';
 import { leaveSharedAction, removePartnerAction } from '../_actions/keluar';
-import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
+import {
+  addPasskeyAction,
+  addPasskeyOptionsAction,
+  changePasswordAction,
+  deleteAccountAction,
+  passkeySignInOptionsAction,
+  reauthPasskeyAction,
+  reauthTotpAction,
+  regenerateRecoveryCodesAction,
+  removeAuthenticatorAction,
+  removePasskeyAction,
+  signOutOtherDevicesAction,
+  type FormState,
+  type SecurityResult,
+} from '@/server/auth/actions';
+import { createCredential, getAssertion } from '../../(auth)/_components/passkey';
 
 const IDLE: FormState = { kind: 'idle' };
 const changePasswordGuarded = guardAction(changePasswordAction, errorState);
@@ -714,6 +729,352 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
           {remove ? 'Keluarkan pasangan' : 'Keluar dari Bersama'}
         </Button>
       )}
+    </div>
+  );
+}
+
+export interface SecurityVM {
+  passkeys: { id: string; name: string; createdAt: string | null }[];
+  hasTotp: boolean;
+  recoveryRemaining: number;
+  fresh: boolean;
+}
+
+const SEC_ERROR: Record<string, string> = {
+  invalid: 'Kode salah. Coba lagi.',
+  last_factor:
+    'Ini satu-satunya cara masuk yang kuat. Tambah passkey atau aplikasi autentikator lain dulu.',
+  failed: 'Tidak bisa diproses. Muat ulang halaman, lalu coba lagi.',
+  no_factor: 'Cara konfirmasi ini tidak tersedia untuk akunmu.',
+};
+
+/**
+ * Keamanan akun (CY-01): kelola cara masuk. Setiap perubahan butuh konfirmasi ulang dengan
+ * passkey atau kode autentikator (berlaku 10 menit); server menolak menghapus faktor kuat terakhir.
+ */
+export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [confirmFor, setConfirmFor] = useState<(() => Promise<SecurityResult>) | null>(null);
+  const [code, setCode] = useState('');
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const finish = (r: SecurityResult, okText: string) => {
+    if (r.kind === 'ok') {
+      setMessage({ tone: 'ok', text: okText });
+      setConfirmFor(null);
+      setCode('');
+      setConfirmDelete(null);
+      router.refresh();
+      return true;
+    }
+    if (r.kind === 'throttled') setMessage({ tone: 'error', text: r.message });
+    else setMessage({ tone: 'error', text: SEC_ERROR[r.kind] ?? SEC_ERROR.failed ?? '' });
+    return false;
+  };
+
+  /** Jalankan aksi; bila server minta konfirmasi ulang, tampilkan panel konfirmasi lalu ulangi. */
+  const run = (fn: () => Promise<SecurityResult>, okText: string) => {
+    setMessage(null);
+    start(async () => {
+      const r = await fn();
+      if (r.kind === 'reauth') {
+        setConfirmFor(() => async () => {
+          const again = await fn();
+          if (again.kind === 'ok' || again.kind !== 'reauth') finish(again, okText);
+          return again;
+        });
+        return;
+      }
+      finish(r, okText);
+    });
+  };
+
+  const confirmTotp = () => {
+    const next = confirmFor;
+    if (!next) return;
+    start(async () => {
+      const r = await reauthTotpAction(code);
+      if (r.kind !== 'ok') {
+        finish(r, '');
+        return;
+      }
+      await next();
+    });
+  };
+
+  const confirmPasskey = () => {
+    const next = confirmFor;
+    if (!next) return;
+    start(async () => {
+      const opts = await passkeySignInOptionsAction();
+      if (!opts.ok) {
+        setMessage({ tone: 'error', text: SEC_ERROR.failed ?? '' });
+        return;
+      }
+      const a = await getAssertion(opts.options);
+      if ('error' in a) {
+        setMessage({
+          tone: 'error',
+          text: 'Passkey dibatalkan atau tidak didukung perangkat ini.',
+        });
+        return;
+      }
+      const r = await reauthPasskeyAction(a.response);
+      if (r.kind !== 'ok') {
+        finish(r, '');
+        return;
+      }
+      await next();
+    });
+  };
+
+  const addPasskey = async (): Promise<SecurityResult> => {
+    const opts = await addPasskeyOptionsAction();
+    if (opts.kind === 'reauth') return { kind: 'reauth' };
+    const c = await createCredential(opts.options);
+    if ('error' in c) return { kind: 'failed' };
+    return addPasskeyAction(c.response);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section aria-labelledby="sec-passkey" className="flex flex-col gap-2">
+        <h3 id="sec-passkey" className="text-body font-bold text-text">
+          Passkey
+        </h3>
+        {vm.passkeys.length === 0 ? (
+          <p className="text-body text-text-soft">Belum ada passkey.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {vm.passkeys.map((p) => (
+              <li
+                key={p.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-hairline p-3"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-body font-medium text-text">{p.name}</span>
+                  <span className="text-caption text-text-soft">
+                    {p.createdAt
+                      ? `Dibuat ${fullDateLabel(p.createdAt.slice(0, 10))}`
+                      : 'Tanggal tidak diketahui'}
+                  </span>
+                </span>
+                {confirmDelete === p.id ? (
+                  <span className="flex gap-2">
+                    <Button
+                      variant="danger-fill"
+                      loading={pending}
+                      onClick={() => {
+                        run(() => removePasskeyAction(p.id), 'Passkey dihapus.');
+                      }}
+                    >
+                      Ya, hapus
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setConfirmDelete(null);
+                      }}
+                    >
+                      Batal
+                    </Button>
+                  </span>
+                ) : (
+                  <Button
+                    variant="danger"
+                    aria-label={`Hapus passkey ${p.name}`}
+                    onClick={() => {
+                      setConfirmDelete(p.id);
+                    }}
+                  >
+                    Hapus
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button
+          variant="secondary"
+          loading={pending}
+          onClick={() => {
+            run(addPasskey, 'Passkey ditambahkan.');
+          }}
+        >
+          Tambah passkey
+        </Button>
+      </section>
+
+      <section aria-labelledby="sec-totp" className="flex flex-col gap-2">
+        <h3 id="sec-totp" className="text-body font-bold text-text">
+          Aplikasi autentikator
+        </h3>
+        <p className="text-body text-text-soft">{vm.hasTotp ? 'Terpasang.' : 'Belum terpasang.'}</p>
+        {vm.hasTotp ? (
+          confirmDelete === 'totp' ? (
+            <span className="flex gap-2">
+              <Button
+                variant="danger-fill"
+                loading={pending}
+                onClick={() => {
+                  run(removeAuthenticatorAction, 'Aplikasi autentikator dihapus.');
+                }}
+              >
+                Ya, hapus autentikator
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirmDelete(null);
+                }}
+              >
+                Batal
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirmDelete('totp');
+              }}
+            >
+              Hapus autentikator
+            </Button>
+          )
+        ) : null}
+      </section>
+
+      <section aria-labelledby="sec-pulih" className="flex flex-col gap-2">
+        <h3 id="sec-pulih" className="text-body font-bold text-text">
+          Kode pemulihan
+        </h3>
+        <p className="text-body text-text-soft">
+          {`${String(vm.recoveryRemaining)} kode belum terpakai. Membuat ulang menghanguskan semua kode yang lama.`}
+        </p>
+        <Button
+          variant="secondary"
+          loading={pending}
+          onClick={() => {
+            setMessage(null);
+            start(async () => {
+              const r = await regenerateRecoveryCodesAction();
+              if (r.kind === 'ok') {
+                setCodes(r.codes);
+                return;
+              }
+              setConfirmFor(() => async () => {
+                const again = await regenerateRecoveryCodesAction();
+                if (again.kind === 'ok') {
+                  setCodes(again.codes);
+                  setConfirmFor(null);
+                  setCode('');
+                  return { kind: 'ok' } as const;
+                }
+                return { kind: 'reauth' } as const;
+              });
+            });
+          }}
+        >
+          Buat ulang kode pemulihan
+        </Button>
+        {codes ? (
+          <div role="status" className="flex flex-col gap-2 rounded-lg border border-hairline p-3">
+            <p className="text-body font-medium text-text">
+              Simpan kode ini sekarang. Kode tidak ditampilkan lagi.
+            </p>
+            <ul aria-label="Kode pemulihan baru" className="grid grid-cols-2 gap-2">
+              {codes.map((c) => (
+                <li key={c} className="num text-body font-bold text-text">
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCodes(null);
+              }}
+            >
+              Sudah kusimpan
+            </Button>
+          </div>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="sec-sesi" className="flex flex-col gap-2">
+        <h3 id="sec-sesi" className="text-body font-bold text-text">
+          Perangkat lain
+        </h3>
+        <p className="text-body text-text-soft">
+          Keluarkan semua perangkat lain dari akunmu. Nomor WhatsApp yang terhubung ikut diputus.
+        </p>
+        <Button
+          variant="secondary"
+          loading={pending}
+          onClick={() => {
+            run(signOutOtherDevicesAction, 'Semua perangkat lain sudah keluar.');
+          }}
+        >
+          Keluar dari perangkat lain
+        </Button>
+      </section>
+
+      {confirmFor ? (
+        <div
+          role="group"
+          aria-label="Konfirmasi ulang"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3"
+        >
+          <p className="text-body font-medium text-text">
+            Konfirmasi dulu: buktikan ini kamu, lalu perubahan dijalankan.
+          </p>
+          {vm.hasTotp ? (
+            <div className="flex flex-col gap-2">
+              <label htmlFor="reauth-code" className="text-body text-text-soft">
+                Kode 6 angka dari aplikasi autentikator
+              </label>
+              <input
+                id="reauth-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                }}
+                className="num h-12 rounded-lg border border-border bg-bg px-3 text-title font-bold text-text"
+              />
+              <Button loading={pending} disabled={code.length !== 6} onClick={confirmTotp}>
+                Konfirmasi dengan kode
+              </Button>
+            </div>
+          ) : null}
+          {vm.passkeys.length > 0 ? (
+            <Button variant="secondary" loading={pending} onClick={confirmPasskey}>
+              Konfirmasi dengan passkey
+            </Button>
+          ) : null}
+          <Button
+            variant="text"
+            onClick={() => {
+              setConfirmFor(null);
+              setCode('');
+            }}
+          >
+            Batal
+          </Button>
+        </div>
+      ) : null}
+      {message ? (
+        <p
+          role={message.tone === 'error' ? 'alert' : 'status'}
+          className={`text-body font-medium ${message.tone === 'error' ? 'text-danger' : 'text-text'}`}
+        >
+          {message.text}
+        </p>
+      ) : null}
     </div>
   );
 }
