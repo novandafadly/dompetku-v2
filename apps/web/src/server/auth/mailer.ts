@@ -92,9 +92,9 @@ export const mails = {
   separation(to: string, by: string, dateLabel: string): Mail {
     return {
       to,
-      subject: 'Bersama di DompetKu berpisah',
+      subject: 'Bersama di Sakuvo berpisah',
       text:
-        `${by} mengakhiri Bersama denganmu di DompetKu pada ${dateLabel}.\n\n` +
+        `${by} mengakhiri Bersama denganmu di Sakuvo pada ${dateLabel}.\n\n` +
         'Bersama yang lama sekarang menjadi arsip yang bisa kamu baca dan ekspor, tetapi tidak bisa ' +
         'diubah. Kamu mendapat Bersama baru yang kosong, dan catatan Pribadimu tidak berubah.' +
         FOOTER,
