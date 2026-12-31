@@ -12,6 +12,7 @@ import { FingerprintIcon } from '@/components/ui/icons/fingerprint';
 import { focusRing } from '@/components/ui/styles';
 import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { PasswordField } from '@/features/auth/password-field';
+import { fullDateLabel } from '@dompetku/domain';
 import {
   finishSecuringAction,
   removeOldFactorsAction,
@@ -385,7 +386,7 @@ function OldFactors({ old }: { old: OldFactorsVM }) {
           />
           <span>
             {`Passkey ${p.name}`}
-            {p.createdAt ? `, dibuat ${p.createdAt.slice(0, 10)}` : ''}
+            {p.createdAt ? `, dibuat ${fullDateLabel(p.createdAt.slice(0, 10))}` : ''}
           </span>
         </label>
       ))}

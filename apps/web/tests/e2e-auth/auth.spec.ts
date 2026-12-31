@@ -33,6 +33,7 @@ let ownerPage: Page;
 let partnerPage: Page;
 let ownerCodes: string[] = [];
 let partnerSecret = '';
+let ownerSecret = '';
 
 test.beforeAll(async ({ browser }) => {
   owner = await browser.newContext();
@@ -908,6 +909,7 @@ test('pulih lalu autentikator baru: wajib kode baru, tawaran hapus passkey lama,
     page.getByRole('img', { name: 'Kode QR untuk aplikasi autentikator' }),
   ).toBeVisible();
   const secret = (await page.locator('code').first().innerText()).replace(/\s/g, '');
+  ownerSecret = secret;
   await page.getByLabel('Kode 6 angka').fill(totp(secret));
   await page.getByRole('button', { name: 'Verifikasi' }).click();
 
@@ -975,6 +977,66 @@ test('pulih lalu autentikator baru: wajib kode baru, tawaran hapus passkey lama,
   await other.getByLabel('Kode pemulihan').fill(ownerCodes[2] ?? '');
   await other.getByRole('button', { name: 'Masuk' }).click();
   await expect(other.getByText('Masuk belum berhasil.')).toBeVisible();
+});
+
+test('akun berpasskey memasang autentikator dari Pengaturan, lalu masuk dengan kata sandi dan kode', async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await addPasskeyAuthenticator(page);
+  await page.goto('/masuk');
+  await page.getByLabel('Email').fill(OWNER);
+  await page.getByLabel('Kata sandi', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await page.getByLabel('Kode 6 angka').fill(totp(ownerSecret));
+  await page.getByRole('button', { name: 'Verifikasi' }).click();
+  await expect(page).toHaveURL(/\/pribadi\/beranda$/);
+
+  // Jadikan akun berpasskey saja: tambah passkey, lalu lepas autentikator lama.
+  await page.goto('/pribadi/pengaturan');
+  await page.getByRole('button', { name: 'Tambah passkey' }).click();
+  await expect(page.getByRole('button', { name: /Hapus passkey/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Hapus autentikator' }).click();
+  await page.getByRole('button', { name: 'Ya, hapus autentikator' }).click();
+  await expect(page.getByText(/baru keluar setelah kamu menekan/)).toBeVisible();
+  await expect(page.getByText('Belum terpasang.')).toBeVisible();
+
+  // Pasang autentikator dari Pengaturan (sesi lebih dari 10 menit: konfirmasi ulang dengan passkey).
+  await ageSessions(OWNER, 20);
+  await page.getByRole('button', { name: 'Pasang autentikator' }).click();
+  await page.getByLabel('Kata sandi kamu').fill('salah-salah-salah');
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await expect(page.getByRole('group', { name: 'Konfirmasi ulang' })).toBeVisible();
+  await page.getByRole('button', { name: 'Konfirmasi dengan passkey' }).click();
+  await expect(page.getByText('Kata sandi salah.')).toBeVisible();
+  await page.getByLabel('Kata sandi kamu').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await expect(
+    page.getByRole('img', { name: 'Kode QR untuk aplikasi autentikator' }),
+  ).toBeVisible();
+  await checkScreen(page);
+  const secret = (await page.locator('code').first().innerText()).replace(/\s/g, '');
+  await page.getByLabel('Kode 6 angka dari aplikasi autentikator').fill('000000');
+  await page.getByRole('button', { name: 'Verifikasi dan pasang' }).click();
+  await expect(page.getByText(/Kode salah/)).toBeVisible();
+  await page.getByLabel('Kode 6 angka dari aplikasi autentikator').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verifikasi dan pasang' }).click();
+  await expect(page.getByText(/Aplikasi autentikator terpasang/)).toBeVisible();
+  await expect(page.getByText('Terpasang.', { exact: true })).toBeVisible();
+  expect((await lastMail(/Aplikasi autentikator ditambahkan/)).to).toBe(OWNER);
+  // Sesi tetap masuk (tidak terlempar ke /masuk).
+  await page.goto('/pribadi/beranda');
+  await expect(page).toHaveURL(/\/pribadi\/beranda$/);
+
+  // Keluar, lalu masuk dengan kata sandi dan kode dari autentikator baru.
+  const fresh = await (await browser.newContext()).newPage();
+  await fresh.goto('/masuk');
+  await fresh.getByLabel('Email').fill(OWNER);
+  await fresh.getByLabel('Kata sandi', { exact: true }).fill(PASSWORD);
+  await fresh.getByRole('button', { name: 'Masuk', exact: true }).click();
+  await fresh.getByLabel('Kode 6 angka').fill(totp(secret));
+  await fresh.getByRole('button', { name: 'Verifikasi' }).click();
+  await expect(fresh).toHaveURL(/\/pribadi\/beranda$/);
 });
 
 test('lupa kata sandi: respons seragam, tautan, kata sandi baru', async ({ browser }) => {

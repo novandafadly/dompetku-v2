@@ -8,6 +8,7 @@ import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
+import { PETUNJUK_ENTRI_BARU } from '@/components/brand/nama-lama';
 import type { ReminderPrefsVM, ReminderTimezone } from '@/features/pengaturan/pengingat-aturan';
 import { setShortcutEnabled, shortcutEnabled } from '@/features/shell/shortcut-pref';
 import {
@@ -34,7 +35,10 @@ import {
   removeAuthenticatorAction,
   removePasskeyAction,
   signOutOtherDevicesAction,
+  totpBeginSettingsAction,
+  totpConfirmSettingsAction,
   type FormState,
+  type TotpSettingsBegin,
   type SecurityResult,
 } from '@/server/auth/actions';
 import { createCredential, getAssertion } from '../../(auth)/_components/passkey';
@@ -740,6 +744,9 @@ export interface SecurityVM {
   fresh: boolean;
 }
 
+const OTHER_DEVICES_NOTE =
+  ' HP yang masih login baru keluar setelah kamu menekan "Keluar dari perangkat lain".';
+
 const SEC_ERROR: Record<string, string> = {
   invalid: 'Kode salah. Coba lagi.',
   last_factor:
@@ -760,6 +767,11 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [totpOpen, setTotpOpen] = useState(false);
+  const [totpPw, setTotpPw] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [scan, setScan] = useState<Extract<TotpSettingsBegin, { kind: 'scan' }> | null>(null);
+  const [pwError, setPwError] = useState<string | undefined>(undefined);
 
   const finish = (r: SecurityResult, okText: string) => {
     if (r.kind === 'ok') {
@@ -831,6 +843,70 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
     });
   };
 
+  const beginTotp = () => {
+    setMessage(null);
+    setPwError(undefined);
+    const pw = totpPw;
+    const attempt = async (): Promise<SecurityResult> => {
+      const r = await totpBeginSettingsAction(pw);
+      if (r.kind === 'scan') {
+        setScan(r);
+        setTotpPw('');
+        return { kind: 'ok' };
+      }
+      if (r.kind === 'reauth') return { kind: 'reauth' };
+      if (r.field === 'password') setPwError(r.message);
+      else setMessage({ tone: 'error', text: r.message });
+      return { kind: 'failed' };
+    };
+    start(async () => {
+      const r = await attempt();
+      if (r.kind === 'reauth') {
+        setConfirmFor(() => async () => {
+          const again = await attempt();
+          if (again.kind !== 'reauth') {
+            setConfirmFor(null);
+            setCode('');
+          }
+          return again;
+        });
+      }
+    });
+  };
+
+  const confirmSetup = () => {
+    setMessage(null);
+    start(async () => {
+      const r = await totpConfirmSettingsAction(totpCode);
+      if (r.kind === 'ok') {
+        setScan(null);
+        setTotpOpen(false);
+        setTotpCode('');
+        setMessage({
+          tone: 'ok',
+          text: 'Aplikasi autentikator terpasang. Perangkat lain tetap masuk; tekan "Keluar dari perangkat lain" bila perlu.',
+        });
+        router.refresh();
+        return;
+      }
+      if (r.kind === 'reauth') {
+        setScan(null);
+        setTotpCode('');
+        setMessage({
+          tone: 'error',
+          text: 'Sesi sudah lebih dari 10 menit. Mulai lagi dari awal; kode QR yang tadi tidak berlaku.',
+        });
+        return;
+      }
+      if (r.kind === 'throttled') setMessage({ tone: 'error', text: r.message });
+      else
+        setMessage({
+          tone: 'error',
+          text: 'Kode salah. Pastikan jam HP tepat, lalu ketik kode terbaru.',
+        });
+    });
+  };
+
   const addPasskey = async (): Promise<SecurityResult> => {
     const opts = await addPasskeyOptionsAction();
     if (opts.kind === 'reauth') return { kind: 'reauth' };
@@ -868,7 +944,10 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
                       variant="danger-fill"
                       loading={pending}
                       onClick={() => {
-                        run(() => removePasskeyAction(p.id), 'Passkey dihapus.');
+                        run(
+                          () => removePasskeyAction(p.id),
+                          `Passkey dihapus.${OTHER_DEVICES_NOTE}`,
+                        );
                       }}
                     >
                       Ya, hapus
@@ -920,7 +999,10 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
                 variant="danger-fill"
                 loading={pending}
                 onClick={() => {
-                  run(removeAuthenticatorAction, 'Aplikasi autentikator dihapus.');
+                  run(
+                    removeAuthenticatorAction,
+                    `Aplikasi autentikator dihapus.${OTHER_DEVICES_NOTE}`,
+                  );
                 }}
               >
                 Ya, hapus autentikator
@@ -944,7 +1026,91 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
               Hapus autentikator
             </Button>
           )
-        ) : null}
+        ) : totpOpen ? (
+          scan ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-body text-text-soft">
+                Buka aplikasi autentikator, tambah akun, lalu pindai kode QR. Tidak bisa memindai?
+                Ketik kunci di bawahnya.
+              </p>
+              <p className="text-body text-text-soft">{PETUNJUK_ENTRI_BARU}</p>
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-hairline bg-surface-2 p-4">
+                <svg
+                  role="img"
+                  aria-label="Kode QR untuk aplikasi autentikator"
+                  viewBox={`0 0 ${String(scan.qrSize)} ${String(scan.qrSize)}`}
+                  className="size-48 rounded-md"
+                  shapeRendering="crispEdges"
+                >
+                  <rect width="100%" height="100%" fill="#fff" />
+                  <path d={scan.qrPath} fill="#000" />
+                </svg>
+                <p className="text-caption font-semibold text-text-soft">Kunci manual</p>
+                <code className="text-center text-label font-bold tabular-nums break-all text-text">
+                  {scan.secret.replace(/(.{4})/g, '$1 ').trim()}
+                </code>
+              </div>
+              <label htmlFor="totp-setup-code" className="text-body text-text-soft">
+                Kode 6 angka dari aplikasi autentikator
+              </label>
+              <input
+                id="totp-setup-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={totpCode}
+                onChange={(e) => {
+                  setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                }}
+                className="num h-12 rounded-lg border border-border bg-bg px-3 text-title font-bold text-text"
+              />
+              <Button loading={pending} disabled={totpCode.length !== 6} onClick={confirmSetup}>
+                Verifikasi dan pasang
+              </Button>
+              <Button
+                variant="text"
+                onClick={() => {
+                  setScan(null);
+                  setTotpOpen(false);
+                  setTotpCode('');
+                }}
+              >
+                Batal
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <PasswordField
+                label="Kata sandi kamu"
+                name="totp-password"
+                autoComplete="current-password"
+                value={totpPw}
+                onChange={setTotpPw}
+                error={pwError}
+              />
+              <Button loading={pending} disabled={totpPw === ''} onClick={beginTotp}>
+                Lanjut
+              </Button>
+              <Button
+                variant="text"
+                onClick={() => {
+                  setTotpOpen(false);
+                  setTotpPw('');
+                }}
+              >
+                Batal
+              </Button>
+            </div>
+          )
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setTotpOpen(true);
+            }}
+          >
+            Pasang autentikator
+          </Button>
+        )}
       </section>
 
       <section aria-labelledby="sec-pulih" className="flex flex-col gap-2">
@@ -963,12 +1129,14 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
               const r = await regenerateRecoveryCodesAction();
               if (r.kind === 'ok') {
                 setCodes(r.codes);
+                router.refresh();
                 return;
               }
               setConfirmFor(() => async () => {
                 const again = await regenerateRecoveryCodesAction();
                 if (again.kind === 'ok') {
                   setCodes(again.codes);
+                  router.refresh();
                   setConfirmFor(null);
                   setCode('');
                   return { kind: 'ok' } as const;
