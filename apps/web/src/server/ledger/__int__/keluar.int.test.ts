@@ -192,4 +192,18 @@ describe('keluar dari Bersama (server)', () => {
     expect(await contentHash(shared)).toBe(h1);
     expect(['fulfilled', 'rejected']).toContain(write.status);
   });
+
+  it('hapus akun membekukan Bersama; dibatalkan, arsip tetap arsip dan Bersama baru dipakai', async () => {
+    const before = await contentHash(shared);
+    await withUser(h.pools.app, f.id, (c) => c.query('select api.request_account_deletion()'));
+    const archives = await listArchives({ pools: h.pools, userId: n.id });
+    expect(archives.map((a) => [a.spaceId, a.reason])).toEqual([[shared, 'account_deletion']]);
+    const baru = await resolveSpace(h.pools, n.id, 'bersama');
+    expect(baru.spaceId).not.toBe(shared);
+    await withUser(h.pools.app, f.id, (c) => c.query('select api.cancel_account_deletion()'));
+    const sesudah = await listArchives({ pools: h.pools, userId: f.id });
+    expect(sesudah.map((a) => a.spaceId)).toEqual([shared]);
+    expect((await resolveSpace(h.pools, f.id, 'bersama')).spaceId).not.toBe(shared);
+    expect(await contentHash(shared)).toBe(before);
+  });
 });
