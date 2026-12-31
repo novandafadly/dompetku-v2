@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 function Merek() {
   return (
     <span className={s.merek}>
-      <Logo markSize={44} wordHeight={20} />
+      <Logo height={44} />
     </span>
   );
 }

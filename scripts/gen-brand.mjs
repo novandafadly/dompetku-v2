@@ -1,23 +1,18 @@
-// Membuat ulang semua berkas logo Sakuvo dari satu sumber: apps/web/src/components/brand/paths.ts.
+// Membuat ulang semua berkas logo Sakuvo dari satu sumber: scripts/brand-paths.mjs.
 // Jalankan: PW_CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/gen-brand.mjs
 // (docs/design/logo.md). Berkas bernama tetap: icon.svg, icons/*.png, apple-icon.png, favicon.ico, og.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BOTTOM, INK, LIME, TOP, VIOLET, WORD } from './brand-paths.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const web = `${root}/apps/web`;
-const src = readFileSync(`${web}/src/components/brand/paths.ts`, 'utf8');
-const get = (name) => new RegExp(`${name} = '([^']+)'`).exec(src)[1];
-const TOP = get('LOGO_TOP');
-const BOTTOM = get('LOGO_BOTTOM');
-const WORD = get('LOGO_WORDMARK');
-const INK = '#0F1211';
 const S = (t) =>
-  `<g transform="${t}"><path d="${TOP}" fill="#B6A3FF"/><path d="${BOTTOM}" fill="#C4EE6A"/></g>`;
+  `<g transform="${t}"><path d="${TOP}" fill="${VIOLET}"/><path d="${BOTTOM}" fill="${LIME}"/></g>`;
 const icon = (rx, t, size = 512) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}"><rect width="512" height="512" rx="${rx}" fill="${INK}"/>${S(t)}</svg>`;
 
@@ -31,13 +26,20 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width
 
 writeFileSync(`${web}/src/app/icon.svg`, icon(113, T_ICON));
 
+// Sprite untuk komponen Logo: dimuat lewat <use> supaya path tidak masuk bundel JS halaman.
+// Warna kotak mengikuti --logo-box (kelas CSS komponen); tulisan memakai currentColor.
+mkdirSync(`${web}/public/brand`, { recursive: true });
+writeFileSync(
+  `${web}/public/brand/sakuvo.svg`,
+  `<svg xmlns="http://www.w3.org/2000/svg"><symbol id="lockup" viewBox="0 0 1628 512"><rect width="512" height="512" rx="113" fill="var(--logo-box, transparent)"/>${S(T_ICON)}<path transform="translate(605 139.6) scale(1.1636)" fill="currentColor" d="${WORD}"/></symbol></svg>\n`,
+);
+
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH });
 const page = await browser.newPage();
 async function png(svg, w, h = w, transparent = true) {
   await page.setViewportSize({ width: w, height: h });
-  await page.setContent(
-    `<html><body style="margin:0;background:${transparent ? 'transparent' : INK}">${svg}</body></html>`,
-  );
+  const html = `<html><body style="margin:0;background:${transparent ? 'transparent' : INK}">${svg}</body></html>`;
+  await page.goto(`data:text/html;base64,${Buffer.from(html).toString('base64')}`);
   return page.screenshot({
     type: 'png',
     omitBackground: transparent,

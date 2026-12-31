@@ -134,7 +134,7 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
     <div data-theme="dark" className={s.layar}>
       <header>
         <span>
-          <Logo markSize={44} wordHeight={20} />
+          <Logo height={44} />
         </span>
         <Link href="/privasi" prefetch={false}>
           Kebijakan privasi

@@ -17,11 +17,6 @@ import { SpaceSwitcher } from './space-switcher';
 const row = `flex h-11 w-full items-center gap-3 rounded-lg px-3 text-label ${focusRing}`;
 const idle = 'font-semibold text-text-soft hover-pointer:bg-hover hover-pointer:text-text';
 
-/** Logo Sakuvo mendatar (satu komponen bersama: components/brand/logo). */
-export function Wordmark({ compact = false }: { compact?: boolean }) {
-  return compact ? <Logo markSize={32} wordHeight={16} /> : <Logo markSize={38} wordHeight={19} />;
-}
-
 export function Sidebar({ onMenu, demo }: { onMenu: () => void; demo: boolean }) {
   const { ruang, href } = useNav();
   const active = tabFromPathname(usePathname());
@@ -34,7 +29,7 @@ export function Sidebar({ onMenu, demo }: { onMenu: () => void; demo: boolean })
       className="fixed inset-y-0 left-0 z-20 hidden w-62 flex-col gap-4 border-r border-hairline bg-tab px-4 py-5 laptop:flex"
     >
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
-        <Wordmark />
+        <Logo height={38} />
         {demo ? <DemoMark /> : null}
       </div>
       <SpaceSwitcher wide />

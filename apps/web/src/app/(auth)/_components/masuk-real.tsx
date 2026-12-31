@@ -12,7 +12,7 @@ import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { PasswordField } from '@/features/auth/password-field';
 import { clearClientCaches } from '@/features/shell/pwa-cache';
 import { PETUNJUK_ENTRI_AUTENTIKATOR } from '@/components/brand/nama-lama';
-import { Wordmark } from '@/features/shell/sidebar';
+import { Wordmark } from '@/components/brand/wordmark';
 import {
   passkeySignInAction,
   passkeySignInOptionsAction,
@@ -161,7 +161,7 @@ export function MasukReal({
   return (
     <>
       <p className="pb-4">
-        <Wordmark compact />
+        <Wordmark />
       </p>
       <AuthTitle>Masuk ke Sakuvo</AuthTitle>
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
