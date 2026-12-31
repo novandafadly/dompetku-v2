@@ -107,3 +107,32 @@ test('sesudah pindah tab: halaman itu disimpan saat senggang', async ({ page }) 
   await expect(page).toHaveURL(/\/pribadi\/transaksi/);
   await expect.poll(() => cachedPaths(page), { timeout: 20_000 }).toContain('/pribadi/transaksi');
 });
+
+test('luring: sprite logo /brand/sakuvo.svg tetap ada (tersimpan di cache statis)', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await swReady(page);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const keys = await caches.keys();
+        for (const k of keys) {
+          const c = await caches.open(k);
+          if (await c.match('/brand/sakuvo.svg')) return true;
+        }
+        return false;
+      }),
+    )
+    .toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  const ok = await page.evaluate(async () => {
+    const res = await fetch('/brand/sakuvo.svg');
+    return res.ok && (await res.text()).includes('id="lockup"');
+  });
+  expect(ok).toBe(true);
+  await expect(page.locator('svg[aria-label="Sakuvo"]').first()).toBeVisible();
+  await context.setOffline(false);
+});

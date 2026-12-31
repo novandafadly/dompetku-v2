@@ -13,7 +13,7 @@ const HOME_PATH = '/pribadi/beranda';
 const SPACE_PATH_RE = /^\/(pribadi|bersama)(\/|$)/;
 const NEVER_CACHE_PATH_RE = /\/(struk|ekspor)([^/]*(\/|$))/;
 const STATIC_ASSET_RE =
-  /^(\/_next\/static\/|\/icons\/|\/meong\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
+  /^(\/_next\/static\/|\/icons\/|\/meong\/|\/brand\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="id" data-theme="dark">
