@@ -14,7 +14,8 @@ import {
 } from './parse-entry';
 import {
   LlmProviderError,
-  type LlmParseRaw,
+  type LlmReceiptRaw,
+  RECEIPT_TOTAL_BUDGET_MS,
   type LlmProvider,
   type LlmProviderName,
   type LlmReceiptRequest,
@@ -49,7 +50,10 @@ export type ReceiptReadErrorCode =
 
 export interface ReceiptPreview {
   type: 'expense';
-  amount: number;
+  /** null = total tidak terbaca: nominal dibiarkan kosong dan orang mengisi sendiri. */
+  amount: number | null;
+  /** Total terbaca tetapi model ragu: isi dan tandai "Perlu cek". */
+  needsCheck: boolean;
   description: string;
   categoryId: string | null;
   occurredOn: IsoDate | null;
@@ -79,11 +83,20 @@ type DateErrorCode = Extract<ParseEntryErrorCode, 'future_date' | 'too_old_date'
 async function callReceiptChain(
   providers: readonly LlmProvider[],
   req: LlmReceiptRequest,
-): Promise<{ provider: LlmProviderName; raw: LlmParseRaw | null } | null> {
+): Promise<{ provider: LlmProviderName; raw: LlmReceiptRaw | null } | null> {
+  const deadlineAt = Date.now() + RECEIPT_TOTAL_BUDGET_MS;
+  let partial: { provider: LlmProviderName; raw: LlmReceiptRaw } | null = null;
   for (const provider of providers) {
     if (provider.readReceipt === undefined) continue;
+    // Sisa waktu terlalu sedikit untuk penyedia berikutnya: berhenti, jangan melewati batas proxy.
+    if (partial !== null && deadlineAt - Date.now() < 3_000) break;
     try {
-      const raw = await provider.readReceipt(req);
+      const raw = await provider.readReceipt({ ...req, deadlineAt });
+      if (raw !== null && raw.amount === null) {
+        // Total tidak terbaca: simpan sebagai cadangan dan coba penyedia lain bila masih ada waktu.
+        partial ??= { provider: provider.name, raw };
+        continue;
+      }
       return { provider: provider.name, raw };
     } catch (e) {
       // Hanya kode mesin: tanpa isi gambar, nominal, atau kunci.
@@ -92,7 +105,7 @@ async function callReceiptChain(
       console.error('[ai receipt] failover', tag);
     }
   }
-  return null;
+  return partial;
 }
 
 export async function readReceiptImage(
@@ -127,26 +140,35 @@ export async function readReceiptImage(
       .map((c) => ({ name: c.name, type: c.type })),
   });
   if (outcome === null) return { ok: false, code: 'network', quota: quotaInfo };
-  // Bukan struk / total tak terbaca / bukan pengeluaran: tidak ada isian yang ditebak.
-  if (outcome.raw?.type !== 'expense') {
-    return { ok: false, code: 'unreadable', quota: quotaInfo };
-  }
+  // Jelas bukan nota: tidak ada isian yang ditebak.
+  if (outcome.raw === null) return { ok: false, code: 'unreadable', quota: quotaInfo };
 
   const raw = outcome.raw;
   const date = validateLlmDate(raw.occurredOn, spaceCtx.today);
+  const categoryId = resolveLlmCategory(
+    raw.categoryName,
+    raw.description,
+    'expense',
+    spaceCtx.categories,
+  );
+  // Tidak ada satu pun yang terbaca (tanpa total, toko, tanggal, kategori): sama dengan tidak terbaca.
+  if (
+    raw.amount === null &&
+    raw.description === '' &&
+    (!date.ok || date.iso === null) &&
+    categoryId === null
+  ) {
+    return { ok: false, code: 'unreadable', quota: quotaInfo };
+  }
 
   return {
     ok: true,
     preview: {
       type: 'expense',
       amount: raw.amount,
+      needsCheck: raw.amount !== null && raw.confidence === 'low',
       description: raw.description,
-      categoryId: resolveLlmCategory(
-        raw.categoryName,
-        raw.description,
-        'expense',
-        spaceCtx.categories,
-      ),
+      categoryId,
       occurredOn: date.ok ? date.iso : null,
       ...(date.ok ? {} : { dateIssue: date.code }),
       source: outcome.provider,

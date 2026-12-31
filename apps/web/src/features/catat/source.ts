@@ -160,7 +160,10 @@ export type ReceiptReadErrorCode =
 
 /** Hasil baca struk (foto), jenis selalu pengeluaran. Hanya mengisi formulir; tidak pernah menyimpan. */
 export interface ReceiptReadPreview {
-  amount: Rupiah;
+  /** null = total tidak terbaca: kolom nominal dibiarkan, orang mengisi sendiri. */
+  amount: Rupiah | null;
+  /** Total terbaca tetapi model ragu: nominal diisi dan ditandai "Perlu cek". */
+  needsCheck: boolean;
   description: string;
   categoryId: string | null;
   occurredOn: IsoDate | null;
@@ -181,7 +184,7 @@ export interface ReceiptFill {
   date?: IsoDate;
   description?: string;
   /** Kolom isian struk lama yang belum diubah orang dan tidak ada di bacaan baru: dikosongkan. */
-  clear?: ('category' | 'date' | 'description')[];
+  clear?: ('amount' | 'category' | 'date' | 'description')[];
 }
 
 /** Kolom formulir yang diisi atau dibiarkan (sudah terisi) oleh hasil baca struk. */

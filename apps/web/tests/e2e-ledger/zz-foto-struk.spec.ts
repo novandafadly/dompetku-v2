@@ -53,6 +53,7 @@ async function jpeg(page: Page): Promise<Buffer> {
 
 const PREVIEW = {
   amount: 87_500,
+  needsCheck: false,
   description: 'Alfamart',
   categoryId: null,
   occurredOn: wibToday(),
@@ -185,6 +186,55 @@ test('unggah foto gagal: transaksi tetap tersimpan dan orang diberi tahu', async
     [rows[0]?.id],
   );
   expect(att[0]?.n).toBe(0);
+});
+
+test('total tidak terbaca: toko dan tanggal terisi, nominal kosong, nominal tidak pernah ditebak', async ({
+  page,
+}) => {
+  await page.goto('/pribadi/beranda');
+  await page.context().route('**/pribadi/baca-struk', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ preview: { ...PREVIEW, amount: null, description: 'Nota tulis' } }),
+    }),
+  );
+  const foto = await jpeg(page);
+  const dialog = await openCatat(page);
+  await dialog.getByLabel('Pilih dari galeri').setInputFiles({
+    name: 'struk.jpg',
+    mimeType: 'image/jpeg',
+    buffer: foto,
+  });
+  await dialog.getByRole('button', { name: 'Baca struk' }).click();
+  await expect(dialog.getByTestId('foto-info')).toContainText('Total tidak terbaca');
+  await expect(dialog.getByLabel('Nominal')).toHaveValue('');
+  await expect(dialog.getByLabel(/^Keterangan/)).toHaveValue('Nota tulis');
+  await expect(dialog.getByRole('button', { name: /Simpan/i })).toBeDisabled();
+  await dialog.getByLabel('Nominal').fill('40.000');
+  await dialog.getByRole('radio', { name: 'Belanja' }).click();
+  await expect(dialog.getByRole('button', { name: /Simpan/i })).toBeEnabled();
+});
+
+test('total ragu: nominal terisi dan ditandai Perlu cek', async ({ page }) => {
+  await page.goto('/pribadi/beranda');
+  await page.context().route('**/pribadi/baca-struk', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ preview: { ...PREVIEW, needsCheck: true } }),
+    }),
+  );
+  const foto = await jpeg(page);
+  const dialog = await openCatat(page);
+  await dialog.getByLabel('Pilih dari galeri').setInputFiles({
+    name: 'struk.jpg',
+    mimeType: 'image/jpeg',
+    buffer: foto,
+  });
+  await dialog.getByRole('button', { name: 'Baca struk' }).click();
+  await expect(dialog.getByTestId('foto-info')).toContainText('Perlu cek');
+  await expect(dialog.getByLabel('Nominal')).toHaveValue('87.500');
 });
 
 test('kuota habis: pesan jelas dan foto tetap menempel; 320 px bebas gulir dan axe', async ({

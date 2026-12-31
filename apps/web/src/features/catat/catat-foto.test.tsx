@@ -35,6 +35,7 @@ const CATEGORIES: CategoryVM[] = [
 ];
 
 const PREVIEW = {
+  needsCheck: false,
   amount: 87_500,
   description: 'Alfamart',
   categoryId: 'cat-belanja',
@@ -251,6 +252,63 @@ describe('CatatSheet: foto struk', () => {
       expect(amount.value.replace(/\D/g, '')).toBe('12300');
     });
     expect(screen.getByTestId('foto-info').textContent).not.toMatch(/sudah kamu isi/);
+  });
+
+  it('total tidak terbaca: nominal dibiarkan kosong, toko dan tanggal terisi, orang diminta mengisi', async () => {
+    const user = userEvent.setup();
+    const tanpaTotal = { ...PREVIEW, amount: null };
+    const src = makeSource({
+      readReceipt: vi.fn().mockResolvedValue({ ok: true, preview: tanpaTotal }),
+    });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    const info = await screen.findByTestId('foto-info');
+    expect(info.textContent).toMatch(/Total tidak terbaca. Isi nominal sendiri/);
+    expect(info.textContent).toMatch(/Terisi: kategori, tanggal, keterangan/);
+    expect(info.textContent).not.toMatch(/nominal,/);
+    expect(amount.value.replace(/\D/g, '')).toBe('');
+    expect(src.save).not.toHaveBeenCalled();
+  });
+
+  it('total terbaca tetapi ragu: nominal terisi dan ditandai Perlu cek', async () => {
+    const user = userEvent.setup();
+    const src = makeSource({
+      readReceipt: vi
+        .fn()
+        .mockResolvedValue({ ok: true, preview: { ...PREVIEW, needsCheck: true } }),
+    });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    expect((await screen.findByTestId('foto-info')).textContent).toMatch(
+      /Perlu cek: total pada foto/,
+    );
+    expect(amount.value.replace(/\D/g, '')).toBe('87500');
+  });
+
+  it('bacaan kedua tanpa total: nominal bacaan pertama yang belum diubah dikosongkan, tidak dipertahankan', async () => {
+    const user = userEvent.setup();
+    const readReceipt = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, preview: PREVIEW })
+      .mockResolvedValueOnce({ ok: true, preview: { ...PREVIEW, amount: null } });
+    const src = makeSource({ readReceipt });
+    renderSheet(src);
+    const amount = screen.getByLabelText<HTMLInputElement>(/Nominal|Jumlah/i);
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('87500');
+    });
+    await user.click(screen.getByRole('button', { name: 'Hapus foto' }));
+    await pickPhoto(user);
+    await user.click(screen.getByRole('button', { name: 'Baca struk' }));
+    await waitFor(() => {
+      expect(amount.value.replace(/\D/g, '')).toBe('');
+    });
   });
 
   it('isian yang diubah orang sesudah baca struk tidak ditimpa bacaan berikutnya', async () => {

@@ -58,6 +58,13 @@ export const FOTO_COPY = {
   readDone(p: ReceiptReadPreview, applied: ReceiptApplied): string {
     const who = p.source === 'gemini' ? 'Gemini' : 'Claude';
     const parts = [`Terbaca dengan ${who}. Periksa isian sebelum simpan.`];
+    if (p.amount === null) {
+      parts.push(
+        'Total tidak terbaca. Isi nominal sendiri; isian lain yang terbaca sudah dipakai.',
+      );
+    } else if (p.needsCheck) {
+      parts.push('Perlu cek: total pada foto kurang jelas, pastikan nominalnya benar.');
+    }
     if (applied.filled.length > 0) parts.push(`Terisi: ${list(applied.filled)}.`);
     if (applied.kept.length > 0) {
       parts.push(`Tidak diubah karena sudah kamu isi: ${list(applied.kept)}.`);
