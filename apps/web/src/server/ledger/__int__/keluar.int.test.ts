@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withUser } from '../../db';
 import { exportArsipCsv, getArsipDetail } from '../arsip';
@@ -250,5 +250,87 @@ describe('keluar dari Bersama (server)', () => {
       [shared, cat],
     );
     expect(rows.map((r) => r.amount)).toEqual(['750000']);
+  });
+  describe('hapus akun bersamaan dengan bergabung ke pasangan (kunci user_cap)', () => {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const deletion = (c: { query: (q: string) => Promise<unknown> }) =>
+      c.query('select api.request_account_deletion()');
+
+    /** N dan F masing-masing punya Bersama sendiri; N mengundang F lewat tautan untuk akun yang ada. */
+    async function seedJoinable(inviter: Persona, recipient: Persona): Promise<Buffer> {
+      await leaveShared({ pools: h.pools, userId: f.id, spaceId: shared });
+      await h.admin.query(`update app.settings set value = '20' where key = 'max_accounts'`);
+      const hash = createHash('sha256').update(randomUUID()).digest();
+      await withUser(h.pools.app, inviter.id, (c) =>
+        c.query('select api.create_invitation(p_email => $1, p_token_hash => $2)', [
+          recipient.email,
+          hash,
+        ]),
+      );
+      return hash;
+    }
+
+    /** `first` ditahan belum commit; `second` dimulai sesudahnya dan harus menunggu kunci. */
+    async function race(
+      first: (c: Parameters<Parameters<typeof withUser>[2]>[0]) => Promise<unknown>,
+      firstUser: string,
+      second: (c: Parameters<Parameters<typeof withUser>[2]>[0]) => Promise<unknown>,
+      secondUser: string,
+    ): Promise<string> {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((r) => {
+        release = r;
+      });
+      const st = { held: false };
+      const a = withUser(h.pools.app, firstUser, async (c) => {
+        await first(c);
+        st.held = true;
+        await gate;
+      });
+      while (!st.held) await sleep(10);
+      const b = withUser(h.pools.app, secondUser, second).then(
+        () => 'ok',
+        (e: unknown) => (e instanceof Error ? e.message : 'galat'),
+      );
+      await sleep(300);
+      release();
+      await a;
+      return b;
+    }
+
+    async function pairedWithClosing(): Promise<number> {
+      const { rows } = await h.admin.query<{ k: number }>(
+        `select count(*)::int as k from app.spaces s
+          where s.kind = 'shared' and s.closed_at is null
+            and (select count(*) from app.space_members m where m.space_id = s.id) = 2
+            and exists (select 1 from app.space_members m join app.account_closures c on c.user_id = m.user_id
+                         where m.space_id = s.id and c.cancelled_at is null)`,
+      );
+      return rows[0]?.k ?? -1;
+    }
+
+    const join = (hash: Buffer) => (c: { query: (q: string, v: unknown[]) => Promise<unknown> }) =>
+      c.query('select api.join_partner($1::bytea)', [hash]);
+
+    it('bergabung belum commit, pengundang minta hapus akun: tidak ada Bersama berdua berisi akun yang dihapus', async () => {
+      const hash = await seedJoinable(f, n);
+      const hasil = await race(join(hash), n.id, deletion, f.id);
+      expect(hasil).toBe('ok');
+      expect(await pairedWithClosing()).toBe(0);
+    });
+
+    it('bergabung belum commit, penerima minta hapus akun: sama', async () => {
+      const hash = await seedJoinable(n, f);
+      const hasil = await race(join(hash), f.id, deletion, f.id);
+      expect(hasil).toBe('ok');
+      expect(await pairedWithClosing()).toBe(0);
+    });
+
+    it('penerima minta hapus akun belum commit, lalu bergabung: ditolak invitation_not_found', async () => {
+      const hash = await seedJoinable(n, f);
+      const hasil = await race(deletion, f.id, join(hash), f.id);
+      expect(hasil).toContain('invitation_not_found');
+      expect(await pairedWithClosing()).toBe(0);
+    });
   });
 });
