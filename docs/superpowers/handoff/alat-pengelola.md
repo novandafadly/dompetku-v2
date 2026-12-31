@@ -7,7 +7,7 @@ Cabang `claude/alat-pengelola` (dibuat dari #164 `claude/keluar-bersama` + #163 
 1. **Pilih pendaftar** (`/pengelola/pendaftar`, migrasi `0176_pilih_pendaftar.sql`): `api.admin_waitlist()`, `api.create_waitlist_invite(email, token_hash)` (tempat dari daftar tunggu, kunci `dompetku.user_cap`, `source = 'waitlist'`, 7 hari, audit tanpa email), `private.waitlist_for_admin/waitlist_seats` (satu-satunya pembaca `beta.waitlist`, DEFINER milik owner). Web: `adminWaitlist`/`adminInviteWaitlist` di `server/auth/service.ts`, aksi `adminInviteWaitlistAction`, layar `pendaftar-real.tsx` (pilih, tempat dipakai vs tersisa, satu langkah periksa, hasil per orang, kirim ulang).
 2. **Pulihkan satu rumah tangga** (`infra/db-vm/bin/pulihkan-ruang.sh` + `pulihkan-ruang.tabel`).
 3. **Perintah dukungan baca-saja** (`infra/db-vm/bin/dompetku-bantuan`).
-4. **CI `auth-ledger` dibagi tiga mesin** (`auth-ledger-grup (kosong|data-a|data-b)` + gerbang `auth-ledger`, pagar `apps/web/scripts/ledger-groups-check.mjs`, grup di `tests/e2e-ledger/groups.ts`).
+4. **CI `auth-ledger` dibagi tiga mesin** (`auth-ledger-grup (kosong|data-a|data-b)` + gerbang `auth-ledger`, pagar `apps/web/scripts/ledger-groups-check.mjs`, grup di `apps/web/playwright.ledger.groups.ts`).
 
 Runbook: `docs/ops/runbook-alat-pengelola.md`.
 

@@ -20,13 +20,13 @@ const browser = {
   ...devices['Desktop Chrome'],
   ...(executablePath ? { launchOptions: { executablePath } } : {}),
 };
-import { DATA_GROUPS, DATA_SPECS } from './tests/e2e-ledger/groups';
+import { DATA_GROUPS, DATA_SPECS } from './playwright.ledger.groups';
 
 /**
  * Grup CI (`LEDGER_GROUP`): `kosong` | `data-a` | `data-b`. Tiap grup berjalan di mesin dan database sendiri
  * dengan `--no-deps`-nya sendiri (project `data` tidak bergantung pada `kosong` bila grup dipilih).
  * Tanpa `LEDGER_GROUP` (lokal): perilaku lama, `kosong` lalu `data`. Daftar grup dan pagar cakupannya
- * ada di `tests/e2e-ledger/groups.ts` dan `scripts/ledger-groups-check.mjs`.
+ * ada di `apps/web/playwright.ledger.groups.ts` dan `scripts/ledger-groups-check.mjs`.
  */
 const group = process.env.LEDGER_GROUP ?? '';
 if (group && group !== 'kosong' && !(group in DATA_GROUPS)) {

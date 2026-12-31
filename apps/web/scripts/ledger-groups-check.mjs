@@ -1,6 +1,6 @@
 // Pagar pembagian e2e:ledger ke mesin CI (PR 6 #131). Gagal bila:
 //  - ada berkas spec yang tidak tercakup grup mana pun, atau tercakup lebih dari satu grup;
-//  - nama di tests/e2e-ledger/groups.ts tidak menunjuk berkas nyata;
+//  - nama di playwright.ledger.groups.ts tidak menunjuk berkas nyata;
 //  - jumlah tes seluruh grup berbeda dari jumlah tes tanpa pembagian (perilaku lama).
 // Hanya mendaftar tes (`--list`): tanpa database, tanpa peramban, tanpa server.
 import { execFileSync } from 'node:child_process';
@@ -50,7 +50,7 @@ for (const f of owners.keys())
 
 // Nama di groups.ts harus menunjuk berkas nyata dan benar-benar jatuh ke grup yang dinyatakannya
 // (salah ketik akan diam-diam menjatuhkan spec data ke `kosong`).
-const declared = readFileSync(resolve(dir, 'groups.ts'), 'utf8');
+const declared = readFileSync(resolve(web, 'playwright.ledger.groups.ts'), 'utf8');
 for (const g of GROUPS.filter((x) => x !== 'kosong')) {
   const m = new RegExp(`'${g}': \\[([^\\]]*)\\]`).exec(declared);
   if (!m) {

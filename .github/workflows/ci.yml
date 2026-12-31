@@ -290,7 +290,7 @@ jobs:
           if-no-files-found: ignore
 
   auth-ledger-grup:
-    # e2e:ledger dibagi ke tiga mesin, tiap grup dengan database sendiri (tests/e2e-ledger/groups.ts):
+    # e2e:ledger dibagi ke tiga mesin, tiap grup dengan database sendiri (apps/web/playwright.ledger.groups.ts):
     # `kosong` sendiri, `data` dalam dua kelompok berkas (tanpa --no-deps: config memilih project per
     # LEDGER_GROUP). Tanpa retry otomatis. Hasil digabung job `auth-ledger` di bawah.
     name: auth-ledger-grup (${{ matrix.group }})
