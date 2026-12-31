@@ -39,7 +39,12 @@ const page = await browser.newPage();
 async function png(svg, w, h = w, transparent = true) {
   await page.setViewportSize({ width: w, height: h });
   const html = `<html><body style="margin:0;background:${transparent ? 'transparent' : INK}">${svg}</body></html>`;
-  await page.goto(`data:text/html;base64,${Buffer.from(html).toString('base64')}`);
+  // Isi halaman disajikan lewat route tiruan dan goto ke URL literal: tanpa setContent atau goto berargumen dinamis.
+  await page.unrouteAll();
+  await page.route('http://brand.invalid/', (route) =>
+    route.fulfill({ contentType: 'text/html', body: html }),
+  );
+  await page.goto('http://brand.invalid/');
   return page.screenshot({
     type: 'png',
     omitBackground: transparent,
