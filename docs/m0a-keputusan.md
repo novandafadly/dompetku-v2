@@ -649,3 +649,14 @@ Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/supe
 - **Periode yang dibalik (31→1, 31→2):** awal label L = max(awal mentah, awal label L-1 + 1 hari) bila aturan berubah di L-1, sehingga tidak ada periode kosong atau terbalik. Aturan konstan identik dengan 0116.
 - **Kursi Berdua tidak punya jalur lepas** selain pasangan bergabung atau sunting database; `households.partner_seat_reserved` tetap sampai itu. Terbuka untuk pemilik.
 - **Layar pengelola** ada di `/pengelola` (bukan di bawah `/[ruang]`, karena tanpa data keuangan); akun biasa melihat halaman 404 yang sama dengan rute tidak ada.
+
+## Keluar dari Bersama (migrasi `0175`, branch `claude/keluar-bersama`, 2026-12-30)
+
+Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/superpowers/handoff/keluar-bersama.md`):
+
+- **Yang pergi pindah ke rumah tangga baru**, yang tinggal tetap di rumah tangganya. Bendera WhatsApp dan harga otomatis disalin ke rumah tangga baru; `founding` tidak (bendera itu tetap milik rumah tangga lama). Ruang Pribadi yang pergi ikut pindah rumah tangga.
+- **Hapus akun saat berpasangan membekukan Bersama pada hari permintaan** (alasan `account_deletion`), pasangan diberi tahu. Bila permintaan dibatalkan, **arsip tetap arsip** (tidak dibuka lagi); layar Pengaturan menyebutnya sebelum konfirmasi. Terbuka untuk pemilik.
+- **Arsip selalu memakai ruang yang sama** (`app.spaces.closed_at`), bukan salinan; anggota lama tetap baris `space_members` sehingga RLS baca tidak berubah. Penolak tulis satu trigger di setiap tabel `space_id`; tes katalog gagal bila ada tabel baru tanpa itu.
+- **Ruang arsip tidak punya tabel isi kosong**: sesudah kedua orang dianonimkan, `purge_dead_shared` menghapus isinya (baris ruang tetap, seperti ruang lain).
+- **Akun yang sudah ada bergabung** lewat `/terima-undangan?t=` (tombol "Gabung dengan akunku"): Bersama lamanya jadi arsip bila berisi, dibuang bila kosong; masih berpasangan = ditolak dengan pesan yang sama untuk token salah/email lain.
+- **Tes lama yang meminta hapus akun saat berpasangan** (`67_hapus_akun_tuntas`, `70_review_berdua`) menulis baris permintaan langsung (permintaan lama dari sebelum 0175); `61_tujuan_bersama` disesuaikan (porsi berakhir `space_closed` saat permintaan).

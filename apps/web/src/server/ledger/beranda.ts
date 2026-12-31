@@ -194,7 +194,7 @@ async function inviteOpenTx(c: pg.PoolClient): Promise<boolean> {
             (select count(*) from app.space_roster(s.id))::int as members
        from app.spaces s
        join app.space_members m on m.space_id = s.id and m.user_id = app.current_user_id()
-      where s.kind = 'shared'
+      where s.kind = 'shared' and s.closed_at is null
       limit 1`,
   );
   const r = rows[0];
@@ -247,7 +247,7 @@ async function sharedReviewReadyTx(c: pg.PoolClient): Promise<IsoDate | null> {
   const { rows } = await c.query<{ id: string }>(
     `select s.id from app.spaces s
        join app.space_members m on m.space_id = s.id and m.user_id = app.current_user_id()
-      where s.kind = 'shared'
+      where s.kind = 'shared' and s.closed_at is null
       limit 1`,
   );
   const id = rows[0]?.id;

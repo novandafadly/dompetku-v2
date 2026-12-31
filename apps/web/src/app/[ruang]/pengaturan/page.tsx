@@ -3,6 +3,8 @@ import { isPrototype } from '@/server/env';
 import { getReminderPrefs } from '@/server/ledger/reminders';
 import { authService } from '@/server/auth/next';
 import { getAccountClosure, getPaydayInfo, getUserSettings } from '@/server/ledger/settings';
+import { getLeaveOverview, listArchives } from '@/server/ledger/keluar';
+import { resolveSpace, SpaceNotFoundError } from '@/server/ledger/space';
 import { ruangContext } from '../_real/context';
 import { PengaturanReal } from '../_real/pengaturan';
 import { titleFor } from '../route-title';
@@ -24,6 +26,15 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
     getPaydayInfo(ctx),
     authService().adminOverview(ctx.userId),
   ]);
+  // Bersama yang masih berdua (keluar) dan jumlah arsip. Tanpa Bersama terbuka: tanpa kartu keluar.
+  const archives = await listArchives(ctx);
+  const leave = await resolveSpace(ctx.pools, ctx.userId, 'bersama')
+    .then((s) => getLeaveOverview({ pools: ctx.pools, userId: ctx.userId, spaceId: s.spaceId }))
+    .then((o) => (o.paired ? o : undefined))
+    .catch((e: unknown) => {
+      if (e instanceof SpaceNotFoundError) return undefined;
+      throw e;
+    });
   return (
     <PengaturanReal
       ruang={ctx.ruang}
@@ -32,6 +43,8 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
       reminders={reminders}
       payday={payday}
       admin={overview !== null}
+      leave={leave}
+      archiveCount={archives.length}
     />
   );
 }

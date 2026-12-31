@@ -111,7 +111,7 @@ select tests.account(tests.n(), :'sh', 'Kas Rumah', 'operasional', 5000000, '202
 -- ===== Bentuk skema dan hak =====
 select hasnt_column('app', 'budgets', 'category_is_root', 'kolom category_is_root dibuang (anggaran boleh sub)');
 select is(tests.owner_val(null, $$select string_agg(g.tgname || ':' || g.tgtype || ':' || g.tgfoid::regproc::text, ',' order by g.tgname)
-  from pg_trigger g where g.tgrelid = 'app.budgets'::regclass and not g.tgisinternal$$),
+  from pg_trigger g where g.tgrelid = 'app.budgets'::regclass and not g.tgisinternal and g.tgname <> 'a_space_archived_guard'$$),
   'budgets_group:23:private.tg_budget_group,budgets_obligation_xor:23:private.tg_obligation_xor,budgets_tree:31:private.tg_budget_tree,'
   'budgets_tree_cascade:9:private.tg_budget_cascade',
   'trigger pohon: BEFORE INSERT/UPDATE/DELETE per baris (31) dan AFTER DELETE per baris (9) di samping XOR dan pos (23)');

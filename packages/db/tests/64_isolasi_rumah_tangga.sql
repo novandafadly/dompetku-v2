@@ -147,7 +147,7 @@ select is((select count(*) from sapuan where actor = 'NULL' and terlihat > 0), 0
 -- Dihitung per aktor dan relasi dengan peran terbaik (beberapa relasi hanya terbaca api, bukan web).
 insert into kosong_sah
 select r, a, 'baris hanya ada selama akun dalam masa tenggang hapus (hanya W)'
-  from unnest(array['N', 'F', 'P', 'Q', 'S']) a, (values ('account_closures')) v(r)
+  from unnest(array['N', 'F', 'P', 'Q', 'S']) a, (values ('account_closures'), ('separation_notices')) v(r)
 union all
 select 'invitations', a, 'undangan rumah tangga penuh sudah diterima dan dibersihkan; hanya S (solo) punya undangan tertunda'
   from unnest(array['N', 'F', 'P', 'Q']) a
@@ -251,6 +251,10 @@ insert into bukti_lain values
   ('redeem_beta_invite', 'berbasis token undangan beta, akun sesuai email undangan; diuji di 70_undangan_beta.sql'),
   ('admin_set_signup_mode', 'hanya pengelola layanan, nilai mode nyata; diuji di 70_undangan_beta.sql'),
   ('admin_set_max_accounts', 'hanya pengelola layanan, angka batas nyata; diuji di 70_undangan_beta.sql'),
+  ('leave_shared', 'memisahkan Bersama pasangan; diuji di 73_keluar_bersama.sql'),
+  ('remove_partner', 'memisahkan Bersama pasangan (pemilik); diuji di 74_keluar_bersama_akun.sql'),
+  ('leave_overview', 'ringkasan sebelum keluar, hanya Bersama yang belum ditutup; diuji di 73_keluar_bersama.sql'),
+  ('join_partner', 'berbasis token undangan dan akun yang sudah ada; diuji di 74_keluar_bersama_akun.sql'),
   ('create_invitation', 'rumah tangga penuh = user_limit, solo sudah punya undangan terbuka (invitations_one_open); diuji di 02_undangan.sql');
 
 select diag('fungsi: ' || (select count(*) from hasil where jenis = 'silang') || ' panggilan silang, '
@@ -289,6 +293,8 @@ insert into tanpa_sesi_sah values
   ('decline_invitation', 'token undangan, sebelum punya akun'),
   ('accept_invitation', 'token undangan, sebelum punya akun'),
   ('bootstrap_owner', 'dijaga mode pendaftaran, owner_email (instalasi kosong) atau izin rumah tangga dari pengelola, dan batas akun'),
+  ('list_archives', 'tanpa sesi: daftar kosong (my_space_ids kosong)'),
+  ('separation_notices', 'tanpa sesi: daftar kosong (user kosong)'),
   ('beta_invite_peek', 'dibuka dengan token undangan beta sebelum punya akun; tanpa token valid ditolak (invitation_not_found), diuji di 70_undangan_beta.sql');
 select is((select string_agg(fn || ' => ' || left(res, 80), '; ' order by fn) from tanpa_sesi
             where res like 'ok:%' and res not in ('ok:', 'ok:[]', 'ok:null', 'ok:[null]') and fn not in (select fn from tanpa_sesi_sah)), null,
