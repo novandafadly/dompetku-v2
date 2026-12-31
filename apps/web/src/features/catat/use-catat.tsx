@@ -704,6 +704,7 @@ export function useCatat({
         ...(fill.categoryId !== undefined ? { categoryId: fill.categoryId } : {}),
         ...(fill.date !== undefined ? { date: fill.date, dateChosen: true } : {}),
         ...(fill.description !== undefined ? { description: fill.description } : {}),
+        ...(fill.clear?.includes('amount') === true ? { amount: null } : {}),
         ...(fill.clear?.includes('date') === true ? { date: today, dateChosen: false } : {}),
         ...(fill.clear?.includes('description') === true ? { description: '' } : {}),
       };

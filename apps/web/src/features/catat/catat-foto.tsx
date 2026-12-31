@@ -57,11 +57,17 @@ function planFill(
     (free ? filled : kept).push(f);
     return free;
   };
-  if (take('amount', !d.amount || d.amount === mem.amount)) {
-    plan.amount = p.amount;
-    mem.amount = p.amount;
-  } else delete mem.amount;
   const clear: NonNullable<ReceiptFill['clear']> = [];
+  if (p.amount !== null) {
+    if (take('amount', !d.amount || d.amount === mem.amount)) {
+      plan.amount = p.amount;
+      mem.amount = p.amount;
+    } else delete mem.amount;
+  } else if (mem.amount !== undefined) {
+    // Bacaan baru tanpa total: nominal bacaan lama yang belum diubah orang dikosongkan, bukan dipertahankan.
+    if (d.amount === mem.amount) clear.push('amount');
+    delete mem.amount;
+  }
   if (p.categoryId !== null) {
     if (take('category', d.categoryId === undefined || d.categoryId === mem.categoryId)) {
       plan.categoryId = p.categoryId;

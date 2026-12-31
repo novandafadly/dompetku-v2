@@ -7,12 +7,14 @@ import {
   LlmProviderError,
   parseAnalysisOutput,
   parseLlmOutput,
+  parseReceiptOutput,
   type LlmAnalysisRaw,
   type LlmAnalysisRequest,
   type LlmParseRaw,
   type LlmParseRequest,
   type LlmProvider,
   type LlmReceiptImage,
+  type LlmReceiptRaw,
   type LlmReceiptRequest,
 } from './provider';
 
@@ -53,13 +55,16 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): LlmProvider {
     user: string,
     maxTokens: number,
     image?: LlmReceiptImage,
+    deadlineAt?: number,
   ): Promise<string> {
     const controller = new AbortController();
+    const base = image === undefined ? timeoutMs : receiptTimeoutMs;
+    const left = deadlineAt === undefined ? base : Math.max(1, deadlineAt - Date.now());
     const timer = setTimeout(
       () => {
         controller.abort();
       },
-      image === undefined ? timeoutMs : receiptTimeoutMs,
+      Math.min(base, left),
     );
     let payload: ClaudeResponse;
     try {
@@ -137,10 +142,10 @@ export function createClaudeProvider(opts: ClaudeProviderOptions): LlmProvider {
       const text = await generateText(system, user, 512);
       return parseLlmOutput('anthropic', text);
     },
-    async readReceipt(req: LlmReceiptRequest): Promise<LlmParseRaw | null> {
+    async readReceipt(req: LlmReceiptRequest): Promise<LlmReceiptRaw | null> {
       const { system, user } = buildReceiptPrompt(req);
-      const text = await generateText(system, user, 512, req.image);
-      return parseLlmOutput('anthropic', text);
+      const text = await generateText(system, user, 1024, req.image, req.deadlineAt);
+      return parseReceiptOutput('anthropic', text);
     },
     async analyzeSpending(req: LlmAnalysisRequest): Promise<LlmAnalysisRaw> {
       const { system, user } = buildAnalysisPrompt(req);
