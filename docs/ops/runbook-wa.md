@@ -486,6 +486,29 @@ sudo chmod 600 /var/backups/dompetku-openwa/*.tgz
 # ... naik versi; bila stabil: sudo shred -u /var/backups/dompetku-openwa/*.tgz
 ```
 
+### Naik ke OpenWA 0.42.1 dan kembali ke 0.40.0
+
+PR naik ke 0.42.1 di-merge lebih awal atas permintaan pemilik; yang menunggu umur rilis 7 hari (2027-01-05 05:11 WIB) adalah pemasangan di VM, jadi jangan salin `compose.yml` ke VM sebelum itu. Merge tidak mengganti OpenWA di VM: deployer hanya memakai `/opt/dompetku/compose.yml` yang ada di VM, yang disalin manual. Siapkan jendela waktu ketika bot boleh mati beberapa menit; pesan yang masuk selama itu tidak dibalas.
+
+1. **Backup volume sebelum apa pun** (migrasi database OpenWA 0.41.0/0.42.x berjalan otomatis saat boot dan tidak bisa dibaca versi lama). Pakai cuplikan di atas (`stop openwa`, `tar` ke `/var/backups/dompetku-openwa/`, `chmod 600`). Catat nama berkas dan image yang berjalan: `c=$(sudo docker compose --profile web ps -q openwa); sudo docker inspect "$c" --format '{{ .Config.Image }}'`.
+2. Salin `compose.yml` baru (`sudo install -m 644 compose.yml /opt/dompetku/compose.yml`), lalu `cd /opt/dompetku && sudo flock /run/lock/dompetku-deploy.lock docker compose --profile web up -d --no-deps openwa`. `AUTO_START_SESSIONS` menyalakan lagi sesi `dompetku-bot` sendiri.
+3. Verifikasi: `sudo docker ps --filter name=openwa --format '{{ .Status }}'` menjadi `healthy`; `sudo docker logs "$c" --tail 50` tanpa `Refusing to start` dan tanpa galat migrasi; status sesi `ready`; kirim `25rb tes` dari nomor terhubung, balasan satu baris datang, lalu `batal`. Bila sesi minta pairing ulang, ikuti langkah pairing (nomor yang sama).
+4. Bila stabil beberapa hari: `sudo shred -u /var/backups/dompetku-openwa/*.tgz`.
+
+**Kembali ke 0.40.0** (sekali jalan; data sesudah backup hilang, yaitu teks pesan beberapa menit/jam terakhir dan, bila kredensial Baileys sempat berputar, WhatsApp bisa memutus perangkat tertaut, jadi pairing ulang mungkin perlu; **UNVERIFIED**):
+
+```bash
+cd /opt/dompetku
+sudo flock /run/lock/dompetku-deploy.lock docker compose --profile web stop openwa
+sudo install -m 644 compose.yml.0.40.0 /opt/dompetku/compose.yml   # salinan compose.yml lama, simpan sebelum langkah 2
+sudo docker run --rm --network none -v dompetku_openwa_data:/d -v /var/backups/dompetku-openwa:/b \
+  --entrypoint sh ghcr.io/rmyndharis/openwa:0.40.0@sha256:1398b22a353d62ec5e802767ab3358183716d4cbb4fe40a2d7b9c3a41e58b947 \
+  -c 'find /d -mindepth 1 -delete && tar -xzf /b/openwa-data-YYYYMMDD.tgz -C /d && chown -R 997:997 /d'
+sudo flock /run/lock/dompetku-deploy.lock docker compose --profile web up -d --no-deps openwa
+```
+
+Simpan salinan `compose.yml` lama (`sudo cp /opt/dompetku/compose.yml ~/compose.yml.0.40.0`) sebelum langkah 2, dan ganti `YYYYMMDD` dengan tanggal berkas backup. Tanpa backup, kembali ke 0.40.0 tidak aman (database sudah termigrasi): pasang volume baru dan pairing ulang.
+
 Akses (masuk daftar akses yang ditinjau pemilik bersama `env/*.env`):
 
 - Siapa pun yang root di VM DB atau anggota grup `docker` (setara root) bisa membaca volume, `openwa.env`, dan env container (`docker inspect`). Cek berkala: `getent group docker` hanya akun admin yang dikenal.

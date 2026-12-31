@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { todayWIB } from '@dompetku/domain';
 import { loadAsetOverview, createAsset, revalueAsset } from '../aset';
 import { loadAktivitas } from '../bersama';
 import { toLedgerError } from '../errors';
@@ -194,7 +195,7 @@ describe('aset non-saham (S14 Task 9)', () => {
     const ov = (await loadAsetOverview(nPribadi))[0];
     expect(ov).toMatchObject({ balance: 900_000, lastChange: -400_000 });
     const entries = (
-      await listEntries(nPribadi, { month: new Date().toISOString().slice(0, 7), accountId })
+      await listEntries(nPribadi, { month: todayWIB().slice(0, 7), accountId })
     ).concat(await listEntries(nPribadi, { month: '2026-11', accountId }));
     const val = entries.filter((e) => e.kind === 'valuation');
     expect(val.length).toBeGreaterThan(0);
