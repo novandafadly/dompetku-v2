@@ -2,13 +2,14 @@ import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/browser';
 import { isAPIError } from 'better-auth/api';
-import { hashPassword } from 'better-auth/crypto';
+import { hashPassword, symmetricDecrypt } from 'better-auth/crypto';
 import { isPasswordCompromised } from 'better-auth/plugins';
 import { domainError, withAnon, withUser, type Pools } from '../db';
 import type { ServerEnv } from '../env';
 import { createAuth, inviteSignup, type Auth } from './config';
 import { mails, type Mailer } from './mailer';
-import { sessionAccess, isAmr, type Access, type Amr } from './policy';
+import { FRESH_AGE_S, sessionAccess, isAmr, type Access, type Amr } from './policy';
+import { removeFactors, verifyTotpCode } from './factors';
 import {
   RECOVERY_CODE_COUNT,
   DUMMY_RECOVERY_HASH,
@@ -57,10 +58,27 @@ export interface SessionState {
   hasPasskey: boolean;
   hasTotp: boolean;
   provisioned: boolean;
+  /** Masuk dengan kode pemulihan dan belum membuat kode pemulihan baru (CY-01). */
+  recoveryPending: boolean;
   access: Access;
 }
 
 type Weak = 'too_short' | 'too_long' | 'compromised';
+
+export interface SecurityOverview {
+  passkeys: { id: string; name: string; createdAt: Date | null }[];
+  hasTotp: boolean;
+  recoveryRemaining: number;
+  /** Sesi ini baru saja dikonfirmasi dengan faktor kuat (kurang dari 10 menit). */
+  fresh: boolean;
+}
+
+export type ReauthResult =
+  { kind: 'ok' | 'invalid' | 'denied' | 'no_factor' } | { kind: 'throttled'; seconds: number };
+
+export interface FactorChange {
+  kind: 'ok' | 'denied' | 'reauth' | 'last_factor' | 'not_found';
+}
 
 export type SignInResult =
   | { kind: 'ok'; next: 'beranda' | 'amankan' }
@@ -173,6 +191,15 @@ export function sessionTokenFromSetCookie(headers: Headers | null): string | nul
 /** Penanda di auth.verification: sesi ini sendiri yang mendaftarkan passkey. */
 export function factorKey(sessionId: string): string {
   return `faktor-sesi:${sessionId}`;
+}
+
+/**
+ * Penanda di auth.verification: akun ini masuk dengan kode pemulihan dan wajib membuat kode baru
+ * sebelum sesi mana pun (juga yang ber-faktor kuat baru) boleh membuka data. Nilainya foto faktor
+ * lama saat pemulihan, supaya hanya yang lama yang boleh ditawarkan untuk dihapus.
+ */
+export function recoveryKey(userId: string): string {
+  return `pulih:${userId}`;
 }
 
 export function inviteTokenHash(token: string): Buffer {
@@ -299,6 +326,7 @@ export class AuthService {
       hasStrongFactor: facts.hasPasskey || facts.hasTotp,
       factorFromThisSession,
       provisioned: facts.provisioned,
+      recoveryPending: facts.recoveryPending,
     });
     if (access.kind === 'denied' && access.reason === 'expired') {
       await this.pools.auth.query('delete from auth.session where id = $1', [session.id]);
@@ -322,9 +350,12 @@ export class AuthService {
     };
   }
 
-  private async userFacts(
-    userId: string,
-  ): Promise<{ hasPasskey: boolean; hasTotp: boolean; provisioned: boolean }> {
+  private async userFacts(userId: string): Promise<{
+    hasPasskey: boolean;
+    hasTotp: boolean;
+    provisioned: boolean;
+    recoveryPending: boolean;
+  }> {
     const { rows } = await this.pools.auth.query<{ passkey: boolean; totp: boolean }>(
       `select exists (select 1 from auth.passkey where "userId" = $1) as passkey,
               exists (select 1 from auth."twoFactor" where "userId" = $1 and verified is not false)
@@ -338,7 +369,17 @@ export class AuthService {
       );
       return r.rows[0]?.ok === true;
     });
-    return { hasPasskey: rows[0]?.passkey === true, hasTotp: rows[0]?.totp === true, provisioned };
+    const pending = await this.pools.auth.query<{ ok: boolean }>(
+      `select exists (select 1 from auth.verification
+                       where identifier = $1 and "expiresAt" > now()) as ok`,
+      [recoveryKey(userId)],
+    );
+    return {
+      hasPasskey: rows[0]?.passkey === true,
+      hasTotp: rows[0]?.totp === true,
+      provisioned,
+      recoveryPending: pending.rows[0]?.ok === true,
+    };
   }
 
   async signOut(headers: Headers): Promise<SetCookie> {
@@ -466,7 +507,10 @@ export class AuthService {
       await this.audit(userId, 'login_success', headers, { amr: 'password+totp' });
       const facts = await this.userFacts(userId);
       return {
-        result: { kind: 'ok', next: facts.provisioned ? 'beranda' : 'amankan' },
+        result: {
+          kind: 'ok',
+          next: facts.provisioned && !facts.recoveryPending ? 'beranda' : 'amankan',
+        },
         setCookie: res.headers,
       };
     } catch (e) {
@@ -519,7 +563,10 @@ export class AuthService {
       await this.audit(userId, 'login_success', headers, { amr: 'passkey' });
       const facts = await this.userFacts(userId);
       return {
-        result: { kind: 'ok', next: facts.provisioned ? 'beranda' : 'amankan' },
+        result: {
+          kind: 'ok',
+          next: facts.provisioned && !facts.recoveryPending ? 'beranda' : 'amankan',
+        },
         setCookie: res.headers,
       };
     } catch (e) {
@@ -566,14 +613,14 @@ export class AuthService {
       : { rows: [] };
     const hashes = padRecoveryHashes(rows.map((r) => r.code_hash));
     const candidate = normalizeRecoveryCode(code) ?? '0000000000';
-    let matched: string | null = null;
+    const hits: string[] = [];
     try {
       // Sepuluh argon2 per percobaan: lewat antrean pendek dengan batas tunggu, supaya banjir
       // percobaan tidak menghabiskan CPU, dan tidak menutup jalur ini untuk orang lain.
       await recoveryQueue.run(async () => {
         for (const hash of hashes) {
           const ok = await verifyRecoveryCode(candidate, hash);
-          if (ok && matched === null && hash !== DUMMY_RECOVERY_HASH) matched = hash;
+          if (ok && hits.length === 0 && hash !== DUMMY_RECOVERY_HASH) hits.push(hash);
         }
       });
     } catch (e) {
@@ -582,7 +629,8 @@ export class AuthService {
       await refundAttempt(this.pools.auth, keys);
       return { result: { kind: 'busy' }, setCookie: null };
     }
-    if (!user || matched === null || normalizeRecoveryCode(code) === null) {
+    const matched = hits[0];
+    if (!user || matched === undefined || normalizeRecoveryCode(code) === null) {
       await this.audit(null, 'login_failed', headers, { method: 'recovery' });
       return { result: this.failed(attempt.failures), setCookie: null };
     }
@@ -602,6 +650,7 @@ export class AuthService {
       returnHeaders: true,
     });
     await this.unlinkWhatsAppBestEffort(user.id);
+    await this.markRecoveryPending(user.id);
     await this.audit(user.id, 'recovery_code_used', headers);
     await this.audit(user.id, 'session_revoked', headers, { reason: 'recovery' });
     background(this.mailer.send(mails.recoveryCodeUsed(user.email)));
@@ -1512,20 +1561,17 @@ export class AuthService {
     return Promise.resolve(this.strongInSession(state) === null ? 'faktor' : 'pemulihan');
   }
 
-  /** Buat ulang 10 kode pemulihan (yang lama hangus). Ditampilkan sekali. */
-  async createRecoveryCodes(headers: Headers): Promise<string[]> {
-    const { state } = await this.session(headers);
-    this.assertSecuring(state);
-    if (this.strongInSession(state) === null) throw new Error('faktor kuat belum ada');
+  /** Ganti semua kode pemulihan user (yang lama, terpakai atau belum, dihapus) dalam satu transaksi. */
+  private async replaceRecoveryCodes(userId: string): Promise<string[]> {
     const codes = generateRecoveryCodes();
     const hashes = await Promise.all(codes.map(hashRecoveryCode));
     const client = await this.pools.auth.connect();
     try {
       await client.query('begin');
-      await client.query('delete from auth.recovery_codes where user_id = $1', [state.userId]);
+      await client.query('delete from auth.recovery_codes where user_id = $1', [userId]);
       await client.query(
         'insert into auth.recovery_codes (user_id, code_hash) select $1, unnest($2::text[])',
-        [state.userId, hashes],
+        [userId, hashes],
       );
       await client.query('commit');
     } catch (e) {
@@ -1534,6 +1580,15 @@ export class AuthService {
     } finally {
       client.release();
     }
+    return codes;
+  }
+
+  /** Buat ulang 10 kode pemulihan (yang lama hangus). Ditampilkan sekali. */
+  async createRecoveryCodes(headers: Headers): Promise<string[]> {
+    const { state } = await this.session(headers);
+    this.assertSecuring(state);
+    if (this.strongInSession(state) === null) throw new Error('faktor kuat belum ada');
+    const codes = await this.replaceRecoveryCodes(state.userId);
     await this.revokeOtherSessions(state.userId, state.sessionToken);
     await this.audit(state.userId, 'recovery_codes_regenerated', headers, { count: codes.length });
     return codes;
@@ -1622,8 +1677,8 @@ export class AuthService {
         [`undangan:${state.userId}`, `gabung:${state.userId}`],
       ]);
     }
-    await this.pools.auth.query('delete from auth.verification where identifier = $1', [
-      factorKey(state.sessionId),
+    await this.pools.auth.query('delete from auth.verification where identifier = any($1)', [
+      [factorKey(state.sessionId), recoveryKey(state.userId)],
     ]);
     const res = await this.auth.api.promoteSession({
       body: { userId: state.userId, token: state.sessionToken, amr },
@@ -1632,6 +1687,302 @@ export class AuthService {
     });
     await this.revokeOtherSessions(state.userId, res.response.token);
     return { result: { kind: 'ok' }, setCookie: res.headers };
+  }
+
+  // ===== Keamanan akun (Pengaturan, CY-01) =====
+
+  /** Catat bahwa akun ini baru pulih dengan kode, beserta foto faktor lamanya. */
+  private async markRecoveryPending(userId: string): Promise<void> {
+    const keys = await this.pools.auth.query<{ id: string }>(
+      'select id::text as id from auth.passkey where "userId" = $1',
+      [userId],
+    );
+    const facts = await this.userFacts(userId);
+    const value = JSON.stringify({
+      at: new Date().toISOString(),
+      passkeys: keys.rows.map((r) => r.id),
+      totp: facts.hasTotp,
+    });
+    const id = recoveryKey(userId);
+    await this.pools.auth.query('delete from auth.verification where identifier = $1', [id]);
+    await this.pools.auth.query(
+      `insert into auth.verification (identifier, value, "expiresAt")
+       values ($1, $2, now() + interval '365 days')`,
+      [id, value],
+    );
+  }
+
+  private async recoverySnapshot(
+    userId: string,
+  ): Promise<{ passkeys: Set<string>; totp: boolean } | null> {
+    const { rows } = await this.pools.auth.query<{ value: string }>(
+      `select value from auth.verification where identifier = $1 and "expiresAt" > now()`,
+      [recoveryKey(userId)],
+    );
+    const raw = rows[0]?.value;
+    if (raw === undefined) return null;
+    try {
+      const v = JSON.parse(raw) as { passkeys?: unknown; totp?: unknown };
+      const list = Array.isArray(v.passkeys)
+        ? v.passkeys.filter((x): x is string => typeof x === 'string')
+        : [];
+      return { passkeys: new Set(list.map((x) => x.toLowerCase())), totp: v.totp === true };
+    } catch {
+      return { passkeys: new Set(), totp: false };
+    }
+  }
+
+  private isFresh(state: SessionState): boolean {
+    return Date.now() - state.sessionCreatedAt.getTime() < FRESH_AGE_S * 1000;
+  }
+
+  /** Sesi penuh (faktor kuat, bukan sedang mengamankan); selain itu null. */
+  private async fullState(headers: Headers): Promise<SessionState | null> {
+    const { state } = await this.session(headers);
+    return state?.access.kind === 'full' ? state : null;
+  }
+
+  async listPasskeys(
+    userId: string,
+  ): Promise<{ id: string; name: string; createdAt: Date | null }[]> {
+    const { rows } = await this.pools.auth.query<{
+      id: string;
+      name: string | null;
+      created: Date | null;
+    }>(
+      `select id::text as id, name, "createdAt" as created from auth.passkey
+        where "userId" = $1 order by "createdAt" nulls first, id`,
+      [userId],
+    );
+    return rows.map((r) => ({ id: r.id, name: r.name ?? 'Passkey', createdAt: r.created }));
+  }
+
+  /** Ringkasan cara masuk untuk layar Keamanan akun. Null bila sesi bukan sesi penuh. */
+  async securityOverview(headers: Headers): Promise<SecurityOverview | null> {
+    const state = await this.fullState(headers);
+    if (!state) return null;
+    const { rows } = await this.pools.auth.query<{ n: string }>(
+      'select count(*)::text as n from auth.recovery_codes where user_id = $1 and used_at is null',
+      [state.userId],
+    );
+    return {
+      passkeys: await this.listPasskeys(state.userId),
+      hasTotp: state.hasTotp,
+      recoveryRemaining: Number(rows[0]?.n ?? 0),
+      fresh: this.isFresh(state),
+    };
+  }
+
+  /** Konfirmasi ulang berhasil: sesi ini dianggap baru saja masuk dengan faktor kuat (10 menit). */
+  private async touchFresh(state: SessionState): Promise<void> {
+    await this.pools.auth.query(
+      'update auth.session set "createdAt" = now(), "updatedAt" = now() where id = $1',
+      [state.sessionId],
+    );
+  }
+
+  /** Konfirmasi ulang dengan kode aplikasi autentikator. */
+  async reauthTotp(headers: Headers, code: string): Promise<ReauthResult> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!state.hasTotp) return { kind: 'no_factor' };
+    const keys = [throttleKey('totp', 'akun', state.userId)];
+    const attempt = await beginAttempt(this.pools.auth, keys);
+    if (attempt.kind === 'blocked') return { kind: 'throttled', seconds: attempt.seconds };
+    const { rows } = await this.pools.auth.query<{ secret: string }>(
+      'select secret from auth."twoFactor" where "userId" = $1',
+      [state.userId],
+    );
+    const stored = rows[0]?.secret;
+    const plain =
+      stored === undefined
+        ? null
+        : await symmetricDecrypt({ key: this.env.authSecret, data: stored });
+    if (plain === null || !verifyTotpCode(plain, code.replace(/\D/g, ''))) {
+      await this.audit(state.userId, 'login_failed', headers, { method: 'totp' });
+      const r = this.failed(attempt.failures);
+      return r.kind === 'throttled' ? r : { kind: 'invalid' };
+    }
+    await this.succeeded(keys);
+    await this.touchFresh(state);
+    return { kind: 'ok' };
+  }
+
+  /** Konfirmasi ulang dengan passkey (hasil upacara WebAuthn dari opsi masuk). */
+  async reauthPasskey(
+    headers: Headers,
+    response: AuthenticationResponseJSON,
+  ): Promise<ReauthResult> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!state.hasPasskey) return { kind: 'no_factor' };
+    const keys = this.keys('passkey-gagal', headers, null);
+    const wait = await blockedSeconds(this.pools.auth, keys);
+    if (wait > 0) return { kind: 'throttled', seconds: wait };
+    let ok = false;
+    try {
+      const res = await this.auth.api.verifyPasskeyAuthentication({
+        body: { response },
+        headers,
+        returnHeaders: true,
+      });
+      // Better Auth membuat sesi baru untuk upacara ini; yang dipakai hanya hasil verifikasinya.
+      await this.pools.auth.query('delete from auth.session where token = $1', [
+        res.response.session.token,
+      ]);
+      ok = res.response.user.id === state.userId;
+    } catch (e) {
+      if (!isAPIError(e)) throw e;
+    }
+    if (!ok) {
+      const attempt = await beginAttempt(this.pools.auth, keys);
+      await this.audit(state.userId, 'login_failed', headers, { method: 'passkey' });
+      if (attempt.kind === 'blocked') return { kind: 'throttled', seconds: attempt.seconds };
+      const r = this.failed(attempt.failures);
+      return r.kind === 'throttled' ? r : { kind: 'invalid' };
+    }
+    await this.touchFresh(state);
+    return { kind: 'ok' };
+  }
+
+  /** Hapus satu passkey. Faktor kuat terakhir tidak bisa dihapus (ditolak atomik di DB). */
+  async removePasskey(headers: Headers, passkeyId: string): Promise<FactorChange> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    const r = await removeFactors(this.pools.auth, state.userId, {
+      passkeyIds: [passkeyId],
+      totp: false,
+    });
+    if (r.kind !== 'ok') return r;
+    await this.audit(state.userId, 'factor_removed', headers, { method: 'passkey' });
+    background(this.mailer.send(mails.factorRemoved(state.email, 'passkey')));
+    return { kind: 'ok' };
+  }
+
+  /** Hapus aplikasi autentikator. Sama: tidak boleh menyisakan akun tanpa faktor kuat. */
+  async removeAuthenticator(headers: Headers): Promise<FactorChange> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    const r = await removeFactors(this.pools.auth, state.userId, { passkeyIds: [], totp: true });
+    if (r.kind !== 'ok') return r;
+    await this.audit(state.userId, 'factor_removed', headers, { method: 'totp' });
+    background(this.mailer.send(mails.factorRemoved(state.email, 'autentikator')));
+    return { kind: 'ok' };
+  }
+
+  /** Buat ulang kode pemulihan dari Pengaturan: yang lama hangus, kode baru ditampilkan sekali. */
+  async regenerateRecoveryCodes(
+    headers: Headers,
+  ): Promise<{ kind: 'ok'; codes: string[] } | { kind: 'denied' | 'reauth' }> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    const codes = await this.replaceRecoveryCodes(state.userId);
+    await this.audit(state.userId, 'recovery_codes_regenerated', headers, { count: codes.length });
+    background(this.mailer.send(mails.recoveryCodesRegenerated(state.email)));
+    return { kind: 'ok', codes };
+  }
+
+  /** Keluar dari semua perangkat lain; sesi ini tetap. Nomor WhatsApp diputus (seperti ganti kata sandi). */
+  async signOutOtherDevices(
+    headers: Headers,
+  ): Promise<{ kind: 'ok' } | { kind: 'denied' | 'reauth' }> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    await this.unlinkWhatsApp(state.userId, 'session_revoked');
+    await this.revokeOtherSessions(state.userId, state.sessionToken);
+    await this.audit(state.userId, 'session_revoked', headers, { reason: 'user_all' });
+    background(this.mailer.send(mails.otherSessionsRevoked(state.email)));
+    return { kind: 'ok' };
+  }
+
+  /** Opsi pendaftaran passkey tambahan dari Pengaturan (sesi harus baru saja dikonfirmasi). */
+  async addPasskeyOptions(
+    headers: Headers,
+  ): Promise<
+    { kind: 'ok'; options: unknown; setCookie: SetCookie } | { kind: 'denied' | 'reauth' }
+  > {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    try {
+      const res = await this.auth.api.generatePasskeyRegistrationOptions({
+        headers,
+        query: { name: 'Passkey' },
+        returnHeaders: true,
+      });
+      return { kind: 'ok', options: res.response, setCookie: res.headers };
+    } catch (e) {
+      if (apiCode(e) === 'SESSION_NOT_FRESH') return { kind: 'reauth' };
+      throw e;
+    }
+  }
+
+  async addPasskey(
+    headers: Headers,
+    response: RegistrationResponseJSON,
+  ): Promise<{ kind: 'ok' | 'failed' | 'denied' | 'reauth' }> {
+    const state = await this.fullState(headers);
+    if (!state) return { kind: 'denied' };
+    if (!this.isFresh(state)) return { kind: 'reauth' };
+    try {
+      await this.auth.api.verifyPasskeyRegistration({ body: { response }, headers });
+    } catch (e) {
+      if (isAPIError(e)) return { kind: 'failed' };
+      throw e;
+    }
+    await this.audit(state.userId, 'factor_added', headers, { method: 'passkey' });
+    background(this.mailer.send(mails.factorAdded(state.email, 'passkey')));
+    return { kind: 'ok' };
+  }
+
+  /**
+   * Sesudah pulih dengan kode dan faktor baru tersimpan: cara masuk LAMA yang masih ada, untuk
+   * ditawarkan agar dihapus. Null bila bukan alur pulih, belum ada faktor baru, atau tak ada
+   * yang lama. Faktor yang baru tidak pernah masuk daftar.
+   */
+  async recoveryCleanupList(state: SessionState): Promise<{
+    passkeys: { id: string; name: string; createdAt: Date | null }[];
+    totp: boolean;
+  } | null> {
+    if (!state.recoveryPending || state.access.kind !== 'securing') return null;
+    if (this.strongInSession(state) === null) return null;
+    const snap = await this.recoverySnapshot(state.userId);
+    if (!snap) return null;
+    const all = await this.listPasskeys(state.userId);
+    const hasNew = all.some((p) => !snap.passkeys.has(p.id)) || (state.hasTotp && !snap.totp);
+    if (!hasNew) return null;
+    const passkeys = all.filter((p) => snap.passkeys.has(p.id));
+    const totp = state.hasTotp && snap.totp;
+    return passkeys.length > 0 || totp ? { passkeys, totp } : null;
+  }
+
+  /** Hapus cara masuk lama yang dipilih orangnya. Hanya yang ada di foto pemulihan, dan faktor baru harus ada. */
+  async removeOldFactors(
+    headers: Headers,
+    passkeyIds: string[],
+    totp: boolean,
+  ): Promise<FactorChange> {
+    const { state } = await this.session(headers);
+    if (state?.access.kind !== 'securing' || !state.recoveryPending) return { kind: 'denied' };
+    if (this.strongInSession(state) === null) return { kind: 'denied' };
+    const snap = await this.recoverySnapshot(state.userId);
+    if (!snap) return { kind: 'denied' };
+    const r = await removeFactors(this.pools.auth, state.userId, {
+      passkeyIds,
+      totp,
+      onlyOld: { passkeyIds: snap.passkeys, totp: snap.totp },
+    });
+    if (r.kind !== 'ok') return r;
+    for (let i = 0; i < r.passkeys; i++)
+      await this.audit(state.userId, 'factor_removed', headers, { method: 'passkey' });
+    if (r.totp) await this.audit(state.userId, 'factor_removed', headers, { method: 'totp' });
+    if (r.passkeys > 0) background(this.mailer.send(mails.factorRemoved(state.email, 'passkey')));
+    if (r.totp) background(this.mailer.send(mails.factorRemoved(state.email, 'autentikator')));
+    return { kind: 'ok' };
   }
 
   // ===== Undangan (pemilik, sesi penuh) =====

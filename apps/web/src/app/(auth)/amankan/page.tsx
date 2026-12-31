@@ -8,11 +8,23 @@ export default async function AmankanPage() {
   const state = await requireUser('securing');
   const step = await authService().securingStep(state);
   const invite = state.provisioned ? null : await authService().pendingBeta(state.userId);
+  const old = await authService().recoveryCleanupList(state);
   return (
     <AmankanReal
       step={step}
       email={state.email}
-      recovery={state.amr === 'recovery'}
+      recovery={state.amr === 'recovery' || state.recoveryPending}
+      oldFactors={
+        old
+          ? {
+              totp: old.totp,
+              passkeys: old.passkeys.map((p) => ({
+                ...p,
+                createdAt: p.createdAt?.toISOString() ?? null,
+              })),
+            }
+          : null
+      }
       beta={invite ? { seats: invite.seats, pairPossible: invite.pairPossible } : null}
     />
   );

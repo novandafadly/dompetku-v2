@@ -8,6 +8,7 @@ import type {
   PengaturanBack,
   ReminderSettingsForm as ReminderSettingsFormType,
   RuangSettingsForm as RuangSettingsFormType,
+  SecurityPanel as SecurityPanelType,
 } from './pengaturan-client';
 
 /** Pulau klien Pengaturan, dimuat malas: tidak ikut JS muat awal rute lain (ADR 0002). */
@@ -20,6 +21,7 @@ const Shortcut = lazy(() => load().then((m) => ({ default: m.ShortcutSwitch })))
 const Delete = lazy(() => load().then((m) => ({ default: m.DeleteAccountForm })));
 const Leave = lazy(() => load().then((m) => ({ default: m.LeaveSharedForm })));
 const Payday = lazy(() => load().then((m) => ({ default: m.PaydayForm })));
+const Security = lazy(() => load().then((m) => ({ default: m.SecurityPanel })));
 const Password = lazy(() => load().then((m) => ({ default: m.PasswordForm })));
 
 export function PengaturanBackIsland(props: ComponentProps<typeof PengaturanBack>) {
@@ -82,6 +84,14 @@ export function PengaturanLeaveIsland(props: ComponentProps<typeof LeaveSharedFo
   return (
     <Suspense fallback={null}>
       <Leave {...props} />
+    </Suspense>
+  );
+}
+
+export function PengaturanSecurityIsland(props: ComponentProps<typeof SecurityPanelType>) {
+  return (
+    <Suspense fallback={null}>
+      <Security {...props} />
     </Suspense>
   );
 }

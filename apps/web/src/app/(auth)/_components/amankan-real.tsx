@@ -14,6 +14,7 @@ import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { PasswordField } from '@/features/auth/password-field';
 import {
   finishSecuringAction,
+  removeOldFactorsAction,
   passkeyRegisterAction,
   passkeyRegisterOptionsAction,
   recoveryCodesAction,
@@ -346,18 +347,104 @@ function RecoveryCodes({ beta }: { beta: BetaChoice | null }) {
   );
 }
 
+export interface OldFactorsVM {
+  passkeys: { id: string; name: string; createdAt: string | null }[];
+  totp: boolean;
+}
+
+/**
+ * Sesudah pulih dengan kode dan faktor baru tersimpan: tawarkan menghapus cara masuk lama. Tidak
+ * ada yang dicentang sendiri (passkey bisa saja tersinkron ke HP baru); faktor baru tidak ada di
+ * daftar dan server menolaknya.
+ */
+function OldFactors({ old }: { old: OldFactorsVM }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const toggle = (id: string) => {
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
+  const totpPicked = picked.includes('totp');
+  return (
+    <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-3">
+      <legend className="px-1 text-body font-bold text-text">Cara masuk lama</legend>
+      <p className="text-body text-text-soft">
+        Hapus yang sudah tidak kamu pegang, misalnya di HP yang hilang. Tidak ada yang dipilih
+        otomatis. Passkey bisa saja ikut tersinkron ke HP barumu; pilih hanya yang memang mau
+        dihapus.
+      </p>
+      {old.passkeys.map((p) => (
+        <label key={p.id} className="flex items-center gap-3 text-body text-text">
+          <input
+            type="checkbox"
+            checked={picked.includes(p.id)}
+            onChange={() => {
+              toggle(p.id);
+            }}
+          />
+          <span>
+            {`Passkey ${p.name}`}
+            {p.createdAt ? `, dibuat ${p.createdAt.slice(0, 10)}` : ''}
+          </span>
+        </label>
+      ))}
+      {old.totp ? (
+        <label className="flex items-center gap-3 text-body text-text">
+          <input
+            type="checkbox"
+            checked={totpPicked}
+            onChange={() => {
+              toggle('totp');
+            }}
+          />
+          <span>Aplikasi autentikator lama</span>
+        </label>
+      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button
+        variant="danger"
+        loading={pending}
+        disabled={picked.length === 0}
+        onClick={() => {
+          setError(null);
+          start(async () => {
+            const r = await removeOldFactorsAction(
+              picked.filter((x) => x !== 'totp'),
+              totpPicked,
+            );
+            if (r.kind === 'ok') {
+              setPicked([]);
+              router.refresh();
+            } else setError('Tidak bisa dihapus. Muat ulang halaman, lalu coba lagi.');
+          });
+        }}
+      >
+        Hapus yang dipilih
+      </Button>
+    </fieldset>
+  );
+}
+
 export function AmankanReal({
   step,
   email,
   recovery,
   beta = null,
+  oldFactors = null,
 }: {
   step: SecuringStep;
   email: string;
   recovery: boolean;
   beta?: BetaChoice | null;
+  oldFactors?: OldFactorsVM | null;
 }) {
   if (step === 'verifikasi-email') return <VerifyEmail email={email} />;
   if (step === 'faktor') return <Factor recovery={recovery} />;
-  return <RecoveryCodes beta={beta} />;
+  return (
+    <>
+      {oldFactors ? <OldFactors old={oldFactors} /> : null}
+      <RecoveryCodes beta={beta} />
+    </>
+  );
 }

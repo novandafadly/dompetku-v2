@@ -6,6 +6,7 @@ import { routeScripts } from '../e2e/route-scripts';
 import { OWNER } from './global-setup';
 import {
   addPasskeyAuthenticator,
+  ageSessions,
   checkScreen,
   createExpense,
   createWallet,
@@ -886,6 +887,94 @@ test('kode pemulihan: masuk, hanya boleh mendaftar cara masuk baru', async ({ br
   // Sesi pemilik lain dicabut.
   await ownerPage.goto('/pribadi/beranda');
   await expect(ownerPage).toHaveURL(/\/masuk/);
+});
+
+test('pulih lalu autentikator baru: wajib kode baru, tawaran hapus passkey lama, kelola di Pengaturan', async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto('/masuk');
+  await page.getByRole('button', { name: 'Pakai kode pemulihan' }).click();
+  await page.getByLabel('Email').fill(OWNER);
+  await page.getByLabel('Kode pemulihan').fill(ownerCodes[1] ?? '');
+  await page.getByRole('button', { name: 'Masuk' }).click();
+  await expect(page.getByRole('heading', { name: 'Daftarkan cara masuk baru' })).toBeVisible();
+
+  // Autentikator baru lewat kata sandi + kode.
+  await page.getByRole('button', { name: 'Pakai aplikasi autentikator' }).click();
+  await page.getByLabel('Kata sandi', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Lanjut' }).click();
+  await expect(
+    page.getByRole('img', { name: 'Kode QR untuk aplikasi autentikator' }),
+  ).toBeVisible();
+  const secret = (await page.locator('code').first().innerText()).replace(/\s/g, '');
+  await page.getByLabel('Kode 6 angka').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verifikasi' }).click();
+
+  // A5: sudah punya faktor kuat baru, tetap wajib kode pemulihan baru (tidak ke Beranda).
+  await expect(page.getByRole('heading', { name: 'Simpan kode pemulihan' })).toBeVisible();
+  await page.goto('/pribadi/beranda');
+  await expect(page).toHaveURL(/\/amankan$/);
+
+  // A4: passkey lama ditawarkan, tidak ada yang dicentang, autentikator baru tidak ada di daftar.
+  const old = page.getByRole('group', { name: 'Cara masuk lama' });
+  await expect(old).toBeVisible();
+  await expect(old.getByRole('checkbox')).toHaveCount(1);
+  await expect(old.getByRole('checkbox')).not.toBeChecked();
+  await expect(old.getByText('Aplikasi autentikator lama')).toHaveCount(0);
+  await checkScreen(page);
+  await old.getByRole('checkbox').check();
+  await old.getByRole('button', { name: 'Hapus yang dipilih' }).click();
+  await expect(old).toHaveCount(0);
+  expect((await lastMail(/Passkey dihapus/)).to).toBe(OWNER);
+
+  await page.getByRole('button', { name: 'Buat kode pemulihan' }).click();
+  await page.getByLabel('Saya sudah menyimpan kode ini di tempat yang aman.').check();
+  await page.getByRole('button', { name: 'Selesai' }).click();
+  await expect(page).toHaveURL(/\/pribadi\/beranda$/);
+
+  // A1-A3: Keamanan akun di Pengaturan.
+  await page.goto('/pribadi/pengaturan');
+  const card = page.getByRole('heading', { name: 'Keamanan akun' });
+  await expect(card).toBeVisible();
+  await expect(page.getByText('Belum ada passkey.')).toBeVisible();
+  await checkScreen(page);
+  // Faktor kuat terakhir: ditolak server.
+  await page.getByRole('button', { name: 'Hapus autentikator' }).click();
+  await page.getByRole('button', { name: 'Ya, hapus autentikator' }).click();
+  await expect(page.getByText(/satu-satunya cara masuk yang kuat/)).toBeVisible();
+
+  // Sesi lebih dari 10 menit: konfirmasi ulang dengan kode sebelum membuat ulang kode pemulihan.
+  await ageSessions(OWNER, 20);
+  await page.getByRole('button', { name: 'Buat ulang kode pemulihan' }).click();
+  const confirm = page.getByRole('group', { name: 'Konfirmasi ulang' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByLabel('Kode 6 angka dari aplikasi autentikator').fill('000000');
+  await confirm.getByRole('button', { name: 'Konfirmasi dengan kode' }).click();
+  await expect(page.getByText('Kode salah. Coba lagi.')).toBeVisible();
+  await confirm.getByLabel('Kode 6 angka dari aplikasi autentikator').fill(totp(secret));
+  await confirm.getByRole('button', { name: 'Konfirmasi dengan kode' }).click();
+  const fresh = page.getByRole('list', { name: 'Kode pemulihan baru' }).getByRole('listitem');
+  await expect(fresh).toHaveCount(10);
+  expect((await lastMail(/dibuat ulang/)).to).toBe(OWNER);
+  // Tambah passkey (autentikator virtual), lalu hapus dengan konfirmasi ulang passkey.
+  await addPasskeyAuthenticator(page);
+  await page.getByRole('button', { name: 'Tambah passkey' }).click();
+  await expect(page.getByRole('button', { name: /Hapus passkey/ })).toBeVisible();
+  expect((await lastMail(/Passkey baru ditambahkan/)).to).toBe(OWNER);
+  await ageSessions(OWNER, 20);
+  await page.getByRole('button', { name: /Hapus passkey/ }).click();
+  await page.getByRole('button', { name: 'Ya, hapus' }).click();
+  await page.getByRole('button', { name: 'Konfirmasi dengan passkey' }).click();
+  await expect(page.getByText('Belum ada passkey.')).toBeVisible();
+  // Kode lama sudah hangus.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto('/masuk');
+  await other.getByRole('button', { name: 'Pakai kode pemulihan' }).click();
+  await other.getByLabel('Email').fill(OWNER);
+  await other.getByLabel('Kode pemulihan').fill(ownerCodes[2] ?? '');
+  await other.getByRole('button', { name: 'Masuk' }).click();
+  await expect(other.getByText('Masuk belum berhasil.')).toBeVisible();
 });
 
 test('lupa kata sandi: respons seragam, tautan, kata sandi baru', async ({ browser }) => {

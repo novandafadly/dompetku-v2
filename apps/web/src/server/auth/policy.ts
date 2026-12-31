@@ -43,6 +43,11 @@ export interface SessionFacts {
   factorFromThisSession: boolean;
   /** Baris app.profiles ada (akun pertama dibuat atau undangan diterima). */
   provisioned: boolean;
+  /**
+   * Akun masuk dengan kode pemulihan dan belum membuat kode pemulihan baru: sesi apa pun, juga
+   * yang sudah ber-faktor kuat (mis. autentikator baru), hanya boleh membuka /amankan.
+   */
+  recoveryPending?: boolean;
 }
 
 export type Access =
@@ -55,7 +60,8 @@ export function sessionAccess(f: SessionFacts): Access {
   if (f.now.getTime() - f.createdAt.getTime() > SESSION_ABSOLUTE_MS)
     return { kind: 'denied', reason: 'expired' };
   if (!isAmr(f.amr)) return { kind: 'denied', reason: 'no_amr' };
-  if (STRONG_AMR.includes(f.amr)) return f.provisioned ? { kind: 'full' } : { kind: 'securing' };
+  if (STRONG_AMR.includes(f.amr))
+    return f.provisioned && f.recoveryPending !== true ? { kind: 'full' } : { kind: 'securing' };
   if (f.amr === 'recovery') return { kind: 'securing' };
   // Kata sandi saja: hanya untuk akun yang belum punya faktor kuat (lanjutkan mengamankan).
   // Akun yang sudah punya passkey/TOTP wajib memakainya; kalau tidak, kata sandi bocor cukup
