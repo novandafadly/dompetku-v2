@@ -11,7 +11,7 @@ const NOTICE: Record<string, string> = {
   'sandi-diganti': 'Kata sandi sudah diganti dan semua perangkat dikeluarkan. Masuk lagi.',
   keluar: 'Kamu sudah keluar.',
   sesi: 'Sesimu berakhir. Masuk lagi; catatan yang belum tersimpan masih ada dan bisa dilanjutkan.',
-  faktor: 'Masuk dengan passkey, atau kata sandi dan kode 6 digit, untuk membuka DompetKu.',
+  faktor: 'Masuk dengan passkey, atau kata sandi dan kode 6 digit, untuk membuka Sakuvo.',
 };
 
 export default async function MasukPage({ searchParams }: { searchParams: SearchParams }) {

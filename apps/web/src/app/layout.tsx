@@ -12,7 +12,7 @@ import { styleNonceBootScript } from '@/lib/security-headers';
 import { isPrototype } from '@/server/env';
 import { sans } from './fonts';
 
-export const metadata: Metadata = { title: 'DompetKu', applicationName: 'DompetKu' };
+export const metadata: Metadata = { title: 'Sakuvo', applicationName: 'Sakuvo' };
 
 export const viewport: Viewport = { themeColor: '#0f1211' };
 

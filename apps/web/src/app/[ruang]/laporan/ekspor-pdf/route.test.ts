@@ -28,7 +28,7 @@ beforeEach(async () => {
   ruangContext.mockResolvedValue({ userId: `u${String(user)}`, spaceId: 's', kind: 'personal' });
   exportLaporanPdf.mockResolvedValue({
     pdf: Uint8Array.from('%PDF-1.4\n%%EOF\n', (c) => c.charCodeAt(0)),
-    filename: 'dompetku-pribadi-2026-11.pdf',
+    filename: 'sakuvo-pribadi-2026-11.pdf',
     rows: [],
     summary: { pemasukan: 0, pengeluaran: 0, selisih: 0 },
   });
@@ -41,7 +41,7 @@ describe('GET /[ruang]/laporan/ekspor-pdf', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('application/pdf');
     expect(res.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="dompetku-pribadi-2026-11.pdf"',
+      'attachment; filename="sakuvo-pribadi-2026-11.pdf"',
     );
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');

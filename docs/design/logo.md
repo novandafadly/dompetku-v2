@@ -1,4 +1,44 @@
-# Logo DompetKu: Cincin emas
+# Logo Sakuvo
+
+Nama tampil aplikasi: **Sakuvo** (sebelumnya DompetKu). Logo mulai dipakai 2026-12-31 atas permintaan pemilik; logo "Cincin emas" di bawah menjadi riwayat.
+
+## Tanda: huruf S dua bagian
+
+`viewBox 0 0 209 229`. Bagian atas `#B6A3FF` (violet), bagian bawah `#C4EE6A` (lime). Tidak boleh memakai warna lain.
+
+```svg
+<path fill="#B6A3FF" d="M209 0A46 46 0 0 1 163 46H79A34 34 0 0 0 79 114H100L112 160H79A80 80 0 0 1 79 0Z"/>
+<path fill="#C4EE6A" d="M98 69H130A80 80 0 0 1 130 229H0A46 46 0 0 1 46 183H130A34 34 0 0 0 130 115H110Z"/>
+```
+
+Aturan latar: di latar terang S selalu di dalam kotak bersudut bulat `#0F1211` (rx 22%); di latar gelap S tanpa kotak. Di aplikasi aturan ini dipasang CSS (`logo.module.css`) mengikuti `data-theme`.
+
+## Tulisan "sakuvo"
+
+Garis luar Plus Jakarta Sans 600 (huruf "a" satu tingkat), `viewBox 0 0 879.3 200`. Warna `#141917` di terang dan `#EDF1EE` di gelap, sama dengan token `--text`. Path ada di `apps/web/src/components/brand/paths.ts` (satu-satunya sumber).
+
+## Ikon (viewBox 0 0 512 512, latar `#0F1211`)
+
+| Berkas                                     | rx  | Transformasi S                           |
+| ------------------------------------------ | --- | ---------------------------------------- |
+| `icon.svg`, `icons/icon-192.png`, `-512`   | 113 | `translate(111.14 97.28) scale(1.3862)`  |
+| `icons/icon-maskable-512.png`              | 0   | `translate(127.50 115.20) scale(1.2297)` |
+| `apple-icon.png` (180, tanpa transparansi) | 0   | `translate(111.14 97.28) scale(1.3862)`  |
+| `favicon.ico` (16, 32, 48)                 | 100 | `translate(78.43 61.44) scale(1.6992)`   |
+
+Nama berkas tetap. Semuanya (termasuk `public/og-sakuvo.png`, 1200x630, latar `#0F1211`, logo mendatar di tengah) dibuat ulang dengan `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/gen-brand.mjs`. Supaya ikon lama tidak tertahan cache: cache statis service worker dinaikkan ke `dompetku-static-v3` (cache lama dihapus saat aktif) dan `manifest.ts` menambahkan `?v=sakuvo` pada URL ikon.
+
+## Pemakaian di kode
+
+Satu komponen bersama `components/brand/logo.tsx` (`Logo`, `LogoMark`, `LogoWordmark`); jangan menyalin SVG ke halaman. Sidebar, layar masuk, `/sakuvo`, `/berdua`, `/beta` memakainya.
+
+## Nama teknis yang sengaja tidak berubah
+
+Issuer autentikator dan `rpName` passkey (`server/auth/config.ts`), kunci `localStorage`, awalan draf, nama cache service worker, nama cookie sesi, skema dan role database, nama paket, id dan `start_url` manifest, alamat domain, dan bawaan `AUTH_EMAIL_FROM`. Layar masuk memberi petunjuk bahwa entri autentikator lama masih bernama "DompetKu" (`components/brand/nama-lama.ts`; tes `nama-lama.test.ts` menjaga nama lama tidak kembali ke tampilan).
+
+---
+
+## Riwayat: logo "Cincin emas" (2026-11-05 sampai 2026-12-31)
 
 Dipilih pemilik dari opsi A–J yang dieksplorasi di kanvas Design (2026-11-05). Dasarnya opsi H (cincin dua busur), diturunkan ke opsi I dengan ukuran dari rasio emas φ = 1,618.
 

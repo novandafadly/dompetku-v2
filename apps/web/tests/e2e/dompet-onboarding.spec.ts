@@ -243,7 +243,7 @@ test.describe('Layar auth tiruan', () => {
   }
 
   test('masuk', async ({ page }) => {
-    await open(page, '/masuk', 'Masuk ke DompetKu');
+    await open(page, '/masuk', 'Masuk ke Sakuvo');
     await expect(page.getByRole('link', { name: 'Masuk dengan passkey' })).toBeVisible();
     await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
     await expectMockPassword(page);

@@ -649,6 +649,7 @@ Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/supe
 - **Periode yang dibalik (31→1, 31→2):** awal label L = max(awal mentah, awal label L-1 + 1 hari) bila aturan berubah di L-1, sehingga tidak ada periode kosong atau terbalik. Aturan konstan identik dengan 0116.
 - **Kursi Berdua tidak punya jalur lepas** selain pasangan bergabung atau sunting database; `households.partner_seat_reserved` tetap sampai itu. Terbuka untuk pemilik.
 - **Layar pengelola** ada di `/pengelola` (bukan di bawah `/[ruang]`, karena tanpa data keuangan); akun biasa melihat halaman 404 yang sama dengan rute tidak ada.
+- **Logo dan nama Sakuvo (2026-12-31, atas permintaan pemilik):** hanya tampilan, tanpa migrasi. Satu komponen `components/brand/logo.tsx`; kotak gelap hanya di latar terang. Nama teknis lama dibiarkan (issuer autentikator dan `rpName` passkey di `server/auth/config.ts`, kunci `localStorage`, awalan draf, awalan cache `dompetku-*`, cookie sesi, `AUTH_EMAIL_FROM` dan bawaannya di `env.ts`); cache statis service worker dinaikkan ke `v3` dan URL ikon di manifest diberi `?v=sakuvo` supaya ikon lama tidak tertahan. Berkas ekspor bernama `sakuvo-…`; impor CSV tidak membaca nama berkas atau judul sehingga ekspor lama tetap diterima. Layar masuk dan Amankan memberi petunjuk bahwa entri autentikator bernama "DompetKu". `nama-lama.test.ts` menjaga nama lama tidak kembali.
 
 ## Keluar dari Bersama (migrasi `0175`, branch `claude/keluar-bersama`, 2026-12-30)
 

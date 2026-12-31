@@ -74,7 +74,7 @@ export const SAHAM_COPY = {
   soldOut: (n: number) => `Sudah dijual habis (${String(n)})`,
   emptyTitle: (name: string) => `Belum ada saham di ${name}.`,
   emptyBody:
-    'Catat pembelian baru, atau masukkan saham yang sudah kamu punya sebelum memakai DompetKu.',
+    'Catat pembelian baru, atau masukkan saham yang sudah kamu punya sebelum memakai Sakuvo.',
   loadFailed: 'Saham belum bisa dimuat.',
   avg: (value: Rupiah) => `Rata-rata ${formatRupiah(value)}`,
   priceMeta: (value: Rupiah, on: IsoDate, hourly = false) =>

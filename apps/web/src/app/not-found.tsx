@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ErrorView } from '@/components/ui/error-view';
 import { ERROR_COPY } from '@/lib/error-copy';
 
-export const metadata: Metadata = { title: 'Halaman tidak ditemukan | DompetKu' };
+export const metadata: Metadata = { title: 'Halaman tidak ditemukan | Sakuvo' };
 
 export default function NotFound() {
   return (

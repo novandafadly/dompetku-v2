@@ -24,7 +24,7 @@ describe('halaman hukum', () => {
     const { container } = render(<Privasi />);
     const text = container.textContent;
     expect(text).not.toMatch(/Isi pesan tidak disimpan/);
-    expect(text).toContain('Database DompetKu tidak menyimpan isi pesan');
+    expect(text).toContain('Database Sakuvo tidak menyimpan isi pesan');
     expect(text).toContain(`OpenWA di server yang sama`);
     expect(text).toContain(`selama ${days ?? '?'} hari`);
     expect(text).toMatch(/perintah saldo dan aman[^.]*ikut tersimpan 7 hari/);

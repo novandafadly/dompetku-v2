@@ -289,7 +289,7 @@ test('Ekspor PDF di Laporan: header keamanan, isi cocok, dan escape penuh @K9', 
   expect(res.headers()['cache-control']).toBe('no-store');
   expect(res.headers()['x-content-type-options']).toBe('nosniff');
   expect(res.headers()['content-disposition']).toMatch(
-    /^attachment; filename="dompetku-pribadi-\d{4}-\d{2}/,
+    /^attachment; filename="sakuvo-pribadi-\d{4}-\d{2}/,
   );
   const body = (await res.body()).toString('latin1');
   expect(body.startsWith('%PDF-1.4\n')).toBe(true);

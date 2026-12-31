@@ -58,15 +58,15 @@ export class FileMailer implements Mailer {
   }
 }
 
-const FOOTER = '\n\nDompetKu, aplikasi keuangan pribadi dan bersama.';
+const FOOTER = '\n\nSakuvo, aplikasi keuangan pribadi dan bersama.';
 
 export const mails = {
   invitation(to: string, inviter: string, url: string): Mail {
     return {
       to,
-      subject: `${inviter} mengundangmu ke DompetKu`,
+      subject: `${inviter} mengundangmu ke Sakuvo`,
       text:
-        `${inviter} mengundangmu ke ruang Bersama di DompetKu.\n\n` +
+        `${inviter} mengundangmu ke ruang Bersama di Sakuvo.\n\n` +
         `Buka tautan ini dalam 72 jam:\n${url}\n\n` +
         'Tautan hanya bisa dipakai sekali. Jangan teruskan email ini ke orang lain. ' +
         `Kalau kamu tidak mengenal ${inviter}, abaikan email ini.` +
@@ -76,9 +76,9 @@ export const mails = {
   betaInvitation(to: string, url: string, seats: 1 | 2): Mail {
     return {
       to,
-      subject: 'Undangan membuat akun DompetKu',
+      subject: 'Undangan membuat akun Sakuvo',
       text:
-        'Kamu diundang membuat akun DompetKu (uji coba terbatas).\n\n' +
+        'Kamu diundang membuat akun Sakuvo (uji coba terbatas).\n\n' +
         `Buka tautan ini dalam 7 hari:\n${url}\n\n` +
         (seats === 2
           ? 'Undangan ini menyisakan tempat untuk satu pasangan; kamu bisa mengundangnya setelah akunmu jadi. '
@@ -92,9 +92,9 @@ export const mails = {
   separation(to: string, by: string, dateLabel: string): Mail {
     return {
       to,
-      subject: 'Bersama di DompetKu berpisah',
+      subject: 'Bersama di Sakuvo berpisah',
       text:
-        `${by} mengakhiri Bersama denganmu di DompetKu pada ${dateLabel}.\n\n` +
+        `${by} mengakhiri Bersama denganmu di Sakuvo pada ${dateLabel}.\n\n` +
         'Bersama yang lama sekarang menjadi arsip yang bisa kamu baca dan ekspor, tetapi tidak bisa ' +
         'diubah. Kamu mendapat Bersama baru yang kosong, dan catatan Pribadimu tidak berubah.' +
         FOOTER,
@@ -103,9 +103,9 @@ export const mails = {
   resetPassword(to: string, url: string): Mail {
     return {
       to,
-      subject: 'Atur ulang kata sandi DompetKu',
+      subject: 'Atur ulang kata sandi Sakuvo',
       text:
-        'Ada permintaan atur ulang kata sandi untuk akun DompetKu dengan email ini.\n\n' +
+        'Ada permintaan atur ulang kata sandi untuk akun Sakuvo dengan email ini.\n\n' +
         `Tautan berlaku 30 menit:\n${url}\n\n` +
         'Setelah kata sandi diganti, semua perangkat dikeluarkan. Passkey dan aplikasi ' +
         'autentikator tetap aktif.\n\n' +
@@ -116,9 +116,9 @@ export const mails = {
   verifyEmail(to: string, url: string): Mail {
     return {
       to,
-      subject: 'Konfirmasi email DompetKu',
+      subject: 'Konfirmasi email Sakuvo',
       text:
-        'Konfirmasi email ini untuk akun DompetKu-mu.\n\n' +
+        'Konfirmasi email ini untuk akun Sakuvo-mu.\n\n' +
         `Tautan berlaku 24 jam:\n${url}\n\n` +
         'Bukan kamu yang mendaftar? Abaikan email ini.' +
         FOOTER,
@@ -127,9 +127,9 @@ export const mails = {
   recoveryCodeUsed(to: string): Mail {
     return {
       to,
-      subject: 'Kode pemulihan DompetKu baru saja dipakai',
+      subject: 'Kode pemulihan Sakuvo baru saja dipakai',
       text:
-        'Seseorang baru saja masuk ke akun DompetKu-mu dengan kode pemulihan. ' +
+        'Seseorang baru saja masuk ke akun Sakuvo-mu dengan kode pemulihan. ' +
         'Semua perangkat lain sudah dikeluarkan.\n\n' +
         'Kalau itu kamu, lanjutkan mendaftarkan passkey atau aplikasi autentikator baru.\n\n' +
         'Kalau bukan kamu, atur ulang kata sandi sekarang dari halaman Masuk dan beri tahu ' +
@@ -142,7 +142,7 @@ export const mails = {
       to,
       subject: 'Masuk dengan kata sandi dijeda 1 jam',
       text:
-        'Ada 20 percobaan kata sandi yang salah untuk akun DompetKu-mu. Masuk dengan kata ' +
+        'Ada 20 percobaan kata sandi yang salah untuk akun Sakuvo-mu. Masuk dengan kata ' +
         'sandi dijeda 1 jam.\n\n' +
         'Passkey dan kode pemulihan tetap bisa dipakai. Kalau bukan kamu yang mencoba, ' +
         'ganti kata sandi setelah masuk.' +

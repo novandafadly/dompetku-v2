@@ -101,7 +101,7 @@ export const REPLY = {
     `❌ @${marker} cocok dengan lebih dari satu dompet di ruang ${RUANG_LABEL[space]}. Tulis lebih lengkap.${walletList(options)}`,
   notRecorded: '❌ Tidak bisa dicatat dari WhatsApp. Buka app.',
   unlinked:
-    'Nomor ini belum terhubung ke DompetKu. Buka menu WhatsApp di app untuk membuat kode, lalu kirim: hubung KODE',
+    'Nomor ini belum terhubung ke Sakuvo. Buka menu WhatsApp di app untuk membuat kode, lalu kirim: hubung KODE',
   linked: '✅ Nomor terhubung. Contoh: 25rb makan siang',
   /** Pesan melewati batas per menit: tidak dicatat, bukan diam. */
   rateLimited:
@@ -110,7 +110,7 @@ export const REPLY = {
   media:
     '❌ Foto, suara, video, dan dokumen belum bisa dibaca. Ketik saja, contoh: 25rb makan siang. Kirim bantuan untuk daftar perintah.',
   /** Daftar perintah dari `WA_COMMANDS` (sama dengan halaman WhatsApp di app). */
-  help: `Perintah DompetKu:\n${WA_COMMANDS.map((c) => `• ${c.contoh}: ${c.arti}`).join('\n')}`,
+  help: `Perintah Sakuvo:\n${WA_COMMANDS.map((c) => `• ${c.contoh}: ${c.arti}`).join('\n')}`,
   /** Tidak ada ubah lewat WhatsApp: batal lalu kirim ulang (batal hanya dalam 10 menit). */
   editUnsupported:
     '❌ Mengubah catatan belum bisa lewat WhatsApp. Ketik batal (dalam 10 menit), lalu kirim ulang catatan yang benar. Atau ubah di app.',

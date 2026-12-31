@@ -110,7 +110,7 @@ export const TUJUAN_COPY = {
     'Hanya dompet tabungan yang bisa punya tujuan. Untuk dompet lain, buat dompet tabungan lalu pindahkan isinya.',
   dateField: 'Tanggal target (opsional)',
   dateHint:
-    'Kosongkan bila tidak ada tenggat. Dengan tanggal, DompetKu menghitung berapa perlu disisihkan per bulan.',
+    'Kosongkan bila tidak ada tenggat. Dengan tanggal, Sakuvo menghitung berapa perlu disisihkan per bulan.',
   clearDate: 'Hapus tanggal',
   walletLockedNote:
     'Dompet tidak bisa diganti. Arsipkan tujuan ini lalu buat tujuan baru di dompet lain.',

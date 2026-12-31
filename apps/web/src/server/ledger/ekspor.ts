@@ -206,7 +206,7 @@ export async function exportLaporanPdf(
     });
 
     const pdf = buildPdf({
-      title: `Laporan Dompetku · ${ruang === 'bersama' ? 'Bersama' : 'Pribadi'}`,
+      title: `Laporan Sakuvo · ${ruang === 'bersama' ? 'Bersama' : 'Pribadi'}`,
       subtitle: `${period.label} (${basis === 'kalender' ? 'Bulan kalender' : 'Periode gajian'})`,
       summary: [
         { label: 'Pemasukan', value: formatRupiah(row.pemasukan) },

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { DotsThreeCircleIcon } from '@/components/ui/icons/dots-three-circle';
 import { PlusIcon } from '@/components/ui/icons/plus';
@@ -16,15 +17,6 @@ import { SpaceSwitcher } from './space-switcher';
 const row = `flex h-11 w-full items-center gap-3 rounded-lg px-3 text-label ${focusRing}`;
 const idle = 'font-semibold text-text-soft hover-pointer:bg-hover hover-pointer:text-text';
 
-/** Merek "Dompet" + "Ku" berwarna aksen; teks, bukan logo (logo belum diputuskan pemilik). */
-export function Wordmark({ className = 'text-headline' }: { className?: string }) {
-  return (
-    <span className={`font-extrabold tracking-tight text-text ${className}`}>
-      Dompet<span className="text-accent-text">Ku</span>
-    </span>
-  );
-}
-
 export function Sidebar({ onMenu, demo }: { onMenu: () => void; demo: boolean }) {
   const { ruang, href } = useNav();
   const active = tabFromPathname(usePathname());
@@ -37,7 +29,7 @@ export function Sidebar({ onMenu, demo }: { onMenu: () => void; demo: boolean })
       className="fixed inset-y-0 left-0 z-20 hidden w-62 flex-col gap-4 border-r border-hairline bg-tab px-4 py-5 laptop:flex"
     >
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
-        <Wordmark />
+        <Logo height={38} />
         {demo ? <DemoMark /> : null}
       </div>
       <SpaceSwitcher wide />

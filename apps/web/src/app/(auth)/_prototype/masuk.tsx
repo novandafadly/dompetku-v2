@@ -9,7 +9,7 @@ import { AuthTitle } from '@/features/auth/auth-frame';
 import { LinkButton } from '@/features/auth/link-button';
 import { PasswordField } from '@/features/auth/password-field';
 import { useDemo } from '@/features/shell/demo-context';
-import { Wordmark } from '@/features/shell/sidebar';
+import { Wordmark } from '@/components/brand/wordmark';
 
 export function MasukPrototype() {
   const { href, authHref } = useDemo();
@@ -19,9 +19,9 @@ export function MasukPrototype() {
   return (
     <>
       <p className="pb-4">
-        <Wordmark className="text-title" />
+        <Wordmark />
       </p>
-      <AuthTitle>Masuk ke DompetKu</AuthTitle>
+      <AuthTitle>Masuk ke Sakuvo</AuthTitle>
       <LinkButton href={href('pribadi', 'beranda')} size="lg">
         <FingerprintIcon size={20} weight="bold" />
         Masuk dengan passkey

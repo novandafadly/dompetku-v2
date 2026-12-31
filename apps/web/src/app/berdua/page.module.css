@@ -27,7 +27,7 @@
   letter-spacing: -0.045em;
   color: var(--text);
 }
-.merek img {
+.merek svg:first-child {
   margin-left: -6px;
 }
 .halaman nav {
@@ -332,8 +332,9 @@
   .merek {
     font-size: 1.35rem;
   }
-  .merek img {
+  .merek svg:first-child {
     width: 38px;
+    height: 38px;
   }
   .masuk {
     padding-inline: 16px;

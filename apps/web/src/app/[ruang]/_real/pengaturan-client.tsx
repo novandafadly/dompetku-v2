@@ -145,7 +145,7 @@ export function RuangSettingsForm({ initial }: { initial: UserSettingsVM }) {
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2" disabled={pending}>
-        <legend className="text-body font-semibold text-text">Cara kamu memakai DompetKu</legend>
+        <legend className="text-body font-semibold text-text">Cara kamu memakai Sakuvo</legend>
         {(
           [
             ['sendiri', 'Sendiri', 'Hanya ruang Pribadi.'],

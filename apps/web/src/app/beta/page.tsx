@@ -1,6 +1,7 @@
 import type { Metadata, Route } from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
+import { Logo } from '@/components/brand/logo';
+import { OG_IMAGE, TWITTER_CARD } from '@/components/brand/og';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Meong } from '@/components/meong/cat';
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
   title: 'Daftar tunggu beta · Sakuvo',
   applicationName: 'Sakuvo',
   robots: { index: false },
+  openGraph: { title: 'Daftar tunggu beta · Sakuvo', siteName: 'Sakuvo', images: [OG_IMAGE] },
+  twitter: TWITTER_CARD,
 };
 
 function Surat() {
@@ -131,8 +134,7 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
     <div data-theme="dark" className={s.layar}>
       <header>
         <span>
-          <Image src="/icon.svg" width={44} height={44} alt="" unoptimized />
-          Sakuvo
+          <Logo height={44} />
         </span>
         <Link href="/privasi" prefetch={false}>
           Kebijakan privasi

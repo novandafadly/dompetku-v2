@@ -1,7 +1,7 @@
-/* DompetKu v2 Service Worker (S18) — PWA offline-baca + pembersihan cache wajib saat logout. */
+/* Sakuvo v2 Service Worker (S18) — PWA offline-baca + pembersihan cache wajib saat logout. */
 'use strict';
 
-const STATIC_CACHE = 'dompetku-static-v2';
+const STATIC_CACHE = 'dompetku-static-v3';
 const PAGES_CACHE = 'dompetku-pages-v1';
 const USER_CACHE_PREFIX = 'dompetku-pages-';
 
@@ -13,14 +13,14 @@ const HOME_PATH = '/pribadi/beranda';
 const SPACE_PATH_RE = /^\/(pribadi|bersama)(\/|$)/;
 const NEVER_CACHE_PATH_RE = /\/(struk|ekspor)([^/]*(\/|$))/;
 const STATIC_ASSET_RE =
-  /^(\/_next\/static\/|\/icons\/|\/meong\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
+  /^(\/_next\/static\/|\/icons\/|\/meong\/|\/brand\/|\/manifest\.webmanifest$|\/icon\.svg$|\/apple-icon\.png$)/;
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="id" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Sedang offline · DompetKu</title>
+<title>Sedang offline · Sakuvo</title>
 <style>
   body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
          background:#0c0f14; color:#e6edf3; font-family:system-ui,-apple-system,sans-serif; }

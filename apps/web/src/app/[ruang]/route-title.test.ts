@@ -13,9 +13,9 @@ function pages(dir: string): string[] {
 
 describe('judul per rute (AX-02)', () => {
   it('judul memuat rute, ruang, dan nama aplikasi', async () => {
-    expect(routeTitle('Transaksi', 'pribadi')).toBe('Transaksi · Pribadi · DompetKu');
+    expect(routeTitle('Transaksi', 'pribadi')).toBe('Transaksi · Pribadi · Sakuvo');
     const meta = await titleFor('Detail dompet')({ params: Promise.resolve({ ruang: 'bersama' }) });
-    expect(meta.title).toBe('Detail dompet · Bersama · DompetKu');
+    expect(meta.title).toBe('Detail dompet · Bersama · Sakuvo');
   });
 
   it('setiap page ruang punya judul sendiri, tanpa dobel', () => {

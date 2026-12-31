@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage, List, P, Section, Todo } from '@/features/legal/legal-page';
 
-export const metadata: Metadata = { title: 'Kebijakan Privasi · DompetKu' };
+export const metadata: Metadata = { title: 'Kebijakan Privasi · Sakuvo' };
 
 /**
  * Kebijakan Privasi: isi mengikuti perilaku nyata aplikasi (migrasi 0001-0155, docs/ops).
@@ -12,7 +12,7 @@ export default function Page() {
     <LegalPage title="Kebijakan Privasi" updated="30 Desember 2026">
       <Section title="1. Siapa kami">
         <P>
-          DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
+          Sakuvo adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
           Pengendali data pribadi: <Todo>ISI PEMILIK: nama pemilik atau badan usaha</Todo>, alamat{' '}
           <Todo>ISI PEMILIK: alamat</Todo>, kontak <Todo>ISI PEMILIK: email kontak privasi</Todo>.
         </P>
@@ -28,8 +28,8 @@ export default function Page() {
             'Data ruang bersama: isi ruang Bersama terlihat oleh anggota ruang itu (misalnya pasanganmu). Nama panggilanmu tampil pada catatan yang kamu buat.',
             'Bersama yang berakhir: bila salah satu dari kalian keluar (atau meminta hapus akun), Bersama lama dibekukan menjadi arsip yang tetap bisa dibaca dan diekspor oleh kalian berdua, tidak bisa diubah, dan masing-masing mendapat Bersama baru yang kosong. Pasangan diberi tahu lewat email dan Beranda, hanya siapa yang mengakhiri dan tanggalnya. Arsip dihapus setelah kedua orang menghapus akunnya; sebelum itu nama orang yang sudah menghapus akun tampil sebagai Pengguna terhapus.',
             'Review berdua di ruang Bersama: kesepakatan setoran (angka per orang dan catatan pendek yang kamu tulis) dilihat dan bisa disetujui pasanganmu, lalu disimpan sebagai data ruang bersama. Review ini hanya membaca ruang Bersama; saldo, pemasukan, dan belanja di ruang Pribadimu tidak ikut. Bila salah satu dari kalian memakai mode Sendiri, layar review memberi tahu bahwa mode itu penyebab Review berdua belum tampil, tanpa menyebut siapa.',
-            'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat dan bertanya lewat WhatsApp. Database DompetKu tidak menyimpan isi pesan: yang tersimpan hanya pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari. Perangkat lunak OpenWA di server yang sama, yang menjembatani WhatsApp, menyimpan teks pesan yang kamu kirim dan balasan bot selama 7 hari sebelum dihapus otomatis. Balasan perintah saldo dan aman, yang memuat angka saldo, lewat jalur yang sama dan ikut tersimpan 7 hari. Foto, suara, video, dan dokumen yang kamu kirim ke bot tidak dibaca dan tidak dicatat DompetKu (bot hanya membalas bahwa itu belum bisa dibaca), tetapi OpenWA dapat ikut menyimpannya sementara.',
-            'Pengingat tagihan lewat WhatsApp, hanya bila kamu menyalakannya sendiri di Menu > WhatsApp (bawaannya mati). Pesannya memuat nama tagihan, jenis ruang (Pribadi atau Bersama), dan tanggal jatuh tempo, serta nominal bila kamu tidak mematikan pilihan "Tampilkan nominal tagihan"; nama tagihan tetap terlihat walau nominal disembunyikan. Pesan dikirim lewat OpenWA, perangkat lunak tidak resmi yang menyimpan teks pesan 7 hari. Database DompetKu hanya menyimpan antrean pengiriman tanpa isi pesan (status, tanggal, kode galat), dihapus setelah 30 hari. Ajakan mencatat, juga hanya bila kamu menyalakannya sendiri (bawaannya mati): satu pesan pukul 19.30 WIB yang memuat tanggal catatan terakhirmu dan tidak memuat nominal atau nama tagihan, dikirim sekali sampai kamu mencatat lagi. Matikan kapan saja di Menu > WhatsApp atau dengan membalas stop; memutus atau mengganti nomor juga mematikannya.',
+            'Nomor WhatsApp, hanya bila kamu menghubungkannya untuk mencatat dan bertanya lewat WhatsApp. Database Sakuvo tidak menyimpan isi pesan: yang tersimpan hanya pengenal pesan (di-hash) dan status pemrosesan, dihapus otomatis setelah 14 hari. Perangkat lunak OpenWA di server yang sama, yang menjembatani WhatsApp, menyimpan teks pesan yang kamu kirim dan balasan bot selama 7 hari sebelum dihapus otomatis. Balasan perintah saldo dan aman, yang memuat angka saldo, lewat jalur yang sama dan ikut tersimpan 7 hari. Foto, suara, video, dan dokumen yang kamu kirim ke bot tidak dibaca dan tidak dicatat Sakuvo (bot hanya membalas bahwa itu belum bisa dibaca), tetapi OpenWA dapat ikut menyimpannya sementara.',
+            'Pengingat tagihan lewat WhatsApp, hanya bila kamu menyalakannya sendiri di Menu > WhatsApp (bawaannya mati). Pesannya memuat nama tagihan, jenis ruang (Pribadi atau Bersama), dan tanggal jatuh tempo, serta nominal bila kamu tidak mematikan pilihan "Tampilkan nominal tagihan"; nama tagihan tetap terlihat walau nominal disembunyikan. Pesan dikirim lewat OpenWA, perangkat lunak tidak resmi yang menyimpan teks pesan 7 hari. Database Sakuvo hanya menyimpan antrean pengiriman tanpa isi pesan (status, tanggal, kode galat), dihapus setelah 30 hari. Ajakan mencatat, juga hanya bila kamu menyalakannya sendiri (bawaannya mati): satu pesan pukul 19.30 WIB yang memuat tanggal catatan terakhirmu dan tidak memuat nominal atau nama tagihan, dikirim sekali sampai kamu mencatat lagi. Matikan kapan saja di Menu > WhatsApp atau dengan membalas stop; memutus atau mengganti nomor juga mematikannya.',
             'Data teknis keamanan: alamat IP dan jenis peramban pada peristiwa masuk, keluar, dan perubahan keamanan (log audit, dihapus setelah 1 tahun), serta sesi masuk aktif.',
             'Metrik pemakaian tanpa nominal: jumlah ketukan dan durasi saat mencatat, untuk memperbaiki aplikasi.',
           ]}

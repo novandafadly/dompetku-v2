@@ -22,12 +22,12 @@ test('AX-02: setiap rute punya judul sendiri dengan ruang dan nama aplikasi', as
   for (const [path, label] of ROUTES) {
     await page.goto(`/pribadi/${path}`);
     const title = await page.title();
-    expect(title).toBe(`${label} · Pribadi · DompetKu`);
+    expect(title).toBe(`${label} · Pribadi · Sakuvo`);
     seen.add(title);
   }
   expect(seen.size).toBe(ROUTES.length);
   await page.goto('/bersama/beranda');
-  expect(await page.title()).toBe('Beranda · Bersama · DompetKu');
+  expect(await page.title()).toBe('Beranda · Bersama · Sakuvo');
 });
 
 test('AX-06: sakelar Pengaturan mematikan pintasan c, dan tetap mati sesudah muat ulang', async ({

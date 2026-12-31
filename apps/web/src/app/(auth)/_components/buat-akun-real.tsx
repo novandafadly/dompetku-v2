@@ -66,7 +66,7 @@ export function BuatAkunReal({
           </span>
         </p>
       ) : (
-        <AuthText>Akun pertama DompetKu. Kami mengirim tautan konfirmasi ke emailmu.</AuthText>
+        <AuthText>Akun pertama Sakuvo. Kami mengirim tautan konfirmasi ke emailmu.</AuthText>
       )}
       <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />

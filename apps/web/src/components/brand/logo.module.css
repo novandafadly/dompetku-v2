@@ -1,0 +1,17 @@
+/* Kotak S hanya di latar terang; di latar gelap S berdiri tanpa kotak (docs/design/logo.md). */
+.logo {
+  --logo-box: transparent;
+
+  color: var(--text);
+  aspect-ratio: 1628 / 512;
+}
+
+:global([data-theme='light']) .logo {
+  --logo-box: #0f1211;
+}
+
+@media (prefers-color-scheme: light) {
+  :global([data-theme='system']) .logo {
+    --logo-box: #0f1211;
+  }
+}

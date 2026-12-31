@@ -32,7 +32,7 @@ function setup() {
       <ExportButton
         ruang="pribadi"
         href="/pribadi/laporan/ekspor?periode=2026-11&basis=gajian"
-        filename="dompetku-pribadi-2026-11.csv"
+        filename="sakuvo-pribadi-2026-11.csv"
         periodTitle="November 2026"
         describedBy="hint"
       />
@@ -56,7 +56,7 @@ describe('ExportButton (S10-EX1)', () => {
     expect(fetchMock).toHaveBeenCalledWith('/pribadi/laporan/ekspor?periode=2026-11&basis=gajian', {
       credentials: 'same-origin',
     });
-    expect(clicked).toEqual([{ download: 'dompetku-pribadi-2026-11.csv', href: 'blob:x' }]);
+    expect(clicked).toEqual([{ download: 'sakuvo-pribadi-2026-11.csv', href: 'blob:x' }]);
     expect(btn).not.toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -132,7 +132,7 @@ describe('ExportButton (S10-EX1)', () => {
           ruang="bersama"
           format="pdf"
           href="/bersama/laporan/ekspor-pdf?periode=2026-11&basis=gajian"
-          filename="dompetku-bersama-2026-11.pdf"
+          filename="sakuvo-bersama-2026-11.pdf"
           periodTitle="November 2026"
           describedBy="hint-pdf"
         />
@@ -143,6 +143,6 @@ describe('ExportButton (S10-EX1)', () => {
     await waitFor(() => {
       expect(toastSpy).toHaveBeenCalledWith({ message: 'PDF November 2026 · Bersama selesai' });
     });
-    expect(clicked).toEqual([{ download: 'dompetku-bersama-2026-11.pdf', href: 'blob:x' }]);
+    expect(clicked).toEqual([{ download: 'sakuvo-bersama-2026-11.pdf', href: 'blob:x' }]);
   });
 });

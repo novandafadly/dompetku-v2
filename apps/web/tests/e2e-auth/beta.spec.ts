@@ -120,7 +120,7 @@ test('pendaftaran ditutup: tamu ditolak dan tautan tetap utuh', async () => {
   await sql(`update app.settings set value = 'undangan' where key = 'signup_mode'`);
   await guestPage.goto(link);
   await expect(
-    guestPage.getByRole('heading', { name: 'Kamu diundang membuat akun DompetKu' }),
+    guestPage.getByRole('heading', { name: 'Kamu diundang membuat akun Sakuvo' }),
   ).toBeVisible();
   await checkScreen(guestPage);
 });

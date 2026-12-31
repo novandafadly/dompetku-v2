@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Logo } from '@/components/brand/logo';
+import { OG_IMAGE, TWITTER_CARD } from '@/components/brand/og';
 import { formatRupiah } from '@dompetku/domain';
 import { MeongScene } from '@/components/meong/scene';
 import { ArrowDownIcon } from '@/components/ui/icons/arrow-down';
@@ -20,14 +22,21 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: 'https://sakuvo.id/' },
-  openGraph: { title, description, siteName: 'Sakuvo', locale: 'id_ID', url: 'https://sakuvo.id/' },
+  openGraph: {
+    title,
+    description,
+    siteName: 'Sakuvo',
+    locale: 'id_ID',
+    url: 'https://sakuvo.id/',
+    images: [OG_IMAGE],
+  },
+  twitter: TWITTER_CARD,
 };
 
 function Merek() {
   return (
     <span className={s.merek}>
-      <Image src="/icon.svg" alt="" width={44} height={44} unoptimized />
-      Sakuvo
+      <Logo height={44} />
     </span>
   );
 }

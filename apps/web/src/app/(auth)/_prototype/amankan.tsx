@@ -155,7 +155,7 @@ export function AmankanPrototype() {
         </button>
         <Stepper current="totp" />
         <AuthTitle>Masukkan kode 6 digit</AuthTitle>
-        <AuthText>Buka aplikasi autentikator, lalu ketik kode untuk DompetKu.</AuthText>
+        <AuthText>Buka aplikasi autentikator, lalu ketik kode untuk Sakuvo.</AuthText>
         <form
           noValidate
           className="flex flex-col gap-4"
