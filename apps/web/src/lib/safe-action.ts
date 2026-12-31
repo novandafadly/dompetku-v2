@@ -3,7 +3,7 @@ import { unstable_isUnrecognizedActionError, unstable_rethrow } from 'next/navig
 /** Salinan galat form saat Server Action tidak sampai ke server (BE-05, FE-02). */
 export const ACTION_NETWORK_MESSAGE =
   'Belum terkirim. Periksa koneksi lalu coba lagi. Isianmu tidak hilang.';
-export const ACTION_STALE_MESSAGE = 'DompetKu baru diperbarui. Muat ulang halaman, lalu coba lagi.';
+export const ACTION_STALE_MESSAGE = 'Sakuvo baru diperbarui. Muat ulang halaman, lalu coba lagi.';
 
 /** Keadaan galat tanpa kolom: dipakai semua form `useActionState` bentuk `{ kind: 'error' }`. */
 export const errorState = (message: string) => ({ kind: 'error' as const, message });

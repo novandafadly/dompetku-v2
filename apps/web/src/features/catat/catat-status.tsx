@@ -18,7 +18,7 @@ export const CATAT_COPY = {
   simpanBaru: 'Simpan sebagai catatan baru',
   tambahDompet: 'Tambah dompet',
   muatUlang: 'Muat ulang',
-  basi: 'DompetKu baru diperbarui. Muat ulang supaya catatan ini bisa disimpan; isianmu disimpan sementara dan bisa dilanjutkan.',
+  basi: 'Sakuvo baru diperbarui. Muat ulang supaya catatan ini bisa disimpan; isianmu disimpan sementara dan bisa dilanjutkan.',
   lanjutkan: 'Lanjutkan',
   buang: 'Buang',
   adaCadangan: 'Ada catatan yang belum tersimpan. Lanjutkan?',

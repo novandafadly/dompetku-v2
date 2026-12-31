@@ -133,7 +133,7 @@ test('PWA offline-baca & pembersihan cache wajib saat Keluar', async ({ page, co
   // 1. Manifest & Service Worker tersedia dengan header tepat.
   const manifestRes = await page.request.get('/manifest.webmanifest');
   expect(manifestRes.status()).toBe(200);
-  expect(await manifestRes.text()).toContain('DompetKu');
+  expect(await manifestRes.text()).toContain('Sakuvo');
 
   const swRes = await page.request.get('/sw.js');
   expect(swRes.status()).toBe(200);

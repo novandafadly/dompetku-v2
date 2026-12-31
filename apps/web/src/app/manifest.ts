@@ -4,14 +4,14 @@ import type { MetadataRoute } from 'next';
  * Manifest PWA (IPD S3). Syarat instal Chrome: name/short_name, start_url, display standalone,
  * ikon 192 dan 512, HTTPS; service worker tidak wajib (Chrome 108+ mobile, 112+ desktop).
  *
- * Ikon: logo "Cincin emas" (docs/design/logo.md). icon.svg, favicon.ico, apple-icon.png ada di
- * src/app; PNG PWA di public/icons. Ganti berkas dengan nama sama bila logo berubah.
+ * Ikon: logo Sakuvo (docs/design/logo.md), dibuat scripts/gen-brand.mjs. icon.svg, favicon.ico,
+ * apple-icon.png ada di src/app; PNG PWA di public/icons. Nama berkas tetap; ?v=sakuvo memaksa unduh ulang.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'DompetKu',
-    short_name: 'DompetKu',
+    name: 'Sakuvo',
+    short_name: 'Sakuvo',
     description: 'Catatan keuangan Pribadi dan Bersama.',
     lang: 'id',
     dir: 'ltr',
@@ -24,11 +24,11 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#0F1211',
     theme_color: '#0F1211',
     icons: [
-      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon.svg?v=sakuvo', sizes: 'any', type: 'image/svg+xml' },
+      { src: '/icons/icon-192.png?v=sakuvo', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png?v=sakuvo', sizes: '512x512', type: 'image/png', purpose: 'any' },
       {
-        src: '/icons/icon-maskable-512.png',
+        src: '/icons/icon-maskable-512.png?v=sakuvo',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',

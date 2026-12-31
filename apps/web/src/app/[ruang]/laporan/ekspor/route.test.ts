@@ -28,7 +28,7 @@ beforeEach(async () => {
   ruangContext.mockResolvedValue({ userId: `u${String(user)}`, spaceId: 's', kind: 'personal' });
   exportLaporanCsv.mockResolvedValue({
     csv: '﻿Tanggal\r\n',
-    filename: 'dompetku-pribadi-2026-11.csv',
+    filename: 'sakuvo-pribadi-2026-11.csv',
     rows: [],
   });
   route = await import('./route');
@@ -40,7 +40,7 @@ describe('GET /[ruang]/laporan/ekspor', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('text/csv; charset=utf-8');
     expect(res.headers.get('Content-Disposition')).toBe(
-      'attachment; filename="dompetku-pribadi-2026-11.csv"',
+      'attachment; filename="sakuvo-pribadi-2026-11.csv"',
     );
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');

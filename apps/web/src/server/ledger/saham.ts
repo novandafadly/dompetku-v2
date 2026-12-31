@@ -64,7 +64,7 @@ export const sellStockSchema = z.object({
   on: isoDate.optional(),
 });
 
-/** Saham yang sudah dimiliki sebelum memakai DompetKu: tanpa efek kas. */
+/** Saham yang sudah dimiliki sebelum memakai Sakuvo: tanpa efek kas. */
 export const openHoldingSchema = z.object({
   clientId: id,
   accountId: id,

@@ -41,7 +41,7 @@ describe('RuangSettingsForm (UX-A05, UI-A04)', () => {
     const user = userEvent.setup();
     render(<RuangSettingsForm initial={initial} />);
     await user.click(screen.getByRole('radio', { name: /^Sendiri/ }));
-    const fieldset = screen.getByRole('group', { name: 'Cara kamu memakai DompetKu' });
+    const fieldset = screen.getByRole('group', { name: 'Cara kamu memakai Sakuvo' });
     expect(within(fieldset).getByRole('alert').textContent).toContain('Pasanganmu masih tergabung');
   });
 
@@ -56,7 +56,7 @@ describe('RuangSettingsForm (UX-A05, UI-A04)', () => {
     const user = userEvent.setup();
     render(<RuangSettingsForm initial={{ ...initial, kasAktif: true }} />);
     await user.click(screen.getByRole('switch', { name: /Kas Terpisah/ }));
-    const fieldset = screen.getByRole('group', { name: 'Cara kamu memakai DompetKu' });
+    const fieldset = screen.getByRole('group', { name: 'Cara kamu memakai Sakuvo' });
     expect(within(fieldset).queryByRole('alert')).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain('Masih ada Kas Terpisah');
   });

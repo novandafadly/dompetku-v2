@@ -45,7 +45,7 @@ interface Errors {
 }
 
 /**
- * Sheet `Saham yang sudah dimiliki` (S14-SH6): saham yang dibeli sebelum memakai DompetKu, tanpa efek
+ * Sheet `Saham yang sudah dimiliki` (S14-SH6): saham yang dibeli sebelum memakai Sakuvo, tanpa efek
  * kas (pola utang berjalan). `Sejak` paling awal = tanggal dompet saham dibuka atau transaksi terakhir
  * kode itu (DB menolak tanggal lebih awal: `before_opening`/`before_latest_entry`), dan itu juga isian
  * bawaannya.

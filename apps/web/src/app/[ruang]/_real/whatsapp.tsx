@@ -44,13 +44,13 @@ export function WhatsappReal({
         <EmptyState
           art="fitur-whatsapp"
           title="Nomor bot belum diatur."
-          description="Hubungi pemilik DompetKu untuk mengisinya, lalu kembali ke sini."
+          description="Hubungi pemilik Sakuvo untuk mengisinya, lalu kembali ke sini."
         />
       ) : status.state === 'off' ? (
         <EmptyState
           art="fitur-whatsapp"
           title="Catat lewat WhatsApp belum aktif."
-          description="Fitur ini belum dinyalakan di server DompetKu. Setelah dinyalakan, nomormu bisa dihubungkan dari sini."
+          description="Fitur ini belum dinyalakan di server Sakuvo. Setelah dinyalakan, nomormu bisa dihubungkan dari sini."
         />
       ) : (
         <WhatsappManagerIsland status={status} reminders={reminders} />

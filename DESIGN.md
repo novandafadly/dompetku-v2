@@ -1,4 +1,4 @@
-# DESIGN.md: arah visual DompetKu v2 (Panel Malam)
+# DESIGN.md: arah visual Sakuvo (sebelumnya DompetKu v2; Panel Malam)
 
 Sumber: handoff "Panel Malam" yang dirancang pemilik di Claude Design (2026-10-31), disimpan utuh di [`docs/design/panel-malam/`](docs/design/panel-malam/). Handoff itu sumber kebenaran: `README.md` (spesifikasi mengikat), `dompetku-tokens.css` (token), dan `designs/*.dc.html` (bingkai B1–B7, C1–C5, T1–T5, D1–D4, W1–W4, R1, A1–A4, L1–L6, X1, G1–G10). Dokumen ini ringkasannya untuk agen dan menggantikan arah "gelap premium" (ADR 0005, biru/emas). Keputusan: [ADR 0006](docs/adr/0006-panel-malam.md). Laporan implementasi: [`IMPLEMENTATION-REPORT.md`](docs/design/panel-malam/IMPLEMENTATION-REPORT.md).
 
@@ -36,7 +36,7 @@ Plus Jakarta Sans 400–800 (OFL, dimuat lokal dari @fontsource). Geometris tapi
 ## Motif identitas
 
 - **Kartu utama + bilah proporsi:** satu angka besar per layar (aman dipakai, kekayaan bersih) dengan `SpaceTag` ruang; di Beranda bilah proporsi aman / tagihan bergaris / sisa wajib (`role="img"` + `aria-label` berisi angkanya).
-- **Logo "Cincin emas":** cincin dua busur lime (Pribadi) dan violet (Bersama) dengan ukuran dari rasio emas; bilah proporsi yang dilingkarkan. Geometri dan sumber SVG di [`docs/design/logo.md`](docs/design/logo.md).
+- **Logo Sakuvo (sejak 2026-12-31):** huruf S dua bagian, violet `#B6A3FF` di atas dan lime `#C4EE6A` di bawah, plus tulisan "sakuvo". Di latar terang S selalu di dalam kotak bersudut bulat `#0F1211`; di latar gelap tanpa kotak. Satu komponen: `apps/web/src/components/brand/logo.tsx`; berkas ikon dibuat ulang oleh `scripts/gen-brand.mjs`. Spesifikasi dan riwayat logo "Cincin emas" di [`docs/design/logo.md`](docs/design/logo.md).
 - **Ruang selalu tertulis:** judul header, pil pengalih dengan ✓ + `aria-current`, `SpaceTag`, dan judul Catat berwarna ruang tujuan.
 
 ## Meong: Beranda, Anggaran, Tagihan (Desember 2026)

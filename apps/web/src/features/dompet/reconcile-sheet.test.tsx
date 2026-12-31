@@ -34,10 +34,10 @@ const input = () => screen.getByRole('textbox', { name: 'Saldo sebenarnya' });
 const submit = () => screen.getByRole('button', { name: /Cocokkan saldo|Coba lagi/ });
 
 describe('ReconcileSheet (S7-W1)', () => {
-  it('judul dengan nama dompet dan ruang; saldo di DompetKu; fokus awal di Saldo sebenarnya', async () => {
+  it('judul dengan nama dompet dan ruang; saldo di Sakuvo; fokus awal di Saldo sebenarnya', async () => {
     render(<Harness />);
     expect(await screen.findByRole('dialog', { name: /Cocokkan saldo · BCA/ })).toBeTruthy();
-    expect(screen.getByText('Saldo di DompetKu')).toBeTruthy();
+    expect(screen.getByText('Saldo di Sakuvo')).toBeTruthy();
     expect(screen.getAllByText(/1\.250\.000/).length).toBeGreaterThan(0);
     expect(document.activeElement).toBe(input());
   });

@@ -54,7 +54,7 @@ export async function sellStockAction(
   );
 }
 
-/** Saham yang sudah dimiliki sebelum memakai DompetKu (tanpa efek kas). */
+/** Saham yang sudah dimiliki sebelum memakai Sakuvo (tanpa efek kas). */
 export async function openStockHoldingAction(
   ruang: unknown,
   input: z.input<typeof openHoldingSchema>,

@@ -37,7 +37,7 @@ export function ProfilReal({
           {email}
         </p>
         <p className="text-body text-text-soft">
-          Dipakai untuk masuk dan menerima email dari DompetKu. Belum bisa diganti di sini.
+          Dipakai untuk masuk dan menerima email dari Sakuvo. Belum bisa diganti di sini.
         </p>
       </div>
       <div className={CARD}>

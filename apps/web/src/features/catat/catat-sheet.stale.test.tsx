@@ -31,7 +31,7 @@ function setup(over: Partial<CatatSource>) {
 afterEach(cleanup);
 
 describe('Catat: rilis lama dan isian cadangan (FE-01)', () => {
-  it('aplikasi lama: pesan "DompetKu baru diperbarui" dan tombol Muat ulang', async () => {
+  it('aplikasi lama: pesan "Sakuvo baru diperbarui" dan tombol Muat ulang', async () => {
     const user = userEvent.setup();
     const reload = vi.fn();
     vi.stubGlobal('location', { reload });
@@ -41,7 +41,7 @@ describe('Catat: rilis lama dan isian cadangan (FE-01)', () => {
     if (chip === undefined) throw new Error('tidak ada chip');
     await user.click(chip);
     await user.click(screen.getByRole('button', { name: 'Simpan' }));
-    expect(await screen.findByText(/DompetKu baru diperbarui/)).toBeTruthy();
+    expect(await screen.findByText(/Sakuvo baru diperbarui/)).toBeTruthy();
     const muat = screen.getByRole('button', { name: 'Muat ulang' });
     await user.click(muat);
     expect(reload).toHaveBeenCalledTimes(1);

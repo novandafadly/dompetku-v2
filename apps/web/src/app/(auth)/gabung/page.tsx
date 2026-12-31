@@ -46,13 +46,13 @@ export default async function GabungPage({ searchParams }: { searchParams: Searc
           <UsersThreeFillIcon size={26} weight="fill" />
         </span>
       </div>
-      <AuthTitle>Kamu diundang membuat akun DompetKu</AuthTitle>
+      <AuthTitle>Kamu diundang membuat akun Sakuvo</AuthTitle>
       <AuthText>
         <EnvelopeSimpleIcon size={18} className="mr-1.5 inline align-text-bottom" />
         Undangan untuk {invite.email}. Akun dibuat dengan email ini.
       </AuthText>
       <AuthText>
-        Kamu akan membuat akun, mengamankannya, lalu memilih memakai DompetKu sendiri atau berdua
+        Kamu akan membuat akun, mengamankannya, lalu memilih memakai Sakuvo sendiri atau berdua
         dengan pasangan.
       </AuthText>
       {resume ? (

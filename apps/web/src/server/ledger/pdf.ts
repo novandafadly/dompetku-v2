@@ -240,7 +240,7 @@ export function buildPdf(doc: PdfDocument): Uint8Array {
   const total = pg.count;
   const streams = pg.streams().map((body, i) => {
     const foot = new Pages();
-    foot.text(MARGIN_X, 28, toWinAnsi('Dompetku'), 8, { gray: 0.45 });
+    foot.text(MARGIN_X, 28, toWinAnsi('Sakuvo'), 8, { gray: 0.45 });
     foot.text(
       PAGE_W - MARGIN_X,
       28,
@@ -259,7 +259,7 @@ export function buildPdf(doc: PdfDocument): Uint8Array {
   objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
   objs[4] =
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-  objs[5] = `<< /Title ${pdfString(fitText(doc.title, 400, 10))} /Producer (Dompetku) >>`;
+  objs[5] = `<< /Title ${pdfString(fitText(doc.title, 400, 10))} /Producer (Sakuvo) >>`;
   streams.forEach((body, i) => {
     const pid = pageIds[i] ?? 0;
     objs[pid] =

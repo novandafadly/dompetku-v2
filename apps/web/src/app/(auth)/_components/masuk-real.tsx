@@ -11,6 +11,7 @@ import { TextField } from '@/components/ui/text-field';
 import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { PasswordField } from '@/features/auth/password-field';
 import { clearClientCaches } from '@/features/shell/pwa-cache';
+import { PETUNJUK_ENTRI_AUTENTIKATOR } from '@/components/brand/nama-lama';
 import { Wordmark } from '@/features/shell/sidebar';
 import {
   passkeySignInAction,
@@ -58,7 +59,8 @@ function TotpStep({ onBack }: { onBack: () => void }) {
     <>
       <BackButton onClick={onBack} />
       <AuthTitle>Masukkan kode 6 digit</AuthTitle>
-      <AuthText>Buka aplikasi autentikator, lalu ketik kode untuk DompetKu.</AuthText>
+      <AuthText>Buka aplikasi autentikator, lalu ketik kode untuk Sakuvo.</AuthText>
+      <AuthText>{PETUNJUK_ENTRI_AUTENTIKATOR}</AuthText>
       <form action={action} noValidate className="flex flex-col gap-4">
         <CodeField value={code} onChange={setCode} invalid={state.kind === 'error'} />
         {state.kind === 'error' ? <Notice tone="error">{state.message}</Notice> : null}
@@ -159,9 +161,9 @@ export function MasukReal({
   return (
     <>
       <p className="pb-4">
-        <Wordmark className="text-title" />
+        <Wordmark compact />
       </p>
-      <AuthTitle>Masuk ke DompetKu</AuthTitle>
+      <AuthTitle>Masuk ke Sakuvo</AuthTitle>
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
       <Button
         size="lg"

@@ -221,7 +221,7 @@ test('lewati dan batalkan lewati (K4); entri tidak dibuat', async ({ page }) => 
   );
   await expect(
     sheet.getByText(
-      'Pilih ini bila periode ini tidak perlu dicatat. DompetKu hanya mencatat; tagihan tidak dibayar dari sini.',
+      'Pilih ini bila periode ini tidak perlu dicatat. Sakuvo hanya mencatat; tagihan tidak dibayar dari sini.',
     ),
   ).toBeVisible();
   await sheet.getByRole('button', { name: 'Lewati tagihan ini' }).click();

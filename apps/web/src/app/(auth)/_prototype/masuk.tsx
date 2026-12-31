@@ -19,9 +19,9 @@ export function MasukPrototype() {
   return (
     <>
       <p className="pb-4">
-        <Wordmark className="text-title" />
+        <Wordmark compact />
       </p>
-      <AuthTitle>Masuk ke DompetKu</AuthTitle>
+      <AuthTitle>Masuk ke Sakuvo</AuthTitle>
       <LinkButton href={href('pribadi', 'beranda')} size="lg">
         <FingerprintIcon size={20} weight="bold" />
         Masuk dengan passkey

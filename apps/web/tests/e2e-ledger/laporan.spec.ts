@@ -268,7 +268,7 @@ test('Ekspor CSV Pribadi: unduhan = angka Laporan di layar (T17), nama berkas ta
     main(page).getByText(/^Semua transaksi .* · Pribadi\. Dibuka di Excel atau Sheets\.$/),
   ).toBeVisible();
   const csv = await downloadCsv(page);
-  expect(csv.name).toMatch(/^dompetku-pribadi-\d{4}-\d{2}\.csv$/);
+  expect(csv.name).toMatch(/^sakuvo-pribadi-\d{4}-\d{2}\.csv$/);
   expect(csv.header).toEqual([
     'Tanggal',
     'Jenis',
@@ -469,7 +469,7 @@ test('Bersama: Laporan tanpa data Pribadi (B13) dan tanpa "rumah tangga"', async
   await expect(page.getByTestId('laporan-kategori').filter({ hasText: KAT_DAPUR })).toBeVisible();
   // Ekspor Bersama: Σ = Laporan Bersama; tanpa dompet/kategori Pribadi (B13).
   const csv = await downloadCsv(page);
-  expect(csv.name).toMatch(/^dompetku-bersama-/);
+  expect(csv.name).toMatch(/^sakuvo-bersama-/);
   expect(-sumClass(csv.rows, ['expense', 'expense_fee'])).toBe(t.pengeluaran);
   for (const secret of [W_A, W_B, 'Dompet Laporan Lama', KANARI_KAT]) {
     expect(csv.raw).not.toContain(secret);

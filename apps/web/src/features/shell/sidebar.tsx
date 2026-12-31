@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { DotsThreeCircleIcon } from '@/components/ui/icons/dots-three-circle';
 import { PlusIcon } from '@/components/ui/icons/plus';
@@ -16,13 +17,9 @@ import { SpaceSwitcher } from './space-switcher';
 const row = `flex h-11 w-full items-center gap-3 rounded-lg px-3 text-label ${focusRing}`;
 const idle = 'font-semibold text-text-soft hover-pointer:bg-hover hover-pointer:text-text';
 
-/** Merek "Dompet" + "Ku" berwarna aksen; teks, bukan logo (logo belum diputuskan pemilik). */
-export function Wordmark({ className = 'text-headline' }: { className?: string }) {
-  return (
-    <span className={`font-extrabold tracking-tight text-text ${className}`}>
-      Dompet<span className="text-accent-text">Ku</span>
-    </span>
-  );
+/** Logo Sakuvo mendatar (satu komponen bersama: components/brand/logo). */
+export function Wordmark({ compact = false }: { compact?: boolean }) {
+  return compact ? <Logo markSize={32} wordHeight={16} /> : <Logo markSize={38} wordHeight={19} />;
 }
 
 export function Sidebar({ onMenu, demo }: { onMenu: () => void; demo: boolean }) {

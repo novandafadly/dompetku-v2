@@ -1,0 +1,24 @@
+/* Kotak S hanya di latar terang; di latar gelap S berdiri tanpa kotak (docs/design/logo.md). */
+.box {
+  fill: transparent;
+}
+
+:global([data-theme='light']) .box {
+  fill: #0f1211;
+}
+
+@media (prefers-color-scheme: light) {
+  :global([data-theme='system']) .box {
+    fill: #0f1211;
+  }
+}
+
+.word {
+  fill: var(--text);
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

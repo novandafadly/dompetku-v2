@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useActionState, useId, useState, useTransition } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
+import { PETUNJUK_ENTRI_BARU } from '@/components/brand/nama-lama';
 import { Button } from '@/components/ui/button';
 import { CheckIcon } from '@/components/ui/icons/check';
 import { DeviceMobileIcon } from '@/components/ui/icons/device-mobile';
@@ -157,6 +158,7 @@ function TotpSetup({ onBack }: { onBack: () => void }) {
         Buka aplikasi autentikator, tambah akun, lalu pindai kode QR. Tidak bisa memindai? Ketik
         kunci di bawahnya.
       </AuthText>
+      <AuthText>{PETUNJUK_ENTRI_BARU}</AuthText>
       <div className="flex flex-col items-center gap-3 rounded-xl border border-hairline bg-surface-2 p-4">
         <svg
           role="img"

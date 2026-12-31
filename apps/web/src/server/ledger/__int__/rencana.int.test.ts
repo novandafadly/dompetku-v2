@@ -564,16 +564,16 @@ describe('Ekspor CSV (S10 Task 7): angka sama dengan Laporan [T17], tanpa data P
       expect(ex.csv.charCodeAt(0)).toBe(0xfeff);
       expect(ex.csv.split('\r\n')).toHaveLength(ex.rows.length + 2);
     }
-    expect((await exportLaporanCsv(ctx, {})).filename).toBe('dompetku-pribadi-2026-11.csv');
+    expect((await exportLaporanCsv(ctx, {})).filename).toBe('sakuvo-pribadi-2026-11.csv');
     expect((await exportLaporanCsv(ctx, { basis: 'kalender' })).filename).toBe(
-      'dompetku-pribadi-2026-11-kalender.csv',
+      'sakuvo-pribadi-2026-11-kalender.csv',
     );
     // Periode lampau yang sah dan parameter rusak = periode berjalan.
     expect((await exportLaporanCsv(ctx, { label: '2026-10' })).filename).toBe(
-      'dompetku-pribadi-2026-10.csv',
+      'sakuvo-pribadi-2026-10.csv',
     );
     expect((await exportLaporanCsv(ctx, { label: 'x' })).filename).toBe(
-      'dompetku-pribadi-2026-11.csv',
+      'sakuvo-pribadi-2026-11.csv',
     );
   });
 

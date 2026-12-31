@@ -38,7 +38,7 @@ export interface ReconcileSaved {
 }
 
 export const RECONCILE_COPY = {
-  currentLabel: 'Saldo di DompetKu',
+  currentLabel: 'Saldo di Sakuvo',
   actualLabel: 'Saldo sebenarnya',
   save: 'Cocokkan saldo',
   retry: 'Coba lagi',

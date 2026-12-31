@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { LegalPage, List, P, Section, Todo } from '@/features/legal/legal-page';
 
-export const metadata: Metadata = { title: 'Syarat Layanan · DompetKu' };
+export const metadata: Metadata = { title: 'Syarat Layanan · Sakuvo' };
 
 export default function Page() {
   return (
     <LegalPage title="Syarat Layanan" updated="24 Desember 2026">
       <Section title="1. Tentang layanan">
         <P>
-          DompetKu adalah aplikasi pencatat keuangan pribadi dan bersama yang dikelola{' '}
+          Sakuvo adalah aplikasi pencatat keuangan pribadi dan bersama yang dikelola{' '}
           <Todo>ISI PEMILIK: nama pemilik atau badan usaha</Todo>. Dengan membuat akun atau memakai
           aplikasi, kamu menyetujui syarat ini dan Kebijakan Privasi.
         </P>
@@ -41,7 +41,7 @@ export default function Page() {
       </Section>
       <Section title="5. Bukan nasihat keuangan">
         <P>
-          DompetKu membantu mencatat dan melihat ringkasan. Angka seperti sisa aman, saran, dan
+          Sakuvo membantu mencatat dan melihat ringkasan. Angka seperti sisa aman, saran, dan
           analisis AI hanyalah alat bantu, bukan nasihat keuangan, pajak, atau hukum. Hasil AI dapat
           keliru; periksa sebelum kamu mengandalkannya. Harga saham yang kamu isi atau ambil dari
           sumber lain tidak dijamin akurat.

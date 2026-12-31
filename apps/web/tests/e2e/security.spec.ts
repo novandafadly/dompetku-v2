@@ -56,7 +56,7 @@ test('manifest PWA dapat dibaca dan ikonnya ada', async ({ request }) => {
     display: string;
     icons: { src: string; sizes: string; purpose?: string }[];
   };
-  expect(m.name).toBe('DompetKu');
+  expect(m.name).toBe('Sakuvo');
   expect(m.display).toBe('standalone');
   for (const size of ['192x192', '512x512']) {
     expect(m.icons.some((i) => i.sizes === size)).toBe(true);

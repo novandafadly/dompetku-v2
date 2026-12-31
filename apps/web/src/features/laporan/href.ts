@@ -28,7 +28,7 @@ export function eksporHref(ruang: Ruang, opts: { periode: string; basis: Laporan
 
 /** Nama berkas ekspor CSV: ruang dan periode saja (tanpa nama orang). */
 export function eksporFilename(ruang: Ruang, periode: string, basis: LaporanBasis): string {
-  return `dompetku-${ruang}-${periode}${basis === 'kalender' ? '-kalender' : ''}.csv`;
+  return `sakuvo-${ruang}-${periode}${basis === 'kalender' ? '-kalender' : ''}.csv`;
 }
 
 /** Alamat unduhan PDF periode yang sedang dilihat (`/{ruang}/laporan/ekspor-pdf`, S16-PD1). */
@@ -39,5 +39,5 @@ export function eksporPdfHref(ruang: Ruang, opts: { periode: string; basis: Lapo
 
 /** Nama berkas ekspor PDF: ruang dan periode saja (tanpa nama orang). */
 export function eksporPdfFilename(ruang: Ruang, periode: string, basis: LaporanBasis): string {
-  return `dompetku-${ruang}-${periode}${basis === 'kalender' ? '-kalender' : ''}.pdf`;
+  return `sakuvo-${ruang}-${periode}${basis === 'kalender' ? '-kalender' : ''}.pdf`;
 }

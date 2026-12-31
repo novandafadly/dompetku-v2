@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 
 const SPACE_NAME: Record<string, string> = { pribadi: 'Pribadi', bersama: 'Bersama' };
 
-/** Judul dokumen: "Transaksi · Pribadi · DompetKu". Rute berisi nama cukup jenisnya, tanpa data. */
+/** Judul dokumen: "Transaksi · Pribadi · Sakuvo". Rute berisi nama cukup jenisnya, tanpa data. */
 export function routeTitle(label: string, ruang: string): string {
-  return `${label} · ${SPACE_NAME[ruang] ?? 'DompetKu'} · DompetKu`;
+  return `${label} · ${SPACE_NAME[ruang] ?? 'Sakuvo'} · Sakuvo`;
 }
 
 /** `generateMetadata` untuk page `[ruang]/...`: judul berbeda per rute (WCAG 2.4.2). */

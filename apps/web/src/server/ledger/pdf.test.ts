@@ -18,7 +18,7 @@ describe('pdf (K9 escape dan struktur PDF 1.4)', () => {
   it('[K9] muatan injeksi PDF, HTML, dan rumus tetap jadi teks literal tanpa aksi PDF', () => {
     const evil = 'x) Tj ET >> /OpenAction << /S /JavaScript /JS (alert(1)) >> (';
     const bytes = buildPdf({
-      title: 'Laporan Dompetku · Pribadi',
+      title: 'Laporan Sakuvo · Pribadi',
       subtitle: 'November 2026',
       summary: [{ label: 'Pengeluaran', value: 'Rp\u00a050.000' }],
       sections: [
@@ -71,7 +71,7 @@ describe('pdf (K9 escape dan struktur PDF 1.4)', () => {
       `-Rp\u00a0${String((i + 1) * 1000)}`,
     ]);
     const bytes = buildPdf({
-      title: 'Laporan Dompetku · Pribadi',
+      title: 'Laporan Sakuvo · Pribadi',
       subtitle: 'November 2026',
       summary: [
         { label: 'Pemasukan', value: 'Rp\u00a010.000.000' },

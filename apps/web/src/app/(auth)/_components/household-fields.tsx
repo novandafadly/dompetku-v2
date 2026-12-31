@@ -40,7 +40,7 @@ export function HouseholdFields({
         ))}
       </SelectField>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-body font-semibold text-text">Cara kamu memakai DompetKu</legend>
+        <legend className="text-body font-semibold text-text">Cara kamu memakai Sakuvo</legend>
         {(
           [
             ['1', 'Sendiri', 'Hanya ruang Pribadi. Pasangan bisa diundang nanti.'],

@@ -53,7 +53,7 @@ const LANGKAH: Langkah[] = [
 ];
 
 /**
- * Panduan mulai (Server Component, tanpa JS klien): langkah pakai DompetKu dari nol. Dibuka dari
+ * Panduan mulai (Server Component, tanpa JS klien): langkah pakai Sakuvo dari nol. Dibuka dari
  * Menu; isinya statis, jadi tidak membebani anggaran JS rute lain (ADR 0002).
  */
 export function MulaiReal({ ruang }: { ruang: Ruang }) {
@@ -70,7 +70,7 @@ export function MulaiReal({ ruang }: { ruang: Ruang }) {
         <MeongTile tile="fitur-mulai" size={56} />
         <div className="flex flex-col">
           <h1 className="text-headline font-extrabold text-text laptop:text-title-lg">
-            Mulai pakai DompetKu
+            Mulai pakai Sakuvo
           </h1>
           <p className="text-body text-text-soft">Tujuh langkah, sekitar tiga menit.</p>
         </div>
