@@ -701,6 +701,10 @@ declare
   v_sp    uuid;
   v_sep   jsonb;
 begin
+  -- Kunci user_cap diambil sejak awal, juga untuk akun yang masih sendirian: join_partner memegang kunci yang
+  -- sama, jadi permintaan hapus akun dan penggabungan tidak bisa saling melewati (pengundang maupun penerima).
+  perform private.require_read_committed();
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('dompetku.user_cap'));
   if private.is_owner_account(v_uid) then
     raise exception using errcode = 'DK422', message = 'owner_cannot_delete';
   end if;
