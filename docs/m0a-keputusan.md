@@ -690,9 +690,16 @@ Tiga temuan audit (CY-01, CY-04, CY-05). Rincian di `docs/superpowers/handoff/ke
 - Hasil: total terbaca tapi `confidence` rendah = isi dan tandai "Perlu cek"; total tidak terbaca = nominal kosong, toko/tanggal/kategori yang terbaca tetap terisi; nominal tidak pernah ditebak; tanpa satu pun yang terbaca = "tidak terbaca". Nominal dari bacaan lama yang belum diubah orang ikut dikosongkan oleh bacaan baru tanpa total. Perlu cek hanya untuk keyakinan `low` (menandai `medium` akan membuat tanda ini sering muncul dan tak berarti).
 - Belum teruji: akurasi dengan foto nota sungguhan dan perilaku `gemini-helium` yang sebenarnya (tanpa kunci API di sesi ini).
 
-## OpenWA 0.42.1 (branch `claude/openwa-0-42-1`, 2026-12-31; draf, jangan merge sebelum 2027-01-05 05:11 WIB)
+## OpenWA 0.42.1 (branch `claude/openwa-0-42-1`, 2026-12-31; merge atas permintaan pemilik, pemasangan di VM sesudah 2027-01-05 05:11 WIB)
 
 - Naik langsung `0.40.0` → `0.42.1`, `0.41.5` dilewati (pemilik: "Siapkan PR 0.42.1"). `0.43.1` ada tetapi lebih baru dan hanya menambah perbaikan daftar chat/penyimpanan yang hampir tidak kita pakai.
 - Pemindaian Trivy `0.42.1` bersih tanpa pengecualian, jadi lima entri `libexpat1` dibuang dan `.trivyignore-openwa.yaml` kosong. Tidak ada pengecualian baru atau perpanjangan.
 - Penyebab run terjadwal 2026-12-28 merah: CVE Chromium Debian baru (57 temuan) pada image `0.40.0`; hilang di `0.42.1`.
-- Hanya `compose.yml` (tag + digest + komentar), satu tes status 403, dan dokumen; kode produksi tidak berubah. Merge tidak mengganti OpenWA di VM (`compose.yml` disalin manual); backup volume dan langkah kembali ke 0.40.0 di `docs/ops/runbook-wa.md`. Belum diuji jalan.
+- Hanya `compose.yml` (tag + digest + komentar), satu tes status 403, dan dokumen; kode produksi tidak berubah. Pemilik meminta merge lebih awal (2027-01-01). Merge tidak mengganti OpenWA di VM (deployer hanya memakai `/opt/dompetku/compose.yml` yang ada di VM, disalin manual): yang menunggu umur rilis 7 hari (2027-01-05 05:11 WIB) adalah pemasangan, jadi `compose.yml` ini jangan disalin ke VM sebelum itu. Backup volume dan langkah kembali ke 0.40.0 di `docs/ops/runbook-wa.md`. Belum diuji jalan.
+
+## Verifikasi diri sebagai jendela (branch `claude/verifikasi-diri`, 2026-12-31; hanya tampilan, tanpa migrasi, paket, atau perubahan server)
+
+- Masalah dari pemilik: tombol "Pasang autentikator" terasa tidak jalan karena kotak konfirmasi ulang dirender di bawah panel dan di HP berada di luar layar.
+- Konfirmasi ulang di Keamanan akun sekarang jendela (`Sheet`) berjudul "Verifikasi diri" untuk semua aksi yang memakainya (tambah/hapus passkey, pasang/hapus autentikator, kode pemulihan, keluarkan perangkat lain). Tombol: "Verifikasi dengan passkey" (hanya bila ada passkey), "Verifikasi dengan kode" (hanya bila ada autentikator), "Batal". Fokus masuk ke jendela, Esc dan tombol kembali HP membatalkan, fokus kembali ke tombol asal.
+- Galat verifikasi (kode salah, dijeda, passkey dibatalkan) tampil di dalam jendela. Sesudah verifikasi berhasil, jendela ditutup dan hasil aksi (termasuk penolakan seperti "satu-satunya cara masuk") tampil di kartu; pesan hasil digulirkan ke tampilan. Batal tidak menjalankan aksi dan tidak menghapus isian (kata sandi pemasangan autentikator).
+- Aturan sesi dan server tidak berubah. Belum teruji: perangkat HP sungguhan (hanya viewport 390 x 700 di e2e).
