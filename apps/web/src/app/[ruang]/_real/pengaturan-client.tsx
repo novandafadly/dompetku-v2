@@ -3,9 +3,17 @@
 import { formatRupiah, fullDateLabel, todayWIB } from '@dompetku/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useActionState, useState, useSyncExternalStore, useTransition } from 'react';
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
 import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/sheet';
 import { focusRing } from '@/components/ui/styles';
 import { PasswordField } from '@/features/auth/password-field';
 import { PETUNJUK_ENTRI_BARU } from '@/components/brand/nama-lama';
@@ -764,6 +772,12 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [confirmFor, setConfirmFor] = useState<(() => Promise<SecurityResult>) | null>(null);
+  /** Galat verifikasi diri (kode salah, dijeda, passkey dibatalkan): tampil di dalam jendela. */
+  const [reauthError, setReauthError] = useState<string | null>(null);
+  /** Tombol yang memulai aksi: fokus kembali ke sana sesudah jendela verifikasi ditutup. */
+  const [origin, setOrigin] = useState<HTMLElement | null>(null);
+  const reauthFocus = useRef<HTMLElement | null>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -773,29 +787,51 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
   const [scan, setScan] = useState<Extract<TotpSettingsBegin, { kind: 'scan' }> | null>(null);
   const [pwError, setPwError] = useState<string | undefined>(undefined);
 
-  const finish = (r: SecurityResult, okText: string) => {
+  // Pesan hasil dirender di bawah kartu: di HP bisa di luar layar, jadi digulirkan ke tampilan.
+  useEffect(() => {
+    if (message !== null) messageRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [message]);
+
+  const rememberOrigin = () => {
+    setOrigin(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+  };
+  const closeReauth = () => {
+    setConfirmFor(null);
+    setCode('');
+    setReauthError(null);
+  };
+
+  const finish = (r: SecurityResult, okText: string, inSheet = false) => {
     if (r.kind === 'ok') {
       setMessage({ tone: 'ok', text: okText });
-      setConfirmFor(null);
-      setCode('');
+      closeReauth();
       setConfirmDelete(null);
       router.refresh();
       return true;
     }
-    if (r.kind === 'throttled') setMessage({ tone: 'error', text: r.message });
-    else setMessage({ tone: 'error', text: SEC_ERROR[r.kind] ?? SEC_ERROR.failed ?? '' });
+    const text = r.kind === 'throttled' ? r.message : (SEC_ERROR[r.kind] ?? SEC_ERROR.failed ?? '');
+    if (inSheet) setReauthError(text);
+    else setMessage({ tone: 'error', text });
     return false;
   };
 
   /** Jalankan aksi; bila server minta konfirmasi ulang, tampilkan panel konfirmasi lalu ulangi. */
   const run = (fn: () => Promise<SecurityResult>, okText: string) => {
     setMessage(null);
+    rememberOrigin();
     start(async () => {
       const r = await fn();
       if (r.kind === 'reauth') {
         setConfirmFor(() => async () => {
           const again = await fn();
-          if (again.kind === 'ok' || again.kind !== 'reauth') finish(again, okText);
+          if (again.kind === 'reauth') {
+            setReauthError('Verifikasi belum berlaku. Coba verifikasi lagi.');
+            return again;
+          }
+          // Sudah terverifikasi: apa pun hasil aksinya (mis. satu-satunya cara masuk), jendela ditutup
+          // dan hasilnya tampil di kartu.
+          closeReauth();
+          finish(again, okText);
           return again;
         });
         return;
@@ -808,9 +844,10 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
     const next = confirmFor;
     if (!next) return;
     start(async () => {
+      setReauthError(null);
       const r = await reauthTotpAction(code);
       if (r.kind !== 'ok') {
-        finish(r, '');
+        finish(r, '', true);
         return;
       }
       await next();
@@ -821,22 +858,20 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
     const next = confirmFor;
     if (!next) return;
     start(async () => {
+      setReauthError(null);
       const opts = await passkeySignInOptionsAction();
       if (!opts.ok) {
-        setMessage({ tone: 'error', text: SEC_ERROR.failed ?? '' });
+        setReauthError(SEC_ERROR.failed ?? '');
         return;
       }
       const a = await getAssertion(opts.options);
       if ('error' in a) {
-        setMessage({
-          tone: 'error',
-          text: 'Passkey dibatalkan atau tidak didukung perangkat ini.',
-        });
+        setReauthError('Passkey dibatalkan atau tidak didukung perangkat ini.');
         return;
       }
       const r = await reauthPasskeyAction(a.response);
       if (r.kind !== 'ok') {
-        finish(r, '');
+        finish(r, '', true);
         return;
       }
       await next();
@@ -845,6 +880,7 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
 
   const beginTotp = () => {
     setMessage(null);
+    rememberOrigin();
     setPwError(undefined);
     const pw = totpPw;
     const attempt = async (): Promise<SecurityResult> => {
@@ -864,10 +900,9 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
       if (r.kind === 'reauth') {
         setConfirmFor(() => async () => {
           const again = await attempt();
-          if (again.kind !== 'reauth') {
-            setConfirmFor(null);
-            setCode('');
-          }
+          if (again.kind === 'reauth') {
+            setReauthError('Verifikasi belum berlaku. Coba verifikasi lagi.');
+          } else closeReauth();
           return again;
         });
       }
@@ -1190,53 +1225,66 @@ export function SecurityPanel({ initial: vm }: { initial: SecurityVM }) {
         </Button>
       </section>
 
-      {confirmFor ? (
-        <div
-          role="group"
-          aria-label="Konfirmasi ulang"
-          className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3"
-        >
-          <p className="text-body font-medium text-text">
-            Konfirmasi dulu: buktikan ini kamu, lalu perubahan dijalankan.
-          </p>
-          {vm.hasTotp ? (
-            <div className="flex flex-col gap-2">
-              <label htmlFor="reauth-code" className="text-body text-text-soft">
-                Kode 6 angka dari aplikasi autentikator
-              </label>
-              <input
-                id="reauth-code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                }}
-                className="num h-12 rounded-lg border border-border bg-bg px-3 text-title font-bold text-text"
-              />
-              <Button loading={pending} disabled={code.length !== 6} onClick={confirmTotp}>
-                Konfirmasi dengan kode
-              </Button>
-            </div>
-          ) : null}
-          {vm.passkeys.length > 0 ? (
-            <Button variant="secondary" loading={pending} onClick={confirmPasskey}>
-              Konfirmasi dengan passkey
+      <Sheet
+        open={confirmFor !== null}
+        onOpenChange={(o) => {
+          if (!o) closeReauth();
+        }}
+        title="Verifikasi diri"
+        returnFocus={origin}
+        initialFocus={reauthFocus}
+      >
+        <p className="text-body text-text-soft">
+          Demi keamanan akun, pastikan dulu ini kamu. Setelah itu, perubahannya langsung
+          dilanjutkan.
+        </p>
+        {vm.hasTotp ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="reauth-code" className="text-body text-text-soft">
+              Kode 6 angka dari aplikasi autentikator
+            </label>
+            <input
+              id="reauth-code"
+              ref={(el) => {
+                reauthFocus.current = el;
+              }}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+              }}
+              className="num h-12 rounded-lg border border-border bg-bg px-3 text-title font-bold text-text"
+            />
+            <Button loading={pending} disabled={code.length !== 6} onClick={confirmTotp}>
+              Verifikasi dengan kode
             </Button>
-          ) : null}
+          </div>
+        ) : null}
+        {vm.passkeys.length > 0 ? (
           <Button
-            variant="text"
-            onClick={() => {
-              setConfirmFor(null);
-              setCode('');
+            ref={(el) => {
+              if (!vm.hasTotp) reauthFocus.current = el;
             }}
+            variant="secondary"
+            loading={pending}
+            onClick={confirmPasskey}
           >
-            Batal
+            Verifikasi dengan passkey
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        {reauthError === null ? null : (
+          <p role="alert" className="text-body font-medium text-danger">
+            {reauthError}
+          </p>
+        )}
+        <Button variant="text" onClick={closeReauth}>
+          Batal
+        </Button>
+      </Sheet>
       {message ? (
         <p
+          ref={messageRef}
           role={message.tone === 'error' ? 'alert' : 'status'}
           className={`text-body font-medium ${message.tone === 'error' ? 'text-danger' : 'text-text'}`}
         >
