@@ -41,6 +41,7 @@ export default defineConfig({
       DATABASE_URL: process.env.AUTH_E2E_DATABASE_URL ?? '',
       BETTER_AUTH_SECRET: 'e2e-auth-bukan-rahasia-0123456789abcdefgh',
       BETTER_AUTH_URL: `http://localhost:${String(port)}`,
+      SAKUVO_BETA_URL: `http://localhost:${String(port)}`,
       AUTH_EMAIL_FILE: MAIL_FILE,
       AUTH_CHECK_PWNED: '0',
     },

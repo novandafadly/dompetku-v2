@@ -19,6 +19,7 @@ describe('matcher proxy', () => {
 
   it.each([
     '/api/health',
+    '/api/beta',
     '/_next/static/chunks/a.js',
     '/favicon.ico',
     '/manifest.webmanifest',
@@ -36,6 +37,8 @@ describe('matcher proxy', () => {
     '/bersama/aktivitas',
     '/api/auth/sign-in/email',
     '/api/wallet',
+    '/api/beta-lain',
+    '/beta',
     '/api/wa',
     '/api/waktu',
   ])('%s tetap lewat proxy (CSP bernonce, redirect masuk)', (url) => {

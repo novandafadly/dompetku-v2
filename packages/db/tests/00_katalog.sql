@@ -106,7 +106,7 @@ select set_eq($$
     and n.nspname in ('app', 'api', 'private', 'jobs', 'audit', 'auth') $$,
   array['app.my_space_ids', 'app.space_roster', 'app.review_together_since', 'app.review_sendiri_mode', 'audit.log',
         'jobs.purge_audit', 'jobs.purge_unfinished_users', 'jobs.purge_voided',
-        'jobs.purge_idempotency', 'jobs.purge_wa_messages', 'jobs.purge_beta_invites',
+        'jobs.purge_idempotency', 'jobs.purge_wa_messages', 'jobs.purge_beta_invites', 'jobs.purge_beta_waitlist',
         'private.provision_user', 'private.tg_space_member_guard', 'private.tg_user_admission',
         'private.purge_entries', 'private.assert_entry_shape', 'private.assert_space_transfer_pair',
         'private.tg_entry_shape', 'private.tg_category_depth', 'private.tg_obligation_xor',
@@ -601,7 +601,7 @@ select set_eq($$
                       'materialize_bills', 'purge_wa_messages', 'price_targets', 'price_ingest',
                       'price_request_claim', 'price_request_finish', 'price_request_pending',
                       'net_worth_snapshot', 'purge_closed_accounts', 'wa_enqueue_reminders', 'wa_outbox_check',
-                      'enqueue_bill_h1_reminders', 'dispatch_in_app_reminders', 'purge_reminder_deliveries', 'purge_beta_invites']) f
+                      'enqueue_bill_h1_reminders', 'dispatch_in_app_reminders', 'purge_reminder_deliveries', 'purge_beta_invites', 'purge_beta_waitlist']) f
      union all
      select r, 'audit.log' from unnest(array['dompetku_web', 'dompetku_worker']) r $$,
   'matriks EXECUTE fungsi');

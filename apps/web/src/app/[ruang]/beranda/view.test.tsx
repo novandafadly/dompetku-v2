@@ -39,10 +39,10 @@ vi.mock('@/features/beranda/recent-entries', () => ({ RecentEntries: () => <div 
 vi.mock('@/features/beranda/onboarding-checklist', () => ({ OnboardingChecklist: () => <div /> }));
 
 describe('BerandaPage prototipe: Kontribusi demo dimuat malas', () => {
-  it('Bersama: kartu Kontribusi muncul sesudah muat malas; ActivityFeed tetap', async () => {
+  it('Bersama: kartu Kontribusi dan Aktivitas muncul sesudah muat malas', async () => {
     ruang = 'bersama';
     render(<BerandaPage />);
-    expect(screen.getByRole('region', { name: 'Aktivitas' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Aktivitas' })).toBeTruthy();
     expect(await screen.findByRole('region', { name: 'Kontribusi Oktober' })).toBeTruthy();
   });
 
