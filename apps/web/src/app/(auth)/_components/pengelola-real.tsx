@@ -165,7 +165,7 @@ export function PengelolaReal({
           Pilih beberapa orang yang sudah mengonfirmasi emailnya dan kirim undangan sekaligus.
         </p>
         <Link
-          href={'/pengelola/pendaftar' as Route}
+          href="/pengelola/pendaftar"
           className={`self-start text-body font-bold text-accent-text ${focusRing}`}
         >
           Pilih pendaftar

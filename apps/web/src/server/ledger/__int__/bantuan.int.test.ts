@@ -65,8 +65,8 @@ beforeAll(async () => {
     [ps.n.id],
   );
   email = ps.n.email;
-  const { spaceId, kind } = await resolveSpace(h.pools, ps.n.id, 'pribadi');
-  const ctx: LedgerCtx = { pools: h.pools, userId: ps.n.id, spaceId, kind };
+  const { spaceId } = await resolveSpace(h.pools, ps.n.id, 'pribadi');
+  const ctx: LedgerCtx = { pools: h.pools, userId: ps.n.id, spaceId };
   const acc = (
     await createAccount(ctx, {
       clientId: randomUUID(),
@@ -100,12 +100,13 @@ beforeAll(async () => {
     `insert into app.wa_links (user_id, phone_e164, verified_at) values ($1, '+6281299988877', now())`,
     [ps.n.id],
   );
-  hid = (
-    await h.admin.query<{ household_id: string }>(
-      'select household_id from app.spaces where id = $1',
-      [await spaceIdOf(h, ps.n.id, 'personal')],
-    )
-  ).rows[0]?.household_id as string;
+  const hh = await h.admin.query<{ household_id: string }>(
+    'select household_id from app.spaces where id = $1',
+    [await spaceIdOf(h, ps.n.id, 'personal')],
+  );
+  const found = hh.rows[0];
+  if (!found) throw new Error('rumah tangga tidak ditemukan');
+  hid = found.household_id;
   await h.admin.query(
     `insert into jobs.job_runs (job, status, error_code, finished_at) values ('uji_gagal', 'failed', 'kode_uji', now())`,
   );

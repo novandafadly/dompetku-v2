@@ -52,6 +52,15 @@ async function openAddTrip(page: Page) {
 }
 
 async function addKantorWallet(page: Page, name: string) {
+  // Kas Terpisah menyala sendiri hanya bila pemilik sudah punya dompet kas; spec ini tidak boleh bergantung
+  // pada data spec lain (grup CI berjalan di database terpisah), jadi sakelarnya dinyalakan eksplisit.
+  await adminQuery(
+    `insert into app.user_settings (user_id, space_mode, kas_terpisah_aktif)
+       select sp.owner_user_id, g.space_mode, true
+         from app.spaces sp cross join lateral app.user_settings_for(sp.owner_user_id) g
+        where sp.kind = 'personal'
+     on conflict (user_id) do update set kas_terpisah_aktif = true, updated_at = now()`,
+  );
   await page.goto('/pribadi/dompet?tambah=1');
   const sheet = page.getByRole('dialog', { name: /Tambah dompet/ });
   await sheet.getByRole('textbox', { name: 'Nama' }).fill(name);

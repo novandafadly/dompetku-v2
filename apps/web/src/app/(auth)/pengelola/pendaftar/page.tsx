@@ -1,4 +1,3 @@
-import type { Route } from 'next';
 import { notFound } from 'next/navigation';
 import { nowIsoWIB, timeLabelWIB, todayWIB, weekdayDateLabel } from '@dompetku/domain';
 import { authService, requireUser } from '@/server/auth/next';
@@ -34,7 +33,7 @@ export default async function PendaftarPage() {
       total={list.total}
       free={list.free}
       open={list.mode === 'undangan'}
-      back={'/pengelola' as Route}
+      back="/pengelola"
     />
   );
 }

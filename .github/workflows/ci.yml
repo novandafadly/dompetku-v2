@@ -289,10 +289,17 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  auth-ledger:
-    # e2e:ledger (S6 sampai S13, axe tiga lebar x dua tema) terpisah dari auth: suite terpanjang (~9-12 menit).
+  auth-ledger-grup:
+    # e2e:ledger dibagi ke tiga mesin, tiap grup dengan database sendiri (tests/e2e-ledger/groups.ts):
+    # `kosong` sendiri, `data` dalam dua kelompok berkas (tanpa --no-deps: config memilih project per
+    # LEDGER_GROUP). Tanpa retry otomatis. Hasil digabung job `auth-ledger` di bawah.
+    name: auth-ledger-grup (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [kosong, data-a, data-b]
     services:
       postgres:
         image: postgres:17.11-bookworm@sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5
@@ -332,16 +339,44 @@ jobs:
       - name: E2E ledger mode nyata
         env:
           CI: 'true'
+          LEDGER_GROUP: ${{ matrix.group }}
           AUTH_E2E_DATABASE_URL: postgres://dompetku_web@127.0.0.1:5432/dompetku
           AUTH_E2E_ADMIN_URL: postgres://postgres@127.0.0.1:5432/dompetku
         run: pnpm --filter @dompetku/web e2e:ledger
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-ledger
+          name: playwright-report-ledger-${{ matrix.group }}
           path: apps/web/playwright-report-ledger
           retention-days: 7
           if-no-files-found: ignore
+
+  auth-ledger:
+    # Gerbang tunggal untuk e2e:ledger: hijau hanya bila SEMUA grup sukses (gagal/dibatalkan/dilewati = merah)
+    # dan pagar cakupan lulus (tiap spec di tepat satu grup, jumlah tes sama dengan tanpa pembagian).
+    # Nama check ini tetap `auth-ledger` (aturan cabang yang ada tidak berubah).
+    needs: auth-ledger-grup
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Semua grup harus sukses
+        env:
+          HASIL: ${{ needs.auth-ledger-grup.result }}
+        run: |
+          echo "hasil grup: $HASIL"
+          [ "$HASIL" = success ]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pagar cakupan grup e2e:ledger
+        run: node apps/web/scripts/ledger-groups-check.mjs
 
   auth-bersama:
     # e2e:bersama dua user (Novanda + Farida) terpisah dari auth dan ledger; reset data di globalSetup sendiri.

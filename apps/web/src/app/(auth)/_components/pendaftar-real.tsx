@@ -1,6 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
+import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ const IDLE: WaitlistSendState = { kind: 'idle' };
 const IDLE_FORM: FormState = { kind: 'idle' };
 const sendGuarded = guardAction(adminInviteWaitlistAction, (e): WaitlistSendState => {
   const s = errorState(e);
-  return { kind: 'error', message: s.kind === 'error' ? s.message : 'Gagal mengirim. Coba lagi.' };
+  return { kind: 'error', message: s.message };
 });
 const resendGuarded = guardAction(adminResendBetaAction, errorState);
 
@@ -119,12 +120,12 @@ export function PendaftarReal({
             </li>
           ))}
         </ul>
-        <a
+        <Link
           href="/pengelola/pendaftar"
           className={`self-start text-body font-bold text-accent-text ${focusRing}`}
         >
           Kembali ke daftar tunggu
-        </a>
+        </Link>
       </>
     );
   }

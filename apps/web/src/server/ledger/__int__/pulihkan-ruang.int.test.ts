@@ -36,7 +36,7 @@ const sandbox = mkdtempSync(resolve(tmpdir(), 'pulih-'));
 
 let src: pg.Pool;
 afterAll(async () => {
-  await src?.end().catch(() => undefined);
+  await src.end().catch(() => undefined);
   await h.admin.query(`drop database if exists ${SRC_DB} with (force)`);
   await wipe(h.admin); // tes ini merusak data sengaja (akun terhapus lewat superuser): jangan diwariskan
   await h.close();
@@ -110,8 +110,8 @@ let ctxN: LedgerCtx;
 let ctxShared: LedgerCtx;
 
 async function ctxOf(p: Persona, ruang: 'pribadi' | 'bersama'): Promise<LedgerCtx> {
-  const { spaceId, kind } = await resolveSpace(h.pools, p.id, ruang);
-  return { pools: h.pools, userId: p.id, spaceId, kind };
+  const { spaceId } = await resolveSpace(h.pools, p.id, ruang);
+  return { pools: h.pools, userId: p.id, spaceId };
 }
 
 async function isi(ctx: LedgerCtx, tag: string, n: number): Promise<string[]> {
@@ -171,7 +171,8 @@ beforeAll(async () => {
   await h.admin.query(`update app.settings set value = '20' where key = 'max_accounts'`);
   const seeded = await seedPersonas(h, { farida: 'bergabung' });
   N = seeded.n;
-  F = seeded.f as Persona;
+  if (!seeded.f) throw new Error('Farida tidak ada');
+  F = seeded.f;
   // Rumah tangga B (pemilik P) lewat undangan beta pengelola.
   const betaHash = createHash('sha256').update(randomBytes(32)).digest();
   await withUser(h.pools.app, N.id, (c) =>

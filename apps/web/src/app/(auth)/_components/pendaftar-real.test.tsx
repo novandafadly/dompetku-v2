@@ -23,9 +23,7 @@ const rows: PendaftarView[] = [
 ];
 
 function show(free = 3) {
-  return render(
-    <PendaftarReal rows={rows} total={4} free={free} open back={'/pengelola' as never} />,
-  );
+  return render(<PendaftarReal rows={rows} total={4} free={free} open back={'/pengelola'} />);
 }
 
 describe('Pilih pendaftar', () => {
@@ -44,7 +42,7 @@ describe('Pilih pendaftar', () => {
     await user.click(screen.getByLabelText(/lama@example\.test/));
     expect(screen.getByText(/Pilihanmu memakai/).textContent).toContain('2');
     await user.click(screen.getByLabelText(/baru@example\.test/));
-    const text = screen.getByText(/Pilihanmu memakai/).textContent ?? '';
+    const text = screen.getByText(/Pilihanmu memakai/).textContent;
     expect(text).toMatch(/memakai 3 tempat dari 3 yang tersisa/);
   });
 
