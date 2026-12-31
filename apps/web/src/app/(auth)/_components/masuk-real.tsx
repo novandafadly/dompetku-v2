@@ -182,7 +182,7 @@ export function MasukReal({
               return;
             }
             const res = await passkeySignInAction(r.response);
-            if (!res.ok) setPasskeyError('failed');
+            if (!res.ok) setPasskeyError(res.throttledSeconds ? 'limited' : 'failed');
           });
         }}
       >

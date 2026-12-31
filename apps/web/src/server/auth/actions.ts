@@ -103,6 +103,11 @@ export async function recoverySignInAction(_: FormState, form: FormData): Promis
   await applySetCookie(setCookie);
   if (result.kind === 'ok') redirect('/amankan');
   if (result.kind === 'throttled') return throttled(result.seconds);
+  if (result.kind === 'busy')
+    return {
+      kind: 'error',
+      message: 'Server sedang sibuk memeriksa kode. Coba lagi dalam beberapa detik.',
+    };
   return { kind: 'error', message: LOGIN_FAILED };
 }
 
@@ -117,11 +122,12 @@ export async function passkeySignInOptionsAction(): Promise<
 
 export async function passkeySignInAction(
   response: AuthenticationResponseJSON,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; throttledSeconds?: number }> {
   const { result, setCookie } = await authService().passkeySignIn(await requestHeaders(), response);
   await applySetCookie(setCookie);
   if (result.kind === 'ok')
     redirect(result.next === 'amankan' ? '/amankan' : ('/pribadi/beranda' as Route));
+  if (result.kind === 'throttled') return { ok: false, throttledSeconds: result.seconds };
   return { ok: false };
 }
 

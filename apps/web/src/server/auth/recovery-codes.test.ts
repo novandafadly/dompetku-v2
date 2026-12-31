@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   DUMMY_RECOVERY_HASH,
@@ -7,6 +8,8 @@ import {
   hashRecoveryCode,
   normalizeRecoveryCode,
   verifyRecoveryCode,
+  argon2idNative,
+  argon2idNoble,
 } from './recovery-codes';
 
 describe('kode pemulihan', () => {
@@ -50,4 +53,18 @@ describe('kode pemulihan', () => {
     ]);
     expect(padRecoveryHashes(Array<string>(12).fill('x'))).toHaveLength(RECOVERY_CODE_COUNT);
   });
+
+  // crypto.argon2 ada di Node 24.7+ (image produksi dan CI); Node lokal yang lebih lama melewatinya.
+  it.skipIf(argon2idNative() === null)(
+    'crypto.argon2 menghasilkan hash yang sama persis dengan pustaka JS (kode lama tetap berlaku)',
+    async () => {
+      const native = argon2idNative();
+      if (!native) return;
+      const salt = randomBytes(16);
+      const params = { m: 4096, t: 3, p: 1, dkLen: 32 };
+      const a = await native('ABCDEFGHJK', salt, params);
+      const b = await argon2idNoble('ABCDEFGHJK', salt, params);
+      expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    },
+  );
 });

@@ -20,15 +20,18 @@ import {
 } from './recovery-codes';
 import {
   beginAttempt,
+  blockedSeconds,
   clearFailures,
   delaySeconds,
   pruneThrottle,
   rateHit,
+  refundAttempt,
   throttleKey,
   type ThrottleKind,
 } from './throttle';
 import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { background } from './background';
+import { QueueBusyError, recoveryQueue } from './hash-queue';
 import { WAITLIST_SENDS_PER_HOUR } from './waitlist-limits';
 
 /**
@@ -494,9 +497,18 @@ export class AuthService {
     headers: Headers,
     response: AuthenticationResponseJSON,
   ): Promise<{
-    result: { kind: 'ok'; next: 'beranda' | 'amankan' } | { kind: 'failed' };
+    result:
+      | { kind: 'ok'; next: 'beranda' | 'amankan' }
+      | { kind: 'failed' }
+      | { kind: 'throttled'; seconds: number };
     setCookie: SetCookie;
   }> {
+    // Hanya yang GAGAL dihitung, per IP (kredensial yang salah tidak punya akun yang bisa
+    // dikunci): banyak pengguna seluler berbagi satu IP, jadi masuk yang berhasil tidak memakan
+    // jatah. Permintaan yang ditolak jeda tidak diperiksa dan tidak menulis audit.
+    const keys = this.keys('passkey-gagal', headers, null);
+    const wait = await blockedSeconds(this.pools.auth, keys);
+    if (wait > 0) return { result: { kind: 'throttled', seconds: wait }, setCookie: null };
     try {
       const res = await this.auth.api.verifyPasskeyAuthentication({
         body: { response },
@@ -512,8 +524,12 @@ export class AuthService {
       };
     } catch (e) {
       if (!isAPIError(e)) throw e;
+      const attempt = await beginAttempt(this.pools.auth, keys);
       await this.audit(null, 'login_failed', headers, { method: 'passkey' });
-      return { result: { kind: 'failed' }, setCookie: null };
+      if (attempt.kind === 'blocked')
+        return { result: { kind: 'throttled', seconds: attempt.seconds }, setCookie: null };
+      const next = this.failed(attempt.failures);
+      return { result: next.kind === 'throttled' ? next : { kind: 'failed' }, setCookie: null };
     }
   }
 
@@ -528,7 +544,11 @@ export class AuthService {
     email: string,
     code: string,
   ): Promise<{
-    result: { kind: 'ok' } | { kind: 'invalid' } | { kind: 'throttled'; seconds: number };
+    result:
+      | { kind: 'ok' }
+      | { kind: 'invalid' }
+      | { kind: 'busy' }
+      | { kind: 'throttled'; seconds: number };
     setCookie: SetCookie;
   }> {
     const normalized = email.trim().toLowerCase();
@@ -547,9 +567,20 @@ export class AuthService {
     const hashes = padRecoveryHashes(rows.map((r) => r.code_hash));
     const candidate = normalizeRecoveryCode(code) ?? '0000000000';
     let matched: string | null = null;
-    for (const hash of hashes) {
-      const ok = await verifyRecoveryCode(candidate, hash);
-      if (ok && matched === null && hash !== DUMMY_RECOVERY_HASH) matched = hash;
+    try {
+      // Sepuluh argon2 per percobaan: lewat antrean pendek dengan batas tunggu, supaya banjir
+      // percobaan tidak menghabiskan CPU, dan tidak menutup jalur ini untuk orang lain.
+      await recoveryQueue.run(async () => {
+        for (const hash of hashes) {
+          const ok = await verifyRecoveryCode(candidate, hash);
+          if (ok && matched === null && hash !== DUMMY_RECOVERY_HASH) matched = hash;
+        }
+      });
+    } catch (e) {
+      if (!(e instanceof QueueBusyError)) throw e;
+      // Tidak pernah diperiksa: bukan kegagalan pemakai, hitungannya dikembalikan dan tanpa audit.
+      await refundAttempt(this.pools.auth, keys);
+      return { result: { kind: 'busy' }, setCookie: null };
     }
     if (!user || matched === null || normalizeRecoveryCode(code) === null) {
       await this.audit(null, 'login_failed', headers, { method: 'recovery' });
