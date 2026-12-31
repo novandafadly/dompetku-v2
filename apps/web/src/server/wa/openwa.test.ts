@@ -205,6 +205,7 @@ describe('sendText', () => {
   it.each([
     [400, true],
     [401, true],
+    [403, true],
     [404, true],
     [502, true],
     [503, true],

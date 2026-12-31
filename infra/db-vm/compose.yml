@@ -154,15 +154,15 @@ services:
       disable: true
 
   openwa:
-    # Catat via WhatsApp (spec 2026-11-09 §5.1, docs/ops/runbook-wa.md). OpenWA 0.35.0 (rilis
-    # 2026-12-03): rilis terbaru yang sudah berumur >= 7 hari (minimumReleaseAge repo) saat dipatok
-    # 2026-12-12. Indeks multi-arch (linux/amd64 + linux/arm64) diikat digest; naik versi = ganti tag
+    # Catat via WhatsApp (spec 2026-11-09 §5.1, docs/ops/runbook-wa.md). OpenWA 0.42.1 (tag git
+    # 2026-12-29 05:11 WIB): berumur 7 hari pada 2027-01-05 05:11 WIB (minimumReleaseAge repo), jadi PR
+    # ini baru boleh di-merge sesudah itu. Indeks multi-arch (linux/amd64 + linux/arm64) diikat digest; naik versi = ganti tag
     # dan digest bersamaan lewat PR, rilis minimal 7 hari (Renovate atau manual, ci-keamanan.md); baris
     # `image:` ini juga dibaca workflow openwa-image.yml (Trivy). Bukan bagian rilis web: deployer
     # memasangnya bersama wa-proxy sesudah web sehat, tidak pernah menggagalkan atau me-rollback web
     # karena openwa, dan melewatinya selama env/openwa.env belum ada (required: false agar compose
     # untuk web dan migrate tetap jalan).
-    image: ghcr.io/rmyndharis/openwa:0.40.0@sha256:1398b22a353d62ec5e802767ab3358183716d4cbb4fe40a2d7b9c3a41e58b947
+    image: ghcr.io/rmyndharis/openwa:0.42.1@sha256:2766d17d888cde0374b9c8186c4001dfd298b6c2c1ff303dbd1047ee4b9b2d05
     profiles: [web]
     restart: unless-stopped
     env_file:
