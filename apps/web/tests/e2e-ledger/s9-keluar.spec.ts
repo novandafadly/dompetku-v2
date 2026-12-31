@@ -979,11 +979,14 @@ test('periode gajian payday_rule = 25: Beranda, Rencana, dan Laporan memakai app
     // Realisasi periode gajian dari SQL (label bisa tanpa anggaran bila gajian sudah lewat).
     const o = await overviewOf(n, MAKAN);
     const makan = await seen(main(page).locator('[data-budget-row]').filter({ hasText: MAKAN }));
-    expect(makan).toContain(
-      o.spent === '0' && o.budget === null
-        ? 'Belum ada pengeluaran'
-        : `Rp ${digits(Number(o.spent))}`,
-    );
+    // Baris dengan anggaran menampilkan sisa (bukan terpakai); tanpa anggaran, terpakai.
+    const harapan =
+      o.budget !== null && Number(o.remaining) >= 0
+        ? `Rp ${digits(Number(o.remaining))} sisa dari Rp ${digits(Number(o.budget))}`
+        : o.spent === '0' && o.budget === null
+          ? 'Belum ada pengeluaran'
+          : `Rp ${digits(Number(o.spent))}`;
+    expect(makan).toContain(harapan);
 
     await page.goto('/pribadi/laporan');
     await expect(page.getByRole('navigation', { name: 'Pilih periode' })).toContainText(sub);
