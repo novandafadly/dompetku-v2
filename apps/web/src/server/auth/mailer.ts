@@ -88,6 +88,18 @@ export const mails = {
         FOOTER,
     };
   },
+  /** Pemberitahuan pisah Bersama: hanya siapa dan kapan, tanpa isi keuangan. */
+  separation(to: string, by: string, dateLabel: string): Mail {
+    return {
+      to,
+      subject: 'Bersama di DompetKu berpisah',
+      text:
+        `${by} mengakhiri Bersama denganmu di DompetKu pada ${dateLabel}.\n\n` +
+        'Bersama yang lama sekarang menjadi arsip yang bisa kamu baca dan ekspor, tetapi tidak bisa ' +
+        'diubah. Kamu mendapat Bersama baru yang kosong, dan catatan Pribadimu tidak berubah.' +
+        FOOTER,
+    };
+  },
   resetPassword(to: string, url: string): Mail {
     return {
       to,

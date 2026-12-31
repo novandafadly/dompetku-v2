@@ -124,6 +124,8 @@ export async function resetData(adminUrl: string, ownerEmail: string): Promise<v
     delete from app.no_spend_days;
     delete from app.space_members;
     delete from app.profiles;
+    delete from app.account_closures;
+    delete from app.separation_notices;
     delete from app.spaces;
     delete from app.households;
     delete from audit.events;
@@ -223,7 +225,7 @@ export async function spaceOf(
     const { rows } = await admin.query<{ uid: string; sid: string }>(
       `select u.id as uid, s.id as sid from auth."user" u
          join app.space_members m on m.user_id = u.id
-         join app.spaces s on s.id = m.space_id and s.kind = $2::app.space_kind
+         join app.spaces s on s.id = m.space_id and s.kind = $2::app.space_kind and s.closed_at is null
         where u.email = $1`,
       [email, kind],
     );

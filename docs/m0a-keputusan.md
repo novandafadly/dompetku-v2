@@ -650,3 +650,15 @@ Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/supe
 - **Kursi Berdua tidak punya jalur lepas** selain pasangan bergabung atau sunting database; `households.partner_seat_reserved` tetap sampai itu. Terbuka untuk pemilik.
 - **Layar pengelola** ada di `/pengelola` (bukan di bawah `/[ruang]`, karena tanpa data keuangan); akun biasa melihat halaman 404 yang sama dengan rute tidak ada.
 - **Logo dan nama Sakuvo (2026-12-31, atas permintaan pemilik):** hanya tampilan, tanpa migrasi. Satu komponen `components/brand/logo.tsx`; kotak gelap hanya di latar terang. Nama teknis lama dibiarkan (issuer autentikator dan `rpName` passkey di `server/auth/config.ts`, kunci `localStorage`, awalan draf, awalan cache `dompetku-*`, cookie sesi, `AUTH_EMAIL_FROM` dan bawaannya di `env.ts`); cache statis service worker dinaikkan ke `v3` dan URL ikon di manifest diberi `?v=sakuvo` supaya ikon lama tidak tertahan. Berkas ekspor bernama `sakuvo-…`; impor CSV tidak membaca nama berkas atau judul sehingga ekspor lama tetap diterima. Layar masuk dan Amankan memberi petunjuk bahwa entri autentikator bernama "DompetKu". `nama-lama.test.ts` menjaga nama lama tidak kembali.
+
+
+## Keluar dari Bersama (migrasi `0175`, branch `claude/keluar-bersama`, 2026-12-30)
+
+Keputusan agen untuk hal yang tidak diatur rancangan #131 (rincian di `docs/superpowers/handoff/keluar-bersama.md`):
+
+- **Yang pergi pindah ke rumah tangga baru**, yang tinggal tetap di rumah tangganya. Bendera WhatsApp dan harga otomatis disalin ke rumah tangga baru; `founding` tidak (bendera itu tetap milik rumah tangga lama). Ruang Pribadi yang pergi ikut pindah rumah tangga.
+- **Hapus akun saat berpasangan membekukan Bersama pada hari permintaan** (alasan `account_deletion`), pasangan diberi tahu. Bila permintaan dibatalkan, **arsip tetap arsip** (tidak dibuka lagi); layar Pengaturan menyebutnya sebelum konfirmasi. Terbuka untuk pemilik.
+- **Arsip selalu memakai ruang yang sama** (`app.spaces.closed_at`), bukan salinan; anggota lama tetap baris `space_members` sehingga RLS baca tidak berubah. Penolak tulis satu trigger di setiap tabel `space_id`; tes katalog gagal bila ada tabel baru tanpa itu.
+- **Ruang arsip tidak punya tabel isi kosong**: sesudah kedua orang dianonimkan, `purge_dead_shared` menghapus isinya (baris ruang tetap, seperti ruang lain).
+- **Akun yang sudah ada bergabung** lewat `/terima-undangan?t=` (tombol "Gabung dengan akunku"): Bersama lamanya jadi arsip bila berisi, dibuang bila kosong; masih berpasangan = ditolak dengan pesan yang sama untuk token salah/email lain.
+- **Tes lama yang meminta hapus akun saat berpasangan** (`67_hapus_akun_tuntas`, `70_review_berdua`) menulis baris permintaan langsung (permintaan lama dari sebelum 0175); `61_tujuan_bersama` disesuaikan (porsi berakhir `space_closed` saat permintaan).

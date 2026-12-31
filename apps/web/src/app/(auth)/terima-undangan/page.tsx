@@ -8,6 +8,7 @@ import { heroCard } from '@/components/ui/styles';
 import { AuthText, AuthTitle } from '@/features/auth/auth-frame';
 import { LinkButton } from '@/features/auth/link-button';
 import { declineInvitationAction, resumeInvitationAction } from '@/server/auth/actions';
+import { gabungDenganAkunForm } from './gabung';
 import { authService, currentSession, requestHeaders } from '@/server/auth/next';
 import { isPrototype } from '@/server/env';
 import { INVALID_INVITE, InvalidLink, TOO_MANY_INVITE_TRIES } from '../_components/invalid-link';
@@ -35,6 +36,7 @@ export default async function TerimaUndanganPage({ searchParams }: { searchParam
       </section>
     );
   const token = await param(searchParams, 't');
+  const gagal = status === 'tidak-bisa';
   // Intip undangan dibatasi per IP (20 per 10 menit): menebak token lewat halaman ini mahal.
   if (!(await authService().allowed('rl-undangan', await requestHeaders(), 20, 10 * 60)))
     return <InvalidLink {...TOO_MANY_INVITE_TRIES} />;
@@ -47,6 +49,11 @@ export default async function TerimaUndanganPage({ searchParams }: { searchParam
     me !== null &&
     !me.provisioned &&
     me.emailVerified &&
+    me.email.trim().toLowerCase() === invite.email.trim().toLowerCase();
+  // 0175: akun yang sudah ada dan email-nya sama dengan undangan bergabung tanpa membuat akun baru.
+  const join =
+    me !== null &&
+    me.provisioned &&
     me.email.trim().toLowerCase() === invite.email.trim().toLowerCase();
   return (
     <>
@@ -67,7 +74,20 @@ export default async function TerimaUndanganPage({ searchParams }: { searchParam
           <span>Tidak pernah terlihat: isi ruang Pribadi masing-masing.</span>
         </li>
       </ul>
-      {resume ? (
+      {gagal ? (
+        <p role="alert" className="text-body font-medium text-danger">
+          Undangan ini tidak bisa diterima dengan akunmu sekarang. Kalau kamu masih tergabung di
+          Bersama, keluar dulu dari Pengaturan, lalu buka tautan ini lagi.
+        </p>
+      ) : null}
+      {join ? (
+        <form action={gabungDenganAkunForm}>
+          <input type="hidden" name="token" value={token} />
+          <Button type="submit" size="lg" className="w-full">
+            Gabung dengan akunku
+          </Button>
+        </form>
+      ) : resume ? (
         <form action={resumeInvitationAction}>
           <input type="hidden" name="token" value={token} />
           <Button type="submit" size="lg" className="w-full">

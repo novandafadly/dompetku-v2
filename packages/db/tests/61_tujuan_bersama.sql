@@ -467,17 +467,18 @@ select is(pg_temp.dq22(), '0', 'DQ22 kembali 0 sesudah diperbaiki');
 
 -- ===== Hapus akun: masa tenggang tidak mengubah apa pun; sesudah purge porsi berakhir =====
 select is(pg_temp.call(tests.f(), $$select api.request_account_deletion()$$) ->> 'status', 'pending', 'Farida meminta hapus akun');
-select is(tests.owner_val(null, format($$select count(*) from app.goal_share_plans where ended_at is null and space_id = %L$$, :'sh')), '10',
-  'masa tenggang: semua porsi aktif tidak berubah');
+-- 0175: permintaan hapus akun saat berpasangan membekukan Bersama (arsip) pada hari itu; porsi berakhir space_closed.
+select is(tests.owner_val(null, format($$select count(*) from app.goal_share_plans where ended_at is null and space_id = %L$$, :'sh')), '0',
+  'masa tenggang: Bersama dibekukan, semua porsi aktif berakhir');
 select is(tests.worker_val(null, $$select jobs.purge_closed_accounts()$$), '0', 'sebelum tenggang: purge tidak memproses apa pun');
 select tests.clock_at('2027-02-12 10:00+07');
 select is(tests.worker_val(null, $$select jobs.purge_closed_accounts()$$), '1', 'sesudah tenggang: akun diproses');
 select is(tests.owner_val(null, format($$select count(*) from app.goal_share_plans where ended_at is null and space_id = %L$$, :'sh')), '0',
   'porsi aktif yang memuat Farida semua berakhir');
-select is(tests.owner_val(null, format($$select string_agg(distinct ended_reason, ',') from app.goal_share_plans where id = %L$$, :'r2')), 'account_closed',
-  'berakhir dengan alasan account_closed');
-select is(tests.owner_val(null, format($$select (ended_by is null) and (select count(*) from app.goal_share_parts x where x.plan_id = %L) = 2
-   from app.goal_share_plans where id = %L$$, :'r2', :'r2')), 'true', 'bagian porsi tidak dihapus (riwayat), ended_by kosong');
+select is(tests.owner_val(null, format($$select string_agg(distinct ended_reason, ',') from app.goal_share_plans where id = %L$$, :'r2')), 'space_closed',
+  'berakhir dengan alasan space_closed (Bersama dibekukan saat permintaan hapus akun)');
+select is(tests.owner_val(null, format($$select (ended_by = %L) and (select count(*) from app.goal_share_parts x where x.plan_id = %L) = 2
+   from app.goal_share_plans where id = %L$$, :'fid', :'r2', :'r2')), 'true', 'bagian porsi tidak dihapus (riwayat), ended_by = yang meminta hapus akun');
 select is(tests.web_val(tests.n(), format($$select count(*) from api.goal_shares(%L)$$, :'sh')), '0', 'goal_shares: tidak ada porsi aktif');
 select is(pg_temp.dq22(), '0', 'DQ22 = 0 sesudah purge');
 

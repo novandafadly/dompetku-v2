@@ -56,7 +56,7 @@ select set_eq($$
         'create_account', 'create_entry', 'create_transfer', 'update_entry', 'void_entry',
         'restore_entry', 'purge_entry', 'reconcile_balance', 'archive_account',
         'create_category', 'update_category', 'archive_category', 'mark_no_spend_day',
-        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_beta_invite', 'revoke_beta_invite', 'resend_beta_invite', 'beta_invite_peek', 'redeem_beta_invite', 'admin_signup_overview', 'admin_list_signup_invites', 'admin_set_signup_mode', 'admin_set_max_accounts', 'payday_rule_info', 'set_payday_rule', 'request_account_deletion', 'cancel_account_deletion', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
+        'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_beta_invite', 'revoke_beta_invite', 'resend_beta_invite', 'beta_invite_peek', 'redeem_beta_invite', 'admin_signup_overview', 'admin_list_signup_invites', 'admin_set_signup_mode', 'admin_set_max_accounts', 'payday_rule_info', 'set_payday_rule', 'request_account_deletion', 'cancel_account_deletion', 'leave_shared', 'remove_partner', 'join_partner', 'ack_separation_notice', 'move_entry_to_space', 'create_bill', 'update_bill', 'archive_bill',
         'post_bill_occurrence', 'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
         'delete_budget', 'copy_budgets', 'wa_create_link_code', 'wa_confirm_link',
         'wa_resolve_sender', 'wa_unlink', 'create_contact', 'rename_contact', 'archive_contact',
@@ -86,7 +86,7 @@ select set_eq($$
         'cashflow_calendar', 'detect_subscriptions', 'ai_quota', 'get_user_settings', 'get_account_closure',
         'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status',
         'get_wa_reminder_prefs', 'wa_reminder_bills', 'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
+        'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change', 'leave_overview', 'list_archives', 'separation_notices',
         'list_csv_imports', 'find_csv_import_by_hash', 'household_features'],
   'daftar fungsi baca api INVOKER (S5, S6, S7, S8, S9 termasuk Laporan, WA, utang S11, kartu utang, modal trading, patungan S12, tujuan S13, aset S14, trip S15)');
 select is_empty($$
@@ -112,7 +112,7 @@ select set_eq($$
         'private.tg_entry_shape', 'private.tg_category_depth', 'private.tg_obligation_xor',
         'private.materialize_bill', 'jobs.materialize_bills', 'private.wa_audit',
         'private.tg_budget_tree', 'private.tg_budget_cascade', 'private.tg_split_guard',
-        'private.tg_member_leave_guard', 'private.tg_asset_ledger', 'private.tg_stock_guard',
+        'private.tg_member_leave_guard', 'private.discard_empty_shared', 'private.tg_space_archived_guard', 'private.tg_space_close_guard', 'private.space_has_content', 'private.is_closing', 'private.revoke_closing_invites', 'private.new_shared_space', 'private.join_partner', 'private.separate_shared', 'private.separation_mail', 'private.tg_asset_ledger', 'private.tg_stock_guard',
         'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
         'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
         'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
@@ -461,6 +461,13 @@ select set_eq($$
     ('dompetku_api', 'app.account_closures', 'UPDATE'),
     ('dompetku_api', 'app.account_closures', 'DELETE'),
     ('dompetku_auditor', 'app.account_closures', 'SELECT'),
+    -- 0175: pemberitahuan pisah untuk pasangan (api tulis lewat fungsi, web baca miliknya).
+    ('dompetku_web', 'app.separation_notices', 'SELECT'),
+    ('dompetku_api', 'app.separation_notices', 'SELECT'),
+    ('dompetku_api', 'app.separation_notices', 'INSERT'),
+    ('dompetku_api', 'app.separation_notices', 'UPDATE'),
+    ('dompetku_api', 'app.separation_notices', 'DELETE'),
+    ('dompetku_auditor', 'app.separation_notices', 'SELECT'),
     -- S18 (0151): lampiran foto struk terenkripsi (web/api baca anggota, api tulis & hapus permanen lewat fungsi).
     ('dompetku_web', 'app.entry_attachments', 'SELECT'),
     ('dompetku_api', 'app.entry_attachments', 'SELECT'),
@@ -517,7 +524,7 @@ select set_eq($$
                                    'archive_account', 'create_category', 'update_category',
                                    'archive_category', 'mark_no_spend_day',
                                    'create_reimbursement', 'set_talangan_kas', 'update_user_settings', 'update_profile_name', 'create_beta_invite', 'revoke_beta_invite', 'resend_beta_invite', 'beta_invite_peek', 'redeem_beta_invite', 'admin_signup_overview', 'admin_list_signup_invites', 'admin_set_signup_mode', 'admin_set_max_accounts', 'payday_rule_info', 'set_payday_rule', 'move_entry_to_space',
-                                   'request_account_deletion', 'cancel_account_deletion', 'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
+                                   'request_account_deletion', 'cancel_account_deletion', 'leave_shared', 'remove_partner', 'join_partner', 'ack_separation_notice', 'create_bill', 'update_bill', 'archive_bill', 'post_bill_occurrence',
                                    'skip_bill_occurrence', 'unskip_bill_occurrence', 'set_budget', 'set_mapped_budget',
                                    'delete_budget', 'copy_budgets', 'wa_create_link_code',
                                    'wa_confirm_link', 'wa_resolve_sender', 'wa_unlink',
@@ -558,11 +565,11 @@ select set_eq($$
                       'list_entry_attachments', 'get_entry_attachment', 'price_refresh_status', 'household_features',
                       'get_wa_reminder_prefs', 'wa_reminder_bills', 'wa_outbox_claim',
                       'get_reminder_prefs', 'list_in_app_reminders', 'hidden_in_app_reminders',
-                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change',
+                      'review_money', 'review_category_changes', 'space_agreement', 'review_prompt', 'shared_money_change', 'leave_overview', 'list_archives', 'separation_notices',
                       'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed', 'lock_agreements',
-                      'check_agreement_period',
+                      'check_agreement_period', 'join_partner', 'separate_shared', 'separation_mail', 'space_has_content', 'is_closing', 'revoke_closing_invites',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',
                       'lock_accounts', 'get_account', 'balance', 'assert_balance',
                       'entry_snapshot', 'write_history', 'check_date', 'check_amount',
@@ -822,7 +829,8 @@ select set_eq($$ select ev from audit_ev where k = 'system' $$,
   array['space_member_change', 'unfinished_user_purged', 'entry_purged', 'purge_voided',
         'deploy', 'db_manual_access', 'wa_linked', 'wa_unlinked',
         'account_deletion_requested', 'account_deletion_cancelled', 'account_closed',
-        'beta_invite_created', 'beta_invite_revoked', 'signup_mode_changed', 'signup_cap_changed'],
+        'beta_invite_created', 'beta_invite_revoked', 'signup_mode_changed', 'signup_cap_changed',
+        'space_separated'],
   'event sistem terdeteksi dari fungsi DEFINER/owner + skrip host');
 select is_empty($$
   select ev from audit_ev where k = 'system'

@@ -652,6 +652,11 @@ describe('gerbang (Review Focus 5)', () => {
         'commitCsvImportAction',
         'voidCsvImportAction',
         'listCsvImportsAction',
+        'getLeaveOverviewAction',
+        'leaveSharedAction',
+        'removePartnerAction',
+        'ackSeparationNoticeAction',
+        'joinPartnerAction',
       ].sort(),
     );
   });

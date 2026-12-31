@@ -320,6 +320,9 @@ export type LedgerErrorCode =
   | 'kas_in_use'
   // 0154: Pengaturan.
   | 'partner_exists'
+  | 'space_archived'
+  | 'already_paired'
+  | 'no_partner'
   | 'entry_moved'
   | 'kind_not_movable'
   | 'not_creator'

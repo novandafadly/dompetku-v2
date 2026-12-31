@@ -1,6 +1,7 @@
 'use client';
 
-import { fullDateLabel, todayWIB } from '@dompetku/domain';
+import { formatRupiah, fullDateLabel, todayWIB } from '@dompetku/domain';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useSyncExternalStore, useTransition } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
@@ -19,6 +20,8 @@ import { SelectField } from '@/components/ui/form-parts';
 import type { Ruang } from '@/features/ledger/types';
 import { MenuBack } from './menu-back';
 import type { AccountClosureVM, PaydayInfoVM, UserSettingsVM } from '@/server/ledger/settings';
+import type { LeaveOverviewVM } from '@/server/ledger/keluar';
+import { leaveSharedAction, removePartnerAction } from '../_actions/keluar';
 import { changePasswordAction, deleteAccountAction, type FormState } from '@/server/auth/actions';
 
 const IDLE: FormState = { kind: 'idle' };
@@ -249,8 +252,11 @@ export function DeleteAccountForm({ closure }: { closure: AccountClosureVM }) {
     >
       <p className="text-body text-text-soft">
         Setelah 30 hari, seluruh isi ruang Pribadimu dihapus permanen dan namamu diganti menjadi
-        Pengguna terhapus. Catatan di ruang Bersama tetap ada untuk pasanganmu. Sebelum itu kamu
-        bisa membatalkannya. Salinan cadangan sistem hilang sendiri sesuai masa simpannya.
+        Pengguna terhapus. Kalau kamu masih berpasangan, Bersama langsung dibekukan hari ini: jadi
+        arsip baca saja untuk kalian berdua, pasanganmu diberi tahu, dan masing-masing mendapat
+        Bersama baru yang kosong. Arsip tetap arsip walau penghapusan dibatalkan. Sebelum 30 hari
+        kamu bisa membatalkan penghapusan. Salinan cadangan sistem hilang sendiri sesuai masa
+        simpannya.
       </p>
       <PasswordField
         label="Kata sandi"
@@ -581,6 +587,133 @@ export function PaydayForm({ ruang, initial }: { ruang: Ruang; initial: PaydayIn
           </Button>
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** Unduhan CSV (route handler), bukan halaman. */
+const eksporHref = (ruang: string): string => `/${ruang}/laporan/ekspor`;
+
+const ERR_LEAVE = 'Belum berhasil. Coba lagi sebentar lagi.';
+
+/**
+ * Keluar dari Bersama (0175). Dua langkah: ringkasan akibat dulu, baru konfirmasi. Pemilik ruang melihat
+ * tombol "Keluarkan pasangan"; keduanya berakhir sama (arsip baca saja untuk berdua, Bersama baru kosong).
+ */
+export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState(false);
+  const [done, setDone] = useState(false);
+  const remove = overview.isOwner && overview.partnerName !== null;
+  if (done) {
+    return (
+      <div role="status" className="flex flex-col gap-2 text-body text-text">
+        <p>
+          Selesai. Bersama yang lama sekarang jadi arsip baca saja, dan kamu punya Bersama baru yang
+          kosong.
+        </p>
+        <Link
+          href="/pribadi/arsip"
+          className="self-start font-bold text-accent-text hover-pointer:underline"
+        >
+          Buka arsip
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-body text-text-soft">
+        {remove
+          ? 'Mengeluarkan pasangan mengakhiri Bersama untuk kalian berdua. Tidak perlu persetujuan.'
+          : 'Keluar mengakhiri Bersama untuk kalian berdua. Tidak perlu persetujuan pasangan.'}{' '}
+        Bersama yang lama dibekukan jadi arsip baca saja yang bisa dibuka dan diekspor oleh kalian
+        berdua; masing-masing mendapat Bersama baru yang kosong. Catatan Pribadimu tidak berubah.
+      </p>
+      {open ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-hairline bg-surface-2 p-3">
+          <h3 className="text-body font-bold text-text">Yang akan terjadi pada arsip</h3>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-body text-text">
+            <li>
+              Saldo dompet Bersama dibekukan:{' '}
+              {overview.accounts.length === 0
+                ? 'belum ada dompet'
+                : overview.accounts.map((a) => `${a.name} ${formatRupiah(a.balance)}`).join(', ')}
+              . Uangnya tidak berpindah ke mana pun.
+            </li>
+            <li>
+              {overview.unsettledAmount > 0
+                ? `Patungan belum lunas ${formatRupiah(overview.unsettledAmount)}. Tidak menghalangi keluar; sisanya tetap tercatat di arsip.`
+                : 'Tidak ada patungan yang belum lunas.'}
+            </li>
+            <li>
+              {overview.pendingSettlements > 0
+                ? `${String(overview.pendingSettlements)} pelunasan belum diterima; tetap tercatat di arsip, tidak bisa diterima lagi.`
+                : 'Tidak ada pelunasan yang menunggu diterima.'}
+            </li>
+            <li>
+              Unduh transaksi kapan saja dari arsip. Mau menyimpan salinan sebelum keluar?{' '}
+              <a
+                href={eksporHref('bersama')}
+                className="font-bold text-accent-text hover-pointer:underline"
+              >
+                Unduh transaksi Bersama periode ini (CSV)
+              </a>
+              .{' '}
+              {overview.partnerName
+                ? `${overview.partnerName} diberi tahu lewat email dan Beranda (hanya siapa dan tanggalnya).`
+                : ''}
+            </li>
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="lg"
+              variant="danger"
+              loading={pending}
+              onClick={() => {
+                setError(false);
+                start(async () => {
+                  const res = remove
+                    ? await removePartnerAction('bersama')
+                    : await leaveSharedAction('bersama');
+                  if (res.ok) setDone(true);
+                  else setError(true);
+                });
+              }}
+            >
+              {remove ? 'Ya, keluarkan pasangan' : 'Ya, keluar dari Bersama'}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              variant="secondary"
+              onClick={() => {
+                setOpen(false);
+              }}
+            >
+              Batal
+            </Button>
+          </div>
+          {error ? (
+            <p role="alert" className="text-body font-medium text-danger">
+              {ERR_LEAVE}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <Button
+          type="button"
+          size="lg"
+          variant="secondary"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          {remove ? 'Keluarkan pasangan' : 'Keluar dari Bersama'}
+        </Button>
+      )}
     </div>
   );
 }

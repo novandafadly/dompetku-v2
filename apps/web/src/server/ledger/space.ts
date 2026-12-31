@@ -41,6 +41,7 @@ export async function resolveSpace(
     const r = await c.query<{ id: string }>(
       `select s.id from app.spaces s
         where s.kind = $1::app.space_kind
+          and s.closed_at is null
           and (s.kind = 'shared' or s.owner_user_id = app.current_user_id())`,
       [kind],
     );

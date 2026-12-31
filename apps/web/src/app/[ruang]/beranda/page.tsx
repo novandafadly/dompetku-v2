@@ -3,8 +3,10 @@ import { keptQuery, REAL_KEPT_PARAMS } from '@/features/shell/hrefs';
 import { isPrototype } from '@/server/env';
 import { loadBeranda } from '@/server/ledger/beranda';
 import { getDisplayName } from '@/server/ledger/settings';
+import { listSeparationNotices } from '@/server/ledger/keluar';
 import { rethrowOrNotFound } from '@/server/ledger/page-guard';
 import { BerandaReal } from '../_real/beranda';
+import { SeparationNoticeCard } from '../_real/separation-notice';
 import { ruangAccounts, ruangContext } from '../_real/context';
 import { BerandaPage } from './view';
 import { titleFor } from '../route-title';
@@ -29,10 +31,12 @@ export default async function Page({
   const ctx = await ruangContext(params);
   let data;
   let name;
+  let notices;
   try {
-    [data, name] = await Promise.all([
+    [data, name, notices] = await Promise.all([
       loadBeranda(ctx, { accounts: ruangAccounts(ctx) }),
       getDisplayName(ctx),
+      listSeparationNotices(ctx),
     ]);
   } catch (e) {
     rethrowOrNotFound(e);
@@ -41,12 +45,15 @@ export default async function Page({
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(await searchParams)) if (typeof v === 'string') sp.set(k, v);
   return (
-    <BerandaReal
-      ruang={ctx.ruang}
-      today={todayWIB()}
-      query={keptQuery(sp, REAL_KEPT_PARAMS)}
-      data={data}
-      userName={name}
-    />
+    <>
+      <SeparationNoticeCard ruang={ctx.ruang} notices={notices} />
+      <BerandaReal
+        ruang={ctx.ruang}
+        today={todayWIB()}
+        query={keptQuery(sp, REAL_KEPT_PARAMS)}
+        data={data}
+        userName={name}
+      />
+    </>
   );
 }

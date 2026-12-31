@@ -164,7 +164,8 @@ select pg_temp.hitung(format($q$select count(*) || ':' || coalesce(sum(l.amount)
 
 -- ===== 1-3. F menghapus akun (semua fitur) =====
 select tests.clock_at('2026-03-20 10:00+07');
-select tests.web_val(tests.f(), 'select api.request_account_deletion()');
+-- 0175: permintaan hapus akun lewat API kini membekukan Bersama (diuji di 74_keluar_bersama_akun.sql). Di sini baris permintaan ditulis langsung: jalur purge untuk Bersama yang masih berdua (permintaan lama dari sebelum 0175).
+select tests.owner_exec(null, format($q$insert into app.account_closures (user_id, requested_at, purge_after) values (%L, app.now(), app.now() + interval '30 days')$q$, tests.f()));
 select tests.clock_at('2026-04-19 11:00+07');
 select is(pg_temp.purge(), '1', 'job memproses akun F (saham, talangan + penggantian, subkategori kembar)');
 select is(pg_temp.sisa(:'fp'), '', 'tidak ada tabel ber-space_id yang menyisakan baris Pribadi F');
@@ -198,8 +199,10 @@ select is(pg_temp.sidik(array[:'sp'::uuid, :'sh_s'::uuid]), :'sidik_s0', 'rumah 
 
 -- ===== 4 & 6. S dan Q jatuh tempo, penghapusan Q gagal =====
 select tests.clock_at('2026-04-19 11:00+07');
-select tests.web_val(pg_temp.s(), 'select api.request_account_deletion()');
-select tests.web_val(pg_temp.q(), 'select api.request_account_deletion()');
+-- 0175: permintaan hapus akun lewat API kini membekukan Bersama (diuji di 74_keluar_bersama_akun.sql). Di sini baris permintaan ditulis langsung: jalur purge untuk Bersama yang masih berdua (permintaan lama dari sebelum 0175).
+select tests.owner_exec(null, format($q$insert into app.account_closures (user_id, requested_at, purge_after) values (%L, app.now(), app.now() + interval '30 days')$q$, pg_temp.s()));
+-- 0175: permintaan hapus akun lewat API kini membekukan Bersama (diuji di 74_keluar_bersama_akun.sql). Di sini baris permintaan ditulis langsung: jalur purge untuk Bersama yang masih berdua (permintaan lama dari sebelum 0175).
+select tests.owner_exec(null, format($q$insert into app.account_closures (user_id, requested_at, purge_after) values (%L, app.now(), app.now() + interval '30 days')$q$, pg_temp.q()));
 select tests.owner_exec(null, format($q$create function app.tg_racun_uji() returns trigger language plpgsql as $f$
   begin raise exception using errcode = 'DK500', message = 'racun_uji'; end $f$;
   create trigger racun before delete on app.contacts for each row when (old.space_id = %L) execute function app.tg_racun_uji()$q$, :'qp'));
@@ -227,7 +230,8 @@ select is(pg_temp.dq_galat(), '', 'dq_run: tanpa pelanggaran galat sesudah S dan
 -- P (anggota terakhir) menghapus akun: Bersama ikut kosong.
 select is(pg_temp.hitung(format($q$select count(*) from app.space_agreement_parts where space_id = %L$q$, :'sh_p')), '4',
   'kesepakatan setoran Bersama P masih ada selama satu anggotanya aktif');
-select tests.web_val(pg_temp.p(), 'select api.request_account_deletion()');
+-- 0175: permintaan hapus akun lewat API kini membekukan Bersama (diuji di 74_keluar_bersama_akun.sql). Di sini baris permintaan ditulis langsung: jalur purge untuk Bersama yang masih berdua (permintaan lama dari sebelum 0175).
+select tests.owner_exec(null, format($q$insert into app.account_closures (user_id, requested_at, purge_after) values (%L, app.now(), app.now() + interval '30 days')$q$, pg_temp.p()));
 select tests.clock_at('2026-06-19 14:00+07');
 select is(pg_temp.purge(), '1', 'P (anggota terakhir) terhapus');
 select is(pg_temp.sisa(:'pp'), '', 'Pribadi P kosong');
