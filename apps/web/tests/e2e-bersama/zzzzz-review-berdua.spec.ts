@@ -124,7 +124,28 @@ test('ajakan, uang bersama, usulan, persetujuan, kartu Kontribusi', async ({
   await page.goto(PAGE);
   await expect(main(page).getByRole('heading', { name: '1. Uang bersama kita' })).toBeVisible();
   await expect(main(page)).toContainText(`Setoran ${LONG_NAME}`.slice(0, 8));
-  await expect(main(page)).toContainText('12.348.678.900');
+  // Spec lain mencatat di ruang Bersama dengan tanggal relatif ke hari ini, jadi awal periode dan
+  // belanja bergeser menurut tanggal CI. Yang dijaga: angka seed persis ada, dan akhir periode =
+  // awal + setoran + pemasukan - belanja dari angka yang tampil.
+  await expect(main(page)).toContainText('Rp 3.000.000');
+  await expect(main(page)).toContainText('Rp 12.345.678.900');
+  const teks = (await main(page).innerText()).replace(/\u00a0/g, ' ');
+  const rp = (label: RegExp, boleh0 = false): number => {
+    const m = label.exec(teks);
+    if (!m?.[1]) {
+      if (boleh0) return 0;
+      throw new Error(`baris tidak ada: ${String(label)}`);
+    }
+    return Number(m[1].replace(/\./g, ''));
+  };
+  const awal = rp(/Awal periode\s*Rp\s?([\d.]+)/, true);
+  const setoran = rp(/Setoran Novanda\s*\+Rp\s?([\d.]+)/);
+  const pemasukan = rp(/Pemasukan\s*\+Rp\s?([\d.]+)/);
+  const belanja = rp(/Belanja dari uang bersama\s*[−-]Rp\s?([\d.]+)/, true);
+  const akhir = rp(/Akhir periode\s*Rp\s?([\d.]+)/);
+  expect(setoran).toBe(3_000_000);
+  expect(pemasukan).toBe(BIG);
+  expect(akhir).toBe(awal + setoran + pemasukan - belanja);
   // Privasi: Pribadi pasangan tidak ikut.
   const html = await page.content();
   for (const bocor of [kanari.f.wallet, kanari.f.description, kanari.n.wallet]) {
