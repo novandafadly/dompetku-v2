@@ -92,6 +92,8 @@ async function callReceiptChain(
     if (partial !== null && deadlineAt - Date.now() < 3_000) break;
     try {
       const raw = await provider.readReceipt({ ...req, deadlineAt });
+      // "Bukan nota" dari penyedia berikutnya tidak membuang bacaan parsial penyedia sebelumnya.
+      if (raw === null && partial !== null) return partial;
       if (raw !== null && raw.amount === null) {
         // Total tidak terbaca: simpan sebagai cadangan dan coba penyedia lain bila masih ada waktu.
         partial ??= { provider: provider.name, raw };

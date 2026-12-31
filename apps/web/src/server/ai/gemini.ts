@@ -212,8 +212,9 @@ export function createGeminiProvider(opts: GeminiProviderOptions): LlmProvider {
             req.image,
           );
           const out = parseReceiptOutput('gemini', text);
-          // Jelas bukan nota: tidak perlu model lain.
-          if (out === null) return null;
+          // Jelas bukan nota: tidak perlu model lain. Bila model sebelumnya sudah membaca sebagian,
+          // bacaan itu tidak dibuang oleh jawaban "bukan nota" dari percobaan berikutnya.
+          if (out === null) return best;
           if (out.amount !== null) return out;
           best ??= out;
         } catch (e) {

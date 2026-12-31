@@ -256,6 +256,26 @@ describe('readReceiptImage', () => {
     });
   });
 
+  it('penyedia pertama tanpa total, penyedia kedua menjawab bukan nota (null): bacaan parsial dipertahankan', async () => {
+    const g = provider('gemini', () => Promise.resolve(raw({ amount: null, confidence: 'low' })));
+    const c = provider('anthropic', () => Promise.resolve(null));
+    const out = await readReceiptImage(CTX, JPEG, { providers: [g, c] });
+    expect(out).toMatchObject({
+      ok: true,
+      preview: { amount: null, description: 'Alfamart', source: 'gemini' },
+    });
+  });
+
+  it('bukan nota dari penyedia pertama: langsung unreadable, penyedia kedua tidak dipanggil', async () => {
+    const g = provider('gemini', () => Promise.resolve(null));
+    const c = provider('anthropic', () => Promise.resolve(raw()));
+    expect(await readReceiptImage(CTX, JPEG, { providers: [g, c] })).toMatchObject({
+      ok: false,
+      code: 'unreadable',
+    });
+    expect(c.readReceipt).not.toHaveBeenCalled();
+  });
+
   it('semua penyedia diberi satu batas waktu bersama (deadlineAt) di bawah 50 detik', async () => {
     const g = provider('gemini', () => Promise.resolve(raw()));
     const before = Date.now();

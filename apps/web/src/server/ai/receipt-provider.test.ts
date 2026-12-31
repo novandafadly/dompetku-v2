@@ -226,6 +226,16 @@ describe('readReceipt Gemini: model dan setelan', () => {
     expect(await p.readReceipt?.(REQ)).toMatchObject({ amount: null, description: 'Toko' });
   });
 
+  it('utama membaca sebagian (total null) lalu Helium menjawab bukan nota: bacaan parsial dipertahankan', async () => {
+    const { f, calls } = seq([
+      ok(NOTA({ amount: null, confidence: 'low' })),
+      ok('{"error":"not_receipt"}'),
+    ]);
+    const p = createGeminiProvider({ apiKey: 'K', fetchImpl: f });
+    expect(await p.readReceipt?.(REQ)).toMatchObject({ amount: null, description: 'Toko' });
+    expect(calls).toHaveLength(2);
+  });
+
   it('total terbaca (walau keyakinan rendah) tidak memanggil cadangan', async () => {
     const { f, calls } = seq([ok(NOTA({ confidence: 'low' }))]);
     const p = createGeminiProvider({ apiKey: 'K', fetchImpl: f });

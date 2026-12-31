@@ -673,6 +673,14 @@ Tiga temuan audit (CY-01, CY-04, CY-05). Rincian di `docs/superpowers/handoff/ke
 - **Email:** tiap perubahan (hapus, tambah passkey, kode dibuat ulang, perangkat dikeluarkan) mengirim email yang menyebut apa yang berubah. Audit memakai `factor_removed`/`factor_added`/`recovery_codes_regenerated`/`session_revoked`, meta hanya `method`/`count`/`reason`.
 - **Belum teruji:** WebAuthn nyata di perangkat sungguhan (tes pakai autentikator virtual Chromium dan penyisipan baris passkey), `crypto.argon2` di image produksi (diuji lokal di Node 24), perilaku antrean di bawah beban nyata.
 
+## Pasang autentikator dari Pengaturan (branch `claude/pasang-autentikator`, 2026-12-31; tanpa migrasi dan tanpa langkah VM)
+
+- Kartu Keamanan akun menampilkan "Pasang autentikator" bila belum ada: kata sandi, QR + kunci manual, kode 6 angka. Jalur khusus Pengaturan (`totpBeginSettings`/`totpConfirmSettings`): sesi penuh + konfirmasi ulang < 10 menit; jalur /amankan (`totpBegin`/`totpConfirm`, `assertSecuring`) tidak berubah.
+- **Sesi lain tidak dicabut** (beda dengan /amankan): sama dengan tambah passkey, karena orang ini sudah masuk dengan faktor kuat; layar menyebut bahwa perangkat lain tetap masuk dan "Keluar dari perangkat lain" tersedia. Better Auth tetap mengganti sesi ini (amr `password+totp`); cookie sesi baru dipasang oleh Server Action.
+- Pemasangan yang ditinggal: baris `twoFactor` belum terverifikasi tidak dihitung sebagai faktor (`userFacts`, `removeFactors`) dan diganti saat dimulai lagi. Kode memakai batas `totp` per akun yang sama dengan konfirmasi ulang.
+- Audit `factor_added {method: totp}` dan email "Aplikasi autentikator ditambahkan". Mengganti autentikator yang aktif tetap di luar lingkup (`already`).
+- Sisa review #167: kalimat "HP yang masih login baru keluar setelah menekan Keluar dari perangkat lain" sesudah hapus passkey/autentikator, sisa kode pemulihan ikut diperbarui, tanggal passkey di /amankan berformat Indonesia.
+
 ## Baca struk lebih akurat (branch `claude/baca-struk-akurat`, 2026-12-31; tanpa migrasi, paket, atau langkah VM)
 
 - Keluhan pemilik: "Struk atau totalnya tidak terbaca" muncul beberapa kali sebelum berhasil. Sebab yang terlihat di kode: model teks (`GEMINI_MODEL`, thinking dimatikan, maks 512 token) dipakai juga untuk foto, dan prompt menyuruh menolak bila total kurang jelas.
