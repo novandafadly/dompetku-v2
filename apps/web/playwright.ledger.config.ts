@@ -20,38 +20,18 @@ const browser = {
   ...devices['Desktop Chrome'],
   ...(executablePath ? { launchOptions: { executablePath } } : {}),
 };
+import { DATA_GROUPS, DATA_SPECS } from './playwright.ledger.groups';
+
 /**
- * Spec yang mengisi data tanpa membersihkan; jalan sesudah project `kosong`. Regex dijangkarkan ke
- * awal nama berkas supaya `screens-s9-tagihan.spec.ts` tetap di `kosong`. Iterasi lokal satu spec
- * data tanpa menjalankan seluruh `kosong`: `--no-deps` (data harus bersih dari global-setup).
+ * Grup CI (`LEDGER_GROUP`): `kosong` | `data-a` | `data-b`. Tiap grup berjalan di mesin dan database sendiri
+ * dengan `--no-deps`-nya sendiri (project `data` tidak bergantung pada `kosong` bila grup dipilih).
+ * Tanpa `LEDGER_GROUP` (lokal): perilaku lama, `kosong` lalu `data`. Daftar grup dan pagar cakupannya
+ * ada di `apps/web/playwright.ledger.groups.ts` dan `scripts/ledger-groups-check.mjs`.
  */
-const DATA_SPECS = [
-  /[\\/]beranda-s9\.spec\.ts$/,
-  /[\\/]laporan\.spec\.ts$/,
-  /[\\/]s9-keluar\.spec\.ts$/,
-  /[\\/]tagihan\.spec\.ts$/,
-  /[\\/]trading\.spec\.ts$/,
-  /[\\/]tujuan\.spec\.ts$/,
-  /[\\/]utang\.spec\.ts$/,
-  /[\\/]utang2\.spec\.ts$/,
-  /[\\/]vitals\.spec\.ts$/,
-  /[\\/]zz-aksesibilitas\.spec\.ts$/,
-  /[\\/]zz-aset\.spec\.ts$/,
-  /[\\/]zz-dompet-tujuan\.spec\.ts$/,
-  /[\\/]zz-saham\.spec\.ts$/,
-  /[\\/]zz-trip\.spec\.ts$/,
-  /[\\/]zz-s16\.spec\.ts$/,
-  /[\\/]zz-transaksi-lingkup\.spec\.ts$/,
-  /[\\/]zz-tombol-kembali\.spec\.ts$/,
-  /[\\/]zz-s17\.spec\.ts$/,
-  /[\\/]zz-s18\.spec\.ts$/,
-  /[\\/]zz-luring\.spec\.ts$/,
-  /[\\/]zz-foto-struk\.spec\.ts$/,
-  /[\\/]zz-struk-resize\.spec\.ts$/,
-  /[\\/]zz-wa-pengingat\.spec\.ts$/,
-  /[\\/]screens-wa-bantuan\.spec\.ts$/,
-  /[\\/]screens-foto-struk\.spec\.ts$/,
-];
+const group = process.env.LEDGER_GROUP ?? '';
+if (group && group !== 'kosong' && !(group in DATA_GROUPS)) {
+  throw new Error(`LEDGER_GROUP tidak dikenal: ${group}`);
+}
 
 export default defineConfig({
   testDir: './tests/e2e-ledger',
@@ -67,19 +47,14 @@ export default defineConfig({
   // Urutan eksplisit (bukan urutan nama berkas): `kosong` = spec yang berasumsi ruang Pribadi/Bersama
   // kosong (ledger, s7, s9, screenshot); `data` = spec yang mengisi data dan tidak membersihkannya,
   // baru jalan sesudah `kosong` selesai (`dependencies`). `pnpm e2e:ledger` menjalankan keduanya.
-  projects: [
-    {
-      name: 'kosong',
-      testIgnore: DATA_SPECS,
-      use: browser,
-    },
-    {
-      name: 'data',
-      testMatch: DATA_SPECS,
-      dependencies: ['kosong'],
-      use: browser,
-    },
-  ],
+  projects: !group
+    ? [
+        { name: 'kosong', testIgnore: DATA_SPECS, use: browser },
+        { name: 'data', testMatch: DATA_SPECS, dependencies: ['kosong'], use: browser },
+      ]
+    : group === 'kosong'
+      ? [{ name: 'kosong', testIgnore: DATA_SPECS, use: browser }]
+      : [{ name: 'data', testMatch: DATA_GROUPS[group as keyof typeof DATA_GROUPS], use: browser }],
   webServer: {
     command: [
       'rm -rf .next/standalone/apps/web/.next/static',

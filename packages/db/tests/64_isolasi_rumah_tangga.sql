@@ -246,6 +246,7 @@ insert into bukti_lain values
   ('cancel_account_deletion', 'hanya untuk akun dalam masa tenggang; diuji di 54_hapus_akun.sql'),
   ('create_beta_invite', 'hanya pengelola layanan dengan email nyata dan hash token; diuji di 65_batas_dua_orang.sql dan 70_undangan_beta.sql'),
   ('revoke_beta_invite', 'hanya pengelola layanan, id undangan nyata; diuji di 70_undangan_beta.sql'),
+  ('create_waitlist_invite', 'hanya pengelola layanan, email dari daftar tunggu dan hash token nyata; diuji di 76_pilih_pendaftar.sql'),
   ('resend_beta_invite', 'hanya pengelola layanan, id dan hash token nyata; diuji di 70_undangan_beta.sql'),
   ('beta_invite_peek', 'berbasis token undangan beta (hash rahasia, bukan id); diuji di 70_undangan_beta.sql'),
   ('redeem_beta_invite', 'berbasis token undangan beta, akun sesuai email undangan; diuji di 70_undangan_beta.sql'),

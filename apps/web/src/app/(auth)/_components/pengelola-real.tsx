@@ -1,6 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
 import { BackLink } from '@/components/ui/back-link';
@@ -155,6 +156,20 @@ export function PengelolaReal({
             {open ? 'Tutup pendaftaran' : 'Buka pendaftaran'}
           </Button>
         </form>
+      </section>
+      <section aria-labelledby="daftar-tunggu" className={`flex flex-col gap-3 p-4 ${card}`}>
+        <h2 id="daftar-tunggu" className="text-body font-extrabold text-text">
+          Daftar tunggu
+        </h2>
+        <p className="text-label font-medium text-text-soft">
+          Pilih beberapa orang yang sudah mengonfirmasi emailnya dan kirim undangan sekaligus.
+        </p>
+        <Link
+          href="/pengelola/pendaftar"
+          className={`self-start text-body font-bold text-accent-text ${focusRing}`}
+        >
+          Pilih pendaftar
+        </Link>
       </section>
       <section aria-labelledby="undang" className={`flex flex-col gap-3 p-4 ${card}`}>
         <h2 id="undang" className="text-body font-extrabold text-text">

@@ -1,0 +1,62 @@
+# Daftar tabel untuk pulihkan-ruang.sh: satu baris = satu keputusan. Format: <jenis> <skema.tabel> [alasan]
+#   rumah    baris rumah tangga itu sendiri (kolom id = rumah tangga)
+#   hid      kolom household_id = rumah tangga
+#   ruang    kolom space_id termasuk ruang rumah tangga itu (Pribadi dua anggota + Bersama)
+#   anggota  kolom user_id termasuk anggota rumah tangga itu (ruang tanpa kolom space_id)
+#   lewati   sengaja tidak dipulihkan (alasan wajib)
+# Tes (pulihkan-ruang.int.test.ts) gagal bila ada tabel dengan kolom space_id/user_id/household_id
+# yang tidak tercantum di sini, atau tercantum tetapi tidak ada: tabel baru wajib diputuskan.
+rumah app.households
+hid app.spaces
+ruang app.space_members
+ruang app.accounts
+ruang app.asset_details
+ruang app.bill_occurrences
+ruang app.bills
+ruang app.budgets
+ruang app.categories
+ruang app.contacts
+ruang app.debts
+ruang app.entries
+ruang app.entry_history
+ruang app.entry_lines
+ruang app.entry_tombstones
+ruang app.goal_share_parts
+ruang app.goal_share_plans
+ruang app.goals
+ruang app.import_batch_items
+ruang app.import_batches
+ruang app.net_worth_snapshots
+ruang app.no_spend_days
+ruang app.nw_dirty
+ruang app.settlements
+ruang app.space_agreement_parts
+ruang app.space_agreements
+ruang app.space_payday_changes
+ruang app.split_shares
+ruang app.splits
+ruang app.stock_holdings
+ruang app.stock_prices
+ruang app.stock_trades
+ruang app.subscription_dismissals
+ruang app.trips
+anggota app.profiles
+anggota app.user_settings
+lewati app.entry_attachments foto struk terenkripsi: ruang berfoto ditolak, bukan dipulihkan
+lewati app.account_closures permintaan hapus akun: ruang dengan anggota yang menutup akun ditolak
+lewati app.ai_usage kuota harian, bukan data pengguna
+lewati app.idempotency_keys kunci sekali pakai, kedaluwarsa sendiri
+lewati app.product_events analitik tanpa nilai uang, tidak perlu dipulihkan
+lewati app.rate_hits penghitung batas laju
+lewati app.separation_notices pemberitahuan keluar Bersama (milik proses keluar)
+lewati app.wa_link_codes tautan WhatsApp: pengguna menautkan ulang, nomor tidak boleh hidup lagi dari cadangan
+lewati app.wa_links tautan WhatsApp: pengguna menautkan ulang, nomor tidak boleh hidup lagi dari cadangan
+lewati app.wa_messages pesan WhatsApp dipangkas 14 hari
+lewati app.wa_outbox antrean keluar WhatsApp
+lewati app.wa_reminder_prefs tautan WhatsApp ikut diputus
+lewati app.invitations undangan yang dicabut atau dipakai sesudah cadangan tidak boleh hidup lagi; households.partner_seat_reserved milik produksi (dipertahankan skrip)
+lewati app.reminder_deliveries antrean pengingat: status lama (queued) bisa mengirim ulang pengingat yang sudah terkirim
+lewati app.price_refresh_requests antrean permintaan harga: permintaan lama bisa jalan lagi
+lewati app.reminder_prefs preferensi privasi pengingat (tampilkan nominal dll.): perubahan sesudah cadangan milik pengguna, produksi menang
+lewati app.reminder_channel_prefs persetujuan kanal pengingat: persetujuan yang sudah dicabut tidak boleh menyala lagi
+lewati audit.events jejak audit hanya bertambah, tidak pernah ditimpa

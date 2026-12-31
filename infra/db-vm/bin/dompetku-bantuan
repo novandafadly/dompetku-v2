@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Perintah dukungan baca-saja untuk pengelola (PR 6 #131): menjawab "akun/rumah tangga ini keadaannya apa"
+# tanpa membuka data keuangan. Dipasang di /opt/dompetku/bin/dompetku-bantuan, dijalankan root lewat sudo,
+# dan SELALU lewat dompetku-psql (jalur manual yang tercatat di audit.events dan memicu Healthchecks).
+#
+# Pemakaian:
+#   sudo dompetku-bantuan akun <email>      keadaan satu akun: terkonfirmasi, tanggal dibuat, rumah tangga,
+#                                           ruang dan perannya, permintaan hapus, WhatsApp tertaut (ya/tidak)
+#   sudo dompetku-bantuan rumah <uuid>      keadaan satu rumah tangga: ruang, anggota, bendera, jumlah baris
+#                                           per jenis, jumlah foto struk
+#   sudo dompetku-bantuan dq                hasil pemeriksaan data (private.dq_run) yang melanggar
+#   sudo dompetku-bantuan job               pekerjaan terjadwal terakhir per nama dan yang gagal 7 hari ini
+#   sudo dompetku-bantuan ukuran            ukuran database dan jumlah foto struk per rumah tangga
+#
+# Yang TIDAK pernah ditampilkan: nominal, saldo, catatan, nama dompet, nama kategori buatan sendiri, isi foto,
+# nama orang, nomor telepon. Hanya status, tanggal, id, dan jumlah. Dibuktikan oleh tes
+# (bantuan.int.test.ts) yang menanam nilai pengenal di semua kolom itu lalu memastikan tidak ada yang muncul.
+set -euo pipefail
+export LC_ALL=C
+
+PSQL=${DOMPETKU_PSQL:-/opt/dompetku/bin/dompetku-psql}
+die() {
+  printf 'dompetku-bantuan: GALAT: %s\n' "$1" >&2
+  exit 2
+}
+
+run() { # run <alasan> <sql>
+  # shellcheck disable=SC2086
+  printf '%s\n' "$2" | $PSQL --as owner -- "$1"
+}
+
+cmd=${1:-}
+arg=${2:-}
+case $cmd in
+  akun)
+    [[ $arg =~ ^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}$ ]] || die 'email tidak sah'
+    run 'bantuan akun' "
+select 'akun' as bagian, u.id::text as id, u.\"emailVerified\"::text as email_terkonfirmasi,
+       u.\"createdAt\"::date::text as dibuat, u.\"twoFactorEnabled\"::text as dua_langkah
+  from auth.\"user\" u where lower(u.email) = lower('$arg');
+select 'ruang' as bagian, s.household_id::text as rumah_tangga, s.id::text as ruang, s.kind::text as jenis,
+       case when s.closed_at is null then 'aktif' else 'arsip:' || coalesce(s.closed_reason, '?') end as status,
+       case when s.owner_user_id = u.id then 'pemilik' else 'anggota' end as peran
+  from auth.\"user\" u
+  join app.space_members m on m.user_id = u.id
+  join app.spaces s on s.id = m.space_id
+ where lower(u.email) = lower('$arg') order by s.kind, s.id;
+select 'hapus_akun' as bagian, c.requested_at::date::text as diminta, c.purge_after::date::text as dihapus_setelah,
+       (c.cancelled_at is not null)::text as dibatalkan, (c.anonymized_at is not null)::text as dianonimkan
+  from auth.\"user\" u join app.account_closures c on c.user_id = u.id where lower(u.email) = lower('$arg');
+select 'whatsapp' as bagian, (count(*) > 0)::text as tertaut
+  from auth.\"user\" u left join app.wa_links w on w.user_id = u.id where lower(u.email) = lower('$arg');"
+    ;;
+  rumah)
+    [[ $arg =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || die 'uuid rumah tangga tidak sah'
+    run 'bantuan rumah tangga' "
+select 'rumah' as bagian, h.id::text as id, h.created_at::date::text as dibuat, h.wa_enabled::text as wa,
+       h.price_feed_enabled::text as harga, h.founding::text as perintis, h.partner_seat_reserved::text as kursi_pasangan,
+       coalesce(h.payday_rule::text, '-') as tanggal_gajian
+  from app.households h where h.id = '$arg';
+select 'ruang' as bagian, s.id::text as id, s.kind::text as jenis,
+       case when s.closed_at is null then 'aktif' else 'arsip:' || coalesce(s.closed_reason, '?') end as status,
+       (select count(*) from app.space_members m where m.space_id = s.id)::text as anggota,
+       (select count(*) from app.accounts x where x.space_id = s.id)::text as dompet,
+       (select count(*) from app.categories x where x.space_id = s.id)::text as kategori,
+       (select count(*) from app.entries x where x.space_id = s.id)::text as entri,
+       (select count(*) from app.entries x where x.space_id = s.id and x.voided_at is not null)::text as entri_dibatalkan,
+       (select count(*) from app.bills x where x.space_id = s.id)::text as tagihan,
+       (select count(*) from app.goals x where x.space_id = s.id)::text as tujuan,
+       (select count(*) from app.debts x where x.space_id = s.id)::text as utang,
+       (select count(*) from app.entry_attachments x where x.space_id = s.id)::text as foto_struk
+  from app.spaces s where s.household_id = '$arg' order by s.kind, s.id;
+select 'anggota' as bagian, m.user_id::text as id, s.kind::text as jenis,
+       (exists (select 1 from app.account_closures c where c.user_id = m.user_id and c.cancelled_at is null))::text as minta_hapus
+  from app.spaces s join app.space_members m on m.space_id = s.id where s.household_id = '$arg' order by s.kind, m.user_id;"
+    ;;
+  dq)
+    run 'bantuan pemeriksaan data' "select check_id, severity, violations from private.dq_run() where violations > 0 order by check_id;"
+    ;;
+  job)
+    run 'bantuan pekerjaan terjadwal' "
+select 'terakhir' as bagian, job, max(started_at)::text as mulai, (array_agg(status order by started_at desc))[1] as status
+  from jobs.job_runs group by job order by job;
+select 'gagal_7_hari' as bagian, job, started_at::text as mulai, coalesce(error_code, '-') as kode
+  from jobs.job_runs where status = 'failed' and started_at > now() - interval '7 days'
+ order by started_at desc limit 50;"
+    ;;
+  ukuran)
+    run 'bantuan ukuran database' "
+select 'database' as bagian, pg_size_pretty(pg_database_size(current_database())) as ukuran;
+select 'foto_struk' as bagian, s.household_id::text as rumah_tangga, count(*)::text as jumlah, pg_size_pretty(sum(a.byte_size)::bigint) as ukuran
+  from app.entry_attachments a join app.spaces s on s.id = a.space_id group by s.household_id order by sum(a.byte_size) desc limit 50;"
+    ;;
+  *)
+    awk '/^# Pemakaian/,/^# Yang TIDAK/' "$0" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+    ;;
+esac
