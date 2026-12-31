@@ -20,3 +20,10 @@ pgTAP `73_keluar_bersama.sql`, `74_keluar_bersama_akun.sql` (kontrol negatif: me
 - Balapan hapus-akun-vs-keluar dan keluar-vs-undangan-diterima hanya lewat kunci `user_cap` yang sama (tanpa tes paralel).
 - Salinan hidup (WhatsApp) memakai `resolveSpace` yang kini menyaring ruang tertutup; belum diuji dengan pesan sungguhan.
 - Pemilik: apakah arsip yang dibekukan karena permintaan hapus akun tetap arsip bila dibatalkan (bawaan: ya).
+
+## Perbaikan hasil review (2026-12-31)
+
+- **Balapan penulisan lawan keluar:** `tg_space_archived_guard` membaca `closed_at` dengan `FOR KEY SHARE`; `separate_shared` memegang `FOR UPDATE` pada baris ruang yang sama, jadi penulisan pasangan yang berjalan bersamaan menunggu lalu ditolak (`space_archived`) atau lebih dulu commit dan ikut isi arsip yang konsisten. Penulisan mengambil kunci ruang sebelum kunci baris lain (trigger BEFORE), jadi tidak ada urutan kunci terbalik. Tes: `keluar.int.test.ts` "anggaran disimpan bersamaan dengan keluar" (gagal tanpa perbaikan).
+- **Hapus akun lalu bergabung:** `private.is_closing`; permintaan hapus akun mencabut undangan pasangan yang terbuka (juga saat sendirian) dan melepas tempat (`private.revoke_closing_invites`); `api.create_invitation` ditolak (`account_closing`) bagi akun dalam masa hapus; `private.join_partner` menolak bila pengundang atau penerima dalam masa hapus dengan galat yang sama dengan undangan tidak ada. `accept_invitation` membuat akun baru, jadi cukup tertutup oleh pencabutan undangan. Tes: pgTAP `75_keluar_bersama_perbaikan.sql`.
+- **Peringatan palsu:** `private.dq_run` melewati ruang arsip di DQ10 (entri batal tidak dipurge di arsip) dan DQ07 (saldo arsip tidak bisa diperbaiki). DQ lain tetap memeriksa arsip. Tes: pgTAP 75.
+- **Layar arsip:** kalimat alasan mengikuti siapa yang menutup (`closed_by_me`), halaman arsip menampilkan sisa patungan dan pelunasan yang belum diterima, ringkasan sebelum konfirmasi punya tautan unduh CSV Bersama periode ini. Tes unit: `arsip/copy.test.ts`, `arsip/[id]/page.test.tsx`, `pengaturan-ruang.test.tsx`.

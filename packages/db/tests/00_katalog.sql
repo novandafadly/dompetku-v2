@@ -112,7 +112,7 @@ select set_eq($$
         'private.tg_entry_shape', 'private.tg_category_depth', 'private.tg_obligation_xor',
         'private.materialize_bill', 'jobs.materialize_bills', 'private.wa_audit',
         'private.tg_budget_tree', 'private.tg_budget_cascade', 'private.tg_split_guard',
-        'private.tg_member_leave_guard', 'private.discard_empty_shared', 'private.tg_space_archived_guard', 'private.tg_space_close_guard', 'private.space_has_content', 'private.new_shared_space', 'private.join_partner', 'private.separate_shared', 'private.separation_mail', 'private.tg_asset_ledger', 'private.tg_stock_guard',
+        'private.tg_member_leave_guard', 'private.discard_empty_shared', 'private.tg_space_archived_guard', 'private.tg_space_close_guard', 'private.space_has_content', 'private.is_closing', 'private.revoke_closing_invites', 'private.new_shared_space', 'private.join_partner', 'private.separate_shared', 'private.separation_mail', 'private.tg_asset_ledger', 'private.tg_stock_guard',
         'jobs.price_targets', 'jobs.price_ingest', 'jobs.price_request_claim', 'jobs.price_request_finish', 'jobs.price_request_pending',
         'private.tg_nw_dirty', 'jobs.net_worth_snapshot',
         'jobs.wa_enqueue_reminders', 'jobs.wa_outbox_check',
@@ -569,7 +569,7 @@ select set_eq($$
                       'list_csv_imports', 'find_csv_import_by_hash']) f
      union all
      select 'dompetku_api', 'private.' || f from unnest(array['require_read_committed', 'lock_agreements',
-                      'check_agreement_period', 'join_partner', 'separate_shared', 'separation_mail', 'space_has_content',
+                      'check_agreement_period', 'join_partner', 'separate_shared', 'separation_mail', 'space_has_content', 'is_closing', 'revoke_closing_invites',
                       'require_user', 'provision_user', 'req_hash', 'idem_begin', 'idem_finish',
                       'lock_accounts', 'get_account', 'balance', 'assert_balance',
                       'entry_snapshot', 'write_history', 'check_date', 'check_amount',

@@ -56,6 +56,23 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
         )}
       </div>
       <div className={CARD}>
+        <h2 className="text-title font-bold text-text">Patungan</h2>
+        {a.patungan ? (
+          <p className="text-body text-text">
+            {a.patungan.debtorName} masih berutang {formatRupiah(a.patungan.amount)} kepada{' '}
+            {a.patungan.creditorName} saat Bersama ditutup.
+          </p>
+        ) : (
+          <p className="text-body text-text-soft">Tidak ada patungan yang belum lunas.</p>
+        )}
+        {[...(a.patungan?.pending ?? []), ...a.pendingOnly].map((p, i) => (
+          <p key={String(i)} className="text-body text-text-soft">
+            Pelunasan {formatRupiah(p.amount)} dari {p.fromName} ke {p.toName} belum diterima dan
+            tidak bisa diterima lagi.
+          </p>
+        ))}
+      </div>
+      <div className={CARD}>
         <h2 className="text-title font-bold text-text">Transaksi terakhir</h2>
         {a.recent.length === 0 ? (
           <p className="text-body text-text-soft">Belum ada transaksi.</p>
@@ -84,7 +101,7 @@ export default async function Page({ params }: { params: Promise<{ ruang: string
       >
         Unduh semua transaksi (CSV)
       </a>
-      <p className="text-label text-text-soft">{reasonLabel(a.reason, false)}</p>
+      <p className="text-label text-text-soft">{reasonLabel(a.reason, a.closedByMe)}</p>
     </section>
   );
 }

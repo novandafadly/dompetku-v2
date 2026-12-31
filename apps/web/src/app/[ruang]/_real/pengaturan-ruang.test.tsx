@@ -15,7 +15,7 @@ vi.mock('@/server/auth/actions', () => ({
 
 import { FUR_CHOICES } from '@/components/ui/meong-fur';
 import type { UserSettingsVM } from '@/server/ledger/settings';
-import { RuangSettingsForm } from './pengaturan-client';
+import { LeaveSharedForm, RuangSettingsForm } from './pengaturan-client';
 
 afterEach(cleanup);
 
@@ -59,5 +59,27 @@ describe('RuangSettingsForm (UX-A05, UI-A04)', () => {
     const fieldset = screen.getByRole('group', { name: 'Cara kamu memakai DompetKu' });
     expect(within(fieldset).queryByRole('alert')).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain('Masih ada Kas Terpisah');
+  });
+});
+
+describe('LeaveSharedForm: unduh sebelum keluar', () => {
+  it('ringkasan sebelum konfirmasi punya tautan ekspor transaksi Bersama', async () => {
+    const user = userEvent.setup();
+    render(
+      <LeaveSharedForm
+        overview={{
+          paired: true,
+          isOwner: false,
+          partnerName: 'Pia',
+          accounts: [],
+          totalBalance: 0,
+          unsettledAmount: 0,
+          pendingSettlements: 0,
+        }}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Keluar dari Bersama' }));
+    const link = screen.getByRole('link', { name: /Unduh transaksi Bersama periode ini/ });
+    expect(link.getAttribute('href')).toBe('/bersama/laporan/ekspor');
   });
 });

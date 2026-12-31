@@ -20,9 +20,19 @@ export interface ArsipDetailVM {
   spaceId: string;
   closedAt: string;
   reason: string;
+  /** Penutupan dilakukan oleh pembaca sendiri (menentukan kalimat alasan). */
+  closedByMe: boolean;
   members: string[];
   accounts: { name: string; balance: number }[];
   total: number;
+  /** Sisa patungan saat ditutup: siapa berutang kepada siapa (null = lunas) dan pelunasan yang belum diterima. */
+  patungan: {
+    debtorName: string;
+    creditorName: string;
+    amount: number;
+    pending: { fromName: string; toName: string; amount: number }[];
+  } | null;
+  pendingOnly: { fromName: string; toName: string; amount: number }[];
   recent: ExportRow[];
 }
 
@@ -63,7 +73,21 @@ const archiveRow = z.object({
   space_id: z.string(),
   closed_at: z.string(),
   reason: z.string(),
-  members: z.array(z.object({ name: z.string() })),
+  closed_by_me: z.boolean(),
+  members: z.array(z.object({ user_id: z.string(), name: z.string() })),
+});
+
+const balancesRow = z.object({
+  debtor_id: z.string().nullable(),
+  creditor_id: z.string().nullable(),
+  amount: z.coerce.number().int().nullable(),
+  pending: z.array(
+    z.object({
+      from_user: z.string(),
+      to_user: z.string(),
+      amount: z.coerce.number().int(),
+    }),
+  ),
 });
 
 const EXPORT_SQL = `select to_char(x.occurred_on, 'YYYY-MM-DD') as occurred_on, x.kind, x.role, x.report_class,
@@ -90,6 +114,17 @@ export async function getArsipDetail(
         order by a.name, a.id`,
       [archiveId],
     );
+    const { rows: bal } = await c.query<{ r: unknown }>('select api.shared_balances($1) as r', [
+      archiveId,
+    ]);
+    const b = balancesRow.parse(bal[0]?.r);
+    const nameOf = (id: string | null): string =>
+      found.members.find((m) => m.user_id === id)?.name ?? 'Pengguna terhapus';
+    const pendingList = b.pending.map((p) => ({
+      fromName: nameOf(p.from_user),
+      toName: nameOf(p.to_user),
+      amount: p.amount,
+    }));
     await c.query("select set_config('statement_timeout', '30s', true)");
     const { rows: raw } = await c.query<Record<string, unknown>>(EXPORT_SQL, [archiveId]);
     const all = toExportRows(raw);
@@ -98,7 +133,18 @@ export async function getArsipDetail(
       spaceId: archiveId,
       closedAt: found.closed_at,
       reason: found.reason,
+      closedByMe: found.closed_by_me,
       members: found.members.map((m) => m.name),
+      patungan:
+        b.amount !== null && b.amount > 0
+          ? {
+              debtorName: nameOf(b.debtor_id),
+              creditorName: nameOf(b.creditor_id),
+              amount: b.amount,
+              pending: pendingList,
+            }
+          : null,
+      pendingOnly: b.amount !== null && b.amount > 0 ? [] : pendingList,
       accounts,
       total: accounts.reduce((n, a) => n + a.balance, 0),
       recent: all.slice(-30).reverse(),

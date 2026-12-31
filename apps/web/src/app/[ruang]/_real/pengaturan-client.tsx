@@ -1,6 +1,7 @@
 'use client';
 
 import { formatRupiah, fullDateLabel, todayWIB } from '@dompetku/domain';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useState, useSyncExternalStore, useTransition } from 'react';
 import { errorState, guardAction } from '@/lib/safe-action';
@@ -590,6 +591,9 @@ export function PaydayForm({ ruang, initial }: { ruang: Ruang; initial: PaydayIn
   );
 }
 
+/** Unduhan CSV (route handler), bukan halaman. */
+const eksporHref = (ruang: string): string => `/${ruang}/laporan/ekspor`;
+
 const ERR_LEAVE = 'Belum berhasil. Coba lagi sebentar lagi.';
 
 /**
@@ -597,7 +601,6 @@ const ERR_LEAVE = 'Belum berhasil. Coba lagi sebentar lagi.';
  * tombol "Keluarkan pasangan"; keduanya berakhir sama (arsip baca saja untuk berdua, Bersama baru kosong).
  */
 export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState(false);
@@ -605,10 +608,18 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
   const remove = overview.isOwner && overview.partnerName !== null;
   if (done) {
     return (
-      <p role="status" className="text-body text-text">
-        Selesai. Bersama yang lama sekarang jadi arsip baca saja, dan kamu punya Bersama baru yang
-        kosong.
-      </p>
+      <div role="status" className="flex flex-col gap-2 text-body text-text">
+        <p>
+          Selesai. Bersama yang lama sekarang jadi arsip baca saja, dan kamu punya Bersama baru yang
+          kosong.
+        </p>
+        <Link
+          href="/pribadi/arsip"
+          className="self-start font-bold text-accent-text hover-pointer:underline"
+        >
+          Buka arsip
+        </Link>
+      </div>
     );
   }
   return (
@@ -642,7 +653,14 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
                 : 'Tidak ada pelunasan yang menunggu diterima.'}
             </li>
             <li>
-              Unduh transaksi kapan saja dari arsip.{' '}
+              Unduh transaksi kapan saja dari arsip. Mau menyimpan salinan sebelum keluar?{' '}
+              <a
+                href={eksporHref('bersama')}
+                className="font-bold text-accent-text hover-pointer:underline"
+              >
+                Unduh transaksi Bersama periode ini (CSV)
+              </a>
+              .{' '}
               {overview.partnerName
                 ? `${overview.partnerName} diberi tahu lewat email dan Beranda (hanya siapa dan tanggalnya).`
                 : ''}
@@ -660,10 +678,8 @@ export function LeaveSharedForm({ overview }: { overview: LeaveOverviewVM }) {
                   const res = remove
                     ? await removePartnerAction('bersama')
                     : await leaveSharedAction('bersama');
-                  if (res.ok) {
-                    setDone(true);
-                    router.refresh();
-                  } else setError(true);
+                  if (res.ok) setDone(true);
+                  else setError(true);
                 });
               }}
             >

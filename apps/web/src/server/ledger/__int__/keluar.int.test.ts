@@ -206,4 +206,49 @@ describe('keluar dari Bersama (server)', () => {
     expect((await resolveSpace(h.pools, f.id, 'bersama')).spaceId).not.toBe(shared);
     expect(await contentHash(shared)).toBe(before);
   });
+
+  it('anggaran disimpan bersamaan dengan keluar: tidak ada tulis lolos ke arsip (kunci baris ruang)', async () => {
+    const cat = (
+      await h.admin.query<{ id: string }>(
+        `select id from app.categories where space_id = $1 and type = 'expense' and is_root and archived_at is null limit 1`,
+        [shared],
+      )
+    ).rows[0]?.id;
+    if (!cat) throw new Error('tanpa kategori');
+    const setBudget = (
+      c: { query: (q: string, v: unknown[]) => Promise<unknown> },
+      amount: number,
+    ) =>
+      c.query(
+        `select api.set_budget(p_space_id => $1, p_category_id => $2, p_month => '2026-12-01'::date, p_amount => $3::bigint)`,
+        [shared, cat, amount],
+      );
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // Urutan 1: keluar belum commit, penulisan pasangan harus menunggu lalu ditolak.
+    await withUser(h.pools.app, n.id, (c) => setBudget(c, 750000));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    const st = { leaving: false };
+    const leave = withUser(h.pools.app, f.id, async (c) => {
+      await c.query('select api.leave_shared($1)', [shared]);
+      st.leaving = true;
+      await gate;
+    });
+    while (!st.leaving) await sleep(10);
+    const write = withUser(h.pools.app, n.id, (c) => setBudget(c, 111111)).then(
+      () => 'ok',
+      (e: unknown) => (e instanceof Error ? e.message : 'galat'),
+    );
+    await sleep(300);
+    release();
+    await leave;
+    expect(await write).toContain('space_archived');
+    const { rows } = await h.admin.query<{ amount: string }>(
+      'select amount::text from app.budgets where space_id = $1 and category_id = $2',
+      [shared, cat],
+    );
+    expect(rows.map((r) => r.amount)).toEqual(['750000']);
+  });
 });
