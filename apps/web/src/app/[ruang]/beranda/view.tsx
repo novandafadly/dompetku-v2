@@ -3,7 +3,6 @@
 import { fullDateLabel } from '@dompetku/domain';
 import { lazy, Suspense, useState } from 'react';
 import { useOpenedOnce } from '@/components/ui/use-opened-once';
-import { ActivityFeed } from '@/features/beranda/activity-feed';
 import { BillsSoon } from '@/features/beranda/bills-soon';
 import { BudgetsNearLimit } from '@/features/beranda/budgets-near-limit';
 import { OnboardingChecklist } from '@/features/beranda/onboarding-checklist';
@@ -24,6 +23,11 @@ const BerandaError = lazy(() => loadStates().then((m) => ({ default: m.BerandaEr
 // Kartu Kontribusi demo (S8-K1): chunk sendiri, hanya diambil untuk Bersama (budget ADR 0002).
 const ContributionDemo = lazy(() =>
   import('./contribution-demo').then((m) => ({ default: m.ContributionDemo })),
+);
+
+// Feed Aktivitas hanya tampil di Bersama: chunk sendiri agar JS muat dingin Beranda Pribadi ringan.
+const ActivityFeed = lazy(() =>
+  import('@/features/beranda/activity-feed').then((m) => ({ default: m.ActivityFeed })),
 );
 
 const AddAccountSheet = lazy(() =>
@@ -142,7 +146,11 @@ export function BerandaPage() {
           ) : null}
         </div>
         <div className="flex flex-col gap-3 tablet:gap-4">
-          {ruang === 'bersama' ? <ActivityFeed {...ctx} /> : null}
+          {ruang === 'bersama' ? (
+            <Suspense fallback={null}>
+              <ActivityFeed {...ctx} />
+            </Suspense>
+          ) : null}
           {recent}
         </div>
       </div>

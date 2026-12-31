@@ -117,7 +117,7 @@ Di [Beranda](../design/sakuvo/insight-beranda.png) dan [Rencana](../design/sakuv
 
 ## Eksperimen 90 hari
 
-Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo.
+Urutan ini mengikuti kesiapan produk. Jika isolasi pelanggan belum lulus, lanjutkan riset dengan data demo. Untuk tahap pertama, ikuti [panduan daftar tunggu beta](../ops/sakuvo-beta.md). Hitung alamat unik terkonfirmasi yang masih aktif per sumber. Pendaftar tetap perlu diundang secara terpisah untuk mencoba aplikasi.
 
 1. **Hari 1–15** — Uji dua halaman di sakuvo.id dan /berdua. Bandingkan pesan “Aman sampai gajian” dan “Gaji berbeda, tujuan tetap sama” dengan ajakan masuk daftar minat. Sasaran 100 pendaftar. Tanyakan cara terakhir mereka membagi tagihan dan menabung, lalu perlihatkan harga dan ukur pilihan paket.
 2. **Hari 16–45** — Siapkan fondasi layanan dan beta tertutup. Rekrut gelombang 1 sebanyak 20 orang (5 pasangan dan 10 pengguna solo), lalu tambah 30 orang sesudah masalah gelombang 1 beres. Catat berapa orang membuat transaksi pertama, mengundang pasangan, menerima undangan, dan menyetor ke tujuan bersama. Hindari nominal dan isi catatan dalam analitik.

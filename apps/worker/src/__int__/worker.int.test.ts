@@ -106,6 +106,7 @@ describe('runJob terhadap Postgres', () => {
       'purge_idempotency',
       'purge_audit',
       'purge_wa_messages',
+      'purge_beta_waitlist',
       'purge_beta_invites',
     ] as const) {
       const res = await runJob(pool, jobDef(name), healthchecks(`${hcBase}/jobs`, { log: quiet }), {
@@ -121,6 +122,8 @@ describe('runJob terhadap Postgres', () => {
       '/jobs job=purge_audit',
       '/jobs/start ',
       '/jobs job=purge_wa_messages',
+      '/jobs/start ',
+      '/jobs job=purge_beta_waitlist',
       '/jobs/start ',
       '/jobs job=purge_beta_invites',
     ]);

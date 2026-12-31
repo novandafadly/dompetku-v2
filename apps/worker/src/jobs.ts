@@ -12,6 +12,7 @@ export type JobName =
   | 'dq_reconcile'
   | 'purge_idempotency'
   | 'purge_unfinished_users'
+  | 'purge_beta_waitlist'
   | 'purge_audit'
   | 'purge_voided'
   | 'materialize_bills'
@@ -71,6 +72,16 @@ export const JOBS: readonly JobDef[] = [
     check: 'jobs',
     kind: 'count',
     sql: 'select jobs.purge_unfinished_users() as n',
+  },
+  {
+    // Daftar tunggu beta Sakuvo (0174): alamat paling lama 6 bulan sesudah konfirmasi atau segera bila
+    // sudah punya akun, tantangan > 1 jam dibuang. 01:24 WIB, di dalam jendela sebelum backup 02:00.
+    name: 'purge_beta_waitlist',
+    cron: '24 1 * * *',
+    tz: TZ,
+    check: 'jobs',
+    kind: 'count',
+    sql: 'select jobs.purge_beta_waitlist() as n',
   },
   {
     name: 'purge_audit',
