@@ -949,13 +949,15 @@ test('pulih lalu autentikator baru: wajib kode baru, tawaran hapus passkey lama,
   // Sesi lebih dari 10 menit: konfirmasi ulang dengan kode sebelum membuat ulang kode pemulihan.
   await ageSessions(OWNER, 20);
   await page.getByRole('button', { name: 'Buat ulang kode pemulihan' }).click();
-  const confirm = page.getByRole('group', { name: 'Konfirmasi ulang' });
+  const confirm = page.getByRole('dialog', { name: 'Verifikasi diri' });
   await expect(confirm).toBeVisible();
+  await expect(confirm).toContainText('Demi keamanan akun, pastikan dulu ini kamu.');
   await confirm.getByLabel('Kode 6 angka dari aplikasi autentikator').fill('000000');
-  await confirm.getByRole('button', { name: 'Konfirmasi dengan kode' }).click();
-  await expect(page.getByText('Kode salah. Coba lagi.')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Verifikasi dengan kode' }).click();
+  // Galat verifikasi tampil di dalam jendela.
+  await expect(confirm.getByText('Kode salah. Coba lagi.')).toBeVisible();
   await confirm.getByLabel('Kode 6 angka dari aplikasi autentikator').fill(totp(secret));
-  await confirm.getByRole('button', { name: 'Konfirmasi dengan kode' }).click();
+  await confirm.getByRole('button', { name: 'Verifikasi dengan kode' }).click();
   const fresh = page.getByRole('list', { name: 'Kode pemulihan baru' }).getByRole('listitem');
   await expect(fresh).toHaveCount(10);
   expect((await lastMail(/dibuat ulang/)).to).toBe(OWNER);
@@ -967,7 +969,7 @@ test('pulih lalu autentikator baru: wajib kode baru, tawaran hapus passkey lama,
   await ageSessions(OWNER, 20);
   await page.getByRole('button', { name: /Hapus passkey/ }).click();
   await page.getByRole('button', { name: 'Ya, hapus' }).click();
-  await page.getByRole('button', { name: 'Konfirmasi dengan passkey' }).click();
+  await page.getByRole('button', { name: 'Verifikasi dengan passkey' }).click();
   await expect(page.getByText('Belum ada passkey.')).toBeVisible();
   // Kode lama sudah hangus.
   const other = await (await browser.newContext()).newPage();
@@ -1001,13 +1003,39 @@ test('akun berpasskey memasang autentikator dari Pengaturan, lalu masuk dengan k
   await expect(page.getByText(/baru keluar setelah kamu menekan/)).toBeVisible();
   await expect(page.getByText('Belum terpasang.')).toBeVisible();
 
-  // Pasang autentikator dari Pengaturan (sesi lebih dari 10 menit: konfirmasi ulang dengan passkey).
+  // Pasang autentikator dari Pengaturan (sesi lebih dari 10 menit: verifikasi diri dengan passkey).
+  // Layar HP: jendela verifikasi terlihat penuh di layar tanpa menggulir.
   await ageSessions(OWNER, 20);
+  await page.setViewportSize({ width: 390, height: 700 });
   await page.getByRole('button', { name: 'Pasang autentikator' }).click();
   await page.getByLabel('Kata sandi kamu').fill('salah-salah-salah');
-  await page.getByRole('button', { name: 'Lanjut' }).click();
-  await expect(page.getByRole('group', { name: 'Konfirmasi ulang' })).toBeVisible();
-  await page.getByRole('button', { name: 'Konfirmasi dengan passkey' }).click();
+  const lanjut = page.getByRole('button', { name: 'Lanjut' });
+  await lanjut.click();
+  const verifikasi = page.getByRole('dialog', { name: 'Verifikasi diri' });
+  await expect(verifikasi).toBeVisible();
+  // Tunggu animasi masuk selesai, lalu seluruh jendela harus ada di dalam layar tanpa menggulir.
+  await expect
+    .poll(async () => {
+      const box = await verifikasi.boundingBox();
+      return box !== null && box.y >= 0 && box.y + box.height <= 700;
+    })
+    .toBe(true);
+  await expect(verifikasi.getByRole('button', { name: 'Verifikasi dengan passkey' })).toBeVisible();
+  await expect(verifikasi.getByRole('button', { name: 'Verifikasi dengan kode' })).toHaveCount(0);
+  await checkScreen(page);
+  // Batal: tidak menjalankan apa pun, isian kata sandi tetap, fokus kembali ke tombol asal.
+  await verifikasi.getByRole('button', { name: 'Batal' }).click();
+  await expect(verifikasi).toBeHidden();
+  await expect(page.getByLabel('Kata sandi kamu')).toHaveValue('salah-salah-salah');
+  await expect(lanjut).toBeFocused();
+  // Esc juga membatalkan.
+  await lanjut.click();
+  await expect(verifikasi).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(verifikasi).toBeHidden();
+  await expect(lanjut).toBeFocused();
+  await lanjut.click();
+  await verifikasi.getByRole('button', { name: 'Verifikasi dengan passkey' }).click();
   await expect(page.getByText('Kata sandi salah.')).toBeVisible();
   await page.getByLabel('Kata sandi kamu').fill(PASSWORD);
   await page.getByRole('button', { name: 'Lanjut' }).click();
