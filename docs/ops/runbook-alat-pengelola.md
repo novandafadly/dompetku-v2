@@ -11,7 +11,7 @@ Hanya akun di `app.service_admins`; akun lain melihat 404 yang sama dengan halam
 - Layar menghitung tempat yang dipakai pilihan (Berdua = 2) dibanding tempat tersisa, lalu satu langkah periksa sebelum email terkirim.
 - Jumlah tempat tidak datang dari form: DB membacanya dari daftar tunggu (migrasi `0176`). Pengiriman memakai kunci `dompetku.user_cap` yang sama dengan pendaftaran dan undangan lain, jadi dua pengiriman bersamaan tidak melewati batas dan tidak membuat dua undangan terbuka untuk satu alamat.
 - Tiap orang berdiri sendiri: gagal satu (tempat habis, email gagal, batas kirim) tidak membatalkan yang lain; hasilnya tampil per orang. Email gagal = undangan sudah ada dan tempatnya terpesan, tombol "Kirim ulang" memakai jalur resend yang ada.
-- Batas kirim tetap: 10 per jam per pengirim, 3 per 24 jam per penerima. Baris daftar tunggu tetap ada sampai orangnya punya akun. Audit `beta_invite_created` (`via = waitlist`) tanpa alamat email.
+- Batas kirim: jalur daftar tunggu pengelola 30 per jam per pengirim (hitungan sendiri; gelombang 1 butuh 15 undangan) dan paling banyak 20 orang sekali kirim (layar memberi tahu sebelum periksa); undangan pasangan/beta lain tetap 10 per jam; 3 per 24 jam per penerima untuk semuanya. Baris daftar tunggu tetap ada sampai orangnya punya akun. Audit `beta_invite_created` (`via = waitlist`) tanpa alamat email.
 
 ## 2. Pulihkan satu rumah tangga (`infra/db-vm/bin/pulihkan-ruang.sh`)
 
@@ -34,6 +34,8 @@ Aturan (apa pun yang meragukan = berhenti sebelum menulis, kode keluar 3):
 - Ditolak: ruang arsip (Bersama yang sudah ditutup), ada foto struk (di cadangan atau produksi), anggota cadangan tidak sama dengan produksi, anggota yang akunnya sudah dihapus dari produksi atau sedang meminta hapus (akun terhapus tidak boleh hidup lagi).
 - Skema `auth` tidak dipulihkan. Tautan WhatsApp tidak dipulihkan (pengguna menautkan ulang). `audit.events` tidak pernah ditimpa.
 - Penulisan satu transaksi: `session_replication_role = replica` hanya di transaksi itu, kunci tabel dengan `lock_timeout` 10 detik, hapus lalu salin dari cadangan, sidik jari isi tiap tabel harus sama dengan cadangan, `private.dq_run()` tidak boleh punya pelanggaran `error`. Ada yang gagal = ROLLBACK semuanya (kode keluar 4, produksi tidak berubah).
+- Sesudah semua kunci terambil, isi produksi dibaca ulang dan harus sama dengan yang dibaca sebelum salinan disimpan; tulisan yang masuk di sela itu = ROLLBACK ("produksi berubah sejak dibaca"), ulangi dari dry-run.
+- Tidak dipulihkan, produksi menang: undangan (`app.invitations`; yang dicabut/dipakai tidak boleh hidup lagi), `households.partner_seat_reserved`, antrean pengingat (`app.reminder_deliveries`), antrean harga (`app.price_refresh_requests`), preferensi dan persetujuan pengingat (`app.reminder_prefs`, `app.reminder_channel_prefs`).
 - Tidak ada penulisan ke rumah tangga lain; tes membuktikan sidik jari rumah tangga lain sama sebelum dan sesudah.
 - Yang tidak diuji tes: container pemulihan sungguhan (tes memakai salinan `pg_dump` sebagai cadangan terpulih) dan jaringan antar container. Latihan di server terpisah dan dengan izin Novanda.
 

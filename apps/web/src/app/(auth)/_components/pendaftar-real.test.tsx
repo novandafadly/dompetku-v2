@@ -57,6 +57,28 @@ describe('Pilih pendaftar', () => {
     );
   });
 
+  it('lebih dari batas sekali kirim: peringatan jelas sebelum periksa, tombol mati', async () => {
+    const user = userEvent.setup();
+    const many: PendaftarView[] = Array.from({ length: 21 }, (_, i) => ({
+      email: `n${String(i)}@example.test`,
+      seats: 1 as const,
+      status: 'ready' as const,
+      confirmedLabel: 'Sen, 1 Des 2026',
+    }));
+    render(<PendaftarReal rows={many} total={21} free={40} open back={'/pengelola'} />);
+    for (let i = 0; i < 20; i++)
+      await user.click(screen.getByLabelText(`n${String(i)}@example.test`, { exact: false }));
+    expect(screen.queryByText(/sekali kirim/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Periksa pilihan/ }).hasAttribute('disabled')).toBe(
+      false,
+    );
+    await user.click(screen.getByLabelText('n20@example.test', { exact: false }));
+    expect(screen.getByText(/Paling banyak 20 orang sekali kirim, kamu memilih 21/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Periksa pilihan/ }).hasAttribute('disabled')).toBe(
+      true,
+    );
+  });
+
   it('satu langkah konfirmasi: form hanya membawa alamat, bukan jumlah tempat', async () => {
     const user = userEvent.setup();
     const { container } = show(5);

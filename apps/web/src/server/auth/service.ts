@@ -29,6 +29,7 @@ import {
 } from './throttle';
 import { fullDateLabel, todayWIB } from '@dompetku/domain';
 import { background } from './background';
+import { WAITLIST_SENDS_PER_HOUR } from './waitlist-limits';
 
 /**
  * Lapisan auth di atas Better Auth (BSD §5, §9.3; AFD §1, §2, §6). Tidak bergantung pada Next:
@@ -914,11 +915,21 @@ export class AuthService {
    * Batas kirim email undangan (audit CY-08): per pengirim 10 per jam, per penerima 3 per 24 jam.
    * Berlaku untuk undangan pasangan dan undangan beta, termasuk kirim ulang. true = boleh.
    */
-  async sendAllowed(senderId: string, recipient: string): Promise<boolean> {
+  async sendAllowed(
+    senderId: string,
+    recipient: string,
+    via: 'umum' | 'daftar_tunggu' = 'umum',
+  ): Promise<boolean> {
+    // Jalur daftar tunggu pengelola punya hitungan sendiri (WAITLIST_SENDS_PER_HOUR per jam): tidak
+    // memakan jatah 10 per jam undangan lain, dan sebaliknya.
     const bySender = await rateHit(
       this.pools.auth,
-      throttleKey('rl-kirim', 'akun', `pengirim:${senderId}`),
-      10,
+      throttleKey(
+        'rl-kirim',
+        'akun',
+        `${via === 'umum' ? 'pengirim' : 'pengirim-tunggu'}:${senderId}`,
+      ),
+      via === 'umum' ? 10 : WAITLIST_SENDS_PER_HOUR,
       60 * 60,
     );
     const byRecipient = await rateHit(
@@ -1126,7 +1137,7 @@ export class AuthService {
         out.push({ email, outcome: 'invalid_email' });
         continue;
       }
-      if (!(await this.sendAllowed(userId, email))) {
+      if (!(await this.sendAllowed(userId, email, 'daftar_tunggu'))) {
         out.push({ email, outcome: 'rate_limited' });
         continue;
       }

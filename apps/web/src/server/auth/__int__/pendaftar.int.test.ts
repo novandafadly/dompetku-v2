@@ -163,17 +163,32 @@ describe('daftar dan pengiriman', () => {
     expect(await grants()).toHaveLength(1);
   });
 
-  it('batas kirim tetap berlaku: lewat 10 per jam, sisanya belum terkirim dan tanpa undangan', async () => {
-    const a = await admin(40);
-    const emails = Array.from({ length: 12 }, (_, i) => `p${String(i)}@example.test`);
+  it('gelombang 1: 15 undangan sekali kirim semuanya terkirim, tanpa memakan jatah 10 per jam undangan lain', async () => {
+    const a = await admin(60);
+    const emails = Array.from({ length: 15 }, (_, i) => `g${String(i)}@example.test`);
     await waitlist(emails.map((e, i): [string, 1 | 2, number] => [e, 1, 40 - i]));
     const out = await h.service.adminInviteWaitlist(a, emails);
-    expect(out?.filter((r) => r.outcome === 'sent')).toHaveLength(10);
-    expect(out?.filter((r) => r.outcome === 'rate_limited').map((r) => r.email)).toEqual([
-      'p10@example.test',
-      'p11@example.test',
+    expect(out?.filter((r) => r.outcome === 'sent')).toHaveLength(15);
+    expect(await grants()).toHaveLength(15);
+    // Jalur undangan beta biasa memakai hitungan sendiri: masih utuh.
+    expect((await h.service.adminCreateBeta(new Headers(), a, 'biasa@example.test', 1)).kind).toBe(
+      'sent',
+    );
+  });
+
+  it('batas jalur daftar tunggu tetap ada: 30 per jam, sisanya belum terkirim dan tanpa undangan', async () => {
+    const a = await admin(80);
+    const emails = Array.from({ length: 32 }, (_, i) => `p${String(i)}@example.test`);
+    await waitlist(emails.map((e, i): [string, 1 | 2, number] => [e, 1, 60 - i]));
+    const first = await h.service.adminInviteWaitlist(a, emails.slice(0, 20));
+    const second = await h.service.adminInviteWaitlist(a, emails.slice(20));
+    const out = [...(first ?? []), ...(second ?? [])];
+    expect(out.filter((r) => r.outcome === 'sent')).toHaveLength(30);
+    expect(out.filter((r) => r.outcome === 'rate_limited').map((r) => r.email)).toEqual([
+      'p30@example.test',
+      'p31@example.test',
     ]);
-    expect(await grants()).toHaveLength(10);
+    expect(await grants()).toHaveLength(30);
   });
 
   it('pengiriman bersamaan tidak melewati batas tempat dan tidak menggandakan undangan', async () => {

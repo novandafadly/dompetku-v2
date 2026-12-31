@@ -128,20 +128,34 @@ cols() { # kolom bukan-generated, dari cadangan
   src -c "select string_agg(quote_ident(attname), ',' order by attnum) from pg_attribute
     where attrelid='$1'::regclass and attnum>0 and not attisdropped and attgenerated=''"
 }
+fpsql() { # fpsql <tabel> <kolom> <predikat>: ekspresi SQL sidik jari (md5:jumlah baris)
+  echo "select md5(coalesce(string_agg(r::text, E'\n' order by r::text), '')) || ':' || count(*) from (select $2 from $1 where $3) r"
+}
 fp() { # fp <psql-fn> <tabel> <kolom> <predikat>
-  "$1" -c "select md5(coalesce(string_agg(r::text, E'\n' order by r::text), '')) || ':' || count(*) from (select $3 from $2 where $4) r"
+  "$1" -c "$(fpsql "$2" "$3" "$4")"
 }
 
 printf '%-38s %8s %8s  %s\n' tabel cadangan produksi status
 DIFF=0
-declare -a FPS COLS
+declare -a FPS COLS FPC DFP
+SEAT=''
 for i in "${!TABLE[@]}"; do
   t=${TABLE[$i]}
   p=$(pred "${KIND[$i]}")
   c=$(cols "$t")
   COLS[i]=$c
-  FPS[i]=$(fp src "$t" "$c" "$p")
-  d=$(fp dst "$t" "$c" "$p")
+  # Tempat pasangan yang dipesan (partner_seat_reserved) milik PRODUKSI: undangan yang dicabut sesudah cadangan
+  # sudah melepas tempat itu, jadi kolom ini tidak dipulihkan dan tidak dibandingkan (undangan juga dilewati).
+  fc=$c
+  if [[ $t == app.households ]]; then
+    fc=$(sed -e 's/,partner_seat_reserved//' -e 's/partner_seat_reserved,//' <<<"$c")
+    SEAT=$(dst -c "select partner_seat_reserved from app.households where id='$HID'")
+    [[ $SEAT == t || $SEAT == f ]] || die 'partner_seat_reserved produksi tidak terbaca'
+  fi
+  FPC[i]=$fc
+  FPS[i]=$(fp src "$t" "$fc" "$p")
+  d=$(fp dst "$t" "$fc" "$p")
+  DFP[i]=$d
   st=sama
   [[ ${FPS[$i]} == "$d" ]] || { st=BEDA; DIFF=$((DIFF + 1)); }
   printf '%-38s %8s %8s  %s\n' "$t" "${FPS[$i]##*:}" "${d##*:}" "$st"
@@ -174,6 +188,12 @@ trap 'rm -f "$SQL"' EXIT
   for i in "${!TABLE[@]}"; do
     echo "lock table ${TABLE[$i]} in share row exclusive mode;"
   done
+  # Tulisan pengguna yang commit sesudah isi produksi dibaca (dan salinannya disimpan) tetapi sebelum kunci
+  # ini terambil tidak boleh tertimpa tanpa salinan: isi produksi harus masih sama dengan yang dibaca tadi.
+  for i in "${!TABLE[@]}"; do
+    t=${TABLE[$i]}
+    echo "do \$cur\$ begin if ($(fpsql "$t" "${FPC[$i]}" "$(pred "${KIND[$i]}")")) is distinct from '${DFP[$i]}' then raise exception 'produksi berubah sejak dibaca: $t'; end if; end \$cur\$;"
+  done
   for ((i = ${#TABLE[@]} - 1; i >= 0; i--)); do
     echo "delete from ${TABLE[$i]} where $(pred "${KIND[$i]}");"
   done
@@ -182,10 +202,11 @@ trap 'rm -f "$SQL"' EXIT
     src -c "copy (select ${COLS[$i]} from ${TABLE[$i]} where $(pred "${KIND[$i]}")) to stdout"
     echo '\.'
   done
+  echo "update app.households set partner_seat_reserved = '$SEAT' where id = '$HID'::uuid;"
   for i in "${!TABLE[@]}"; do
     t=${TABLE[$i]}
     want=${FPS[$i]}
-    echo "do \$chk\$ begin if (select md5(coalesce(string_agg(r::text, E'\\n' order by r::text), '')) || ':' || count(*) from (select ${COLS[$i]} from $t where $(pred "${KIND[$i]}")) r) is distinct from '$want' then raise exception 'sidik jari beda: $t'; end if; end \$chk\$;"
+    echo "do \$chk\$ begin if ($(fpsql "$t" "${FPC[$i]}" "$(pred "${KIND[$i]}")")) is distinct from '$want' then raise exception 'sidik jari beda: $t'; end if; end \$chk\$;"
   done
   echo "do \$dq\$ begin if exists (select 1 from private.dq_run() where severity = 'error' and violations > 0) then raise exception 'dq_run melaporkan pelanggaran sesudah pemulihan'; end if; end \$dq\$;"
   echo 'commit;'
@@ -193,6 +214,6 @@ trap 'rm -f "$SQL"' EXIT
 if $DST -X -q -f - <"$SQL"; then
   say "SELESAI: $DIFF tabel dipulihkan dalam satu transaksi. Jalankan dompetku-dq sekarang dan sebut di catatan operasi."
 else
-  say "GAGAL, semuanya di-rollback (produksi tidak berubah). Salinan ada di $OUT."
+  say "GAGAL, semuanya di-rollback (produksi tidak berubah). Salinan ada di $OUT. Bila sebabnya 'produksi berubah sejak dibaca', ulangi dari dry-run."
   exit 4
 fi

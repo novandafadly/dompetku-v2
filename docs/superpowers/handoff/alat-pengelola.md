@@ -26,3 +26,8 @@ Runbook: `docs/ops/runbook-alat-pengelola.md`.
 - Skrip `pulihkan-ruang.sh` mengganti baris dengan `lock table ... share row exclusive` di produksi hidup; belum diukur lamanya pada data besar.
 - Pasang `dompetku-bantuan` ke `/opt/dompetku/bin` (langkah VM) belum dilakukan.
 - Durasi CI sesudah pembagian: lihat bagian hasil di deskripsi PR.
+
+## Perbaikan sesudah review
+
+- Pulihkan: undangan, tempat pasangan terpesan, antrean pengingat/harga, preferensi dan persetujuan pengingat tidak dipulihkan (produksi menang); isi produksi diperiksa ulang sesudah kunci tabel, tulisan di sela salinan dan kunci menggagalkan pemulihan (rollback). Tiga tes baru di `pulihkan-ruang.int.test.ts`, masing-masing gagal tanpa perbaikan.
+- Pilih pendaftar: jalur daftar tunggu 30 undangan per jam (hitungan sendiri), layar menolak lebih dari 20 orang sekali kirim dengan penjelasan.

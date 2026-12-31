@@ -17,6 +17,7 @@ import {
 import type { FormState } from '@/server/auth/actions';
 import type { WaitlistOutcome } from '@/server/auth/service';
 import { Notice } from './notice';
+import { WAITLIST_MAX_PER_SEND, WAITLIST_SENDS_PER_HOUR } from '@/server/auth/waitlist-limits';
 
 export interface PendaftarView {
   email: string;
@@ -88,6 +89,7 @@ export function PendaftarReal({
   const chosen = useMemo(() => rows.filter((r) => picked.has(r.email)), [rows, picked]);
   const used = chosen.reduce((n, r) => n + r.seats, 0);
   const over = used > free;
+  const tooMany = chosen.length > WAITLIST_MAX_PER_SEND;
   const ready = rows.filter((r) => r.status === 'ready');
 
   function toggle(email: string) {
@@ -203,6 +205,13 @@ export function PendaftarReal({
         </p>
       ) : null}
       {state.kind === 'error' ? <Notice tone="error">{state.message}</Notice> : null}
+      {tooMany ? (
+        <Notice tone="error">
+          Paling banyak {WAITLIST_MAX_PER_SEND} orang sekali kirim, kamu memilih {chosen.length}.
+          Kurangi pilihan, lalu kirim sisanya di kiriman berikutnya (batas {WAITLIST_SENDS_PER_HOUR}{' '}
+          undangan per jam).
+        </Notice>
+      ) : null}
       {reviewing ? (
         <form action={send} className={`flex flex-col gap-3 p-4 ${card}`}>
           <h2 className="text-body font-extrabold text-text">Periksa sebelum mengirim</h2>
@@ -219,7 +228,11 @@ export function PendaftarReal({
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" loading={pending} disabled={over || chosen.length === 0}>
+            <Button
+              type="submit"
+              loading={pending}
+              disabled={over || tooMany || chosen.length === 0}
+            >
               <PaperPlaneTiltIcon size={18} weight="bold" />
               Kirim {chosen.length} undangan
             </Button>
@@ -237,7 +250,7 @@ export function PendaftarReal({
       ) : (
         <Button
           type="button"
-          disabled={chosen.length === 0 || over}
+          disabled={chosen.length === 0 || over || tooMany}
           onClick={() => {
             setReviewing(true);
           }}

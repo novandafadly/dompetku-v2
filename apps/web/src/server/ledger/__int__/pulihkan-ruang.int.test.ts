@@ -1,7 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import pg from 'pg';
@@ -35,8 +34,9 @@ const PNG = Buffer.from(
 const sandbox = mkdtempSync(resolve(tmpdir(), 'pulih-'));
 
 let src: pg.Pool;
+let srcOpen = false;
 afterAll(async () => {
-  await src.end().catch(() => undefined);
+  if (srcOpen) await src.end().catch(() => undefined);
   await h.admin.query(`drop database if exists ${SRC_DB} with (force)`);
   await wipe(h.admin); // tes ini merusak data sengaja (akun terhapus lewat superuser): jangan diwariskan
   await h.close();
@@ -166,6 +166,28 @@ async function rusak(pool: pg.Pool, sql: string, params: unknown[] = []): Promis
   }
 }
 
+/** "Cadangan terpulih": salinan penuh database uji sekarang (menggantikan salinan sebelumnya). */
+async function snapshot(): Promise<void> {
+  if (srcOpen) await src.end().catch(() => undefined);
+  await h.admin.query(`drop database if exists ${SRC_DB} with (force)`);
+  await h.admin.query(`create database ${SRC_DB}`);
+  const dump = execFileSync(
+    'pg_dump',
+    [
+      '--no-owner',
+      '--no-privileges',
+      '--disable-triggers',
+      url(new URL(ADMIN_URL).pathname.slice(1)),
+    ],
+    {
+      maxBuffer: 256 * 1024 * 1024,
+    },
+  );
+  execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', url(SRC_DB)], { input: dump });
+  src = new pg.Pool({ connectionString: url(SRC_DB), max: 2 });
+  srcOpen = true;
+}
+
 beforeAll(async () => {
   await wipe(h.admin);
   await h.admin.query(`update app.settings set value = '20' where key = 'max_accounts'`);
@@ -190,23 +212,7 @@ beforeAll(async () => {
   await isi(ctxShared, 'N-bersama', 3);
   await isi(await ctxOf(P, 'pribadi'), 'P-pribadi', 3);
 
-  // "Cadangan terpulih": salinan penuh database uji sekarang.
-  await h.admin.query(`drop database if exists ${SRC_DB} with (force)`);
-  await h.admin.query(`create database ${SRC_DB}`);
-  const dump = execFileSync(
-    'pg_dump',
-    [
-      '--no-owner',
-      '--no-privileges',
-      '--disable-triggers',
-      url(new URL(ADMIN_URL).pathname.slice(1)),
-    ],
-    {
-      maxBuffer: 256 * 1024 * 1024,
-    },
-  );
-  execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', url(SRC_DB)], { input: dump });
-  src = new pg.Pool({ connectionString: url(SRC_DB), max: 2 });
+  await snapshot();
 }, 180_000);
 
 describe('daftar tabel', () => {
@@ -298,6 +304,187 @@ describe('pemulihan satu rumah tangga', () => {
       `update app.entry_lines set amount = amount - 1 where entry_id = (select entry_id from app.entry_lines where space_id = $1 and role = 'main' order by entry_id limit 1) and role = 'main'`,
       [ctxN.spaceId],
     ).catch(() => undefined);
+  });
+});
+
+describe('perbaikan review: undangan, tulisan telat, antrean dan persetujuan', () => {
+  const PROD_URL = url(new URL(ADMIN_URL).pathname.slice(1));
+  const seatOf = async (pool: pg.Pool, hid: string) =>
+    (
+      await pool.query<{ s: boolean }>(
+        'select partner_seat_reserved as s from app.households where id = $1',
+        [hid],
+      )
+    ).rows[0]?.s;
+
+  it('undangan yang dicabut sesudah cadangan tidak hidup lagi, dan tempat yang dilepas tidak terpesan lagi', async () => {
+    const hash = createHash('sha256').update(randomBytes(32)).digest();
+    await withUser(h.pools.app, P.id, (c) =>
+      c.query('select api.create_invitation(p_email => $1, p_token_hash => $2)', [
+        'mitra@example.test',
+        hash,
+      ]),
+    );
+    // Tempat pasangan terpesan (undangan beta dua tempat) saat cadangan diambil.
+    await rusak(h.admin, `update app.households set partner_seat_reserved = true where id = $1`, [
+      hidB,
+    ]);
+    await snapshot();
+    const inv = (
+      await h.admin.query<{ id: string }>(
+        'select id from app.invitations where household_id = $1 and revoked_at is null and used_at is null',
+        [hidB],
+      )
+    ).rows[0]?.id;
+    if (!inv) throw new Error('undangan terbuka tidak ada');
+    await withUser(h.pools.app, P.id, (c) =>
+      c.query('select api.revoke_invitation(p_invitation_id => $1)', [inv]),
+    );
+    // Sesudah cadangan, tempat itu dilepas.
+    await rusak(h.admin, `update app.households set partner_seat_reserved = false where id = $1`, [
+      hidB,
+    ]);
+    expect(await seatOf(src, hidB)).toBe(true);
+    const spaceB = (await ctxOf(P, 'pribadi')).spaceId;
+    await rusak(h.admin, `update app.accounts set name = 'RUSAK-B' where space_id = $1`, [spaceB]);
+
+    const r = run(['--rumah', hidB, '--terapkan', '--ketik', hidB, '--simpan', sandbox]);
+    expect(r.out).toContain('SELESAI');
+    expect(r.code).toBe(0);
+    const after = await h.admin.query<{ revoked: boolean }>(
+      'select revoked_at is not null as revoked from app.invitations where id = $1',
+      [inv],
+    );
+    expect(after.rows[0]?.revoked).toBe(true);
+    expect(await seatOf(h.admin, hidB)).toBe(false);
+    const name = await h.admin.query<{ n: string }>(
+      'select name as n from app.accounts where space_id = $1 order by name',
+      [spaceB],
+    );
+    expect(name.rows.map((x) => x.n)).not.toContain('RUSAK-B');
+  });
+
+  it('tulisan pengguna yang commit tepat sebelum kunci tabel tidak tertimpa: rollback, tulisan utuh', async () => {
+    const spaceB = (await ctxOf(P, 'pribadi')).spaceId;
+    await rusak(h.admin, `update app.accounts set name = 'RUSAK-C' where space_id = $1`, [spaceB]);
+    const wrapper = resolve(sandbox, 'sisip-sebelum-kunci.sh');
+    writeFileSync(
+      wrapper,
+      [
+        '#!/usr/bin/env bash',
+        'for a in "$@"; do',
+        '  if [[ $a == -f ]]; then',
+        '    psql -X -q -d "$INJECT_URL" -c "$INJECT_SQL" </dev/null',
+        '    break',
+        '  fi',
+        'done',
+        'exec psql -d "$INJECT_URL" "$@"',
+      ].join('\n'),
+    );
+    const r = run(['--rumah', hidB, '--terapkan', '--ketik', hidB, '--simpan', sandbox], {
+      DST_PSQL: `bash ${wrapper}`,
+      INJECT_URL: PROD_URL,
+      INJECT_SQL: `insert into app.contacts (space_id, name, created_by, updated_by) values ('${spaceB}', 'Kontak Telat', '${P.id}', '${P.id}')`,
+    });
+    expect(r.code).toBe(4);
+    expect(r.out).toContain('produksi berubah sejak dibaca');
+    const kontak = await h.admin.query('select 1 from app.contacts where name = $1', [
+      'Kontak Telat',
+    ]);
+    expect(kontak.rowCount).toBe(1);
+    const name = await h.admin.query<{ n: string }>(
+      'select name as n from app.accounts where space_id = $1',
+      [spaceB],
+    );
+    expect(name.rows.map((x) => x.n)).toContain('RUSAK-C'); // rollback penuh: produksi tidak berubah
+    // Dibersihkan: cadangan memang tanpa kontak itu; pemulihan normal sesudahnya berhasil.
+    await h.admin.query(`delete from app.contacts where name = 'Kontak Telat'`);
+    const ok = run(['--rumah', hidB, '--terapkan', '--ketik', hidB, '--simpan', sandbox]);
+    expect(ok.code).toBe(0);
+  });
+
+  it('antrean pengingat, permintaan harga, dan persetujuan/preferensi pengingat milik produksi menang', async () => {
+    const spaceN = ctxN.spaceId;
+    await rusak(
+      h.admin,
+      `insert into app.reminder_channel_prefs (user_id, channel, enabled, consented_at) values ($1, 'email', true, now())
+         on conflict (user_id, channel) do update set enabled = true, consented_at = now(), revoked_at = null`,
+      [N.id],
+    );
+    await rusak(
+      h.admin,
+      `insert into app.reminder_deliveries (user_id, space_id, channel, kind, bill_id, occurrence_id, due_on, local_date, deliver_after, expires_at, status)
+         values ($1, $2, 'in_app', 'bill_h1', $3, $4, current_date, current_date, now(), now() + interval '1 day', 'queued')`,
+      [N.id, spaceN, randomUUID(), randomUUID()],
+    );
+    await rusak(
+      h.admin,
+      `insert into app.price_refresh_requests (space_id, requested_by) values ($1, $2)`,
+      [spaceN, N.id],
+    );
+    await rusak(
+      h.admin,
+      `insert into app.reminder_prefs (user_id, show_amounts) values ($1, true)
+         on conflict (user_id) do update set show_amounts = true`,
+      [N.id],
+    );
+    await snapshot();
+    // Sesudah cadangan: persetujuan dicabut, pengingat terkirim, permintaan harga selesai, nominal disembunyikan.
+    await rusak(
+      h.admin,
+      `update app.reminder_channel_prefs set enabled = false, revoked_at = now() where user_id = $1`,
+      [N.id],
+    );
+    await rusak(
+      h.admin,
+      `update app.reminder_deliveries set status = 'delivered', delivered_at = now() where user_id = $1`,
+      [N.id],
+    );
+    await rusak(
+      h.admin,
+      `update app.price_refresh_requests set processed_at = now() where space_id = $1`,
+      [spaceN],
+    );
+    await rusak(h.admin, `update app.reminder_prefs set show_amounts = false where user_id = $1`, [
+      N.id,
+    ]);
+    await rusak(h.admin, `update app.accounts set name = 'RUSAK-D' where space_id = $1`, [spaceN]);
+
+    const r = run(['--rumah', hidA, '--terapkan', '--ketik', hidA, '--simpan', sandbox]);
+    expect(r.out).toContain('SELESAI');
+    expect(r.code).toBe(0);
+    const q = async <T extends Record<string, unknown>>(sql: string): Promise<T | undefined> =>
+      (await h.admin.query<T>(sql, [N.id])).rows[0];
+    expect(
+      (
+        await q<{ e: boolean }>(
+          `select enabled as e from app.reminder_channel_prefs where user_id = $1`,
+        )
+      )?.e,
+    ).toBe(false);
+    expect(
+      (await q<{ s: string }>(`select status as s from app.reminder_deliveries where user_id = $1`))
+        ?.s,
+    ).toBe('delivered');
+    expect(
+      (
+        await q<{ p: boolean }>(
+          `select processed_at is not null as p from app.price_refresh_requests where requested_by = $1`,
+        )
+      )?.p,
+    ).toBe(true);
+    expect(
+      (
+        await q<{ a: boolean }>(
+          `select show_amounts as a from app.reminder_prefs where user_id = $1`,
+        )
+      )?.a,
+    ).toBe(false);
+    const names = await h.admin.query<{ n: string }>(
+      'select name as n from app.accounts where space_id = $1',
+      [spaceN],
+    );
+    expect(names.rows.map((x) => x.n)).not.toContain('RUSAK-D');
   });
 });
 
