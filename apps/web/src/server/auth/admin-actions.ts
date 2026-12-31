@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { authService, requestHeaders, requireUser } from './next';
 import type { FormState } from './actions';
+import type { WaitlistResult } from './service';
 import { SEND_LIMITED } from './send-limit';
 
 /**
@@ -103,4 +104,33 @@ export async function adminSetCapAction(_: FormState, form: FormData): Promise<F
   if (r !== 'ok') notFound();
   revalidatePath('/pengelola');
   return { kind: 'done', message: `Batas akun jadi ${String(cap)}.` };
+}
+
+/** Hasil kirim undangan dari daftar tunggu: per orang, tanpa membatalkan yang lain. */
+export type WaitlistSendState =
+  | { kind: 'idle' }
+  | { kind: 'error'; message: string }
+  | { kind: 'done'; results: WaitlistResult[] };
+
+const MAX_PER_SEND = 20;
+
+/**
+ * Kirim undangan ke orang-orang yang dipilih di `/pengelola/pendaftar`. Yang dibaca dari form hanya
+ * alamat email; jumlah tempat dihitung DB dari daftar tunggu, bukan dari form.
+ */
+export async function adminInviteWaitlistAction(
+  _: WaitlistSendState,
+  form: FormData,
+): Promise<WaitlistSendState> {
+  const userId = await adminUser();
+  const emails = form.getAll('email').filter((v): v is string => typeof v === 'string');
+  if (emails.length === 0) return { kind: 'error', message: 'Pilih minimal satu orang.' };
+  if (emails.length > MAX_PER_SEND) {
+    return { kind: 'error', message: `Paling banyak ${String(MAX_PER_SEND)} orang sekali kirim.` };
+  }
+  const results = await authService().adminInviteWaitlist(userId, emails);
+  if (results === null) notFound();
+  revalidatePath('/pengelola');
+  revalidatePath('/pengelola/pendaftar');
+  return { kind: 'done', results };
 }

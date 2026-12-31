@@ -118,6 +118,39 @@ export interface BetaInviteRow {
   usedAt: Date | null;
 }
 
+export interface WaitlistRow {
+  email: string;
+  seats: 1 | 2;
+  confirmedAt: Date;
+  status: 'ready' | 'registered' | 'invited';
+}
+
+export interface WaitlistView {
+  rows: WaitlistRow[];
+  total: number;
+  free: number;
+  mode: 'tutup' | 'undangan';
+}
+
+/** Hasil kirim undangan untuk satu orang dari daftar tunggu; tiap orang berdiri sendiri. */
+export type WaitlistOutcome =
+  | 'sent'
+  | 'email_failed'
+  | 'rate_limited'
+  | 'user_limit'
+  | 'invite_open'
+  | 'email_registered'
+  | 'not_on_waitlist'
+  | 'invalid_email'
+  | 'not_found';
+
+export interface WaitlistResult {
+  email: string;
+  outcome: WaitlistOutcome;
+  /** Ada bila undangan sudah dibuat di DB (terkirim atau email gagal): dipakai "Kirim ulang". */
+  inviteId?: string;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest();
@@ -1036,6 +1069,100 @@ export class AuthService {
       if (!d) throw e;
       return { kind: d.message === 'user_limit' ? 'user_limit' : 'not_found' };
     }
+  }
+
+  /** Daftar tunggu beta untuk layar "Pilih pendaftar". Bukan pengelola = null (404). */
+  async adminWaitlist(userId: string): Promise<WaitlistView | null> {
+    try {
+      return await withUser(this.pools.app, userId, async (c) => {
+        const r = await c.query<{
+          w: {
+            rows: {
+              email: string;
+              seats: 1 | 2;
+              confirmed_at: string;
+              status: WaitlistRow['status'];
+            }[];
+            total: number;
+            free: number;
+            mode: 'tutup' | 'undangan';
+          };
+        }>('select api.admin_waitlist() as w');
+        const w = r.rows[0]?.w;
+        if (!w) return null;
+        return {
+          rows: w.rows.map((x) => ({
+            email: x.email,
+            seats: x.seats,
+            confirmedAt: new Date(x.confirmed_at),
+            status: x.status,
+          })),
+          total: w.total,
+          free: w.free,
+          mode: w.mode,
+        };
+      });
+    } catch (e) {
+      if (domainError(e)) return null;
+      throw e;
+    }
+  }
+
+  /**
+   * Kirim undangan ke beberapa orang di daftar tunggu. Jumlah tempat dibaca DB dari daftar tunggu
+   * (tidak ada argumen jumlah). Satu orang = satu transaksi: kegagalan satu orang (tempat habis, email
+   * gagal, batas kirim) tidak membatalkan yang lain, dan hasilnya dikembalikan per orang.
+   * Bukan pengelola: `null`.
+   */
+  async adminInviteWaitlist(userId: string, emails: string[]): Promise<WaitlistResult[] | null> {
+    if ((await this.adminOverview(userId)) === null) return null;
+    const out: WaitlistResult[] = [];
+    const seen = new Set<string>();
+    for (const raw of emails) {
+      const email = raw.trim().toLowerCase();
+      if (seen.has(email)) continue;
+      seen.add(email);
+      if (!EMAIL_RE.test(email) || email.length > 254) {
+        out.push({ email, outcome: 'invalid_email' });
+        continue;
+      }
+      if (!(await this.sendAllowed(userId, email))) {
+        out.push({ email, outcome: 'rate_limited' });
+        continue;
+      }
+      const token = newInviteToken();
+      let created: { invite_id: string; seats: 1 | 2 };
+      try {
+        created = await withUser(this.pools.app, userId, async (c) => {
+          const r = await c.query<{ r: { invite_id: string; seats: 1 | 2 } }>(
+            'select api.create_waitlist_invite($1, $2) as r',
+            [email, inviteTokenHash(token)],
+          );
+          const row = r.rows[0];
+          if (!row) throw new Error('create_waitlist_invite tanpa hasil');
+          return row.r;
+        });
+      } catch (e) {
+        const d = domainError(e);
+        if (!d) throw e;
+        const known: Record<string, WaitlistOutcome> = {
+          user_limit: 'user_limit',
+          invite_open: 'invite_open',
+          email_registered: 'email_registered',
+          not_on_waitlist: 'not_on_waitlist',
+        };
+        out.push({ email, outcome: known[d.message] ?? 'not_found' });
+        continue;
+      }
+      try {
+        await this.sendBeta(email, token, created.seats);
+        out.push({ email, outcome: 'sent', inviteId: created.invite_id });
+      } catch {
+        // Undangan sudah ada di DB (tempat terpesan); hanya emailnya yang gagal: bisa dikirim ulang.
+        out.push({ email, outcome: 'email_failed', inviteId: created.invite_id });
+      }
+    }
+    return out;
   }
 
   async adminSetMode(userId: string, mode: 'tutup' | 'undangan'): Promise<boolean> {

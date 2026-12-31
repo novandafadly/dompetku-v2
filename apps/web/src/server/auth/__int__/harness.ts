@@ -80,6 +80,8 @@ export async function wipe(admin: pg.Pool): Promise<void> {
     delete from app.idempotency_keys;
     delete from app.invitations;
     delete from app.signup_grants;
+    delete from beta.challenges;
+    delete from beta.waitlist;
     delete from app.space_payday_changes;
     insert into private.split_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;
     insert into private.stock_ctx values (pg_catalog.pg_current_xact_id()) on conflict do nothing;

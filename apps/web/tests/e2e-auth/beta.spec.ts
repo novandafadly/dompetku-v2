@@ -198,3 +198,38 @@ test('Pengaturan: tanggal gajian tampil dan bisa diubah (tanpa data berarti = la
   await expect(page.getByText(/Tersimpan/)).toBeVisible();
   await checkScreen(page);
 });
+
+test('pilih pendaftar: pengelola memilih dari daftar tunggu, memeriksa, mengirim; akun biasa 404', async () => {
+  await sql(`insert into beta.waitlist(email, source, seats, consented_at, confirmed_at, consent_version) values
+    ('w1@example.test', 'sakuvo', 1, now() - interval '3 hours', now() - interval '2 hours', 'v1'),
+    ('w2@example.test', 'berdua', 2, now() - interval '5 hours', now() - interval '4 hours', 'v1')`);
+  const page = adminPage;
+  await page.goto('/pengelola');
+  await page.getByRole('link', { name: 'Pilih pendaftar' }).click();
+  await expect(page.getByRole('heading', { name: 'Pilih pendaftar', level: 1 })).toBeVisible();
+  // Paling lama dikonfirmasi dulu: w2 sebelum w1.
+  const emails = await page
+    .getByRole('checkbox')
+    .evaluateAll((els) => els.map((e) => (e as HTMLInputElement).id));
+  expect(emails).toEqual(['p-w2@example.test', 'p-w1@example.test']);
+  await page.getByLabel(/w1@example\.test/).check();
+  await page.getByLabel(/w2@example\.test/).check();
+  await expect(page.getByText(/memakai\s+3\s+tempat dari/)).toBeVisible();
+  await page.getByRole('button', { name: 'Periksa pilihan (2)' }).click();
+  await expect(page.getByRole('heading', { name: 'Periksa sebelum mengirim' })).toBeVisible();
+  await checkScreen(page);
+  await page.getByRole('button', { name: 'Kirim 2 undangan' }).click();
+  await expect(page.getByRole('heading', { name: 'Hasil pengiriman' })).toBeVisible();
+  await expect(page.getByText(/2 dari 2 undangan terkirim/)).toBeVisible();
+  const mail = await lastMail(/Undangan membuat akun/);
+  expect(['w1@example.test', 'w2@example.test']).toContain(mail.to);
+  await checkScreen(page);
+  // Sesudah dikirim, keduanya bertanda undangan terbuka dan tidak bisa dipilih lagi.
+  await page.goto('/pengelola/pendaftar');
+  await expect(page.getByLabel(/w1@example\.test/)).toBeDisabled();
+  await expect(page.getByText('Undangan masih terbuka')).toHaveCount(2);
+  // Akun biasa: 404 yang sama dengan halaman yang tidak ada.
+  const body = await (await guestPage.request.get('/pengelola/pendaftar')).text();
+  expect(body).toContain('Halaman tidak ditemukan');
+  expect(body).not.toContain('w1@example.test');
+});
