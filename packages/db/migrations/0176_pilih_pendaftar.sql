@@ -93,6 +93,14 @@ end $$;
 select private.own_api_functions();
 
 -- migrate:down
+-- Hanya lokal/CI (BSD §12: maju-saja di produksi). Ditolak bila app.settings env = 'prod'.
+do $$
+begin
+  if (select s.value from app.settings s where s.key = 'env') = 'prod' then
+    raise exception using errcode = 'DK500', message = 'migrate_down_blocked_prod';
+  end if;
+end $$;
+
 drop function api.create_waitlist_invite(text, bytea);
 drop function api.admin_waitlist();
 drop function private.waitlist_seats(text);
