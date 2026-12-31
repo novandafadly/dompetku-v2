@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { todayWIB } from '@dompetku/domain';
 import { createAsset } from '../aset';
 import { toLedgerError } from '../errors';
 import { loadKekayaan } from '../kekayaan';
@@ -69,7 +70,7 @@ const reject = async (p: Promise<unknown>) => {
   }
   throw new Error('seharusnya ditolak');
 };
-const month = () => new Date().toISOString().slice(0, 7);
+const month = () => todayWIB().slice(0, 7);
 
 describe('saham (S14 Task 10)', () => {
   let n: Persona;

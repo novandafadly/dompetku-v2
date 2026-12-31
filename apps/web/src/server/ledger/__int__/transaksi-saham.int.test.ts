@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { todayWIB } from '@dompetku/domain';
 import { detailAbilities } from '@/app/[ruang]/_real/detail';
 import { entryKindLabelVM, entryTitleVM } from '@/features/ledger/present';
 import { createAsset, revalueAsset } from '../aset';
@@ -132,7 +133,7 @@ describe('S14 Task 11: Transaksi, Laporan, Ekspor, Sampah untuk aset dan saham',
   });
 
   it('[T11] Transaksi: baris trade membawa tautan trade dan label Beli/Jual/Untung jual; valuasi menyebut aset', async () => {
-    const t = await loadTransaksi(pribadi, new Date().toISOString().slice(0, 7));
+    const t = await loadTransaksi(pribadi, todayWIB().slice(0, 7));
     const labels = t.entries.map((e) => `${entryTitleVM(e)} | ${entryKindLabelVM(e)}`);
     expect(labels).toEqual(
       expect.arrayContaining([
@@ -155,7 +156,7 @@ describe('S14 Task 11: Transaksi, Laporan, Ekspor, Sampah untuk aset dan saham',
   });
 
   it('[T11] entri trade tidak punya aksi generik: DB menolak Batalkan, Detail tanpa Ubah/Batalkan', async () => {
-    const t = await loadTransaksi(pribadi, new Date().toISOString().slice(0, 7));
+    const t = await loadTransaksi(pribadi, todayWIB().slice(0, 7));
     const leg = t.entries.find((e) => e.trade?.id === beli);
     if (!leg) throw new Error('entri beli tidak ada');
     expect(
@@ -260,7 +261,7 @@ describe('S14 Task 11: Transaksi, Laporan, Ekspor, Sampah untuk aset dan saham',
   });
 
   it('[T11] valuasi aset bisa dibatalkan dan dipulihkan dari Sampah (jalur generik)', async () => {
-    const t = await loadTransaksi(pribadi, new Date().toISOString().slice(0, 7));
+    const t = await loadTransaksi(pribadi, todayWIB().slice(0, 7));
     const v = t.entries.find((e) => e.kind === 'valuation' && e.trade === undefined);
     if (!v) throw new Error('valuasi tidak ada');
     await voidEntry(pribadi, { clientId: randomUUID(), entryId: v.id, expectedVersion: v.version });
