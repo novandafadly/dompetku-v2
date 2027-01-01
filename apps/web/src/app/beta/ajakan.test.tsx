@@ -56,9 +56,7 @@ describe.each([
     expect(tautan).toHaveLength(4);
     for (const a of tautan)
       expect(a.getAttribute('href')).toBe(`https://sakuvo.id/beta?dari=${nama}`);
-    expect(screen.getByRole('link', { name: new RegExp(kedua) }).getAttribute('href')).toBe(
-      '#simulasi',
-    );
+    expect(screen.getByRole('link', { name: kedua }).getAttribute('href')).toBe('#simulasi');
     expect(screen.getByText(/Gratis selama beta/, { selector: 'small' })).toBeTruthy();
   });
   it.each([
@@ -69,7 +67,7 @@ describe.each([
     const { container } = render(<Halaman />);
     expect(screen.queryByRole('link', { name: /Ikut beta gratis/ })).toBeNull();
     expect(container.querySelector('[data-menempel]')).toBeNull();
-    expect(screen.getByRole('link', { name: new RegExp(kedua) })).toBeTruthy();
+    expect(screen.getByRole('link', { name: kedua })).toBeTruthy();
     expect(screen.getByText('Tanpa daftar · Pakai data contoh')).toBeTruthy();
   });
 });

@@ -139,7 +139,7 @@ for (const [rute, kedua] of [
     await page.goto(rute);
     await expect(page.getByRole('link', { name: /Ikut beta gratis/ })).toHaveCount(0);
     await expect(page.locator('[data-menempel]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: new RegExp(kedua) })).toBeVisible();
+    await expect(page.getByRole('link', { name: kedua })).toBeVisible();
     await expect(page.getByText('Tanpa daftar · Pakai data contoh')).toBeVisible();
   });
 }

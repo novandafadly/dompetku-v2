@@ -27,10 +27,7 @@ for (const { rute, dari, kedua } of HALAMAN) {
       await page.goto(rute);
       const utama = page.getByRole('link', { name: /Ikut beta gratis/ }).first();
       await expect(utama).toHaveAttribute('href', `${ORIGIN}/beta?dari=${dari}`);
-      await expect(page.getByRole('link', { name: new RegExp(kedua) })).toHaveAttribute(
-        'href',
-        '#simulasi',
-      );
+      await expect(page.getByRole('link', { name: kedua })).toHaveAttribute('href', '#simulasi');
       await expect(page.getByText('Gratis selama beta · Simulasi tanpa daftar')).toBeVisible();
       // Semua ajakan menuju alamat yang sama: hero, sesudah simulasi, penutup, tombol menempel.
       const semua = await page
