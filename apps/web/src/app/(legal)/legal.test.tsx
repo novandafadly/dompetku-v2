@@ -6,12 +6,25 @@ import Privasi from './privasi/page';
 import Syarat from './syarat/page';
 
 describe('halaman hukum', () => {
-  it('Kebijakan Privasi: judul, penanda isian pemilik, dan hak subjek data', () => {
-    render(<Privasi />);
+  it('tidak ada penanda [ISI PEMILIK] tersisa di Privasi maupun Syarat', () => {
+    for (const Halaman of [Privasi, Syarat]) {
+      const { container, unmount } = render(<Halaman />);
+      expect(container.textContent).not.toMatch(/ISI PEMILIK/);
+      expect(container.querySelector('mark')).toBeNull();
+      expect(container.querySelector('[role="note"]')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('Kebijakan Privasi: judul, pengelola Sakuvo, kontak, batas respons, dan hak subjek data', () => {
+    const { container } = render(<Privasi />);
     expect(screen.getByRole('heading', { level: 1, name: 'Kebijakan Privasi' })).toBeTruthy();
-    expect(screen.getAllByText(/ISI PEMILIK/).length).toBeGreaterThan(3);
     expect(screen.getByRole('heading', { name: /Penghapusan akun/ })).toBeTruthy();
-    expect(screen.getByText(/Draf ini disusun/)).toBeTruthy();
+    const text = container.textContent;
+    expect(text).toContain('pengelola Sakuvo');
+    expect(text).toContain('hello@sakuvo.id');
+    expect(text).toContain('kami menanggapi dalam 3x24 jam');
+    expect(text).not.toMatch(/Draf ini disusun/);
   });
 
   it('Kebijakan Privasi: isi pesan WhatsApp disimpan OpenWA 7 hari, sama dengan konfigurasi compose', () => {
@@ -46,11 +59,18 @@ describe('halaman hukum', () => {
     );
   });
 
-  it('Syarat Layanan: judul dan penanda isian harga serta yurisdiksi', () => {
-    render(<Syarat />);
+  it('Syarat Layanan: pengelola, beta gratis tanpa refund, tanpa jaminan, musyawarah lalu hukum Indonesia', () => {
+    const { container } = render(<Syarat />);
     expect(screen.getByRole('heading', { level: 1, name: 'Syarat Layanan' })).toBeTruthy();
-    expect(screen.getByText(/gratis atau berbayar/)).toBeTruthy();
-    expect(screen.getByText(/yurisdiksi atau pengadilan/)).toBeTruthy();
+    const text = container.textContent;
+    expect(text).toContain('pengelola Sakuvo');
+    expect(text).toContain('Selama beta, Sakuvo gratis dan tidak ada pengembalian dana');
+    expect(text).toContain('tidak menjamin layanan selalu aktif');
+    expect(text).toContain('bukan nasihat keuangan, pajak, atau hukum');
+    expect(text).toContain('musyawarah');
+    expect(text).toContain('hukum Republik Indonesia');
+    expect(text).toContain('hello@sakuvo.id');
+    expect(text).toContain('3x24 jam');
   });
 
   it('Privasi menyebut daftar tunggu beta: pilihan Sendiri/Berdua dan retensi 6 bulan', () => {

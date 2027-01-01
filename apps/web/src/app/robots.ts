@@ -15,7 +15,18 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: '*',
-      allow: ['/$', '/berdua$', '/beta$', '/privasi$', '/syarat$'],
+      allow: [
+        '/$',
+        '/berdua$',
+        '/beta$',
+        '/privasi$',
+        '/syarat$',
+        // Aset halaman: tanpa ini mesin pencari tidak bisa memuat gaya dan gambar.
+        '/_next/',
+        '/meong/',
+        '/brand/',
+        '/icons/',
+      ],
       disallow: '/',
     },
     sitemap: `${ORIGIN_PUBLIK}/sitemap.xml`,

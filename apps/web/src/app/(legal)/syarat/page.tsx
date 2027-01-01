@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
-import { LegalPage, List, P, Section, Todo } from '@/features/legal/legal-page';
+import { LegalPage, List, P, Section } from '@/features/legal/legal-page';
 
 export const metadata: Metadata = { title: 'Syarat Layanan · Sakuvo' };
 
 export default function Page() {
   return (
-    <LegalPage title="Syarat Layanan" updated="24 Desember 2026">
+    <LegalPage title="Syarat Layanan" updated="1 Januari 2027">
       <Section title="1. Tentang layanan">
         <P>
-          Sakuvo adalah aplikasi pencatat keuangan pribadi dan bersama yang dikelola{' '}
-          <Todo>ISI PEMILIK: nama pemilik atau badan usaha</Todo>. Dengan membuat akun atau memakai
+          Sakuvo adalah aplikasi pencatat keuangan pribadi dan bersama yang dikelola pengelola
+          Sakuvo, disebut “Sakuvo” atau “kami” di halaman ini. Dengan membuat akun atau memakai
           aplikasi, kamu menyetujui syarat ini dan Kebijakan Privasi.
         </P>
       </Section>
@@ -64,13 +64,15 @@ export default function Page() {
         <P>
           Kami berusaha menjaga layanan tetap berjalan dan datamu aman, tetapi tidak menjamin
           layanan tanpa gangguan. Kami menyimpan cadangan berkala. Kamu dapat mengekspor datamu
-          kapan saja dari halaman Laporan; simpan salinanmu sendiri untuk catatan penting. Jaminan
-          ketersediaan: <Todo>ISI PEMILIK: target uptime atau tanpa jaminan</Todo>.
+          kapan saja dari halaman Laporan; simpan salinanmu sendiri untuk catatan penting. Sakuvo
+          masih dalam tahap beta dan tidak menjamin layanan selalu aktif: layanan bisa terganggu
+          atau berhenti sewaktu-waktu.
         </P>
       </Section>
       <Section title="8. Biaya">
         <P>
-          <Todo>ISI PEMILIK: gratis atau berbayar, harga, masa percobaan, kebijakan refund</Todo>
+          Selama beta, Sakuvo gratis dan tidak ada pengembalian dana karena kamu tidak membayar apa
+          pun. Bila kelak ada biaya, kami umumkan lebih dulu sesuai bagian 11.
         </P>
       </Section>
       <Section title="9. Penghentian">
@@ -82,16 +84,17 @@ export default function Page() {
       </Section>
       <Section title="10. Batas tanggung jawab">
         <P>
-          Sepanjang diizinkan hukum, layanan disediakan apa adanya. Batas tanggung jawab kami:{' '}
-          <Todo>ISI PEMILIK: batas tanggung jawab, ditinjau konsultan hukum</Todo>.
+          Sepanjang diizinkan hukum, layanan disediakan apa adanya, tanpa jaminan selalu aktif atau
+          bebas kesalahan. Sakuvo adalah alat pencatat, bukan nasihat keuangan, pajak, atau hukum,
+          dan keputusan keuanganmu tetap tanggung jawabmu. Kami tidak bertanggung jawab atas
+          kerugian tidak langsung atau keputusan yang kamu ambil berdasarkan angka di aplikasi.
         </P>
       </Section>
       <Section title="11. Perubahan, hukum, dan kontak">
         <P>
           Kami dapat memperbarui syarat ini; perubahan penting diumumkan sebelum berlaku. Hukum yang
-          berlaku: hukum Republik Indonesia, dengan penyelesaian sengketa di{' '}
-          <Todo>ISI PEMILIK: yurisdiksi atau pengadilan</Todo>. Pertanyaan:{' '}
-          <Todo>ISI PEMILIK: email kontak</Todo>.
+          berlaku: hukum Republik Indonesia. Bila ada perselisihan, kita selesaikan dulu dengan
+          musyawarah. Pertanyaan dan keluhan: hello@sakuvo.id; kami membalas dalam 3x24 jam.
         </P>
       </Section>
     </LegalPage>

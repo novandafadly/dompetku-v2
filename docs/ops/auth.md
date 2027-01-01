@@ -2,16 +2,18 @@
 
 Kode: `apps/web/src/server/auth/` (Better Auth 1.7.16, ADR 0007). Migrasi: `packages/db/migrations/0009_better_auth.sql`, `0010_api_daftar_undangan.sql`, diterapkan deployer (`dbmate up`) setelah `0001` sampai `0008`. Tanpa rahasia di dokumen ini.
 
+> Alamat utama sejak 2027-01-01 adalah `sakuvo.id`; cara pindah, jalan mundur, dan dampak pada passkey: [runbook-pindah-domain.md](runbook-pindah-domain.md). `AUTH_RP_ID` mengikat passkey ke alamat: mengubahnya membuat passkey lama tidak berlaku, jadi buat passkey baru dan jangan hapus yang lama sampai stabil.
+
 ## Variabel lingkungan web (`/opt/dompetku/env/web.env`, root 600)
 
 | Nama                 | Isi                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `DATABASE_URL`       | `dompetku_web`, `sslmode=verify-full`, `sslrootcert=/etc/dompetku/ca.crt` (contoh di `web.env.example`)      |
 | `BETTER_AUTH_SECRET` | acak ≥ 32 karakter. Mengenkripsi rahasia TOTP: jangan dirotasi kecuali insiden (TRD §3.4)                    |
-| `BETTER_AUTH_URL`    | `https://dompet.novandafadly.com` (origin saja, https wajib di produksi)                                     |
+| `BETTER_AUTH_URL`    | `https://sakuvo.id` (origin saja, https wajib di produksi)                                                   |
 | `AUTH_RP_ID`         | opsional, bawaan hostname di atas. Passkey terikat nilai ini; mengubahnya membuat passkey lama tidak berlaku |
 | `RESEND_API_KEY`     | wajib di produksi; tanpa ini web gagal di request auth pertama                                               |
-| `AUTH_EMAIL_FROM`    | opsional, bawaan `DompetKu <dompet@novandafadly.com>`; domain harus terverifikasi di Resend                  |
+| `AUTH_EMAIL_FROM`    | opsional, bawaan `Sakuvo <hello@sakuvo.id>`; domain harus terverifikasi di Resend                            |
 
 Jangan isi `NEXT_PUBLIC_PROTOTYPE` atau `AUTH_CHECK_PWNED=0` di produksi. `AUTH_EMAIL_LOG` dan `AUTH_EMAIL_FILE` ditolak saat start bila `BETTER_AUTH_URL` bukan localhost. Web butuh egress HTTPS ke `api.resend.com` dan `api.pwnedpasswords.com` (network `app`).
 
@@ -19,7 +21,7 @@ Validasi terjadi saat request auth pertama, bukan saat start (healthcheck `/api/
 
 ## Urutan sebelum live
 
-1. **Resend:** verifikasi domain pengirim (`novandafadly.com` atau subdomain) di dasbor Resend: tambah record SPF (TXT), DKIM (CNAME/TXT dari Resend), dan sebaiknya DMARC di DNS. Buat API key dengan izin kirim saja.
+1. **Resend:** verifikasi domain pengirim (`sakuvo.id`; alamat lama `novandafadly.com` sudah tidak dipakai) di dasbor Resend: tambah record SPF (TXT), DKIM (CNAME/TXT dari Resend), dan sebaiknya DMARC di DNS. Buat API key dengan izin kirim saja.
 2. **CA ke web:** `compose.yml` memasang `./pki/postgres/ca.crt` read-only ke web (`/etc/dompetku/ca.crt`). Pastikan berkasnya ada (sama dengan yang dipakai `migrate`).
 3. **`web.env`:** isi variabel di atas langsung di VM (`chmod 600`), tidak lewat chat.
 4. **Rilis:** merge ke `main`; deployer menjalankan `dbmate up` (0009, 0010) lalu menukar image. Cek `select version from schema_migrations order by version desc limit 2` = `0010`, `0009`.

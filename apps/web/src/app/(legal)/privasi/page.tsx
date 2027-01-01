@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LegalPage, List, P, Section, Todo } from '@/features/legal/legal-page';
+import { LegalPage, List, P, Section } from '@/features/legal/legal-page';
 
 export const metadata: Metadata = { title: 'Kebijakan Privasi · Sakuvo' };
 
@@ -9,12 +9,13 @@ export const metadata: Metadata = { title: 'Kebijakan Privasi · Sakuvo' };
  */
 export default function Page() {
   return (
-    <LegalPage title="Kebijakan Privasi" updated="30 Desember 2026">
+    <LegalPage title="Kebijakan Privasi" updated="1 Januari 2027">
       <Section title="1. Siapa kami">
         <P>
           Sakuvo adalah aplikasi pencatat keuangan pribadi dan bersama (pasangan atau keluarga).
-          Pengendali data pribadi: <Todo>ISI PEMILIK: nama pemilik atau badan usaha</Todo>, alamat{' '}
-          <Todo>ISI PEMILIK: alamat</Todo>, kontak <Todo>ISI PEMILIK: email kontak privasi</Todo>.
+          Pengendali data pribadi: pengelola Sakuvo, disebut “Sakuvo” atau “kami” di halaman ini.
+          Sakuvo tidak mencantumkan nama atau alamat pribadi pengelolanya; semua pertanyaan dan
+          permintaan soal data pribadi dikirim ke hello@sakuvo.id.
         </P>
       </Section>
       <Section title="2. Data yang kami proses">
@@ -89,9 +90,8 @@ export default function Page() {
         <P>
           Kamu berhak mengakses dan memperoleh salinan datamu (ekspor CSV atau PDF dari halaman
           Laporan), memperbaiki data yang keliru, menghapus data, menarik persetujuan, mengajukan
-          keberatan atas pemrosesan tertentu, dan mengajukan pengaduan. Kirim permintaan ke{' '}
-          <Todo>ISI PEMILIK: email kontak privasi</Todo>; kami menanggapi dalam{' '}
-          <Todo>ISI PEMILIK: batas waktu respons</Todo>.
+          keberatan atas pemrosesan tertentu, dan mengajukan pengaduan. Kirim permintaan ke
+          hello@sakuvo.id; kami menanggapi dalam 3x24 jam.
         </P>
       </Section>
       <Section title="8. Anak-anak">

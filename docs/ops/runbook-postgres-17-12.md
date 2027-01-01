@@ -31,7 +31,7 @@ Mengapa: sejak 2026-11-12 paket PGDG `postgresql-17-pgtap` menarik pustaka `post
    sudo docker compose exec -T postgres gosu postgres psql -X -d dompetku -Atc "select version()"            # PostgreSQL 17.12
    sudo docker compose exec -T postgres gosu postgres psql -X -d dompetku -Atc "select extname, extversion from pg_extension where extname in ('pgaudit','pgtap')"
    sudo docker run --rm --entrypoint dpkg-query dompetku-postgres:17.12-1 -W postgresql-17-pgaudit postgresql-17-pgtap   # bandingkan dengan catatan langkah 1
-   curl -fsS https://dompet.novandafadly.com/api/health   # status ok, db ok
+   curl -fsS https://sakuvo.id/api/health   # status ok, db ok
    ```
 
    Lalu jalankan satu `dompetku-dq` dan satu `restore-test.sh` manual; keduanya harus lulus.

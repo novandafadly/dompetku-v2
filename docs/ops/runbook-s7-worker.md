@@ -335,7 +335,7 @@ wk "const s=require('net').connect(22,'172.16.25.1');s.setTimeout(5000,()=>{cons
 sudo docker compose --profile web logs --tail 20 worker      # worker_started, tanpa *_failed, tanpa galat koneksi DB
 sudo docker compose exec -T postgres gosu postgres psql -X -d dompetku -Atc "select count(*) from pg_stat_activity where usename = 'dompetku_worker'"   # >= 1: worker tetap tersambung ke Postgres
 sudo iptables -L INPUT -v -n | grep dompetku-worker-host     # penghitung baris 172.16.25.0/24 naik sesudah probe
-curl -fsS https://dompet.novandafadly.com/api/health         # web/gw tidak terganggu
+curl -fsS https://sakuvo.id/api/health                      # web/gw tidak terganggu
 # 4. Sehari sesudahnya: job_runs worker terbaru berstatus ok
 ```
 

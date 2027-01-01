@@ -95,6 +95,8 @@ test('robots.txt dan sitemap: hanya halaman depan di sakuvo.id yang ditawarkan',
     const teks = await res.text();
     expect(teks).toContain('Allow: /$');
     expect(teks).toContain('Allow: /berdua$');
+    for (const aset of ['/_next/', '/meong/', '/brand/', '/icons/'])
+      expect(teks).toContain(`Allow: ${aset}`);
     expect(teks).toContain('Disallow: /');
     expect(teks).toContain('Sitemap: https://sakuvo.id/sitemap.xml');
     // /beta dirayapi supaya noindex-nya terbaca; jalur aplikasi tidak pernah diizinkan.

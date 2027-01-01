@@ -11,8 +11,6 @@ const TEST_FILE = /\.(test|spec)\.tsx?$/;
 const DIIZINKAN: Record<string, string> = {
   'src/server/auth/config.ts':
     'issuer autentikator, rpName passkey, appName: diubah = passkey dan kode 6 digit lama tidak cocok',
-  'src/server/env.ts':
-    'bawaan pengirim email (AUTH_EMAIL_FROM di VM tidak diubah agen; DKIM/SPF ada di domain pengirim)',
   'src/components/brand/nama-lama.ts': 'petunjuk ke pengguna lama soal nama entri autentikator',
 };
 

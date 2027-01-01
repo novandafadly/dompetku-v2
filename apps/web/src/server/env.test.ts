@@ -4,7 +4,7 @@ import { EnvError, isPrototype, readServerEnv } from './env';
 const ok = {
   DATABASE_URL: 'postgres://dompetku_web@db/dompetku',
   BETTER_AUTH_SECRET: 'x'.repeat(32),
-  BETTER_AUTH_URL: 'https://dompet.novandafadly.com/',
+  BETTER_AUTH_URL: 'https://sakuvo.id/',
   RESEND_API_KEY: 're_x',
   NODE_ENV: 'production',
 };
@@ -12,8 +12,9 @@ const ok = {
 describe('readServerEnv', () => {
   it('nilai bawaan dari BETTER_AUTH_URL', () => {
     const env = readServerEnv(ok);
-    expect(env.baseURL).toBe('https://dompet.novandafadly.com');
-    expect(env.rpID).toBe('dompet.novandafadly.com');
+    expect(env.baseURL).toBe('https://sakuvo.id');
+    expect(env.rpID).toBe('sakuvo.id');
+    expect(env.emailFrom).toBe('Sakuvo <hello@sakuvo.id>');
     expect(env.secureCookies).toBe(true);
     expect(env.checkPwnedPasswords).toBe(true);
     expect(env.emailFile).toBeNull();
