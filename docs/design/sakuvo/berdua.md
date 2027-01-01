@@ -20,6 +20,6 @@ Angka menunjukkan sisa porsi untuk mencapai target. Setoran untuk periode beriku
 
 - Simulasi memakai tiga contoh fiktif tetap, tanpa memasukkan gaji, meminta data akun, menyimpan pilihan atau memindahkan uang. Perhitungan keuangan di aplikasi tetap di SQL.
 - Halaman memakai ilustrasi SVG dan aset Meong lokal. Porsi bisa dipilih dengan tombol arah. Simulasi dan tanya jawab tetap berfungsi ketika JavaScript dimatikan.
-- Akses akun masih terbatas dan semua fitur gratis selama beta. Tautan Masuk, Kebijakan privasi, dan Syarat penggunaan menuju rute aplikasi yang sudah ada. Belum ada formulir daftar minat.
+- Akses akun masih terbatas dan Sakuvo gratis selama beta. Tautan Masuk, Kebijakan privasi, dan Syarat penggunaan menuju rute aplikasi yang sudah ada. Belum ada formulir daftar minat.
 - Rute ini berdiri sendiri dan alamat kanonisnya `https://sakuvo.id/berdua`. Sebelum peluncuran, verifikasi domain, tautan akun, dan kelengkapan identitas serta kontak pada dokumen legal.
 - Jalankan `pnpm build`, lalu dari `apps/web` jalankan `pnpm e2e berdua.spec.ts budget.spec.ts` untuk memeriksa aksesibilitas, pilihan porsi dan batas JavaScript.

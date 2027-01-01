@@ -105,7 +105,7 @@ const pertanyaan = [
   ],
   [
     'Apakah Sakuvo berbayar?',
-    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di sini bisa dicoba tanpa mendaftar.',
+    'Sakuvo gratis selama beta. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di sini bisa dicoba tanpa mendaftar.',
   ],
 ];
 

@@ -159,3 +159,38 @@ for (const { nama, lebar, tinggi } of UKURAN) {
     });
   });
 }
+
+for (const lebar of [320, 360, 390]) {
+  test(`contoh barang: isi tiap kotak tidak melebihi kotaknya di ${String(lebar)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: lebar, height: 740 });
+    for (const rute of ['/sakuvo', '/berdua']) {
+      await page.goto(rute);
+      const kotak = await page
+        .locator('#simulasi label:has(input[type="radio"])')
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const luar = el.getBoundingClientRect();
+            const anak = [...el.querySelectorAll('span, b, :scope > *')].filter(
+              (c) => c instanceof HTMLElement && c.tagName !== 'INPUT',
+            );
+            const kanan = Math.max(...anak.map((c) => c.getBoundingClientRect().right));
+            const kiri = Math.min(...anak.map((c) => c.getBoundingClientRect().left));
+            return {
+              teks: el.textContent,
+              luber: el.scrollWidth - el.clientWidth,
+              keluarKanan: kanan - luar.right,
+              keluarKiri: luar.left - kiri,
+            };
+          }),
+        );
+      expect(kotak.length).toBe(3);
+      for (const k of kotak) {
+        expect(k.luber, `${rute} ${k.teks}`).toBeLessThanOrEqual(0);
+        expect(k.keluarKanan, `${rute} ${k.teks}`).toBeLessThanOrEqual(0);
+        expect(k.keluarKiri, `${rute} ${k.teks}`).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+}

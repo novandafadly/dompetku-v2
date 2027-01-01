@@ -124,7 +124,7 @@ const fitur: readonly Butir[] = [
 const pertanyaan = [
   [
     'Apakah Sakuvo gratis?',
-    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di halaman ini bisa dicoba tanpa akun.',
+    'Sakuvo gratis selama beta. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di halaman ini bisa dicoba tanpa akun.',
   ],
   [
     'Apakah uang di rekening ikut dipindahkan?',

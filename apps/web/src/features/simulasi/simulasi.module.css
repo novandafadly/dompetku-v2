@@ -215,3 +215,20 @@
 .hasil progress.bersama::-moz-progress-bar {
   background: var(--bersama);
 }
+
+/* Contoh barang: nama dan harga tidak muat tiga kolom di layar sempit; satu kolom, nama di kiri, harga di kanan. */
+@media (max-width: 520px) {
+  .contoh > div:has(b) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contoh > div:has(b) label {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+  }
+  .contoh > div:has(b) label b {
+    white-space: nowrap;
+  }
+}
