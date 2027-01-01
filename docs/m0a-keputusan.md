@@ -721,3 +721,10 @@ Tiga temuan audit (CY-01, CY-04, CY-05). Rincian di `docs/superpowers/handoff/ke
 - **Galat konsol di ketiga halaman:** penyebabnya bukan kode. Next menyisipkan `<link rel="manifest" href="/manifest.webmanifest">` di semua halaman (ada `app/manifest.ts`), dan site nginx `sakuvo` meneruskan jalur itu ke `404` (`text/html`). Lokal (HTTPS dianggap aman) nol galat dan nol respons >= 400 di ketiga halaman. Perbaikannya di nginx (atau datang sendiri saat `dompetku.conf` baru dipasang, #172).
 - **Temuan di server hidup (bukan kode):** `/robots.txt` dan `/sitemap.xml` di `sakuvo.id` saat ini `302` ke alamat lama, yang menjawab `Disallow: /`; pengalih itu harus diganti meneruskan kedua jalur ke web (atau dipasang bersama #172), kalau tidak mesin pencari membaca `Disallow: /` untuk halaman depan. `/masuk`, `/privasi`, `/syarat` juga `302` ke alamat lama (tautan footer halaman publik keluar domain sampai pindah login).
 - **Belum teruji:** HP sungguhan, Safari, dan situs hidup (perubahan belum dideploy); robots diuji dengan header `Host`, bukan lewat nginx.
+
+## Ajakan ikut beta lebih jelas (halaman publik)
+
+- **Pita atas `AjakanBeta` dibuang.** Ia hanya satu baris kecil yang hilang saat gulir. Tombol utama hero "Ikut beta gratis", tombol menempel di HP, ajakan sesudah simulasi, dan penutup memakai `konfigurasiBeta()` yang sama, jadi pita menjadi dobel. Layout `/sakuvo` dan `/berdua` yang hanya membungkusnya ikut dihapus.
+- **Tombol menempel murni CSS** (sticky + `animation-timeline: scroll()`), tanpa JS klien baru. Ia pergi di bagian penutup supaya tidak dobel dengan tombol penutup dan tidak menutupi footer.
+- **Salinan `/beta`:** "Beta berlangsung 1 bulan" memakai kata pemilik; tidak menjanjikan tanggal mulai, jumlah tempat, atau diskon. Teks FAQ "Akses akun masih terbatas" diganti "Akses lewat undangan".
+- `zz-tujuanz-porsi.spec.ts:94` memakai `exact: true` (substring juga cocok dengan kalimat rumus porsi).

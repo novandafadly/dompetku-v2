@@ -214,6 +214,22 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
               )}
             </form>
           )}
+          {aktif && !selesai && !kode && !keluar && (
+            <section aria-labelledby="judul-dapat" className={s.dapat}>
+              <h2 id="judul-dapat">Yang kamu dapat</h2>
+              <ul>
+                <li>Semua fitur Sakuvo, gratis selama beta.</li>
+                <li>Beta berlangsung 1 bulan.</li>
+                <li>Pilih sendiri atau berdua. Akses lewat undangan email.</li>
+              </ul>
+              <h2 id="judul-langkah">Sesudah kamu daftar</h2>
+              <ol aria-labelledby="judul-langkah">
+                <li>Konfirmasi kode yang kami kirim ke emailmu.</li>
+                <li>Tunggu undangan lewat email saat giliranmu tiba.</li>
+                <li>Buka tautan undangan, lalu buat akunmu.</li>
+              </ol>
+            </section>
+          )}
           <nav aria-label="Pilihan daftar tunggu">
             {(!aktif || selesai) && (
               <Link prefetch={false} href={asal}>

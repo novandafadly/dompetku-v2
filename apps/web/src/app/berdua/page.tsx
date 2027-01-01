@@ -9,6 +9,7 @@ import { ArrowDownIcon } from '@/components/ui/icons/arrow-down';
 import { ArrowRightIcon } from '@/components/ui/icons/arrow-right';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
 import { CheckIcon } from '@/components/ui/icons/check';
+import { alamatBeta, AjakanSimulasi, PenutupBeta, TombolMenempel } from '@/features/beta/ajakan';
 import s from './page.module.css';
 
 const title = 'Sakuvo Berdua · Gaji berbeda, tujuan tetap sama';
@@ -173,11 +174,12 @@ const pertanyaan = [
   ],
   [
     'Apakah Sakuvo berbayar?',
-    'Selama beta, semua fitur gratis. Akses akun masih terbatas. Kamu bisa mencoba simulasi di sini tanpa mendaftar.',
+    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di sini bisa dicoba tanpa mendaftar.',
   ],
 ];
 
 export default function Berdua() {
+  const beta = alamatBeta('berdua');
   return (
     <div data-theme="dark" className={s.halaman} id="atas">
       <header>
@@ -207,16 +209,33 @@ export default function Berdua() {
               Atur porsi tabungan berdua dan lihat sisa bagian masing-masing. Gaji dan transaksi
               pribadimu tetap milikmu.
             </p>
-            <a href="#simulasi" className={s.tombol}>
-              Coba bagi porsi <ArrowDownIcon size={22} weight="bold" />
-            </a>
-            <small>Tanpa daftar · Pakai data contoh</small>
+            <div className={s.aksi}>
+              {beta && (
+                <a className={s.tombol} href={beta}>
+                  Ikut beta gratis <ArrowRightIcon size={22} weight="bold" />
+                </a>
+              )}
+              <a href="#simulasi" className={beta ? s.tombolKedua : s.tombol}>
+                Coba bagi porsi <ArrowDownIcon size={22} weight="bold" />
+              </a>
+            </div>
+            <small>
+              {beta
+                ? 'Gratis selama beta · Simulasi tanpa daftar'
+                : 'Tanpa daftar · Pakai data contoh'}
+            </small>
           </div>
           <div className={s.panorama}>
             <Dermaga />
           </div>
         </div>
         <Simulasi />
+        {beta && (
+          <AjakanSimulasi
+            href={beta}
+            teks="Cocok dengan kalian? Ikut beta gratis untuk membagi porsi dengan uang kalian sendiri."
+          />
+        )}
         <section className={s.privasi} id="privasi">
           <h2>Apa yang bisa pasangan lihat?</h2>
           <div className={s.ruang}>
@@ -252,6 +271,7 @@ export default function Berdua() {
             ))}
           </div>
         </section>
+        {beta && <PenutupBeta href={beta} judul="Atur uang berdua, mulai dari sini." />}
       </main>
       <footer>
         <a href="#atas" aria-label="Sakuvo, kembali ke atas">
@@ -267,6 +287,7 @@ export default function Berdua() {
           Syarat penggunaan
         </Link>
       </footer>
+      {beta && <TombolMenempel href={beta} />}
     </div>
   );
 }
