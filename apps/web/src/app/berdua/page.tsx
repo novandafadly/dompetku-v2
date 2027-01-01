@@ -181,11 +181,16 @@ export default function Berdua() {
   return (
     <div data-theme="dark" className={s.halaman} id="atas">
       <header>
-        <Merek />
+        <Link prefetch={false} href="/" aria-label="Sakuvo, ke halaman depan">
+          <Merek />
+        </Link>
         <nav aria-label="Sakuvo Berdua">
           <a href="#simulasi">Simulasi</a>
           <a href="#privasi">Privasi</a>
           <a href="#tanya">Tanya jawab</a>
+          <Link prefetch={false} href="/">
+            Untuk sendiri
+          </Link>
         </nav>
         <Link href="/masuk" prefetch={false} className={s.masuk}>
           Masuk <ArrowRightIcon size={18} />
@@ -252,6 +257,9 @@ export default function Berdua() {
         <a href="#atas" aria-label="Sakuvo, kembali ke atas">
           <Merek />
         </a>
+        <Link prefetch={false} href="/">
+          Untuk sendiri
+        </Link>
         <Link prefetch={false} href="/privasi">
           Kebijakan privasi
         </Link>

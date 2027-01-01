@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Route } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Logo } from '@/components/brand/logo';
@@ -139,7 +139,9 @@ function Simulasi() {
   );
 }
 
-const fitur = [
+type Butir = readonly [gambar: string, judul: string, isi: string, tautan?: Route];
+
+const fitur: readonly Butir[] = [
   [
     'fitur-kalender',
     'Ikuti tanggal gajianmu',
@@ -154,8 +156,9 @@ const fitur = [
     'meong-berdua',
     'Atur uang berdua',
     'Bagi porsi tabungan sesuai kesepakatan. Pasangan bisa melihat progres bersama tanpa melihat transaksi pribadimu.',
+    '/berdua',
   ],
-] as const;
+];
 
 const pertanyaan = [
   [
@@ -185,6 +188,9 @@ export default function Sakuvo() {
           <a href="#simulasi">Simulasi</a>
           <a href="#fitur">Fitur</a>
           <a href="#tanya">Tanya jawab</a>
+          <Link prefetch={false} href="/berdua">
+            Untuk berdua
+          </Link>
         </nav>
         <Link prefetch={false} className={s.masuk} href="/masuk">
           Masuk <ArrowRightIcon size={18} />
@@ -221,11 +227,16 @@ export default function Sakuvo() {
         <section id="fitur" className={s.fitur}>
           <h2>Uangmu, uang kita, semua terencana.</h2>
           <div>
-            {fitur.map(([gambar, judul, isi]) => (
+            {fitur.map(([gambar, judul, isi, tautan]) => (
               <div key={gambar}>
                 <Image src={`/meong/${gambar}.svg`} width={68} height={68} loading="eager" alt="" />
                 <h3>{judul}</h3>
                 <p>{isi}</p>
+                {tautan && (
+                  <Link prefetch={false} href={tautan} className={s.lanjut}>
+                    Lihat untuk berdua <ArrowRightIcon size={16} />
+                  </Link>
+                )}
               </div>
             ))}
           </div>
@@ -248,6 +259,9 @@ export default function Sakuvo() {
         <a href="#atas" aria-label="Sakuvo, kembali ke atas">
           <Merek />
         </a>
+        <Link href="/berdua" prefetch={false}>
+          Untuk berdua
+        </Link>
         <Link href="/privasi" prefetch={false}>
           Privasi
         </Link>
