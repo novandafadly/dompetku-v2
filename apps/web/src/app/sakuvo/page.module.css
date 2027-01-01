@@ -25,8 +25,9 @@
   letter-spacing: -0.045em;
   gap: 4px;
 }
-.merek svg:first-child {
-  margin-left: -6px;
+/* Logo mendatar 1628:512 (components/brand/logo): tinggi saja yang diatur, lebar mengikuti rasio. */
+.merek svg {
+  height: 44px;
 }
 .halaman nav {
   gap: 40px;
@@ -161,9 +162,8 @@
   font-size: 1.2rem;
   color: var(--text);
 }
-.ponsel .merek svg:first-child {
-  width: 34px;
-  height: 34px;
+.ponsel .merek svg {
+  height: 26px;
 }
 .kartu {
   background: linear-gradient(var(--langit1), var(--langit2));
@@ -393,9 +393,8 @@
   .merek {
     font-size: 1.35rem;
   }
-  .merek svg:first-child {
-    width: 38px;
-    height: 38px;
+  .merek svg {
+    height: 34px;
   }
   .masuk {
     padding-inline: 16px;
@@ -498,4 +497,11 @@
     display: block;
     padding-bottom: 24px;
   }
+}
+
+.fitur .lanjut {
+  margin-top: 12px;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 0.94rem;
 }

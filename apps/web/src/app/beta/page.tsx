@@ -110,6 +110,7 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
   if (config && (await headers()).get('host') !== new URL(config.origin).host) {
     redirect((config.origin + awal + (kode ? '&tahap=kode' : '')) as Route);
   }
+  const asal: Route = sumber === 'berdua' ? '/berdua' : '/';
   const pesan = peringatan(q.pesan);
   let judul = keluar ? 'Berhenti dari daftar tunggu' : 'Ikut beta Sakuvo';
   let ket = keluar
@@ -133,9 +134,9 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
   return (
     <div data-theme="dark" className={s.layar}>
       <header>
-        <span>
+        <Link href={asal} prefetch={false} aria-label="Sakuvo, kembali ke halaman depan">
           <Logo height={44} />
-        </span>
+        </Link>
         <Link href="/privasi" prefetch={false}>
           Kebijakan privasi
         </Link>
@@ -214,6 +215,11 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
             </form>
           )}
           <nav aria-label="Pilihan daftar tunggu">
+            {(!aktif || selesai) && (
+              <Link prefetch={false} href={asal}>
+                Kembali ke Sakuvo
+              </Link>
+            )}
             {kode && aktif && (
               <Link prefetch={false} href={awal}>
                 Minta kode baru
