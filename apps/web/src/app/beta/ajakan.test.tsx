@@ -68,6 +68,6 @@ describe.each([
     expect(screen.queryByRole('link', { name: /Ikut beta gratis/ })).toBeNull();
     expect(container.querySelector('[data-menempel]')).toBeNull();
     expect(screen.getByRole('link', { name: kedua })).toBeTruthy();
-    expect(screen.getByText('Tanpa daftar · Pakai data contoh')).toBeTruthy();
+    expect(screen.getByText('Tanpa daftar · Isi angkamu sendiri')).toBeTruthy();
   });
 });

@@ -6,11 +6,34 @@ Pertanyaan pertama pengunjung adalah “Masih aman sampai gajian?” Contoh Bera
 
 ## Coba dari awal
 
-1. Buka `/sakuvo`. Baca nominal pada ponsel contoh. Dari saldo Rp4.500.000, tagihan Rp1.200.000 dan sisa anggaran wajib Rp800.000 menyisakan Rp2.500.000 untuk 10 hari.
-2. Tekan **Coba simulasi**. Tiket konser Rp1.500.000 menyisakan Rp100.000 per hari. Pilih jaket untuk melihat Rp200.000 per hari. Pilih ponsel untuk melihat kekurangan Rp500.000.
+1. Buka `/sakuvo`. Bagian **Bisa beli sekarang?** berisi contoh awal: saldo Rp4.500.000, tagihan Rp1.200.000, anggaran wajib Rp800.000, gajian 10 hari lagi, tiket konser Rp1.500.000. Aman dipakai Rp2.500.000; sesudah membeli Rp1.000.000; Rp100.000 per hari.
+2. Isi angkamu sendiri: saldo dompet, tagihan belum dibayar, sisa anggaran wajib, hari sampai gajian, harga barang. Jaket (Rp500.000), Tiket konser, dan Ponsel (Rp3.000.000) hanya isian cepat untuk harga. Ponsel memberi "Belum bisa, kekurangan Rp500.000".
 3. Buka **Tanya jawab** untuk memeriksa status beta dan batas privasi ruang. **Masuk** membuka jalur pengguna lama.
 
-Ketiga pilihan memakai contoh tetap. Tidak ada kueri akun, kalkulasi keuangan baru, pelacakan, transaksi, atau pengiriman pilihan. Di aplikasi, perhitungan tetap dilakukan di SQL. Warna Panel Malam dan waktu malam dibatasi pada ilustrasi dan halaman ini. Preferensi tampilan aplikasi tetap utuh.
+`/berdua` ("Berapa bagianku?"): target, porsi kamu dan pasangan (dua isian persen yang saling melengkapi sampai 100), sudah disetor masing-masing. 50:50, 60:40, 70:30 hanya isian cepat.
+
+Di aplikasi, perhitungan tetap dilakukan di SQL. Warna Panel Malam dan waktu malam dibatasi pada ilustrasi dan halaman ini. Preferensi tampilan aplikasi tetap utuh.
+
+## Simulasi isi sendiri
+
+Rumus (`src/features/simulasi/hitung.ts`, fungsi murni, rupiah bulat) sama dengan aplikasi:
+
+| Hasil             | Rumus                                                                                                       | Sumber di aplikasi           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Aman dipakai      | saldo - tagihan - anggaran wajib (boleh negatif)                                                            | `api.safe_to_spend` (0120)   |
+| Sesudah membeli   | aman - harga                                                                                                | `server/ledger/bisa-beli.ts` |
+| Sisa per hari     | lantai(maks(sesudah, 0) / hari)                                                                             | idem (`per_hari`)            |
+| Kurang            | maks(-sesudah, 0); "Belum bisa" bila > 0, "Bisa" bila 0 (tepat habis tetap "Bisa" dengan peringatan)        | idem                         |
+| Hari              | tanggal gajian - hari ini, minimal 1: hari ini ikut, hari gajian tidak (gajian besok = 1)                   | `days_left`                  |
+| Porsi             | pasangan = lantai(persen x target / 100), kamu = target - porsi pasangan (sisa pembulatan ke pemilik ruang) | `app.goal_share_calc` (0164) |
+| Sisa porsi, lebih | maks(porsi - setoran, 0); maks(setoran - porsi, 0); porsi orang lain tidak berubah                          | idem                         |
+| Progres           | lantai(setoran total x 100 / target), paling besar 100                                                      | tampilan tujuan              |
+
+Yang sengaja berbeda dari aplikasi: tidak ada peringatan laju belanja 30 hari dan tagihan lewat jatuh tempo (tidak ada data); hari diisi sendiri, bukan dari aturan gajian dan hari libur; tidak ada uang bersama atau tanggal mulai di Berdua (target penuh dibagi); sisa pembulatan porsi selalu ke "kamu".
+
+Batas isian: Rp10 triliun (batas harga di aplikasi), hari 1 sampai 366, persen bilangan bulat 0 sampai 100. Tagihan dan anggaran wajib kosong dihitung Rp0; saldo, hari, dan harga kosong menghasilkan pesan "Isi ...", bukan nol. Harga 0 dan hari 0 ditolak dengan pesan.
+
+Privasi: dihitung di perangkat. Tidak ada permintaan ke server, penyimpanan (localStorage, cookie), analitik, atau nilai di alamat halaman; catatan ini tertulis singkat di kartu ("Dihitung di perangkatmu...") dan diuji e2e. Hasil dibacakan lewat satu wilayah `aria-live="polite"` yang baru berubah sesudah pengguna berhenti mengetik (800 ms); contoh awal dirender server, jadi tetap terbaca sebelum JS termuat. Saat kolom simulasi difokuskan di HP, tombol daftar menempel menyingkir supaya tidak menutupi isian atau papan ketik.
 
 ## Rute dan rilis
 
@@ -21,7 +44,7 @@ Ketiga pilihan memakai contoh tetap. Tidak ada kueri akun, kalkulasi keuangan ba
 
 ## Ajakan ikut beta
 
-Semua ajakan memakai `konfigurasiBeta()` lewat `alamatBeta(sumber)` (`src/features/beta/ajakan.tsx`). Bila konfigurasi kosong, prototipe, atau dijeda (`SAKUVO_BETA_PAUSED=1`), semua ajakan hilang dan **Coba simulasi** kembali menjadi tombol utama dengan teks kecil "Tanpa daftar · Pakai data contoh".
+Semua ajakan memakai `konfigurasiBeta()` lewat `alamatBeta(sumber)` (`src/features/beta/ajakan.tsx`). Bila konfigurasi kosong, prototipe, atau dijeda (`SAKUVO_BETA_PAUSED=1`), semua ajakan hilang dan **Coba simulasi** kembali menjadi tombol utama dengan teks kecil "Tanpa daftar · Isi angkamu sendiri".
 
 Bila terbuka, di `/` dan `/berdua`:
 

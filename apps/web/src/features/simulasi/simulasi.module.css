@@ -1,0 +1,217 @@
+.kartu {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  min-width: 0;
+}
+.kartu form {
+  display: grid;
+  gap: 14px;
+}
+.isian {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.contoh {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.contoh legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.contoh > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.contoh label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  position: relative;
+}
+.contoh label b {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.contoh input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.contoh label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.contoh label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.hasil {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+.kartu .hasil p,
+.kartu .hasil dl {
+  margin: 0;
+}
+.kartu .jawaban {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.kartu .jawaban.belum,
+.kartu .bahaya {
+  color: var(--danger);
+}
+.kartu .keterangan {
+  color: var(--text-soft);
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+.hasil dl {
+  display: grid;
+  gap: 6px;
+}
+.hasil dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 0.95rem;
+}
+.hasil dt {
+  color: var(--text-soft);
+}
+.hasil dt small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.hasil dd {
+  margin: 0;
+  margin-left: auto;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.hasil progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-3);
+  accent-color: var(--accent);
+  appearance: none;
+}
+.hasil progress::-webkit-progress-bar {
+  background: var(--surface-3);
+  border-radius: 8px;
+}
+.hasil progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.hasil progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.hasil small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.kartu .peringatan,
+.kartu .lebih {
+  color: var(--warning);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.kartu .lebih {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+.kartu .kosong {
+  margin: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-weight: 600;
+}
+.kartu .privasi {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+@media (max-width: 520px) {
+  .kartu {
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .isian {
+    grid-template-columns: 100%;
+  }
+  .contoh > div {
+    gap: 6px;
+  }
+  .contoh label {
+    padding-inline: 8px;
+    font-size: 0.85rem;
+  }
+}
+
+/* Petunjuk dan galat di dalam kartu tidak ikut gaya paragraf bagian halaman. */
+.kartu form div p,
+.kartu form div small {
+  margin-top: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.kartu .hasil dt small {
+  display: block;
+}
+.kartu .contoh label b {
+  margin-top: 0;
+}
+.kartu .hasil dl > div {
+  align-items: baseline;
+}
+
+.hasil progress.bersama::-webkit-progress-value {
+  background: var(--bersama);
+}
+.hasil progress.bersama::-moz-progress-bar {
+  background: var(--bersama);
+}

@@ -134,3 +134,32 @@ test.describe('/beta', () => {
     }
   });
 });
+
+for (const { rute } of HALAMAN) {
+  test.describe(`${rute}: simulasi isi sendiri dan tombol menempel di HP`, () => {
+    test.use({ viewport: { width: 360, height: 740 } });
+
+    test('mengisi simulasi menyingkirkan tombol menempel (papan ketik HP)', async ({ page }) => {
+      await page.goto(rute);
+      await page.locator('#simulasi').scrollIntoViewIfNeeded();
+      const tombol = page.locator('[data-menempel]');
+      await expect(tombol).toBeVisible();
+      const kolom = page.locator('#simulasi input[type="text"]').first();
+      await kolom.focus();
+      await expect(tombol).toBeHidden();
+      // Lepas fokus: tombol kembali.
+      await kolom.blur();
+      await expect(tombol).toBeVisible();
+    });
+
+    test('ajakan sesudah simulasi tetap ada dan menuju formulir', async ({ page }) => {
+      await page.goto(rute);
+      const sesudah = page.locator('aside[aria-label="Undangan beta"]');
+      await expect(sesudah).toHaveCount(1);
+      await expect(sesudah.getByRole('link', { name: /Ikut beta gratis/ })).toHaveAttribute(
+        'href',
+        /\/beta\?dari=(sakuvo|berdua)$/,
+      );
+    });
+  });
+}

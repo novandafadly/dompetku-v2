@@ -44,8 +44,7 @@
   border: 1px solid var(--border);
   padding-inline: 22px;
 }
-.halaman :is(a, summary):focus-visible,
-.pilihan input:focus-visible + label {
+.halaman :is(a, summary):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
@@ -143,107 +142,6 @@
 .simulasi {
   align-items: center;
 }
-.tujuan {
-  background: linear-gradient(130deg, var(--bersama-tint), var(--surface) 75%);
-  padding: clamp(22px, 3vw, 40px);
-  border: 1px solid var(--surface-3);
-  border-radius: 28px;
-}
-.liburan {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.liburan span {
-  display: block;
-  margin-top: 5px;
-  color: var(--text-soft);
-}
-.liburan b {
-  margin-left: auto;
-  color: var(--ungu);
-  font-size: 1.3rem;
-}
-.tujuan progress {
-  display: block;
-  width: 100%;
-  height: 10px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--surface-3);
-  accent-color: var(--ungu);
-  margin: 20px 0 28px;
-  overflow: hidden;
-}
-.tujuan progress::-webkit-progress-bar {
-  background: var(--surface-3);
-}
-.tujuan progress::-webkit-progress-value {
-  background: var(--ungu);
-  border-radius: 8px;
-}
-.tujuan progress::-moz-progress-bar {
-  background: var(--ungu);
-  border-radius: 8px;
-}
-.tujuan legend {
-  font-weight: 600;
-}
-.opsi {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-top: 12px;
-}
-.pilihan {
-  display: contents;
-}
-.pilihan input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-.pilihan label {
-  display: flex;
-  grid-row: 1;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 1rem;
-  font-weight: 700;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-}
-.pilihan input:checked + label {
-  color: var(--on-bersama);
-  background: var(--ungu);
-  border-color: var(--ungu);
-}
-.pilihan input:not(:checked) + label span {
-  display: none;
-}
-.sisa {
-  display: none;
-  grid-row: 2;
-  grid-column: 1 / -1;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  padding-top: 18px;
-}
-.pilihan input:checked ~ .sisa {
-  display: grid;
-}
-.sisa dt {
-  color: var(--text-soft);
-}
-.sisa dd {
-  font-size: clamp(1.3rem, 2vw, 1.875rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  margin-top: 5px;
-}
 .ruang {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -300,9 +198,6 @@
     color: var(--on-accent);
     background: var(--accent-hover);
   }
-  .pilihan label:hover {
-    border-color: var(--ungu);
-  }
 }
 @media (max-width: 1000px) {
   .halaman {
@@ -314,9 +209,6 @@
   }
   .simulasi {
     grid-template-columns: 37% 59%;
-  }
-  .liburan {
-    gap: 10px;
   }
 }
 @media (max-width: 800px) {
@@ -389,68 +281,8 @@
   }
 }
 @media (max-width: 520px) {
-  .liburan {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px;
-  }
-  .liburan img {
-    display: none;
-  }
-  .liburan h3 {
-    font-size: 1.1rem;
-  }
-  .liburan span {
-    font-size: 0.8rem;
-  }
-  .liburan b {
-    font-size: 1rem;
-  }
-  .tujuan {
-    border-radius: 20px;
-    padding: 20px 16px;
-  }
-  .tujuan legend,
-  .sisa dt {
-    font-size: 0.875rem;
-  }
-  .opsi {
-    gap: 8px;
-  }
-  .pilihan label {
-    font-size: 0.9rem;
-    gap: 4px;
-  }
-  .sisa {
-    gap: 8px;
-  }
-  .sisa dd {
-    font-size: clamp(1rem, 4.9vw, 1.4rem);
-  }
   .halaman small {
     font-size: 0.81rem;
-  }
-}
-@media (max-width: 365px) {
-  .sisa {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .sisa div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .sisa dd {
-    margin: 0;
-  }
-  .liburan {
-    grid-template-columns: 1fr;
-  }
-  .liburan b {
-    margin: 0;
   }
 }
 
