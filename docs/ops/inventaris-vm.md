@@ -102,7 +102,7 @@ Tidak ada cron user. Timer non-bawaan: `hpp-backup.timer`, `sysstat-*`, agen OCI
 
 - Dari VM App ke `10.0.1.68:8443` dan `:9443`: **connection refused** (paket sampai ke host, belum ada yang mendengar). Ke port acak `:5999`: timeout. Artinya security list OCI sudah meloloskan 8443/9443 dari subnet VM App; tidak perlu mengubah security list.
 - 443 dan 80 publik di VM App sudah terbuka (dipakai site lain).
-- DNS `novandafadly.com` di Hostinger (`*.dns-parking.com`). `dompet.novandafadly.com` **belum punya record**. Tidak ada record CAA. Subdomain lain hanya punya A (`168.110.202.175`), tanpa AAAA.
+- DNS `novandafadly.com` di Hostinger (`*.dns-parking.com`). `dompet.novandafadly.com` **belum punya record** (keadaan 2026-10-31; sejak 2027-01-01 alamat utama `sakuvo.id`, `docs/ops/runbook-pindah-domain.md`). Tidak ada record CAA. Subdomain lain hanya punya A (`168.110.202.175`), tanpa AAAA.
 
 ## Temuan di luar cakupan DompetKu (tidak diubah)
 

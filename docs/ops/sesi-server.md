@@ -29,7 +29,7 @@ Tugas: sprint **S1 (provisioning dan jaringan)** di dua VM OCI, keduanya `aarch6
 
 - VM App (`dk-app`): 1 vCPU, RAM 5,8 GiB, disk 86% terpakai. Hanya reverse proxy untuk DompetKu.
 - VM DB (`dk-db`): 3 vCPU, RAM 17 GiB, disk 55%. Tempat Postgres, `gw`, web, dan worker DompetKu.
-- Domain: `dompet.novandafadly.com` (DNS saya ubah sendiri; beri tahu record persisnya).
+- Domain: `sakuvo.id` (sebelumnya `dompet.novandafadly.com`, kini pengalih; `docs/ops/runbook-pindah-domain.md`). DNS saya ubah sendiri; beri tahu record persisnya.
 
 Aturan:
 

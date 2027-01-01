@@ -8,7 +8,7 @@ export interface ServerEnv {
   databaseUrl: string;
   /** Kunci tanda tangan cookie dan enkripsi rahasia TOTP (minimal 32 karakter). */
   authSecret: string;
-  /** Origin publik, mis. https://dompet.novandafadly.com. */
+  /** Origin publik, mis. https://sakuvo.id. */
   baseURL: string;
   /** Relying party passkey; bawaan = hostname baseURL. */
   rpID: string;
@@ -16,7 +16,7 @@ export interface ServerEnv {
   secureCookies: boolean;
   /** Kunci API Resend; null = email ditulis ke log (hanya di luar produksi). */
   resendApiKey: string | null;
-  /** Pengirim email, mis. "DompetKu <dompet@novandafadly.com>". */
+  /** Pengirim email, mis. "Sakuvo <hello@sakuvo.id>". */
   emailFrom: string;
   /** Tolak kata sandi yang pernah bocor (Have I Been Pwned, k-anonymity). */
   checkPwnedPasswords: boolean;
@@ -75,7 +75,7 @@ export function readServerEnv(env: Source = process.env): ServerEnv {
     rpID: optional(env, 'AUTH_RP_ID') ?? url.hostname,
     secureCookies: url.protocol === 'https:' || localhost,
     resendApiKey: resendApiKey === '' ? null : resendApiKey,
-    emailFrom: optional(env, 'AUTH_EMAIL_FROM') ?? 'DompetKu <dompet@novandafadly.com>',
+    emailFrom: optional(env, 'AUTH_EMAIL_FROM') ?? 'Sakuvo <hello@sakuvo.id>',
     checkPwnedPasswords: env.AUTH_CHECK_PWNED !== '0',
     // Diabaikan bila Resend aktif: email sungguhan tidak pernah dialihkan ke berkas.
     emailFile: resendApiKey === '' ? (emailFile ?? null) : null,

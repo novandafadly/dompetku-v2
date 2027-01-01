@@ -57,7 +57,7 @@ Seandainya satu pihak tetap sampai ke listener pihak lain, dampaknya nihil: `ope
 
 ### `/api/wa/*` diblokir di gw
 
-Webhook hanya untuk OpenWA. Request publik ke `https://dompet.novandafadly.com/api/wa/...` berhenti di gw dengan `404` dan tidak sampai ke web. OpenWA memanggil `http://wa-proxy:8081/api/wa/webhook` (network `wa`); `wa-proxy` meneruskannya ke `web:3000` (network `wa_web`), tidak lewat nginx/gw. HMAC (`X-OpenWA-Signature`) tetap diperiksa web.
+Webhook hanya untuk OpenWA. Request publik ke `https://sakuvo.id/api/wa/...` berhenti di gw dengan `404` dan tidak sampai ke web. OpenWA memanggil `http://wa-proxy:8081/api/wa/webhook` (network `wa`); `wa-proxy` meneruskannya ke `web:3000` (network `wa_web`), tidak lewat nginx/gw. HMAC (`X-OpenWA-Signature`) tetap diperiksa web.
 
 ## Langkah
 
@@ -163,10 +163,10 @@ Compose menolak membuat atau memakai network yang sudah ada dengan pengaturan la
 Verifikasi dari VM App. Kode `404` saja tidak membuktikan blokir gw: sampai langkah 6 route web sendiri juga menjawab `404` (fitur mati). Pembeda: `respond 404` Caddy tanpa body dan tanpa `Cache-Control`, sedangkan web menjawab JSON `{}` (2 byte) dengan `Cache-Control: no-store`, dan `/api/wa` di web = halaman 404 Next (HTML):
 
 ```bash
-curl -s https://dompet.novandafadly.com/api/health                                                                     # {"status":"ok",...}
-curl -s -o /dev/null -w '%{http_code} %{size_download}\n' -X POST https://dompet.novandafadly.com/api/wa/webhook -d '{}' # 404 0
-curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://dompet.novandafadly.com/api/wa                         # 404 0
-curl -s -D - -o /dev/null -X POST https://dompet.novandafadly.com/api/wa/webhook -d '{}' | grep -ci '^cache-control'   # 0
+curl -s https://sakuvo.id/api/health                                                                                # {"status":"ok",...}
+curl -s -o /dev/null -w '%{http_code} %{size_download}\n' -X POST https://sakuvo.id/api/wa/webhook -d '{}' # 404 0
+curl -s -o /dev/null -w '%{http_code} %{size_download}\n' https://sakuvo.id/api/wa                                    # 404 0
+curl -s -D - -o /dev/null -X POST https://sakuvo.id/api/wa/webhook -d '{}' | grep -ci '^cache-control'   # 0
 ```
 
 Ulangi tiga baris `/api/wa` ini sesudah langkah 6, saat web sendiri akan menjawab `401` untuk request tanpa tanda tangan: harapan tetap `404 0` dan tanpa `Cache-Control`. `401` dari luar = blokir gw tidak aktif; hentikan dan ulangi `restart gw`.

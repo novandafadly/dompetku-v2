@@ -21,14 +21,6 @@ export function LegalPage({
       </Link>
       <h1 className="text-headline font-extrabold text-text">{title}</h1>
       <p className="text-caption font-medium text-text-soft">Terakhir diperbarui: {updated}</p>
-      <p
-        role="note"
-        className="rounded-xl border border-hairline bg-warning-tint p-3 text-body font-medium text-warning"
-      >
-        Draf ini disusun untuk membantu pemilik aplikasi dan bukan nasihat hukum. Bagian bertanda
-        <Todo>ISI PEMILIK</Todo> harus diisi atau diputuskan pemilik, dan seluruh dokumen sebaiknya
-        ditinjau konsultan hukum sebelum aplikasi dibuka untuk umum.
-      </p>
       <div className="flex flex-col gap-5">{children}</div>
       <nav aria-label="Dokumen hukum" className="flex gap-4 text-body font-bold text-accent-text">
         <Link href="/privasi" className="hover-pointer:underline">
@@ -62,14 +54,5 @@ export function List({ items }: { items: ReactNode[] }) {
         <li key={i}>{item}</li>
       ))}
     </ul>
-  );
-}
-
-/** Penanda isian yang harus diputuskan pemilik; tidak diisi dengan karangan. */
-export function Todo({ children }: { children: ReactNode }) {
-  return (
-    <mark className="mx-0.5 rounded-md bg-warning-tint px-1 font-bold text-warning">
-      [{children}]
-    </mark>
   );
 }

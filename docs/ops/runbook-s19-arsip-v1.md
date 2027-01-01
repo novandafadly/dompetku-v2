@@ -6,7 +6,7 @@ Dokumen ini adalah panduan operasional penutupan **M7 / S19** (lihat `docs/produ
 
 ## 1. Prasyarat sebelum memulai (Gerbang M2 + Produksi Sehat)
 
-Pastikan seluruh prasyarat di bawah sudah terpenuhi di produksi DompetKu v2 (`dompet.novandafadly.com`):
+Pastikan seluruh prasyarat di bawah sudah terpenuhi di produksi DompetKu v2 (`sakuvo.id`; `dompet.novandafadly.com` mengalihkan ke sana):
 
 1. **Gerbang M2 (PRD §6.1):** Novanda dan Farida telah memakai DompetKu v2 selama **7 hari kalender WIB berturut-turut** (minimal 1 catatan atau tekan "Tidak ada pengeluaran hari ini" setiap hari per orang).
 2. **Rekonsiliasi bersih (`T18`):** `dompetku-dq` melaporkan `0` selisih pada setiap hari dalam 7 hari tersebut (termasuk DQ01–DQ20; tidak ada anomali `net_worth_snapshot`).
@@ -88,7 +88,7 @@ Arsip **belum dianggap aman** sampai dibuka kembali dan angkanya dihitung ulang:
    - Cabut/hapus API key atau service key v1 yang tidak dipakai lagi.
 3. **Hentikan deployment & DNS v1 (bila masih ada):**
    - Hapus/matikan proyek deployment frontend v1 (Vercel proyek v1 atau host lain).
-   - Cek panel DNS `novandafadly.com`: pastikan tidak ada record atau redirect usang ke v1, dan pastikan `dompet.novandafadly.com` tetap sehat.
+   - Cek panel DNS `novandafadly.com`: pastikan tidak ada record atau redirect usang ke v1, dan pastikan `dompet.novandafadly.com` tetap mengalihkan ke `sakuvo.id` dan `sakuvo.id` sehat.
 
 ## 4. Tahap 3 — Pembongkaran Pratinjau Vercel M0a (`dompetku-v2`, ADR 0003)
 

@@ -101,7 +101,7 @@ Satu langkah, verifikasi, lanjut. Isi `infra/db-vm/deploy/` disalin ke `/tmp/dom
    Bila ditolak dengan `tanda tangan/attestation cosign tidak valid`, cek bahwa `cosign.pub` di VM pasangan dari secret `COSIGN_PRIVATE_KEY` dan bahwa run `Release` terakhir lulus langkah tanda tangan.
 
 5. **gw ke web.** Di `/opt/dompetku/gw/Caddyfile` ganti blok `handle { ... respond ... }` sementara dengan `reverse_proxy web:3000` sesuai komentar S3 di berkas itu (`header_up X-Forwarded-For {client_ip}`, `header_up X-Forwarded-Proto https`, `header_up -X-Forwarded-Host`), validasi (`caddy validate`), lalu `docker compose up -d gw`. Perubahan Caddyfile masuk repo lewat sesi pemilik berkas itu (`infra/db-vm/gw/`).
-   - Verifikasi dari VM App: `curl -s https://dompet.novandafadly.com/api/health` = `{"status":"ok","sha":"<sha main>"}`; header `Content-Security-Policy-Report-Only` ada.
+   - Verifikasi dari VM App: `curl -s https://sakuvo.id/api/health` = `{"status":"ok","sha":"<sha main>"}`; header `Content-Security-Policy-Report-Only` ada.
 6. **Timer.**
 
    ```bash

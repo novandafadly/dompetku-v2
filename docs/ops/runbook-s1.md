@@ -1,5 +1,7 @@
 # Runbook S1: provisioning dan jaringan
 
+> **Alamat sejak 2027-01-01: `sakuvo.id`.** Runbook ini mencatat pemasangan awal dengan `dompet.novandafadly.com`; perintah verifikasi dan sertifikat di bawah sudah memakai alamat baru, bagian DNS dan inventaris tetap apa adanya sebagai catatan kondisi waktu itu. Pindah domain: [runbook-pindah-domain.md](runbook-pindah-domain.md).
+
 Dasar: `docs/ops/inventaris-vm.md` (2026-10-31), IPD §3 S1, TRD §2, Spec §9.2. Dijalankan dari sesi Claude Code di VM App (SSH ke VM DB `10.0.1.68`), satu langkah lalu verifikasi.
 
 Notasi: `[DB]` = perintah di VM DB (`ssh -i ~/.ssh/db_key.pem ubuntu@10.0.1.68`), `[APP]` = di VM App, `[PEMILIK]` = dikerjakan pemilik. Semua berkas DompetKu ada di `/opt/dompetku` (VM DB) dan `/etc/nginx/{sites-available/dompetku,dompetku-pki}` (VM App). Tidak ada perubahan pada berkas, container, volume, atau aturan firewall milik app lain.
@@ -112,7 +114,7 @@ sudo docker compose up -d
   - `docker network inspect dompetku_internal -f '{{.Internal}}'` = `true`.
   - Dari VM App tanpa sertifikat klien: `curl -k https://10.0.1.68:8443/` gagal handshake.
   - `sudo iptables -L DOCKER-USER -v -n`: aturan `dompetku-gw` ada. Catatan: koneksi dari VM DB ke IP-nya sendiri tidak melewati `FORWARD`, jadi tidak bisa dipakai untuk menguji `DROP`; di jalur itu yang menolak adalah mTLS.
-  - Dengan sertifikat edge dari VM App: Host `dompet.novandafadly.com` = 200, Host lain = 421, `:9443` = 503.
+  - Dengan sertifikat edge dari VM App: Host `sakuvo.id` = 200, Host lain = 421, `:9443` = 503.
 - Rollback: `cd /opt/dompetku && sudo docker compose down -v` (hanya project `dompetku`).
 
 ### 7. [APP] Sertifikat klien edge dan TLS publik
@@ -124,13 +126,13 @@ ssh -i ~/.ssh/db_key.pem ubuntu@10.0.1.68 'sudo cat /opt/dompetku/pki/edge/edge.
 # (edge.crt dan ca.crt dengan cara sama, mode 644)
 
 # setelah DNS langkah 1 terverifikasi:
-sudo certbot certonly --nginx -d dompet.novandafadly.com --non-interactive   # akun certbot yang sudah ada
+sudo certbot certonly --nginx -d sakuvo.id --non-interactive   # akun certbot yang sudah ada
 ```
 
 `certonly` hanya meminta sertifikat dan tidak mengubah konfigurasi nginx. Perpanjangan memakai `certbot.timer` dan deploy hook `reload-nginx.sh` yang sudah ada.
 
-- Verifikasi: `sudo certbot certificates` memuat `dompet.novandafadly.com`.
-- Rollback: `sudo certbot delete --cert-name dompet.novandafadly.com`; `sudo rm -rf /etc/nginx/dompetku-pki`.
+- Verifikasi: `sudo certbot certificates` memuat `sakuvo.id`.
+- Rollback: `sudo certbot delete --cert-name sakuvo.id`; `sudo rm -rf /etc/nginx/dompetku-pki`.
 
 ### 8. [APP] Site nginx
 
@@ -143,8 +145,8 @@ sudo nginx -t && sudo systemctl reload nginx
 `reload` (bukan `restart`), jadi koneksi site lain tidak putus; bila `nginx -t` gagal, reload tidak dijalankan.
 
 - Verifikasi:
-  - `curl -sI https://dompet.novandafadly.com/` = 200, `Strict-Transport-Security` ada, isi "DompetKu sedang disiapkan".
-  - `curl -s -H 'X-Forwarded-For: 1.2.3.4' -H 'X-Middleware-Subrequest: x' -H 'X-Forwarded-Host: evil' -H 'Forwarded: for=1.2.3.4' https://dompet.novandafadly.com/_s1/headers`: `X-Forwarded-For` tepat satu nilai = IP publik klien, `X-Forwarded-Proto: https`, tanpa `X-Middleware-Subrequest`, `X-Forwarded-Host`, `Forwarded`.
+  - `curl -sI https://sakuvo.id/` = 200, `Strict-Transport-Security` ada, isi "DompetKu sedang disiapkan".
+  - `curl -s -H 'X-Forwarded-For: 1.2.3.4' -H 'X-Middleware-Subrequest: x' -H 'X-Forwarded-Host: evil' -H 'Forwarded: for=1.2.3.4' https://sakuvo.id/_s1/headers`: `X-Forwarded-For` tepat satu nilai = IP publik klien, `X-Forwarded-Proto: https`, tanpa `X-Middleware-Subrequest`, `X-Forwarded-Host`, `Forwarded`.
   - Host lain lewat IP: `curl -sk -H 'Host: x' https://168.110.202.175/` tidak sampai ke `gw` (ditangani default server nginx).
   - `curl` ke `/` dengan Host salah langsung di gw → 421.
 - Rollback: `sudo rm /etc/nginx/sites-enabled/dompetku && sudo nginx -t && sudo systemctl reload nginx`.

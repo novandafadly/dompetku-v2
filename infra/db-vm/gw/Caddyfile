@@ -32,7 +32,9 @@
 :8443 {
 	import mtls
 
-	@wrong_host not host dompet.novandafadly.com
+	# sakuvo.id = alamat utama; dompet.novandafadly.com hanya selama transisi (nginx sudah mengalihkannya,
+	# jadi cadangan bila edge lama masih meneruskan). Host lain tetap 421. Hapus alamat lama sesudah stabil.
+	@wrong_host not host sakuvo.id dompet.novandafadly.com
 	handle @wrong_host {
 		respond 421
 	}
