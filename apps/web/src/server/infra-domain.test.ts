@@ -57,8 +57,7 @@ describe('gw Caddyfile', () => {
 describe('nginx dompetku.conf', () => {
   const conf = read('app-vm/nginx/dompetku.conf');
   const blocks = serverBlocks(conf);
-  const byName = (name: string) =>
-    blocks.filter((b) => new RegExp(`server_name ${name.replace(/\./g, '\\.')};`).test(b));
+  const byName = (name: string) => blocks.filter((b) => b.includes(`server_name ${name};`));
 
   it('port 80: ketiga nama, acme-challenge untuk sertifikat, lalu 301 ke https', () => {
     const http = blocks.find((b) => b.includes('listen 80;'));
