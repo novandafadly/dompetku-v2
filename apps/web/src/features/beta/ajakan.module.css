@@ -1,29 +1,131 @@
-.pita {
-  background: var(--bersama-tint);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.pita a {
-  display: flex;
-  width: fit-content;
-  min-height: 48px;
+.tombol {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  margin: auto;
-  gap: 10px;
-  padding: 6px;
+  width: fit-content;
+  min-height: 58px;
+  gap: 14px;
+  padding-inline: 28px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.075rem;
+  font-weight: 800;
+  text-decoration: none;
 }
-.pita a:focus-visible {
+.tombol:focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: 3px;
 }
-.pita span:first-child {
-  color: var(--bersama);
-  padding-right: 10px;
-  border-right: 1px solid var(--border);
+@media (hover: hover) and (pointer: fine) {
+  .tombol:hover {
+    background: var(--accent-hover);
+  }
 }
-.pita a:hover {
-  color: var(--accent);
+
+/* Sesudah simulasi */
+.sesudah {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-block: 0 var(--jarak, 64px);
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: var(--bersama-tint);
+  color: var(--text);
+}
+.sesudah p {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Penutup sebelum footer */
+.penutup {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-block: 0 var(--jarak, 64px);
+  padding: clamp(32px, 6vw, 56px) 24px;
+  border-radius: 28px;
+  background: var(--accent-tint);
+  color: var(--text);
+  text-align: center;
+}
+.penutup h2 {
+  margin: 0;
+  max-width: 24rem;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.penutup p {
+  margin: 0;
+  max-width: 30rem;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+/* Tombol menempel: hanya HP. Elemen terakhir halaman, jadi berhenti di bawah footer. */
+.menempel {
+  display: none;
+}
+@media (max-width: 825px) {
+  .menempel {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: block;
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-top: 1px solid var(--surface-3);
+  }
+  .menempel .tombol {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+  }
+}
+/* Tampil sesudah pengguna menggulir melewati hero dan hilang lagi di bagian penutup (yang sudah
+   memuat tombol yang sama); tanpa dukungan timeline, tombol selalu tampil. Fokus papan ketik tidak
+   tertutup karena halaman memberi ruang gulir di bawah. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 825px) {
+    .menempel {
+      visibility: hidden;
+      animation:
+        muncul linear both,
+        hilang linear forwards;
+      animation-timeline: scroll(root), scroll(root);
+      animation-range:
+        0 380px,
+        calc(100% - 720px) calc(100% - 640px);
+    }
+  }
+}
+@media (max-width: 825px) {
+  :global(:root:has([data-menempel])) {
+    scroll-padding-bottom: 96px;
+  }
+}
+@keyframes muncul {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@keyframes hilang {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }

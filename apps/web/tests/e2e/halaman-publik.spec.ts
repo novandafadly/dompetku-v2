@@ -128,3 +128,18 @@ test('/beta tetap noindex', async ({ page }) => {
   await page.goto('/beta');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
+
+// Prototipe = konfigurasi beta kosong: tidak ada ajakan, simulasi kembali jadi tombol utama.
+for (const [rute, kedua] of [
+  ['/sakuvo', 'Coba simulasi'],
+  ['/berdua', 'Coba bagi porsi'],
+] as const) {
+  test(`${rute} tanpa konfigurasi beta: tanpa ajakan, simulasi tombol utama`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(rute);
+    await expect(page.getByRole('link', { name: /Ikut beta gratis/ })).toHaveCount(0);
+    await expect(page.locator('[data-menempel]')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: new RegExp(kedua) })).toBeVisible();
+    await expect(page.getByText('Tanpa daftar · Pakai data contoh')).toBeVisible();
+  });
+}

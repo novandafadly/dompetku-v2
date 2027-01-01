@@ -91,7 +91,7 @@ test('N bagi rata 50:50: pratinjau dari server, simpan; kartu di N dan F memakai
   await page.goto(rencana);
   const sheet = await openShareSheet(page);
   await sheet.getByRole('radio', { name: 'Bagi rata 50:50' }).click();
-  await expect(sheet.getByText('Uang bersama')).toBeVisible();
+  await expect(sheet.getByText('Uang bersama', { exact: true })).toBeVisible();
   await expect(sheet.getByText(rp(TARGET / 2)).first()).toBeVisible();
   await sheet.getByRole('button', { name: 'Simpan porsi' }).click();
   await expect(toasts(page).getByText(`Porsi ${GOAL} disimpan`)).toBeVisible();

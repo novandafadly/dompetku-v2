@@ -453,3 +453,31 @@
     margin: 0;
   }
 }
+
+.aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+}
+.halaman .tombolKedua {
+  justify-content: center;
+  min-height: 58px;
+  padding-inline: 28px;
+  gap: 14px;
+  border-radius: 99px;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-size: 1.075rem;
+  font-weight: 700;
+}
+@media (hover: hover) and (pointer: fine) {
+  .halaman .tombolKedua:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+@media (max-width: 825px) {
+  .aksi {
+    justify-content: center;
+  }
+}

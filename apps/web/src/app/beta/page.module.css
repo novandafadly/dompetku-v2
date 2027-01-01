@@ -168,6 +168,33 @@
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
+.isi .dapat {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--surface-3);
+}
+.dapat h2 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.dapat ul,
+.dapat ol {
+  margin: 0 0 18px;
+  padding-left: 1.2rem;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.dapat ul {
+  list-style: disc;
+}
+.dapat ol {
+  list-style: decimal;
+}
 @media (hover: hover) and (pointer: fine) {
   .layar a:hover {
     color: var(--accent);
@@ -194,8 +221,8 @@
     min-height: auto;
   }
   .surat {
-    width: min(61%, 236px);
-    margin: 0 auto 18px;
+    width: min(44%, 170px);
+    margin: 0 auto 14px;
   }
   .isi h1 {
     font-size: 2.07rem;

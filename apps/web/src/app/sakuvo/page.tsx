@@ -11,6 +11,7 @@ import { CaretDownIcon } from '@/components/ui/icons/caret-down';
 import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { TagIcon } from '@/components/ui/icons/tag';
 import { WalletIcon } from '@/components/ui/icons/wallet';
+import { alamatBeta, AjakanSimulasi, PenutupBeta, TombolMenempel } from '@/features/beta/ajakan';
 import s from './page.module.css';
 
 const title = 'Sakuvo · Masih aman sampai gajian?';
@@ -163,7 +164,7 @@ const fitur: readonly Butir[] = [
 const pertanyaan = [
   [
     'Apakah Sakuvo gratis?',
-    'Selama beta, semua fitur gratis. Akses akun masih terbatas. Kamu bisa mencoba simulasi di halaman ini tanpa akun.',
+    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di halaman ini bisa dicoba tanpa akun.',
   ],
   [
     'Apakah uang di rekening ikut dipindahkan?',
@@ -180,6 +181,7 @@ const pertanyaan = [
 ];
 
 export default function Sakuvo() {
+  const beta = alamatBeta('sakuvo');
   return (
     <div data-theme="dark" className={s.halaman} id="atas">
       <header className={s.lebar}>
@@ -216,14 +218,31 @@ export default function Sakuvo() {
               Lihat berapa uang yang bisa kamu pakai hari ini setelah tagihan dan anggaran wajib
               disisihkan.
             </p>
-            <a className={s.tombol} href="#simulasi">
-              Coba simulasi <ArrowDownIcon size={22} weight="bold" />
-            </a>
-            <small>Tanpa daftar · Pakai data contoh</small>
+            <div className={s.aksi}>
+              {beta && (
+                <a className={s.tombol} href={beta}>
+                  Ikut beta gratis <ArrowRightIcon size={22} weight="bold" />
+                </a>
+              )}
+              <a className={beta ? s.tombolKedua : s.tombol} href="#simulasi">
+                Coba simulasi <ArrowDownIcon size={22} weight="bold" />
+              </a>
+            </div>
+            <small>
+              {beta
+                ? 'Gratis selama beta · Simulasi tanpa daftar'
+                : 'Tanpa daftar · Pakai data contoh'}
+            </small>
           </div>
           <Pratinjau />
         </div>
         <Simulasi />
+        {beta && (
+          <AjakanSimulasi
+            href={beta}
+            teks="Suka hasilnya? Ikut beta gratis untuk menghitungnya dengan uangmu sendiri."
+          />
+        )}
         <section id="fitur" className={s.fitur}>
           <h2>Uangmu, uang kita, semua terencana.</h2>
           <div>
@@ -254,6 +273,7 @@ export default function Sakuvo() {
             ))}
           </div>
         </section>
+        {beta && <PenutupBeta href={beta} judul="Coba Sakuvo dengan uangmu sendiri." />}
       </main>
       <footer className={s.lebar}>
         <a href="#atas" aria-label="Sakuvo, kembali ke atas">
@@ -269,6 +289,7 @@ export default function Sakuvo() {
           Syarat penggunaan
         </Link>
       </footer>
+      {beta && <TombolMenempel href={beta} />}
     </div>
   );
 }
