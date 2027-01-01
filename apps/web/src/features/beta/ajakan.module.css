@@ -129,3 +129,8 @@
     visibility: hidden;
   }
 }
+
+/* Saat mengisi simulasi (papan ketik HP terbuka), tombol menempel menyingkir supaya tidak menutupi isian. */
+:global(body:has(#simulasi :is(input, textarea):focus)) .menempel {
+  display: none;
+}

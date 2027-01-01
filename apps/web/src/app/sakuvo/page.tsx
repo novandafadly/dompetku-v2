@@ -12,6 +12,7 @@ import { ReceiptIcon } from '@/components/ui/icons/receipt';
 import { TagIcon } from '@/components/ui/icons/tag';
 import { WalletIcon } from '@/components/ui/icons/wallet';
 import { alamatBeta, AjakanSimulasi, PenutupBeta, TombolMenempel } from '@/features/beta/ajakan';
+import { SimulasiBeli } from '@/features/simulasi/simulasi-beli';
 import s from './page.module.css';
 
 const title = 'Sakuvo · Masih aman sampai gajian?';
@@ -84,58 +85,17 @@ function Pratinjau() {
   );
 }
 
-// Tiga contoh tetap berdasarkan docs/product/sakuvo.md. Perhitungan nyata tetap di SQL.
-const pilihan = [
-  { nama: 'Jaket', gambar: 'pakaian', harga: 500_000, sisa: 2_000_000, harian: 200_000 },
-  { nama: 'Tiket konser', gambar: 'tiket', harga: 1_500_000, sisa: 1_000_000, harian: 100_000 },
-  { nama: 'Ponsel', gambar: 'elektronik', harga: 3_000_000, kurang: 500_000 },
-] as const;
-
 function Simulasi() {
   return (
     <section id="simulasi" aria-labelledby="judul-simulasi" className={s.simulasi}>
       <div>
         <h2 id="judul-simulasi">Bisa beli sekarang?</h2>
         <p>
-          Misalnya, kamu punya {formatRupiah(2_500_000)} yang aman dipakai untuk 10 hari. Pilih satu
-          barang di luar anggaran untuk melihat sisanya.
+          Isi angkamu sendiri: saldo, tagihan, anggaran wajib, dan berapa hari lagi gajian. Pilih
+          satu barang di luar anggaran untuk melihat sisanya per hari. Angka awalnya contoh.
         </p>
       </div>
-      <fieldset>
-        <legend className="sr-only">Pilih contoh belanja</legend>
-        <div className={s.pilihan}>
-          {pilihan.map((item) => (
-            <div key={item.nama} className={s.opsi}>
-              <label>
-                <input
-                  type="radio"
-                  name="belanja"
-                  defaultChecked={item.nama === 'Tiket konser'}
-                  aria-describedby={item.gambar}
-                />
-                <Image src={`/meong/${item.gambar}.svg`} alt="" width={44} height={44} />
-                <span>
-                  {item.nama}
-                  <b>{formatRupiah(item.harga)}</b>
-                </span>
-              </label>
-              <div id={item.gambar} className={s.hasil}>
-                {'kurang' in item ? (
-                  <>
-                    <strong className={s.kurang}>Kurang {formatRupiah(item.kurang)}</strong>
-                    <p>Harga ponsel melebihi uang yang aman dipakai.</p>
-                  </>
-                ) : (
-                  <>
-                    <strong>{formatRupiah(item.harian)} per hari</strong>
-                    <p>Tersisa {formatRupiah(item.sisa)} untuk 10 hari.</p>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </fieldset>
+      <SimulasiBeli />
     </section>
   );
 }
@@ -164,7 +124,7 @@ const fitur: readonly Butir[] = [
 const pertanyaan = [
   [
     'Apakah Sakuvo gratis?',
-    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di halaman ini bisa dicoba tanpa akun.',
+    'Sakuvo gratis selama beta. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di halaman ini bisa dicoba tanpa akun.',
   ],
   [
     'Apakah uang di rekening ikut dipindahkan?',
@@ -172,7 +132,7 @@ const pertanyaan = [
   ],
   [
     'Apakah simulasi ini mencatat transaksi?',
-    'Tidak. Simulasi memakai data contoh. Pilihan barang tidak dikirim ke server atau ditambahkan ke catatan keuanganmu.',
+    'Tidak. Angka yang kamu isi dihitung di perangkatmu. Tidak dikirim ke server, tidak disimpan, tidak masuk ke alamat halaman, dan tidak ditambahkan ke catatan keuanganmu.',
   ],
   [
     'Bisa dipakai sendiri?',
@@ -231,7 +191,7 @@ export default function Sakuvo() {
             <small>
               {beta
                 ? 'Gratis selama beta · Simulasi tanpa daftar'
-                : 'Tanpa daftar · Pakai data contoh'}
+                : 'Tanpa daftar · Isi angkamu sendiri'}
             </small>
           </div>
           <Pratinjau />

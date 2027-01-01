@@ -728,3 +728,13 @@ Tiga temuan audit (CY-01, CY-04, CY-05). Rincian di `docs/superpowers/handoff/ke
 - **Tombol menempel murni CSS** (sticky + `animation-timeline: scroll()`), tanpa JS klien baru. Ia pergi di bagian penutup supaya tidak dobel dengan tombol penutup dan tidak menutupi footer.
 - **Salinan `/beta`:** "Beta berlangsung 1 bulan" memakai kata pemilik; tidak menjanjikan tanggal mulai, jumlah tempat, atau diskon. Teks FAQ "Akses akun masih terbatas" diganti "Akses lewat undangan".
 - `zz-tujuanz-porsi.spec.ts:94` memakai `exact: true` (substring juga cocok dengan kalimat rumus porsi).
+
+## Simulasi isi sendiri (halaman publik)
+
+- **Hari sampai gajian diisi sebagai angka (1..366)**, bukan tanggal: di HP lebih jelas dan tidak bergantung jam perangkat. Definisinya sama dengan `days_left` di aplikasi (hari ini ikut, hari gajian tidak; gajian besok = 1).
+- **Tagihan dan anggaran wajib yang dikosongkan dihitung Rp0**; saldo, hari, dan harga yang kosong memberi pesan "Isi ...", bukan angka. Harga dan hari 0 ditolak (aturan aplikasi: harga > 0, hari >= 1). Isian dibatasi Rp10 triliun (batas harga di aplikasi).
+- **Berdua: sisa pembulatan porsi jatuh ke "kamu"** (di aplikasi ke pemilik ruang; simulasi publik tidak punya peran). Tidak ada uang bersama atau tanggal mulai: target penuh dibagi.
+- **Tanpa peringatan laju belanja dan tagihan lewat jatuh tempo** (tidak ada data).
+- **Bukti "tanpa permintaan jaringan"** mengizinkan aset statis same-origin tanpa parameter (`/meong`, `/brand`, `/icons`, `/_next/static`): ikon galat dimuat saat pertama dipakai. Yang dihitung hanya metode selain GET, asal lain, atau alamat berparameter.
+- Tombol daftar menempel menyingkir saat kolom di `#simulasi` difokuskan (`body:has(...)`), supaya tidak menutupi isian saat papan ketik HP terbuka.
+- Teks kecil hero tanpa konfigurasi beta menjadi "Tanpa daftar · Isi angkamu sendiri" (sebelumnya "Pakai data contoh", tidak lagi benar).

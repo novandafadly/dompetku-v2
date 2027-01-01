@@ -115,7 +115,7 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
   let judul = keluar ? 'Berhenti dari daftar tunggu' : 'Ikut beta Sakuvo';
   let ket = keluar
     ? 'Kami akan mengirim kode untuk memastikan hanya kamu yang bisa menghapus alamatmu dari daftar.'
-    : 'Dapatkan undangan saat giliranmu tiba. Semua fitur gratis selama beta, untuk sendiri maupun berdua.';
+    : 'Dapatkan undangan saat giliranmu tiba. Sakuvo gratis selama beta, untuk sendiri maupun berdua.';
   if (selesai) {
     judul = keluar ? 'Kamu sudah keluar' : 'Kamu masuk daftar tunggu';
     ket = keluar
@@ -218,7 +218,7 @@ export default async function Beta({ searchParams }: { searchParams: Promise<Que
             <section aria-labelledby="judul-dapat" className={s.dapat}>
               <h2 id="judul-dapat">Yang kamu dapat</h2>
               <ul>
-                <li>Semua fitur Sakuvo, gratis selama beta.</li>
+                <li>Sakuvo gratis selama beta, tanpa biaya dan tanpa kartu.</li>
                 <li>Beta berlangsung 1 bulan.</li>
                 <li>Pilih sendiri atau berdua. Akses lewat undangan email.</li>
               </ul>

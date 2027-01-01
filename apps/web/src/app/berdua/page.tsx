@@ -8,8 +8,8 @@ import { Meong } from '@/components/meong/cat';
 import { ArrowDownIcon } from '@/components/ui/icons/arrow-down';
 import { ArrowRightIcon } from '@/components/ui/icons/arrow-right';
 import { CaretDownIcon } from '@/components/ui/icons/caret-down';
-import { CheckIcon } from '@/components/ui/icons/check';
 import { alamatBeta, AjakanSimulasi, PenutupBeta, TombolMenempel } from '@/features/beta/ajakan';
+import { SimulasiPorsi } from '@/features/simulasi/simulasi-porsi';
 import s from './page.module.css';
 
 const title = 'Sakuvo Berdua · Gaji berbeda, tujuan tetap sama';
@@ -74,87 +74,18 @@ function Dermaga() {
   );
 }
 
-// Contoh tetap dari docs/product/sakuvo.md. Porsi mengubah target tiap orang,
-// sedangkan setoran yang sudah masuk tetap. Perhitungan akun nyata ada di SQL.
-const contoh = [
-  {
-    porsi: '50:50',
-    keterangan: '50 persen untuk kamu dan 50 persen untuk pasangan',
-    kamu: 3_000_000,
-    pasangan: 4_000_000,
-  },
-  {
-    porsi: '60:40',
-    keterangan: '60 persen untuk kamu dan 40 persen untuk pasangan',
-    kamu: 4_000_000,
-    pasangan: 3_000_000,
-  },
-  {
-    porsi: '70:30',
-    keterangan: '70 persen untuk kamu dan 30 persen untuk pasangan',
-    kamu: 5_000_000,
-    pasangan: 2_000_000,
-  },
-];
-
 function Simulasi() {
   return (
     <section id="simulasi" className={s.simulasi} aria-labelledby="bagi">
       <div>
         <h2 id="bagi">Berapa bagianku?</h2>
         <p>
-          Kalian ingin menabung {formatRupiah(10_000_000)} untuk liburan. Kamu sudah menyetor{' '}
-          {formatRupiah(2_000_000)} dan pasanganmu {formatRupiah(1_000_000)}.
+          Isi target tabungan bersama, porsi kamu dan pasangan, dan yang sudah disetor
+          masing-masing. Angka awalnya contoh: target {formatRupiah(10_000_000)} untuk liburan.
         </p>
-        <p>
-          Coba ubah pembagian target. Angka pertama adalah porsimu, angka kedua porsi pasanganmu.
-        </p>
+        <p>Porsi kamu dan pasangan dijumlahkan 100 persen. Ubah satu, yang lain menyesuaikan.</p>
       </div>
-      <div className={s.tujuan}>
-        <div className={s.liburan}>
-          <Image src="/meong/liburan-pantai.svg" width={50} height={50} alt="" />
-          <div>
-            <h3>Liburan ke Bali</h3>
-            <span>
-              {formatRupiah(3_000_000)} dari {formatRupiah(10_000_000)}
-            </span>
-          </div>
-          <b>30%</b>
-        </div>
-        <progress value={30} max={100} aria-label="Progres tabungan bersama" />
-        <fieldset>
-          <legend>Porsi kamu dan pasangan</legend>
-          <div className={s.opsi}>
-            {contoh.map(({ porsi, keterangan, kamu, pasangan }) => (
-              <div className={s.pilihan} key={porsi}>
-                <input
-                  type="radio"
-                  id={porsi}
-                  name="porsi"
-                  aria-label={`${porsi}, ${keterangan}`}
-                  defaultChecked={porsi === '60:40'}
-                  aria-describedby={`sisa-${porsi}`}
-                />
-                <label htmlFor={porsi}>
-                  <CheckIcon size={16} weight="bold" />
-                  {porsi}
-                </label>
-                <dl className={s.sisa} id={`sisa-${porsi}`}>
-                  <div>
-                    <dt>Sisa kamu</dt>
-                    <dd>{formatRupiah(kamu)}</dd>
-                  </div>
-                  <div>
-                    <dt>Sisa pasangan</dt>
-                    <dd>{formatRupiah(pasangan)}</dd>
-                  </div>
-                </dl>
-              </div>
-            ))}
-          </div>
-        </fieldset>
-        <small>Sisa porsi untuk mencapai target, bukan setoran bulanan.</small>
-      </div>
+      <SimulasiPorsi />
     </section>
   );
 }
@@ -166,7 +97,7 @@ const pertanyaan = [
   ],
   [
     'Apakah kami perlu memasukkan gaji?',
-    'Tidak. Tentukan porsi yang nyaman untuk kalian berdua. Simulasi ini memakai data contoh dan tidak menyimpan pilihanmu.',
+    'Tidak. Tentukan porsi yang nyaman untuk kalian berdua. Angka di simulasi ini dihitung di perangkatmu, tidak dikirim, dan tidak disimpan.',
   ],
   [
     'Bagaimana cara menyepakati setoran bulanan?',
@@ -174,7 +105,7 @@ const pertanyaan = [
   ],
   [
     'Apakah Sakuvo berbayar?',
-    'Selama beta, semua fitur gratis. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di sini bisa dicoba tanpa mendaftar.',
+    'Sakuvo gratis selama beta. Akses lewat undangan: daftar dengan emailmu, lalu kami kabari saat giliranmu tiba. Simulasi di sini bisa dicoba tanpa mendaftar.',
   ],
 ];
 
@@ -222,7 +153,7 @@ export default function Berdua() {
             <small>
               {beta
                 ? 'Gratis selama beta · Simulasi tanpa daftar'
-                : 'Tanpa daftar · Pakai data contoh'}
+                : 'Tanpa daftar · Isi angkamu sendiri'}
             </small>
           </div>
           <div className={s.panorama}>

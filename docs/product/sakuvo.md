@@ -47,7 +47,7 @@ Freemium tanpa iklan. Harga per langganan dalam rupiah. Satu pembayar Duo membia
 - **Keputusan pemilik, 29 Desember 2026:**
   - Plus masuk Duo: nilai sisa masa Plus dipotong dari harga Duo.
   - Pasangan keluar dari Duo: keduanya bisa membaca dan mengekspor riwayat bersama sampai tanggal keluar. Aktivitas sesudahnya tidak terlihat.
-  - Beta: semua fitur gratis, belum ada pembayaran. Gelombang 1 berisi 20 orang (5 pasangan dan 10 pengguna solo). Gelombang 2 menambah 30 orang sesudah masalah gelombang 1 beres.
+  - Beta: Sakuvo gratis, belum ada pembayaran. Gelombang 1 berisi 20 orang (5 pasangan dan 10 pengguna solo). Gelombang 2 menambah 30 orang sesudah masalah gelombang 1 beres.
   - Diskon penguji: 50% untuk 12 bulan pertama paket tahunan (Plus Rp99.500, Duo Rp174.500), paling banyak 50 orang yang mencatat minimal 14 hari dan mengisi satu survei. Klaim dalam 30 hari sejak paket berbayar dibuka. Perpanjangan memakai harga normal dengan pengingat 30 hari sebelumnya.
 - **Belum diputuskan:** aturan mengundang ulang dan pembaruan kuota. Uji biaya AI dan penyimpanan, termasuk biaya per struk, sebelum menjanjikan angka di situs.
 - Tunda penjualan akses seumur hidup karena biaya berulang. Uji kredit AI tambahan Rp9.900 dan tambahan 2 GB Rp9.900/bulan hanya bila pemakaian mendukung.
