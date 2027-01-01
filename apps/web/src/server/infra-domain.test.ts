@@ -91,24 +91,18 @@ describe('nginx dompetku.conf', () => {
     );
   });
 
-  it('host asing di port 443 ditolak 421 dan tidak pernah diteruskan', () => {
-    const def = blocks.find((b) => b.includes('default_server'));
-    expect(def).toBeDefined();
-    expect(def).toContain('return 421;');
-    expect(def).not.toContain('proxy_pass');
-    expect(conf.match(/proxy_pass/g)).toHaveLength(1);
+  it('tidak mengubah tujuan bawaan nginx (server dipakai situs lain) dan hanya satu proxy_pass', () => {
+    const aktif = conf
+      .split('\n')
+      .filter((l) => !l.trim().startsWith('#'))
+      .join('\n');
+    expect(aktif).not.toContain('default_server');
+    expect(aktif).not.toMatch(/server_name\s+_;/);
+    expect(aktif.match(/proxy_pass/g)).toHaveLength(1);
   });
 
   it('log tanpa query dipakai di semua blok (token undangan dan reset ada di query)', () => {
     for (const b of blocks)
       expect(b).toContain('access_log /var/log/nginx/dompetku.access.log dompetku_tanpa_query;');
-  });
-
-  it('berkas sementara penerbit sertifikat hanya melayani acme-challenge', () => {
-    const tmp = read('app-vm/nginx/sakuvo-acme-sementara.conf');
-    expect(tmp).toContain('server_name sakuvo.id www.sakuvo.id;');
-    expect(tmp).toContain('location /.well-known/acme-challenge/');
-    expect(tmp).not.toContain('proxy_pass');
-    expect(tmp).not.toContain('listen 443');
   });
 });

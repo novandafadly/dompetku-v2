@@ -4,6 +4,15 @@ Alamat utama aplikasi berpindah dari `dompet.novandafadly.com` ke `https://sakuv
 
 Yang berubah: `BETTER_AUTH_URL`, `AUTH_RP_ID`, `AUTH_EMAIL_FROM` di `web.env`, Caddyfile gw, dan nginx VM App. Yang tidak berubah dengan sengaja (`apps/web/src/components/brand/nama-lama.ts`): nama cookie sesi (`__Host-dompetku.*`), penerbit kode 6 angka (`DompetKu`), dan nama teknis passkey, supaya aplikasi autentikator yang sudah terpasang tidak rancu.
 
+## Keadaan server saat runbook ini ditulis (1 Januari 2027)
+
+Sebagian langkah sudah dikerjakan pemilik, jadi runbook ini mengikuti keadaan itu:
+
+- `sakuvo.id` sudah hidup sebagai **halaman depan saja** lewat site nginx terpisah `/etc/nginx/sites-available/sakuvo` (meneruskan `/`, `/berdua`, `/beta`, `/api/health`, dan aset; jalur lain 302 ke alamat lama; `/manifest.webmanifest` dan `/sw.js` 404). Login tetap di `dompet.novandafadly.com`.
+- Sertifikat `live/sakuvo.id` (untuk `sakuvo.id` dan `www.sakuvo.id`) sudah terbit; gw sudah menerima `dompet.novandafadly.com sakuvo.id`.
+- `dompetku.conf` baru memakai `server_name` yang sama dengan site `sakuvo` (`sakuvo.id`, `www.sakuvo.id`), jadi **site `sakuvo` harus dilepas dari `sites-enabled` pada saat `dompetku.conf` baru dipasang** (langkah 5). Dua site dengan `server_name` yang sama di port yang sama tidak boleh hidup bersama: nginx hanya memperingatkan dan memakai yang pertama, jadi hasilnya tidak terduga.
+- nginx di VM App dipakai situs lain. `dompetku.conf` sengaja **tidak** memuat blok `default_server`; tujuan bawaan port 443 tidak diubah dari repo ini.
+
 ## Sebelum mulai
 
 Semua ini terpenuhi dulu; jangan mulai dengan sebagian.
@@ -24,6 +33,8 @@ sudo cp -a /opt/dompetku/env/web.env /opt/dompetku/env/web.env.sebelum-sakuvo-$d
 sudo cp -a /opt/dompetku/gw/Caddyfile /opt/dompetku/gw/Caddyfile.sebelum-sakuvo-$d
 # VM App
 sudo cp -a /etc/nginx/sites-available/dompetku /etc/nginx/sites-available/dompetku.sebelum-sakuvo-$d
+sudo cp -a /etc/nginx/sites-available/sakuvo /etc/nginx/sites-available/sakuvo.sebelum-dompetku-$d   # site halaman depan; tetap ada di sites-available untuk jalan mundur
+ls -l /etc/nginx/sites-enabled/ | grep -E 'dompetku|sakuvo'                                           # catat symlink yang ada
 ```
 
 ### 2. DNS (Hostinger, zona `sakuvo.id`)
@@ -32,41 +43,50 @@ sudo cp -a /etc/nginx/sites-available/dompetku /etc/nginx/sites-available/dompet
 - Catatan email (SPF, DKIM, DMARC dari Resend, MX untuk `hello@`) ditambah mengikuti petunjuk Resend dan penyedia kotak masuk; jangan menimpa satu sama lain.
 - Verifikasi: `dig +short A sakuvo.id` dan `dig +short A www.sakuvo.id` = IP VM App (juga `dig @8.8.8.8`).
 
-### 3. Terbitkan sertifikat `sakuvo.id` + `www.sakuvo.id` (VM App)
+### 3. Sertifikat `sakuvo.id` + `www.sakuvo.id` (VM App)
 
-`nginx -t` menolak blok 443 yang sertifikatnya belum ada, jadi pasang dulu berkas sementara yang hanya melayani acme-challenge port 80:
+Sertifikat sudah terbit. Pastikan saja masih berlaku dan diperpanjang:
 
 ```bash
-cd <checkout repo>/infra/app-vm/nginx
-sudo install -m 644 sakuvo-acme-sementara.conf /etc/nginx/sites-available/sakuvo-acme-sementara
-sudo ln -s /etc/nginx/sites-available/sakuvo-acme-sementara /etc/nginx/sites-enabled/sakuvo-acme-sementara
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot certonly --webroot -w /var/www/html -d sakuvo.id -d www.sakuvo.id --non-interactive
-sudo certbot certificates        # memuat sakuvo.id (sakuvo.id, www.sakuvo.id) dan dompet.novandafadly.com
+sudo certbot certificates          # memuat sakuvo.id (sakuvo.id, www.sakuvo.id) dan dompet.novandafadly.com
+sudo test -f /etc/letsencrypt/live/sakuvo.id/fullchain.pem && echo ada
 ```
 
-Satu sertifikat `live/sakuvo.id/` memuat kedua nama. Sertifikat `dompet.novandafadly.com` tetap ada dan tetap diperpanjang (blok port 80 di `dompetku.conf` memuat ketiga nama).
+Bila sertifikat belum ada (mis. di VM lain), terbitkan lewat `certbot --nginx` atau `--webroot -w /var/www/html -d sakuvo.id -d www.sakuvo.id` sebelum langkah 5; blok port 80 di `dompetku.conf` sudah memuat acme-challenge untuk ketiga nama. Satu sertifikat `live/sakuvo.id/` memuat kedua nama; sertifikat `dompet.novandafadly.com` tetap ada dan tetap diperpanjang.
 
 ### 4. gw menerima kedua host (VM DB)
 
+gw di VM sudah menerima `dompet.novandafadly.com sakuvo.id`. Cocokkan dengan repo; pasang ulang hanya bila berbeda:
+
 ```bash
+diff <checkout repo>/infra/db-vm/gw/Caddyfile /opt/dompetku/gw/Caddyfile && echo sama
+# bila berbeda:
 sudo install -m 644 <checkout repo>/infra/db-vm/gw/Caddyfile /opt/dompetku/gw/Caddyfile
 cd /opt/dompetku
 sudo docker compose run --rm --no-deps --entrypoint caddy gw validate --config /etc/caddy/Caddyfile
 sudo docker compose restart gw     # memutus sambungan beberapa detik
 ```
 
-Sesudahnya gw menerima `sakuvo.id` dan `dompet.novandafadly.com`; host lain tetap 421 dan `/api/wa/*` tetap 404. Periksa: `curl -s https://dompet.novandafadly.com/api/health` dari VM App masih `ok`.
+gw menerima `sakuvo.id` dan `dompet.novandafadly.com`; host lain tetap 421 dan `/api/wa/*` tetap 404. Periksa: `curl -s https://dompet.novandafadly.com/api/health` dari VM App masih `ok`.
 
 ### 5. Uji nginx baru tanpa memuatnya (VM App)
 
+Melepas symlink dan mengganti berkas tidak mengubah nginx yang sedang berjalan; perubahan baru berlaku saat `reload` di langkah 6.
+
 ```bash
-sudo rm /etc/nginx/sites-enabled/sakuvo-acme-sementara /etc/nginx/sites-available/sakuvo-acme-sementara
+# lepas site halaman depan (server_name-nya bentrok dengan dompetku.conf baru); berkasnya tetap di sites-available
+sudo rm /etc/nginx/sites-enabled/sakuvo
 sudo install -m 644 <checkout repo>/infra/app-vm/nginx/dompetku.conf /etc/nginx/sites-available/dompetku
-sudo nginx -t        # wajib "successful"; jangan reload dulu
+sudo nginx -t        # wajib "successful" dan tanpa peringatan "conflicting server name"; jangan reload dulu
 ```
 
-Bila `nginx -t` gagal, pulihkan salinan langkah 1 (`sudo cp -a .../dompetku.sebelum-sakuvo-<tanggal> /etc/nginx/sites-available/dompetku`) dan berhenti. Nginx yang sedang berjalan belum berubah.
+Bila `nginx -t` gagal atau masih ada `conflicting server name` (mis. site lain juga memuat `sakuvo.id`), pulihkan dan berhenti; nginx yang sedang berjalan belum berubah:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/sakuvo /etc/nginx/sites-enabled/sakuvo
+sudo cp -a /etc/nginx/sites-available/dompetku.sebelum-sakuvo-<tanggal> /etc/nginx/sites-available/dompetku
+sudo nginx -t
+```
 
 ### 6. Ganti alamat web lalu segera muat nginx
 
@@ -97,7 +117,7 @@ curl -sI https://sakuvo.id/ | head -5                                   # 200, S
 curl -s  https://sakuvo.id/api/health                                   # {"status":"ok",...}
 curl -sI "https://dompet.novandafadly.com/terima-undangan?t=x&y=1"      # 302, Location: https://sakuvo.id/terima-undangan?t=x&y=1
 curl -sI https://www.sakuvo.id/pribadi/beranda                          # 302, Location: https://sakuvo.id/pribadi/beranda
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: contoh.test' -k https://<IP VM App>/   # 421 (host asing)
+curl -sk --resolve sakuvo.id:443:127.0.0.1 https://sakuvo.id/manifest.webmanifest -o /dev/null -w '%{http_code}\n'   # 200 (dulu 404 di site halaman depan)
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://sakuvo.id/api/wa/webhook -d '{}' # 404
 sudo certbot renew --dry-run                                            # kedua sertifikat lulus
 ```
@@ -127,10 +147,13 @@ sudo cp -a env/web.env.sebelum-sakuvo-<tanggal> env/web.env
 sudo docker compose --profile web up -d --no-deps --force-recreate web
 # gw boleh tetap (menerima kedua host); bila ingin kembali penuh:
 sudo cp -a gw/Caddyfile.sebelum-sakuvo-<tanggal> gw/Caddyfile && sudo docker compose restart gw
-# VM App
+# VM App: kembalikan dompetku.conf lama dan pasang lagi site halaman depan
 sudo cp -a /etc/nginx/sites-available/dompetku.sebelum-sakuvo-<tanggal> /etc/nginx/sites-available/dompetku
+sudo ln -s /etc/nginx/sites-available/sakuvo /etc/nginx/sites-enabled/sakuvo
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Tanpa site `sakuvo` yang dipasang lagi, `sakuvo.id` dan `www.sakuvo.id` tidak punya blok di nginx dan halaman depannya mati; pasang lagi symlink itu pada jalan mundur.
 
 Passkey lama masih tersimpan di DB dan berfungsi lagi begitu `AUTH_RP_ID` kembali; passkey yang dibuat di `sakuvo.id` tersimpan tetapi tidak berlaku di alamat lama. Cookie sesi terikat host, jadi sesi di alamat yang ditinggalkan mati.
 
@@ -145,4 +168,4 @@ Passkey lama masih tersimpan di DB dan berfungsi lagi begitu `AUTH_RP_ID` kembal
 
 - Webhook OpenWA memanggil `http://wa-proxy:8081/api/wa/webhook` di jaringan internal, bukan alamat publik, jadi pengalihan alamat lama tidak merusaknya. Permintaan publik ke `/api/wa/*` tetap 404 di gw.
 - Aplikasi tidak mengirim email tautan ke alamat lama lagi sesudah langkah 6 (tautan dibuat dari `BETTER_AUTH_URL`).
-- Host asing ditolak di dua lapis: nginx (blok `default_server` menjawab 421) dan gw (421). Tes teks: `apps/web/src/server/infra-domain.test.ts`; tes auth: `apps/web/src/server/auth/__int__/domain-sakuvo.int.test.ts`.
+- Host asing ditolak di gw (421). nginx tidak punya blok `default_server` di berkas ini karena dipakai situs lain. Tes teks: `apps/web/src/server/infra-domain.test.ts`; tes auth: `apps/web/src/server/auth/__int__/domain-sakuvo.int.test.ts`.
